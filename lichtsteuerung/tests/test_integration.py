@@ -356,3 +356,21 @@ def test_color_calibration_and_gain(setup):
     client.delete("/api/calibration")
     assert wait_for(lambda: max(sims[0].frame) == 0)  # zurück auf "aus"
     assert client.get("/api/live").json["calibration"] is None
+
+
+def test_asio_switch_tests_first(setup, monkeypatch):
+    """ASIO wird nur gespeichert, wenn der Test in einem eigenen Prozess klappt."""
+    from lichtsteuerung.audio import sources
+    core, client, sims = setup
+    r = client.post("/api/audio/asio", json={"enable": True})          # Linux: gibt es nicht
+    assert r.status_code == 400 and "nur unter Windows" in r.json["error"]
+    assert core.settings.audio.asio is False
+    assert client.post("/api/audio/asio", json={"enable": "ja"}).status_code == 400
+    monkeypatch.setattr(sources, "probe_asio", lambda: {"ok": True, "devices": ["MOTU M Series"], "error": None})
+    r = client.post("/api/audio/asio", json={"enable": True})
+    assert r.status_code == 200 and r.json["wanted"] and r.json["devices"] == ["MOTU M Series"]
+    assert core.settings.audio.asio is True
+    assert client.get("/api/audio").json["asio"]["wanted"] is True
+    r = client.post("/api/audio/asio", json={"enable": False})
+    assert r.status_code == 200 and core.settings.audio.asio is False
+    sources.configure_asio(False)

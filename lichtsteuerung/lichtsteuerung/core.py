@@ -314,6 +314,11 @@ class Core:
             self._apply("Einstellungen geändert", "settings")
             return self.settings
 
+    def set_asio(self, enable: bool) -> dict[str, Any]:
+        st = self.audio.check_asio(enable)   # wirft bei Problemen, dann bleibt die Einstellung unverändert
+        self.update_settings({"audio": {"asio": enable}})
+        return st
+
     # ---------- Suche ----------
 
     def discover(self, mode: str = "mdns", cidr: str | None = None, timeout: float = 3.0) -> list[dict]:

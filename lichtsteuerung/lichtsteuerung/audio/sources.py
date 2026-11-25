@@ -8,8 +8,12 @@ und damit das Licht funktionieren trotzdem.
 from __future__ import annotations
 
 import collections
+import json
 import logging
+import os
 import queue
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -26,23 +30,129 @@ log = logging.getLogger(__name__)
 BlockHandler = Callable[[np.ndarray, float, "float | None"], None]
 
 
+# ---------- ASIO (Windows) ----------
+# sounddevice lädt unter Windows standardmäßig PortAudio ohne ASIO. Die Variante mit ASIO kommt nur,
+# wenn SD_ENABLE_ASIO vor dem ersten Import gesetzt ist, und nur bei Installation per pip (nicht conda).
+# Beim Laden fragt PortAudio alle installierten ASIO-Treiber ab. Ein fehlerhafter Treiber kann dabei
+# hängen oder den ganzen Prozess abstürzen lassen. Deshalb wird das vorher in einem eigenen Prozess
+# getestet. Schlägt der Test fehl, läuft das Programm ohne ASIO weiter (WASAPI).
+
+_asio: dict = {"wanted": False, "probe": None}
+_load_lock = threading.Lock()
+
+_PROBE = """
+import json, os
+os.environ["SD_ENABLE_ASIO"] = "1"
+import sounddevice as sd
+names = [a["name"] for a in sd.query_hostapis()]
+devs = []
+if "ASIO" in names:
+    i = names.index("ASIO")
+    devs = [d["name"] for d in sd.query_devices() if d["hostapi"] == i]
+print(json.dumps({"asio": "ASIO" in names, "devices": devs}))
+"""
+
+
+def _python_exe() -> str:
+    exe = sys.executable
+    if exe.lower().endswith("pythonw.exe"):   # Dienst: pythonw hat keine Ausgabe, python.exe daneben nehmen
+        alt = exe[: -len("pythonw.exe")] + "python.exe"
+        if os.path.exists(alt):
+            return alt
+    return exe
+
+
+def probe_asio(timeout: float = 20.0) -> dict:
+    """ASIO in einem eigenen Prozess laden. Ergebnis: ok, devices (Namen der ASIO-Geräte), error."""
+    fail = lambda msg: {"ok": False, "devices": [], "error": msg}
+    if sys.platform != "win32":
+        return fail("ASIO gibt es nur unter Windows")
+    try:
+        r = subprocess.run([_python_exe(), "-c", _PROBE], capture_output=True, text=True, timeout=timeout,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        return fail(f"Die ASIO-Treiber antworten nicht (über {timeout:.0f} s). Ein installierter ASIO-Treiber "
+                    "hängt, z. B. ein Treiber eines anderen Programms.")
+    except OSError as e:
+        return fail(f"Test von ASIO nicht möglich: {e}")
+    if r.returncode != 0:
+        lines = (r.stderr or "").strip().splitlines()
+        return fail("Laden mit ASIO ist abgestürzt" + (f": {lines[-1]}" if lines else f" (Code {r.returncode})"))
+    try:
+        data = json.loads((r.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return fail("Test von ASIO lieferte keine Antwort")
+    if not data.get("asio"):
+        return fail("Diese Installation enthält kein ASIO. sounddevice muss per pip installiert sein, nicht über "
+                    "conda: pip install --force-reinstall sounddevice")
+    if not data.get("devices"):
+        return fail("Kein ASIO-Treiber gefunden. Den Treiber vom Hersteller der Soundkarte installieren.")
+    return {"ok": True, "devices": list(data["devices"]), "error": None}
+
+
+def configure_asio(wanted: bool, probe: dict | None = None) -> None:
+    """Wunsch merken. Wirkt beim ersten Laden von sounddevice, danach erst nach einem Neustart."""
+    if probe is not None:
+        _asio["probe"] = probe
+    elif wanted != _asio["wanted"]:
+        _asio["probe"] = None
+    _asio["wanted"] = wanted
+
+
+def asio_status() -> dict:
+    sd = sys.modules.get("sounddevice")
+    active = False
+    if sd is not None:
+        try:
+            active = any(h["name"] == "ASIO" for h in sd.query_hostapis())
+        except Exception:
+            pass
+    probe = _asio["probe"] or {}
+    wanted = _asio["wanted"]
+    return {"available": sys.platform == "win32", "wanted": wanted, "active": active,
+            "restart_needed": sd is not None and ((wanted and probe.get("ok") and not active)
+                                                  or (not wanted and active)),
+            "error": probe.get("error") if wanted else None, "devices": probe.get("devices", [])}
+
+
+def _prepare_load() -> None:
+    use = False
+    if _asio["wanted"] and sys.platform == "win32":
+        if _asio["probe"] is None:
+            _asio["probe"] = probe_asio()
+        use = bool(_asio["probe"]["ok"])
+        if not use:
+            log.warning("ASIO nicht verwendet: %s", _asio["probe"]["error"])
+    if use:
+        os.environ["SD_ENABLE_ASIO"] = "1"
+    else:
+        os.environ.pop("SD_ENABLE_ASIO", None)
+
+
 def sounddevice():
     """sounddevice-Modul oder Exception mit verständlicher Meldung."""
-    try:
-        import sounddevice as sd
-        return sd
-    except (ImportError, OSError) as e:
-        raise RuntimeError(f"Audio-Geräte nicht verfügbar (sounddevice/PortAudio): {e}") from e
+    with _load_lock:
+        if "sounddevice" not in sys.modules:
+            _prepare_load()
+        try:
+            import sounddevice as sd
+            return sd
+        except (ImportError, OSError) as e:
+            raise RuntimeError(f"Audio-Geräte nicht verfügbar (sounddevice/PortAudio): {e}") from e
 
 
 # Unter Windows gibt es jedes Gerät mehrfach (MME, DirectSound, WASAPI, WDM-KS, evtl. ASIO).
 # MME (Standard von PortAudio) hat 50–100 ms Latenz, WASAPI ca. 10 ms, exklusiv bzw. ASIO noch weniger.
 LOW_LATENCY_APIS = ("ASIO", "Windows WASAPI")
+# Ausgabe nur für Dateien: Dort gleicht der Licht-Vorlauf alles aus, und ASIO würde die Soundkarte
+# für andere Programme sperren. Deshalb hier WASAPI zuerst.
+OUTPUT_APIS = ("Windows WASAPI", "ASIO")
 
 
-def _preferred_apis(sd) -> list[int]:
+def _preferred_apis(sd, kind: str = "input") -> list[int]:
     names = [h["name"] for h in sd.query_hostapis()]
-    return [names.index(n) for n in LOW_LATENCY_APIS if n in names]
+    order = LOW_LATENCY_APIS if kind == "input" else OUTPUT_APIS
+    return [names.index(n) for n in order if n in names]
 
 
 def list_devices() -> dict:
@@ -78,7 +188,7 @@ def resolve_device(spec: str | None, kind: str):
     if spec not in (None, "") and str(spec).isdigit():
         return int(spec)
     sd = sounddevice()
-    preferred = _preferred_apis(sd)
+    preferred = _preferred_apis(sd, kind)
     key = "max_input_channels" if kind == "input" else "max_output_channels"
     if spec in (None, ""):
         for a in preferred:

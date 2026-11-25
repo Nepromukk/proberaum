@@ -40,6 +40,7 @@ export function initAudio() {
   $("#outDevice").addEventListener("change", (e) => saveAudio({ output_device: e.target.value || null }));
   $("#playOutput").addEventListener("change", (e) => saveAudio({ play_output: e.target.checked }));
   $("#exclusive").addEventListener("change", (e) => saveAudio({ wasapi_exclusive: e.target.checked }));
+  $("#asio").addEventListener("change", setAsio);
   $("#gain").addEventListener("input", (e) => { $("#gainVal").textContent = `${(+e.target.value).toFixed(1)} dB`; saveGain(); });
 
   // Tempo
@@ -82,6 +83,41 @@ export function initAudio() {
 
 // ---------- Einstellungen ----------
 
+let asioError = "";
+
+async function setAsio(e) {
+  const box = e.target;
+  const enable = box.checked;
+  box.disabled = true;
+  if (enable) $("#asioInfo").textContent = "Teste ASIO-Treiber …";
+  try {
+    const st = await api("POST", "/api/audio/asio", { enable });
+    asioError = "";
+    toast(st.restart_needed ? "Gespeichert. Wirkt nach einem Neustart des Programms."
+      : enable ? "ASIO eingeschaltet" : "ASIO ausgeschaltet");
+    loadDevices();
+  } catch (err) {
+    box.checked = !enable;
+    asioError = `ASIO nicht eingeschaltet: ${err.message}`;
+    toast(err.message, true);
+  } finally {
+    box.disabled = false;
+    $("#asioInfo").textContent = asioError;
+  }
+}
+
+function renderAsio() {
+  const st = audio && audio.asio;
+  $("#asioRow").hidden = !(st && st.available);
+  if (!st || !st.available) return;
+  let txt = "";
+  if (st.error) txt = `ASIO nicht aktiv: ${st.error}`;
+  else if (st.restart_needed) txt = st.wanted ? "ASIO wird nach einem Neustart des Programms aktiv." : "ASIO ist bis zum Neustart des Programms noch aktiv.";
+  else if (st.active) txt = `ASIO aktiv${st.devices.length ? `: ${st.devices.join(", ")}` : ""}. Eingang oben mit „ASIO“ wählen.`;
+  else if (asioError) txt = asioError;
+  if ($("#asioInfo").textContent !== txt && !$("#asio").disabled) $("#asioInfo").textContent = txt;
+}
+
 async function saveAudio(patch) {
   try { await api("PUT", "/api/settings", { audio: patch }); }
   catch (e) { toast(e.message, true); }
@@ -94,6 +130,7 @@ function renderSettings() {
   $("#gainVal").textContent = `${a.gain_db.toFixed(1)} dB`;
   $("#playOutput").checked = a.play_output;
   $("#exclusive").checked = a.wasapi_exclusive;
+  if (!$("#asio").disabled) $("#asio").checked = a.asio;
   const f = $("#audioSettings");
   const num = (name, label, v, step, hint = "") =>
     `<label>${esc(label)}<input type="number" name="${name}" step="${step}" value="${v}">${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</label>`;
@@ -142,6 +179,7 @@ function bar(el, v) { el.style.width = `${Math.round(Math.min(1, Math.max(0, v))
 
 function renderStatus() {
   const a = audio;
+  renderAsio();
   $("#bpmHead").textContent = `${a.bpm.toFixed(1)} BPM`;
   $("#bpmBig").textContent = a.bpm.toFixed(1);
   $("#tempoMode").textContent = a.manual ? "manuell (Tap)" : a.aubio ? `automatisch · Sicherheit ${a.confidence}` : "fest (aubio fehlt)";
