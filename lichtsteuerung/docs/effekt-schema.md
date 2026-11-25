@@ -1,0 +1,241 @@
+# Effekt-Format
+
+*Automatisch erzeugt aus dem Datenmodell: `python -m lichtsteuerung schema-doc > docs/effekt-schema.md`. Nicht von Hand bearbeiten.*
+
+Effekte liegen als JSON im Datenordner unter `effects/<id>.json`. Das maschinenlesbare JSON-Schema liefert der Server unter `/api/effects/schema`.
+
+## Effekt (oberste Ebene)
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `version` | Ganzzahl |  | `1` | Schema-Version |
+| `name` | Text |  | *Pflicht* | Name |
+| `description` | Text |  | `""` | Beschreibung |
+| `brightness` | Zahl | 0 … 1 | `1.0` | Helligkeit: Gesamthelligkeit des Effekts |
+| `speed` | Zahl | 0 … 5 | `1.0` | Tempo-Faktor: Multipliziert das Tempo aller Ebenen |
+| `mods` | Liste von Modulationen (max. 8) |  | `[]` | Modulationen: Für brightness oder speed des ganzen Effekts |
+
+`layers`: Liste von 0–8 Ebenen, unterste zuerst. Jede Ebene hat ein Feld `generator` und dessen Parameter. Leere Liste = schwarz.
+
+Alle Positionen und Längen sind relativ zum Gerät (0 = Anfang, 1 = Ende), damit derselbe Effekt auf jedem Gerät gleich aussieht, egal wie viele Pixel es hat.
+
+## Felder jeder Ebene
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `enabled` | `true`/`false` |  | `true` | Aktiv |
+| `blend` | `normal` \| `add` \| `multiply` \| `mask` |  | `"normal"` | Mischmodus: Wie die Ebene mit den Ebenen darunter verrechnet wird. normal = überdecken (dunkle/transparente Stellen lassen durch), add = Licht addieren, multiply = einfärben/abdunkeln, mask = nur dort sichtbar lassen, wo diese Ebene hell ist |
+| `opacity` | Zahl | 0 … 1 | `1.0` | Deckkraft |
+| `direction` | `forward` \| `backward` \| `center_out` \| `center_in` |  | `"forward"` | Richtung: Laufrichtung bzw. Ausrichtung entlang des Geräts. center_out/center_in spiegeln an der Mitte |
+| `sync` | `free` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` |  | `"free"` | Takt-Sync: frei = Tempo in Hertz bzw. pro Sekunde. Sonst ein Durchlauf pro Takt-Länge, ausgerichtet am Beat (Vorzeichen von speed bestimmt die Richtung, 0 = Stillstand) |
+| `mods` | Liste von Modulationen (max. 8) |  | `[]` | Modulationen |
+
+Mischmodi im Detail:
+- `normal`: überdeckt die Ebenen darunter. Transparente Stellen (z. B. zwischen Lauflichtern, dunkle Wellentäler) lassen durch
+- `add`: addiert Licht, gut für Funkeln oder Blitze über einem Grundlicht
+- `multiply`: färbt bzw. dunkelt die Ebenen darunter ab
+- `mask`: die Ebenen darunter bleiben nur dort sichtbar, wo diese Ebene hell ist
+
+## Modulation
+Jede Ebene (und der Effekt selbst für `brightness`/`speed`) kann Zahlen-Parameter an Quellen koppeln. Wert = Grundwert + `amount` × Quelle (0..1) × Wertebereich des Parameters, begrenzt auf den Bereich. Ein Parameter, der angehoben werden soll, braucht also einen niedrigen Grundwert (z. B. `opacity: 0` und `amount: 1` für einen Blitz).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `param` | Text |  | *Pflicht* | Parameter: Name eines Zahlen-Feldes der Ebene, z. B. opacity oder speed |
+| `source` | `bass` \| `mid` \| `high` \| `volume` \| `beat` \| `bar` \| `drop` \| `buildup` \| `lfo` \| `random` \| `fader1` \| `fader2` \| `fader3` \| `fader4` |  | *Pflicht* | Quelle |
+| `amount` | Zahl | -1 … 1 | `0.5` | Stärke: Anteil des Wertebereichs, um den die Quelle den Wert anhebt (negativ = absenken) |
+| `attack` | Zahl | 0 … 5 | `0.01` | Anstieg (s) |
+| `release` | Zahl | 0 … 10 | `0.3` | Abklingen (s) |
+| `rate` | Zahl | 0.01 … 20 | `0.5` | Rate (Hz): Nur LFO/Zufall, wenn nicht im Takt |
+| `sync` | `free` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` |  | `"free"` | Im Takt: Nur LFO/Zufall: eine Periode pro Takt-Länge statt Rate |
+| `shape` | `sine` \| `triangle` \| `saw` \| `square` |  | `"sine"` | Form: Nur LFO |
+
+Quellen:
+- `bass`: Bass-Pegel
+- `mid`: Mitten-Pegel
+- `high`: Höhen-Pegel
+- `volume`: Gesamtpegel
+- `beat`: Beat (Impuls)
+- `bar`: Taktanfang (Impuls)
+- `drop`: Drop (Impuls)
+- `buildup`: Build-up (steigt an)
+- `lfo`: LFO (Schwingung)
+- `random`: Zufall (weich)
+- `fader1`: Fader 1
+- `fader2`: Fader 2
+- `fader3`: Fader 3
+- `fader4`: Fader 4
+
+Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. Pegel (`bass`, `mid`, `high`, `volume`) sind automatisch normalisiert (0..1). `buildup` steigt während eines Build-ups von 0 auf 1. Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.
+
+## Generator `gradient`: Farbverlauf
+Farbverlauf: Farben über das Gerät verteilt, optional wandernd. Eine Farbe = einfarbig.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ff3000", "#400000"]` | Farben |
+| `repeat` | Zahl | 0.1 … 10 | `1.0` | Wiederholungen: Wie oft der Verlauf über die Gerätelänge läuft |
+| `offset` | Zahl | 0 … 1 | `0.0` | Position: Verschiebung des Verlaufs |
+| `speed` | Zahl | -2 … 2 | `0.0` | Tempo: Wanderung in Gerätelängen pro Sekunde, 0 = steht still |
+| `wrap` | `true`/`false` |  | `false` | Nahtlos: true = letzte Farbe geht in die erste über (z. B. Regenbogen). false = Verlauf läuft hin und zurück |
+
+## Generator `wave`: Welle
+Welle: helle und dunkle Bereiche wandern über das Gerät. Wellen = 0 ergibt Atmen.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#ff2000"` | Farbe |
+| `waves` | Zahl | 0 … 20 | `1.0` | Wellen pro Gerät: 0 = ganzes Gerät pulsiert gleichzeitig (Atmen) |
+| `speed` | Zahl | -10 … 10 | `0.5` | Tempo: Wellen pro Sekunde |
+| `width` | Zahl | 0.05 … 0.95 | `0.5` | Breite: Anteil jeder Welle, der leuchtet |
+| `softness` | Zahl | 0 … 1 | `1.0` | Weichheit: 1 = weiche Sinuswelle, 0 = harte Balken |
+| `min` | Zahl | 0 … 1 | `0.0` | Grundhelligkeit: Helligkeit in den dunklen Bereichen |
+
+## Generator `chase`: Lauflicht
+Lauflicht/Komet: ein oder mehrere Lichter mit auslaufendem Schweif.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#ff2000"` | Farbe |
+| `count` | Ganzzahl | 1 … 20 | `1` | Anzahl: Lichter gleichzeitig auf dem Gerät |
+| `length` | Zahl | 0.01 … 1 | `0.15` | Länge: Länge eines Lichts in Gerätelängen |
+| `tail` | Zahl | 0 … 1 | `0.7` | Schweif: Anteil der Länge, der weich ausläuft |
+| `speed` | Zahl | -10 … 10 | `0.5` | Tempo: Durchläufe pro Sekunde |
+| `bounce` | `true`/`false` |  | `false` | Pendeln: Hin und her statt im Kreis |
+
+## Generator `noise`: Rauschen (Feuer/Nebel)
+Rauschen: fließende, zufällige Strukturen, z. B. Feuer, Glut, Nebel, Wasser.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#000000", "#5a0a00", "#ff4000", "#ffb000"]` | Farben: Von dunkel (wenig Rauschen) nach hell (viel Rauschen) |
+| `scale` | Zahl | 0.2 … 50 | `4.0` | Körnung: Strukturen pro Gerät |
+| `speed` | Zahl | 0 … 10 | `0.5` | Tempo: Wie schnell sich das Muster verändert |
+| `flow` | Zahl | -5 … 5 | `0.0` | Strömung: Bewegung entlang des Geräts in Gerätelängen pro Sekunde, z. B. aufsteigende Flammen |
+| `contrast` | Zahl | 0.2 … 4 | `1.0` | Kontrast: über 1 = mehr dunkle Bereiche, helle Stellen seltener |
+
+## Generator `twinkle`: Funkeln
+Funkeln: einzelne Pixel blitzen zufällig auf und verglimmen.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ffffff"]` | Farben: Jedes Funkeln nimmt zufällig eine davon |
+| `density` | Zahl | 0 … 1 | `0.1` | Dichte: Anteil der Pixel, die funkeln |
+| `speed` | Zahl | 0.05 … 10 | `1.0` | Tempo: Funkel-Durchgänge pro Sekunde |
+| `sharpness` | Zahl | 0.5 … 8 | `2.0` | Schärfe: höher = kürzeres Aufblitzen |
+
+## Beispiele
+
+### Glut mit Drop-Blitz
+
+```json
+{
+  "name": "Glut mit Drop-Blitz",
+  "description": "Glut als Grundstimmung. Bei jedem Drop ein weißer Blitz in der Mitte, der sich nach außen ausbreitet und dabei verglimmt.",
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#2a0300",
+        "#7a1200",
+        "#d04000"
+      ],
+      "scale": 3.0,
+      "speed": 0.15,
+      "contrast": 1.2
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        },
+        {
+          "param": "width",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 1.5
+        }
+      ],
+      "color": "#ffffff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.95
+    }
+  ]
+}
+```
+
+### Kristallfunkeln
+
+```json
+{
+  "name": "Kristallfunkeln",
+  "description": "Dunkles Violett, darüber funkeln kalte Kristalle.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#14002a",
+        "#05000e"
+      ],
+      "speed": 0.03,
+      "wrap": true
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "colors": [
+        "#60e0ff",
+        "#ffffff",
+        "#a070ff"
+      ],
+      "density": 0.08,
+      "speed": 0.8,
+      "sharpness": 4.0
+    }
+  ]
+}
+```
+
+### Beat-Lauflicht
+
+```json
+{
+  "name": "Beat-Lauflicht",
+  "description": "Oranges Lauflicht, ein Durchlauf pro Takt, Kopf blitzt auf jedem Beat.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#1a0400"
+      ]
+    },
+    {
+      "generator": "chase",
+      "opacity": 0.6,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "beat",
+          "amount": 0.4,
+          "attack": 0.0,
+          "release": 0.2
+        }
+      ],
+      "color": "#ff6000",
+      "length": 0.3,
+      "tail": 0.9,
+      "speed": 1.0
+    }
+  ]
+}
+```

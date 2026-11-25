@@ -1,0 +1,17 @@
+{
+  "name": "Nebel",
+  "description": "Langsam wabernder, kalter Nebel.",
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000008",
+        "#0c1424",
+        "#283c58"
+      ],
+      "scale": 1.5,
+      "speed": 0.05,
+      "flow": 0.02
+    }
+  ]
+}

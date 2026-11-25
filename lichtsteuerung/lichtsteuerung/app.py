@@ -15,6 +15,7 @@ from flask_sock import Sock
 
 from .actions import ActionError
 from .core import ConfigError, Core, NotFound
+from .effects.library import EffectNotFound
 
 log = logging.getLogger(__name__)
 
@@ -66,8 +67,8 @@ class Hub:
             self.send(ws, msg)
 
     def _on_change(self, what: str) -> None:
-        if what == "config":
-            self.broadcast({"t": "config"})
+        if what in ("config", "effects"):
+            self.broadcast({"t": what})
 
     def _run(self) -> None:
         last_status = 0.0
@@ -77,6 +78,10 @@ class Hub:
                 frames = {k: base64.b64encode(v).decode("ascii")
                           for k, v in self.core.engine.preview().items()}
                 self.broadcast({"t": "frames", "d": frames})
+                draft = self.core.engine.draft_preview()
+                if draft is not None:
+                    self.broadcast({"t": "dframes", "d": {k: base64.b64encode(v).decode("ascii")
+                                                          for k, v in draft.items()}})
                 now = time.monotonic()
                 if now - last_status >= self.STATUS_INTERVAL:
                     last_status = now
@@ -103,6 +108,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         return jsonify(error=str(e)), 400
 
     @app.errorhandler(NotFound)
+    @app.errorhandler(EffectNotFound)
     def _not_found(e):
         return jsonify(error=str(e)), 404
 
@@ -156,6 +162,73 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_discover():
         data = request.get_json(silent=True) or {}
         return jsonify(core.discover(data.get("mode", "mdns"), data.get("cidr")))
+
+    # ---------- Effekte ----------
+
+    def effect_json(key: str, effect) -> dict:
+        return {"id": key, "effect": effect.model_dump(mode="json")}
+
+    @app.get("/api/effects")
+    def api_effects():
+        return jsonify(effects=core.effects.list(), errors=core.effects.errors)
+
+    @app.get("/api/effects/schema")
+    def api_effect_schema():
+        return jsonify(core.effect_schema())
+
+    @app.get("/api/effects/<key>")
+    def api_effect_get(key: str):
+        return jsonify(effect_json(key, core.effects.get(key)))
+
+    @app.post("/api/effects")
+    def api_effect_create():
+        key, effect = core.save_effect(body().get("effect"))
+        return jsonify(effect_json(key, effect)), 201
+
+    @app.put("/api/effects/<key>")
+    def api_effect_save(key: str):
+        key, effect = core.save_effect(body().get("effect"), key)
+        return jsonify(effect_json(key, effect))
+
+    @app.delete("/api/effects/<key>")
+    def api_effect_delete(key: str):
+        core.delete_effect(key)
+        return "", 204
+
+    @app.post("/api/effects/import")
+    def api_effect_import():
+        effect, warnings = core.import_effect_text(str(body().get("text", "")))
+        return jsonify(effect=effect.model_dump(mode="json"), warnings=warnings)
+
+    @app.post("/api/effects/prompt")
+    def api_effect_prompt():
+        data = body()
+        return jsonify(text=core.effect_prompt(str(data.get("wish", "")), data.get("effect")))
+
+    @app.post("/api/draft")
+    def api_draft():
+        data = body()
+        return jsonify(warnings=core.set_draft(data.get("target"), data.get("effect")))
+
+    @app.post("/api/live")
+    def api_live_inline():
+        data = body()
+        effect = core.assign_inline(str(data.get("target", "*")), data.get("effect"))
+        return jsonify(effect=effect.model_dump(mode="json"))
+
+    # ---------- Raum ----------
+
+    @app.post("/api/layout/<dev_id>")
+    def api_layout(dev_id: str):
+        return jsonify(core.preview_layout(dev_id, body()))
+
+    @app.put("/api/geometry")
+    def api_geometry():
+        changes = body()
+        if not all(isinstance(v, dict) for v in changes.values()):
+            raise ConfigError("Erwartet {Geräte-ID: {Geometrie}}")
+        core.update_geometries(changes)
+        return jsonify(ok=True)
 
     @app.get("/api/actions")
     def api_actions():

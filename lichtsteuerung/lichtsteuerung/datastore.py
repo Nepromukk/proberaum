@@ -96,6 +96,33 @@ class DataStore:
         data = PsusFile(psus=psus).model_dump(mode="json")
         self._save("psus.json", data, message)
 
+    # ---------- Einzeldateien in Unterordnern (effects/, scenes/ …) ----------
+
+    def list_json(self, folder: str) -> list[str]:
+        d = self.path / folder
+        return sorted(p.stem for p in d.glob("*.json")) if d.is_dir() else []
+
+    def read_json(self, rel: str) -> Any:
+        p = self.path / rel
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raise
+        except json.JSONDecodeError as e:
+            raise DataError(f"{p}: kein gültiges JSON (Zeile {e.lineno}): {e.msg}") from e
+
+    def write_json(self, rel: str, data: Any, message: str) -> None:
+        self._save(rel, data, message)
+
+    def commit(self, message: str) -> None:
+        with self._lock:
+            self._commit(message)
+
+    def delete(self, rel: str, message: str) -> None:
+        with self._lock:
+            (self.path / rel).unlink(missing_ok=True)
+            self._commit(message)
+
     def save_runtime(self, data: dict[str, Any]) -> None:
         with self._lock:
             self._write_json("runtime.json", data)

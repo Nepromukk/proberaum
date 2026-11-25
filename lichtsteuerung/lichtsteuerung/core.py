@@ -13,11 +13,16 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from . import discovery, testeffects
+from . import discovery, geometry
 from .actions import ActionRegistry
 from .datastore import DataStore
+from .effects import docs as effect_docs
+from .effects.library import EffectLibrary, EffectNotFound
+from .effects.model import Effect, compact
+from .effects.prompt import build_prompt
+from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
-from .models import Device, Psu, Settings, device_limit_a, device_max_brightness
+from .models import Device, Geometry, Psu, Settings, device_limit_a, device_max_brightness
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
 
@@ -31,6 +36,9 @@ class ConfigError(Exception):
 class NotFound(KeyError):
     def __str__(self) -> str:
         return str(self.args[0]) if self.args else "nicht gefunden"
+
+
+DEFAULT_ASSIGNMENTS = {"*": {"effect": "glut"}}
 
 
 def _validation_message(e: ValidationError) -> str:
@@ -50,10 +58,12 @@ class Core:
         self._lock = threading.RLock()
         self._listeners: list[Callable[[str], None]] = []
 
+        self.effects = EffectLibrary(self.store)
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
         self.monitor.set_devices(self.devices)
-        self.engine = Engine(self.settings, self.devices, self.psus,
-                             resolve=self.monitor.addr, runtime=self.store.load_runtime())
+        runtime = self.store.load_runtime()
+        self.engine = Engine(self.settings, self.devices, self.psus, resolve=self.monitor.addr,
+                             runtime=runtime, assignments=self._restore_assignments(runtime))
         self.actions = ActionRegistry()
         self._register_actions()
         self.actions.on_run(lambda name, params: self._runtime_changed())
@@ -272,6 +282,130 @@ class Core:
             })
         return out
 
+    # ---------- Effekte ----------
+
+    def resolve_spec(self, spec: dict[str, Any]) -> Effect:
+        """{"effect": id} oder {"inline": {...}} → Effekt."""
+        if isinstance(spec.get("effect"), str):
+            return self.effects.get(spec["effect"])
+        if isinstance(spec.get("inline"), dict):
+            return validate_effect(spec["inline"])[0]
+        raise ConfigError("Zuweisung braucht 'effect' (ID) oder 'inline' (Effekt)")
+
+    def _restore_assignments(self, runtime: dict[str, Any]) -> dict[str, tuple[dict, Effect]]:
+        out: dict[str, tuple[dict, Effect]] = {}
+        specs = runtime.get("assignments") or DEFAULT_ASSIGNMENTS
+        for target, spec in specs.items():
+            try:
+                out[target] = (spec, self.resolve_spec(spec))
+            except (ConfigError, EffectError, EffectNotFound, TypeError, AttributeError) as e:
+                log.warning("Gespeicherte Zuweisung für %s ignoriert: %s", target, e)
+        if not out and "*" not in specs:
+            try:
+                out["*"] = (DEFAULT_ASSIGNMENTS["*"], self.resolve_spec(DEFAULT_ASSIGNMENTS["*"]))
+            except EffectNotFound:
+                pass
+        return out
+
+    def _check_target(self, target: str) -> None:
+        if target == "*" or target.startswith("group:"):
+            return
+        self.get_device(target)
+
+    def assign_effect(self, target: str, effect_id: str) -> None:
+        self._check_target(target)
+        self.engine.assign(target, {"effect": effect_id}, self.effects.get(effect_id))
+
+    def assign_inline(self, target: str, data: dict[str, Any]) -> Effect:
+        self._check_target(target)
+        effect, _ = self.parse_effect(data, lenient=False)
+        self.engine.assign(target, {"inline": compact(effect)}, effect)
+        self._runtime_changed()
+        return effect
+
+    @staticmethod
+    def parse_effect(data: Any, lenient: bool) -> tuple[Effect, list[str]]:
+        try:
+            return validate_effect(data, lenient=lenient)
+        except EffectError as e:
+            raise ConfigError("; ".join(e.errors)) from e
+
+    def import_effect_text(self, text: str) -> tuple[Effect, list[str]]:
+        """KI-Antwort (Text mit JSON) tolerant einlesen."""
+        try:
+            data = extract_json(text)
+        except EffectError as e:
+            raise ConfigError("; ".join(e.errors)) from e
+        return self.parse_effect(data, lenient=True)
+
+    def save_effect(self, data: dict[str, Any], effect_id: str | None = None) -> tuple[str, Effect]:
+        effect, _ = self.parse_effect(data, lenient=False)
+        if effect_id is not None:
+            self.effects.get(effect_id)  # muss existieren
+        with self._lock:
+            key = self.effects.save(effect, effect_id)
+        self.engine.update_effect(key, effect)
+        self._notify("effects")
+        return key, effect
+
+    def delete_effect(self, effect_id: str) -> None:
+        with self._lock:
+            self.effects.delete(effect_id)
+        self._notify("effects")
+
+    def set_draft(self, target: str | None, data: dict[str, Any] | None) -> list[str]:
+        if data is None:
+            self.engine.set_draft(None, None)
+            return []
+        if target:
+            self._check_target(target)
+        effect, warnings = self.parse_effect(data, lenient=True)
+        self.engine.set_draft(target or "*", effect)
+        return warnings
+
+    def effect_prompt(self, wish: str, current: dict[str, Any] | None) -> str:
+        cur = self.parse_effect(current, lenient=True)[0] if current else None
+        examples = [self.effects.get(k) for k in ("glut-drop-blitz", "kristallfunkeln", "beat-lauflicht")
+                    if self.effects.exists(k)]
+        if not examples:
+            examples = [e for e in (self.effects.get(x["id"]) for x in self.effects.list()[:2])]
+        return build_prompt(wish, cur, examples, self.devices, self.settings)
+
+    def effect_schema(self) -> dict[str, Any]:
+        return {"json_schema": Effect.model_json_schema(), "catalog": effect_docs.catalog()}
+
+    # ---------- Raum ----------
+
+    def layout(self, device: Device) -> dict[str, Any]:
+        local, u = geometry.local_layout(device, self.settings)
+        return {"local": [[round(float(c), 4) for c in p] for p in local], "u": [round(float(x), 4) for x in u]}
+
+    def preview_layout(self, dev_id: str, geometry_data: dict[str, Any]) -> dict[str, Any]:
+        dev = self.get_device(dev_id)
+        try:
+            g = Geometry.model_validate({**dev.geometry.model_dump(mode="json"), **geometry_data})
+        except ValidationError as e:
+            raise ConfigError(_validation_message(e)) from e
+        return self.layout(dev.model_copy(update={"geometry": g}))
+
+    def update_geometries(self, changes: dict[str, dict[str, Any]]) -> None:
+        """Positionen mehrerer Geräte auf einmal speichern (ein Commit)."""
+        with self._lock:
+            new = []
+            for d in self.devices:
+                if d.id in changes:
+                    try:
+                        g = Geometry.model_validate({**d.geometry.model_dump(mode="json"), **changes[d.id]})
+                    except ValidationError as e:
+                        raise ConfigError(f"{d.id}: {_validation_message(e)}") from e
+                    d = d.model_copy(update={"geometry": g})
+                new.append(d)
+            unknown = set(changes) - {d.id for d in self.devices}
+            if unknown:
+                raise NotFound(f"Gerät {', '.join(sorted(unknown))} gibt es nicht")
+            self.devices = new
+            self._apply(f"Positionen geändert ({', '.join(sorted(changes))})", "devices")
+
     # ---------- Zustand für die Oberfläche ----------
 
     def state(self) -> dict[str, Any]:
@@ -281,11 +415,13 @@ class Core:
                 "devices": [
                     {**d.model_dump(mode="json"),
                      "limit_a": device_limit_a(d, self.settings),
-                     "brightness_cap": device_max_brightness(d, self.settings)}
+                     "brightness_cap": device_max_brightness(d, self.settings),
+                     "layout": self.layout(d)}
                     for d in self.devices
                 ],
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
-                "effects": testeffects.catalog(),
+                "effects": self.effects.list(),
+                "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),
                 "git": self.store.git_enabled,
                 "data_dir": str(self.store.path),
@@ -319,15 +455,16 @@ class Core:
         def _output(on: bool):
             eng.set_output(bool(on))
 
-        @reg.register("test.set", "Testeffekt setzen", "command", {
+        @reg.register("effect.assign", "Effekt zuweisen", "command", {
             "target": {"type": "str", "default": "*"},
             "effect": {"type": "str"},
-            "values": {"type": "dict", "default": {}},
         })
-        def _test(target: str, effect: str, values: dict):
-            if target != "*" and not target.startswith("group:"):
-                self.get_device(target)  # KeyError → Fehlermeldung
-            eng.set_effect(target, effect, values)
+        def _assign(target: str, effect: str):
+            self.assign_effect(target, effect)
+
+        @reg.register("effect.unassign", "Zuweisung entfernen", "command", {"target": {"type": "str"}})
+        def _unassign(target: str):
+            eng.unassign(target)
 
         @reg.register("device.identify", "Gerät identifizieren (blinkt)", "command", {
             "device": {"type": "str"},

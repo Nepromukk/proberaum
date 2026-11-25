@@ -6,7 +6,7 @@ import subprocess
 import numpy as np
 import pytest
 
-from lichtsteuerung import ddp, power, testeffects
+from lichtsteuerung import ddp, power
 from lichtsteuerung.datastore import DataError, DataStore
 from lichtsteuerung.models import Device, Psu, Settings
 from lichtsteuerung.naming import parse_hostname, suggest_device
@@ -142,32 +142,6 @@ def test_power_device_override_beats_type():
     frames = {"a": np.ones((144, 3), np.float32)}
     rep = power.apply_limits(frames, [dev], [], s)
     assert rep.device_ma["a"] == pytest.approx(2000, rel=1e-6)
-
-
-# ---------- Testeffekte ----------
-
-@pytest.mark.parametrize("effect_id", list(testeffects.EFFECTS))
-def test_effects_shape_and_range(effect_id):
-    e = testeffects.create(effect_id)
-    for n in (1, 7, 144):
-        out = e.render(1.234, n)
-        assert out.shape == (n, 3)
-        assert out.min() >= 0.0 and out.max() <= 1.0
-
-
-def test_effect_param_validation():
-    e = testeffects.create("chase", {"width": 9999, "speed": "12"})
-    assert e.values["width"] == 200 and e.values["speed"] == 12.0
-    with pytest.raises(ValueError):
-        testeffects.create("solid", {"color": "rot"})
-    with pytest.raises(ValueError):
-        testeffects.create("gibtsnicht")
-
-
-def test_gradient_direction():
-    out = testeffects.create("gradient", {"brightness": 1.0}).render(0, 10)
-    assert out[0, 0] == pytest.approx(1.0) and out[0, 2] == pytest.approx(0.0)
-    assert out[-1, 2] == pytest.approx(1.0) and out[-1, 0] == pytest.approx(0.0)
 
 
 # ---------- Datenordner ----------

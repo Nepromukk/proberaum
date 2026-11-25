@@ -1,0 +1,235 @@
+"""Effekt-Beschreibung als JSON: Grundlage für Editor, Speicherung und KI-Anbindung.
+
+Ein Effekt ist ein Stapel von Ebenen. Jede Ebene hat einen Generator (Farbverlauf,
+Welle, Lauflicht, Rauschen, Funkeln) mit eigenen Parametern und wird per Mischmodus
+mit den Ebenen darunter verrechnet. Titel und Beschreibungen der Felder landen im
+JSON-Schema. Daraus bauen Editor und KI-Prompt ihre Regler bzw. Erklärungen.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, Union
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SCHEMA_VERSION = 1
+
+Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$", json_schema_extra={"format": "color"})]
+Palette = Annotated[list[Color], Field(min_length=1, max_length=8, json_schema_extra={"format": "palette"})]
+
+Blend = Literal["normal", "add", "multiply", "mask"]
+Direction = Literal["forward", "backward", "center_out", "center_in"]
+
+SyncPeriod = Literal["free", "1/4", "1/2", "1", "2", "4", "8"]
+SYNC_LABELS = {"free": "frei", "1/4": "1 Schlag", "1/2": "½ Takt", "1": "1 Takt",
+               "2": "2 Takte", "4": "4 Takte", "8": "8 Takte"}
+SYNC_BARS = {"1/4": 0.25, "1/2": 0.5, "1": 1.0, "2": 2.0, "4": 4.0, "8": 8.0}
+
+ModSource = Literal["bass", "mid", "high", "volume", "beat", "bar", "drop", "buildup",
+                    "lfo", "random", "fader1", "fader2", "fader3", "fader4"]
+MOD_SOURCE_LABELS = {
+    "bass": "Bass-Pegel", "mid": "Mitten-Pegel", "high": "Höhen-Pegel", "volume": "Gesamtpegel",
+    "beat": "Beat (Impuls)", "bar": "Taktanfang (Impuls)", "drop": "Drop (Impuls)",
+    "buildup": "Build-up (steigt an)", "lfo": "LFO (Schwingung)", "random": "Zufall (weich)",
+    "fader1": "Fader 1", "fader2": "Fader 2", "fader3": "Fader 3", "fader4": "Fader 4",
+}
+LfoShape = Literal["sine", "triangle", "saw", "square"]
+LFO_LABELS = {"sine": "Sinus", "triangle": "Dreieck", "saw": "Sägezahn", "square": "Rechteck"}
+
+BLEND_LABELS = {"normal": "Überdecken", "add": "Addieren", "multiply": "Multiplizieren", "mask": "Maskieren"}
+DIRECTION_LABELS = {"forward": "Vorwärts", "backward": "Rückwärts",
+                    "center_out": "Von der Mitte nach außen", "center_in": "Von außen zur Mitte"}
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Modulation(_Strict):
+    """Koppelt einen Zahlen-Parameter an eine Quelle: Audio, Beat, LFO, Zufall oder Fader."""
+
+    param: str = Field(title="Parameter", description="Name eines Zahlen-Feldes der Ebene, z. B. opacity oder speed")
+    source: ModSource = Field(title="Quelle", json_schema_extra={"labels": MOD_SOURCE_LABELS})
+    amount: float = Field(0.5, ge=-1, le=1, title="Stärke",
+                          description="Anteil des Wertebereichs, um den die Quelle den Wert anhebt "
+                                      "(negativ = absenken)", json_schema_extra={"step": 0.01})
+    attack: float = Field(0.01, ge=0, le=5, title="Anstieg (s)", json_schema_extra={"step": 0.01})
+    release: float = Field(0.3, ge=0, le=10, title="Abklingen (s)", json_schema_extra={"step": 0.01})
+    rate: float = Field(0.5, ge=0.01, le=20, title="Rate (Hz)", description="Nur LFO/Zufall, wenn nicht im Takt",
+                        json_schema_extra={"step": 0.01})
+    sync: SyncPeriod = Field("free", title="Im Takt",
+                             description="Nur LFO/Zufall: eine Periode pro Takt-Länge statt Rate",
+                             json_schema_extra={"labels": SYNC_LABELS})
+    shape: LfoShape = Field("sine", title="Form", description="Nur LFO", json_schema_extra={"labels": LFO_LABELS})
+
+
+def _numeric_fields(model: type[BaseModel]) -> set[str]:
+    return {k for k, f in model.model_fields.items() if f.annotation in (float, int)}
+
+
+class LayerBase(_Strict):
+    enabled: bool = Field(True, title="Aktiv")
+    blend: Blend = Field(
+        "normal", title="Mischmodus",
+        description="Wie die Ebene mit den Ebenen darunter verrechnet wird. normal = überdecken "
+                    "(dunkle/transparente Stellen lassen durch), add = Licht addieren, "
+                    "multiply = einfärben/abdunkeln, mask = nur dort sichtbar lassen, wo diese Ebene hell ist",
+        json_schema_extra={"labels": BLEND_LABELS},
+    )
+    opacity: float = Field(1.0, ge=0, le=1, title="Deckkraft", json_schema_extra={"step": 0.01})
+    direction: Direction = Field(
+        "forward", title="Richtung",
+        description="Laufrichtung bzw. Ausrichtung entlang des Geräts. center_out/center_in spiegeln an der Mitte",
+        json_schema_extra={"labels": DIRECTION_LABELS},
+    )
+    sync: SyncPeriod = Field(
+        "free", title="Takt-Sync",
+        description="frei = Tempo in Hertz bzw. pro Sekunde. Sonst ein Durchlauf pro Takt-Länge, "
+                    "ausgerichtet am Beat (Vorzeichen von speed bestimmt die Richtung, 0 = Stillstand)",
+        json_schema_extra={"labels": SYNC_LABELS},
+    )
+    mods: list[Modulation] = Field(default_factory=list, max_length=8, title="Modulationen")
+
+    @model_validator(mode="after")
+    def _check_mods(self):
+        allowed = _numeric_fields(type(self))
+        for m in self.mods:
+            if m.param not in allowed:
+                raise ValueError(f"Modulation: Parameter '{m.param}' gibt es nicht oder ist keine Zahl "
+                                 f"(möglich: {', '.join(sorted(allowed))})")
+        return self
+
+
+class GradientLayer(LayerBase):
+    """Farbverlauf: Farben über das Gerät verteilt, optional wandernd. Eine Farbe = einfarbig."""
+
+    generator: Literal["gradient"] = "gradient"
+    colors: Palette = Field(["#ff3000", "#400000"], title="Farben")
+    repeat: float = Field(1.0, ge=0.1, le=10, title="Wiederholungen",
+                          description="Wie oft der Verlauf über die Gerätelänge läuft",
+                          json_schema_extra={"step": 0.1})
+    offset: float = Field(0.0, ge=0, le=1, title="Position", description="Verschiebung des Verlaufs",
+                          json_schema_extra={"step": 0.01})
+    speed: float = Field(0.0, ge=-2, le=2, title="Tempo",
+                         description="Wanderung in Gerätelängen pro Sekunde, 0 = steht still",
+                         json_schema_extra={"step": 0.01})
+    wrap: bool = Field(False, title="Nahtlos",
+                       description="true = letzte Farbe geht in die erste über (z. B. Regenbogen). "
+                                   "false = Verlauf läuft hin und zurück")
+
+
+class WaveLayer(LayerBase):
+    """Welle: helle und dunkle Bereiche wandern über das Gerät. Wellen = 0 ergibt Atmen."""
+
+    generator: Literal["wave"] = "wave"
+    color: Color = Field("#ff2000", title="Farbe")
+    waves: float = Field(1.0, ge=0, le=20, title="Wellen pro Gerät",
+                         description="0 = ganzes Gerät pulsiert gleichzeitig (Atmen)",
+                         json_schema_extra={"step": 0.1})
+    speed: float = Field(0.5, ge=-10, le=10, title="Tempo", description="Wellen pro Sekunde",
+                         json_schema_extra={"step": 0.01})
+    width: float = Field(0.5, ge=0.05, le=0.95, title="Breite",
+                         description="Anteil jeder Welle, der leuchtet", json_schema_extra={"step": 0.01})
+    softness: float = Field(1.0, ge=0, le=1, title="Weichheit",
+                            description="1 = weiche Sinuswelle, 0 = harte Balken", json_schema_extra={"step": 0.01})
+    min: float = Field(0.0, ge=0, le=1, title="Grundhelligkeit",
+                       description="Helligkeit in den dunklen Bereichen", json_schema_extra={"step": 0.01})
+
+
+class ChaseLayer(LayerBase):
+    """Lauflicht/Komet: ein oder mehrere Lichter mit auslaufendem Schweif."""
+
+    generator: Literal["chase"] = "chase"
+    color: Color = Field("#ff2000", title="Farbe")
+    count: int = Field(1, ge=1, le=20, title="Anzahl", description="Lichter gleichzeitig auf dem Gerät")
+    length: float = Field(0.15, ge=0.01, le=1, title="Länge", description="Länge eines Lichts in Gerätelängen",
+                          json_schema_extra={"step": 0.01})
+    tail: float = Field(0.7, ge=0, le=1, title="Schweif", description="Anteil der Länge, der weich ausläuft",
+                        json_schema_extra={"step": 0.01})
+    speed: float = Field(0.5, ge=-10, le=10, title="Tempo", description="Durchläufe pro Sekunde",
+                         json_schema_extra={"step": 0.01})
+    bounce: bool = Field(False, title="Pendeln", description="Hin und her statt im Kreis")
+
+
+class NoiseLayer(LayerBase):
+    """Rauschen: fließende, zufällige Strukturen, z. B. Feuer, Glut, Nebel, Wasser."""
+
+    generator: Literal["noise"] = "noise"
+    colors: Palette = Field(["#000000", "#5a0a00", "#ff4000", "#ffb000"], title="Farben",
+                            description="Von dunkel (wenig Rauschen) nach hell (viel Rauschen)")
+    scale: float = Field(4.0, ge=0.2, le=50, title="Körnung", description="Strukturen pro Gerät",
+                         json_schema_extra={"step": 0.1})
+    speed: float = Field(0.5, ge=0, le=10, title="Tempo", description="Wie schnell sich das Muster verändert",
+                         json_schema_extra={"step": 0.01})
+    flow: float = Field(0.0, ge=-5, le=5, title="Strömung",
+                        description="Bewegung entlang des Geräts in Gerätelängen pro Sekunde, z. B. aufsteigende Flammen",
+                        json_schema_extra={"step": 0.01})
+    contrast: float = Field(1.0, ge=0.2, le=4, title="Kontrast",
+                            description="über 1 = mehr dunkle Bereiche, helle Stellen seltener",
+                            json_schema_extra={"step": 0.05})
+
+
+class TwinkleLayer(LayerBase):
+    """Funkeln: einzelne Pixel blitzen zufällig auf und verglimmen."""
+
+    generator: Literal["twinkle"] = "twinkle"
+    colors: Palette = Field(["#ffffff"], title="Farben", description="Jedes Funkeln nimmt zufällig eine davon")
+    density: float = Field(0.1, ge=0, le=1, title="Dichte", description="Anteil der Pixel, die funkeln",
+                           json_schema_extra={"step": 0.01})
+    speed: float = Field(1.0, ge=0.05, le=10, title="Tempo", description="Funkel-Durchgänge pro Sekunde",
+                         json_schema_extra={"step": 0.05})
+    sharpness: float = Field(2.0, ge=0.5, le=8, title="Schärfe", description="höher = kürzeres Aufblitzen",
+                             json_schema_extra={"step": 0.1})
+
+
+LAYER_TYPES: dict[str, type[LayerBase]] = {
+    "gradient": GradientLayer,
+    "wave": WaveLayer,
+    "chase": ChaseLayer,
+    "noise": NoiseLayer,
+    "twinkle": TwinkleLayer,
+}
+
+GENERATOR_LABELS = {"gradient": "Farbverlauf", "wave": "Welle", "chase": "Lauflicht",
+                    "noise": "Rauschen (Feuer/Nebel)", "twinkle": "Funkeln"}
+
+Layer = Annotated[
+    Union[GradientLayer, WaveLayer, ChaseLayer, NoiseLayer, TwinkleLayer],
+    Field(discriminator="generator"),
+]
+
+
+class Effect(_Strict):
+    version: int = Field(SCHEMA_VERSION, title="Schema-Version")
+    name: str = Field(min_length=1, max_length=60, title="Name")
+    description: str = Field("", max_length=500, title="Beschreibung")
+    brightness: float = Field(1.0, ge=0, le=1, title="Helligkeit", description="Gesamthelligkeit des Effekts",
+                              json_schema_extra={"step": 0.01})
+    speed: float = Field(1.0, ge=0, le=5, title="Tempo-Faktor",
+                         description="Multipliziert das Tempo aller Ebenen", json_schema_extra={"step": 0.01})
+    layers: list[Layer] = Field(default_factory=list, max_length=8, title="Ebenen",
+                                description="Unterste Ebene zuerst. Leere Liste = schwarz")
+    mods: list[Modulation] = Field(default_factory=list, max_length=8, title="Modulationen",
+                                   description="Für brightness oder speed des ganzen Effekts")
+
+    @model_validator(mode="after")
+    def _check_mods(self):
+        for m in self.mods:
+            if m.param not in ("brightness", "speed"):
+                raise ValueError(f"Modulation auf Effekt-Ebene: nur brightness oder speed, nicht '{m.param}'")
+        return self
+
+
+def compact(effect: Effect) -> dict:
+    """JSON ohne Standardwerte (kürzer für Prompt und Beispiele), 'generator' bleibt immer drin."""
+    data = effect.model_dump(mode="json", exclude_defaults=True)
+    data["name"] = effect.name
+    data["layers"] = [
+        {"generator": layer.generator, **layer.model_dump(mode="json", exclude_defaults=True)}
+        for layer in effect.layers
+    ]
+    for holder, src in [(data, effect), *zip(data["layers"], effect.layers)]:
+        if src.mods:  # Modulationen ebenfalls kompakt, 'param' und 'source' bleiben
+            holder["mods"] = [{"param": m.param, "source": m.source, **m.model_dump(mode="json", exclude_defaults=True)}
+                              for m in src.mods]
+    return data

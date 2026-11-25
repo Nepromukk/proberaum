@@ -1,0 +1,13 @@
+{
+  "name": "Lauflicht rot",
+  "description": "Roter Komet mit Schweif auf Schwarz.",
+  "layers": [
+    {
+      "generator": "chase",
+      "color": "#ff1000",
+      "length": 0.25,
+      "tail": 0.85,
+      "speed": 0.4
+    }
+  ]
+}

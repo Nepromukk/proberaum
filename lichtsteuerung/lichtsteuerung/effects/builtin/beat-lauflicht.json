@@ -1,0 +1,30 @@
+{
+  "name": "Beat-Lauflicht",
+  "description": "Oranges Lauflicht, ein Durchlauf pro Takt, Kopf blitzt auf jedem Beat.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#1a0400"
+      ]
+    },
+    {
+      "generator": "chase",
+      "opacity": 0.6,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "beat",
+          "amount": 0.4,
+          "attack": 0.0,
+          "release": 0.2
+        }
+      ],
+      "color": "#ff6000",
+      "length": 0.3,
+      "tail": 0.9,
+      "speed": 1.0
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+"""Effekte berechnen: Generatoren, Mischmodi, Ebenenstapel, Modulation und Takt-Sync.
+
+Jeder Generator bekommt die Position der Pixel entlang des Geräts (u = 0..1) und
+liefert Farbe (n, 3) plus Deckung (n,), Werte 0..1. Bewegung läuft über eine
+Phase, die pro Bild um Tempo × Zeit weiterzählt (oder bei Takt-Sync aus der
+Beat-Position kommt). Dadurch springt nichts, wenn man im Editor am Tempo dreht.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+
+from .model import SYNC_BARS, Effect, LayerBase
+from .modulation import ModContext, ParamModulator
+
+F = np.float32
+
+
+def hex_to_rgb(colors: list[str]) -> np.ndarray:
+    return np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in colors], dtype=F) / 255.0
+
+
+def palette(cols: np.ndarray, p: np.ndarray, wrap: bool) -> np.ndarray:
+    """Farbe an Position p (0..1) im Verlauf der Farben cols (k, 3)."""
+    k = len(cols)
+    if k == 1:
+        return np.broadcast_to(cols[0], (len(p), 3)).astype(F)
+    if wrap:
+        x = (p % 1.0) * k
+        i0 = np.floor(x).astype(np.int64) % k
+        i1 = (i0 + 1) % k
+        f = (x - np.floor(x))[:, None]
+    else:
+        x = np.clip(p, 0.0, 1.0) * (k - 1)
+        i0 = np.minimum(np.floor(x).astype(np.int64), k - 2)
+        i1 = i0 + 1
+        f = (x - i0)[:, None]
+    return (cols[i0] * (1 - f) + cols[i1] * f).astype(F)
+
+
+def hash01(ix: np.ndarray, iy: np.ndarray, seed: int) -> np.ndarray:
+    """Ganzzahlige Koordinaten → Pseudozufall 0..1, reproduzierbar."""
+    h = (ix.astype(np.int64) * 374761393 + iy.astype(np.int64) * 668265263 + seed * 1442695041) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    h = h ^ (h >> 16)
+    return (h.astype(np.float64) / 4294967296.0).astype(F)
+
+
+def value_noise(x: np.ndarray, y: np.ndarray, seed: int) -> np.ndarray:
+    x0, y0 = np.floor(x), np.floor(y)
+    fx, fy = x - x0, y - y0
+    sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    ix, iy = x0.astype(np.int64), y0.astype(np.int64)
+    a, b = hash01(ix, iy, seed), hash01(ix + 1, iy, seed)
+    c, d = hash01(ix, iy + 1, seed), hash01(ix + 1, iy + 1, seed)
+    top = a + (b - a) * sx
+    bottom = c + (d - c) * sx
+    return (top + (bottom - top) * sy).astype(F)
+
+
+def transform_u(u: np.ndarray, direction: str) -> np.ndarray:
+    if direction == "backward":
+        return 1.0 - u
+    if direction == "center_out":
+        return np.abs(2.0 * u - 1.0)
+    if direction == "center_in":
+        return 1.0 - np.abs(2.0 * u - 1.0)
+    return u
+
+
+def triangle(x):
+    """0 → 1 → 0 mit Periode 2."""
+    return 1.0 - np.abs((x % 2.0) - 1.0)
+
+
+class Generator:
+    """Basis: aktuelle Parameter (self.p) inkl. Modulation, Phase für Bewegung."""
+
+    stateful = False  # True: Zustand pro Gerät (z. B. Feuer-Simulation)
+
+    def __init__(self, layer: LayerBase, previous: "Generator | None" = None):
+        self.layer = layer
+        self.p = SimpleNamespace(**{k: getattr(layer, k) for k in type(layer).model_fields})
+        self.phase = 0.0
+        self.mod = ParamModulator(layer, previous.mod if previous else None)
+        self.state: dict[int, object] = {}
+        if previous is not None:
+            self.take_state(previous)
+        self.setup()
+
+    def setup(self) -> None:
+        pass
+
+    def take_state(self, other: "Generator") -> None:
+        self.phase = other.phase
+        if self.stateful:
+            self.state = other.state
+
+    def update(self, dt: float, ctx: ModContext, tempo: float = 1.0) -> None:
+        """dt in Echtzeit (für Hüllkurven), tempo = Tempo-Faktor des Effekts (für Bewegung)."""
+        for k, v in self.mod.values(dt, ctx).items():
+            setattr(self.p, k, v)
+        speed = getattr(self.p, "speed", 0.0)
+        if self.layer.sync != "free":
+            # Ein Durchlauf pro Takt-Länge, ausgerichtet am Beat
+            self.phase = float(np.sign(speed)) * ctx.beat_pos / (4.0 * SYNC_BARS[self.layer.sync])
+        else:
+            self.phase += dt * tempo * speed
+        self.advance(dt * tempo, ctx)
+
+    def advance(self, dt: float, ctx: ModContext) -> None:
+        pass
+
+    def render(self, u: np.ndarray, seed: int) -> tuple[np.ndarray, np.ndarray]:
+        raise NotImplementedError
+
+
+class Gradient(Generator):
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        x = u * p.repeat + p.offset - self.phase
+        rgb = palette(self.cols, x % 1.0 if p.wrap else triangle(x), p.wrap)
+        return rgb, np.ones(len(u), F)
+
+
+class Wave(Generator):
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        s = 0.5 + 0.5 * np.cos(2 * np.pi * (u * p.waves - self.phase))
+        thr, half = 1.0 - p.width, p.softness * 0.5
+        if half < 1e-3:
+            lvl = (s >= thr).astype(F)
+        else:
+            lo, hi = thr - half, min(1.0, thr + half)
+            lvl = np.clip((s - lo) / (hi - lo), 0.0, 1.0)
+        alpha = (p.min + (1.0 - p.min) * lvl).astype(F)
+        return np.broadcast_to(self.col, (len(u), 3)), alpha
+
+
+def comet(u: np.ndarray, head: float, length: float, tail: float, sign: float, wrap: bool) -> np.ndarray:
+    """Helligkeit eines Lichts mit Kopf bei head, Schweif dahinter (gegen die Laufrichtung)."""
+    n = len(u)
+    px = 1.0 / max(n - 1, 1)
+    d = ((head - u) * sign) % 1.0 if wrap else (head - u) * sign   # Abstand hinter dem Kopf
+    solid = length * (1.0 - tail)
+    behind = np.where(d <= solid, 1.0, 1.0 - (d - solid) / max(length - solid, 1e-6))
+    lvl = np.where((d >= 0) & (d < length), behind, 0.0)
+    ahead = (1.0 - d) % 1.0 if wrap else -d  # Abstand vor dem Kopf: weiche Vorderkante
+    return np.maximum(lvl, np.where((ahead >= 0) & (ahead < px), 1.0 - ahead / px, 0.0)).astype(F)
+
+
+class Chase(Generator):
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        alpha = np.zeros(len(u), F)
+        count = max(1, int(p.count))
+        for j in range(count):
+            base = self.phase + j / count
+            if p.bounce:
+                head = float(triangle(base))
+                sign = 1.0 if (base % 2.0) < 1.0 else -1.0
+                lvl = comet(u, head, p.length, p.tail, sign, False)
+            else:
+                lvl = comet(u, base % 1.0, p.length, p.tail, 1.0, True)
+            alpha = np.maximum(alpha, lvl)
+        return np.broadcast_to(self.col, (len(u), 3)), np.clip(alpha, 0.0, 1.0)
+
+
+class Noise(Generator):
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+        if not hasattr(self, "flow"):
+            self.flow = 0.0
+
+    def take_state(self, other):
+        super().take_state(other)
+        self.flow = getattr(other, "flow", 0.0)
+
+    def advance(self, dt, ctx):
+        self.flow += dt * self.p.flow
+
+    def render(self, u, seed):
+        p = self.p
+        x = (u - self.flow) * p.scale
+        y = np.full_like(x, self.phase)
+        v = 0.65 * value_noise(x, y, seed) + 0.35 * value_noise(2.0 * x + 13.7, 2.0 * y + 7.3, seed + 1)
+        v = np.clip((v - 0.5) * 1.8 + 0.5, 0.0, 1.0) ** p.contrast
+        return palette(self.cols, v, False), np.ones(len(u), F)
+
+
+class Twinkle(Generator):
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        i = np.arange(n, dtype=np.int64) + seed * 7919
+        x = self.phase + hash01(i, np.zeros(n, np.int64), seed)
+        k = np.floor(x).astype(np.int64)
+        f = x - k
+        active = hash01(i, k * 3 + 1, seed) < p.density
+        idx = np.minimum((hash01(i, k * 3 + 2, seed) * len(self.cols)).astype(np.int64), len(self.cols) - 1)
+        env = (np.sin(np.pi * f) ** p.sharpness) * active
+        return self.cols[idx], env.astype(F)
+
+
+GENERATORS: dict[str, type[Generator]] = {
+    "gradient": Gradient, "wave": Wave, "chase": Chase, "noise": Noise, "twinkle": Twinkle,
+}
+
+
+def register(name: str):
+    def deco(cls):
+        GENERATORS[name] = cls
+        return cls
+    return deco
+
+
+class CompiledEffect:
+    """Ein Effekt zum Abspielen. Hält Phasen und Hüllkurven über Änderungen hinweg."""
+
+    def __init__(self, effect: Effect, previous: "CompiledEffect | None" = None):
+        self.effect = effect
+        prev = previous.gens if previous else []
+        self.gens: list[Generator] = []
+        for i, layer in enumerate(effect.layers):
+            cls = GENERATORS[layer.generator]
+            old = prev[i] if i < len(prev) and type(prev[i]) is cls else None
+            self.gens.append(cls(layer, old))
+        self.mod = ParamModulator(effect, previous.mod if previous else None)
+        self.brightness = effect.brightness
+        self.speed = effect.speed
+
+    def advance(self, dt: float, ctx: ModContext | None = None) -> None:
+        ctx = ctx or ModContext()
+        vals = self.mod.values(dt, ctx)
+        self.brightness = vals.get("brightness", self.effect.brightness)
+        self.speed = vals.get("speed", self.effect.speed)
+        for g in self.gens:
+            g.update(dt, ctx, self.speed)
+
+    def render(self, u: np.ndarray, seed: int = 0) -> np.ndarray:
+        n = len(u)
+        out = np.zeros((n, 3), F)
+        for g in self.gens:
+            p = g.p
+            if not p.enabled or p.opacity <= 0:
+                continue
+            rgb, a = g.render(transform_u(u, p.direction), seed)
+            if p.blend == "normal":
+                a = (a * p.opacity)[:, None]
+                out = out * (1 - a) + rgb * a
+            elif p.blend == "add":
+                out = out + rgb * (a * p.opacity)[:, None]
+            elif p.blend == "multiply":
+                out = out * (1 - (a * p.opacity)[:, None] * (1 - rgb))
+            elif p.blend == "mask":
+                m = (rgb.max(axis=1) * a)[:, None]
+                out = out * (1 - p.opacity * (1 - m))
+        return np.clip(out * self.brightness, 0.0, 1.0).astype(F)

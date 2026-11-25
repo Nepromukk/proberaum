@@ -10,6 +10,10 @@ from lichtsteuerung.core import Core
 from lichtsteuerung.sim import SimDevice
 
 
+WHITE = {"name": "Weiß", "layers": [{"generator": "gradient", "colors": ["#ffffff"]}]}
+RED = {"name": "Rot", "layers": [{"generator": "gradient", "colors": ["#ff0000"]}]}
+
+
 def free_port(kind=socket.SOCK_DGRAM) -> int:
     with socket.socket(socket.AF_INET, kind) as s:
         s.bind(("127.0.0.1", 0))
@@ -58,8 +62,8 @@ def test_end_to_end_stream_and_limits(setup):
     assert wait_for(lambda: all(s.live and s.frames > 5 for s in sims))
 
     # Volles Weiß: Netzteil 8 A Budget, 3 Röhren → je ca. 2,67 A
-    r = client.post("/api/action/test.set", json={"effect": "solid", "values": {"color": "#ffffff", "brightness": 1}})
-    assert r.status_code == 200
+    r = client.post("/api/live", json={"target": "*", "effect": WHITE})
+    assert r.status_code == 200, r.json
     assert wait_for(lambda: all(s.frame[0] > 0 and s.frame[0] < 120 for s in sims))
     time.sleep(0.1)
     total = sum(s.estimate_ma() for s in sims)
@@ -67,8 +71,7 @@ def test_end_to_end_stream_and_limits(setup):
     assert total > 7500  # Budget wird ausgenutzt, nicht übermäßig gedimmt
 
     # Einzelnes Gerät überschreiben, Rest bleibt (Rot teilt sich weiter das Netzteil-Budget)
-    client.post("/api/action/test.set", json={"target": "adegan-101", "effect": "solid",
-                                              "values": {"color": "#ff0000", "brightness": 1}})
+    client.post("/api/live", json={"target": "adegan-101", "effect": RED})
     assert wait_for(lambda: sims[0].frame[1] == 0 and sims[0].frame[0] > 0)
     assert sims[1].frame[1] > 0
     assert sum(s.estimate_ma() for s in sims) <= 8000 * 1.001
@@ -101,7 +104,7 @@ def test_device_status_and_identify(setup):
     st = core.monitor.status()["adegan-101"]
     assert st["leds"] == 144 and st["pixel_mismatch"] is False
 
-    client.post("/api/action/test.set", json={"effect": "off"})
+    client.post("/api/action/effect.assign", json={"effect": "aus"})
     assert wait_for(lambda: max(sims[0].frame) == 0)
     assert client.post("/api/action/device.identify", json={"device": "adegan-101", "seconds": 2}).status_code == 200
     assert wait_for(lambda: max(sims[0].frame) > 0)
@@ -113,7 +116,9 @@ def test_api_validation_errors(setup):
     assert r.status_code == 400 and "id" in r.json["error"]
     r = client.post("/api/devices", json={"id": "a", "host": "1.2.3.4", "pixel_count": 10, "psu": "fehlt"})
     assert r.status_code == 400 and "Netzteil" in r.json["error"]
-    r = client.post("/api/action/test.set", json={"effect": "solid", "values": {"color": "blau"}})
+    r = client.post("/api/live", json={"effect": {"name": "x", "layers": [{"generator": "gradient", "colors": ["blau"]}]}})
+    assert r.status_code == 400
+    r = client.post("/api/action/effect.assign", json={"effect": "gibtsnicht"})
     assert r.status_code == 400
     r = client.post("/api/action/gibtsnicht", json={})
     assert r.status_code == 400
@@ -143,7 +148,7 @@ def test_runtime_survives_restart(tmp_path):
     core = Core(tmp_path / "d", use_git=False)
     core.start()
     core.actions.run("master.set", {"value": 0.3})
-    core.actions.run("test.set", {"effect": "rainbow", "values": {"speed": 1.0}})
+    core.actions.run("effect.assign", {"effect": "regenbogen"})
     time.sleep(0.4)
     core.stop()
     core2 = Core(tmp_path / "d", use_git=False)
@@ -152,7 +157,7 @@ def test_runtime_survives_restart(tmp_path):
     rt = core2.engine.runtime_state()
     core2.stop()
     assert rt["master"] == pytest.approx(0.3)
-    assert rt["assignments"]["*"]["effect"] == "rainbow"
+    assert rt["assignments"]["*"] == {"effect": "regenbogen"}
 
 
 def test_type_from_hostname_when_missing(setup):
@@ -170,5 +175,67 @@ def test_brightness_cap(setup):
     core, client, sims = setup
     add_sims(client, sims[:1])
     client.put("/api/devices/adegan-101", json={"max_brightness": 0.25})
-    client.post("/api/action/test.set", json={"effect": "solid", "values": {"color": "#ff0000", "brightness": 1}})
-    assert wait_for(lambda: sims[0].frame[0] == 63 and sims[0].frame[1] == 0)
+    client.post("/api/live", json={"effect": RED})
+    expected = int(255 * 0.25 ** core.settings.color.gamma)  # Grenze gilt für empfundene Helligkeit
+    assert wait_for(lambda: sims[0].frame[0] == expected and sims[0].frame[1] == 0)
+
+
+def test_draft_is_previewed_but_never_sent(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    client.post("/api/action/effect.assign", json={"effect": "aus"})
+    assert wait_for(lambda: sims[0].frames > 3 and max(sims[0].frame) == 0)
+    r = client.post("/api/draft", json={"target": "*", "effect": WHITE})
+    assert r.status_code == 200 and r.json["warnings"] == []
+    assert wait_for(lambda: (core.engine.draft_preview() or {}).get("adegan-101", b"\0")[0] > 0)
+    time.sleep(0.2)
+    assert max(sims[0].frame) == 0  # Entwurf geht nie an die Geräte
+    client.post("/api/draft", json={"effect": None})
+    assert wait_for(lambda: core.engine.draft_preview() is None)
+
+
+def test_saving_library_effect_updates_live(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    r = client.post("/api/effects", json={"effect": RED})
+    assert r.status_code == 201
+    key = r.json["id"]
+    client.post("/api/action/effect.assign", json={"effect": key})
+    assert wait_for(lambda: sims[0].frame[0] > 200 and sims[0].frame[2] == 0)
+    blue = {"name": "Rot", "layers": [{"generator": "gradient", "colors": ["#0000ff"]}]}
+    assert client.put(f"/api/effects/{key}", json={"effect": blue}).status_code == 200
+    assert wait_for(lambda: sims[0].frame[2] > 200 and sims[0].frame[0] == 0)
+    assert client.get(f"/api/effects/{key}").json["effect"]["layers"][0]["colors"] == ["#0000ff"]
+    assert client.delete(f"/api/effects/{key}").status_code == 204
+    assert client.get(f"/api/effects/{key}").status_code == 404
+
+
+def test_gamma_sent_linear_preview_perceptual(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    gray = {"name": "Grau", "layers": [{"generator": "gradient", "colors": ["#808080"]}]}
+    client.post("/api/live", json={"effect": gray})
+    expected = int(255 * (128 / 255) ** 2.2)
+    assert wait_for(lambda: sims[0].frame[0] == expected)
+    assert abs(core.engine.preview()["adegan-101"][0] - 128) <= 1
+
+
+def test_import_ai_text_and_prompt(setup):
+    core, client, sims = setup
+    r = client.post("/api/effects/import", json={"text": 'Hier: ```json\n{"name": "X", "brightness": 3, "layers": []}\n```'})
+    assert r.status_code == 200 and r.json["effect"]["brightness"] == 1 and r.json["warnings"]
+    r = client.post("/api/effects/prompt", json={"wish": "grünes Leuchten", "effect": RED})
+    assert "grünes Leuchten" in r.json["text"] and "# Aktueller Effekt" in r.json["text"]
+    assert "generators" in client.get("/api/effects/schema").json["catalog"]
+
+
+def test_geometry_bulk_save_and_layout_preview(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:2])
+    r = client.post("/api/layout/adegan-101", json={"length_m": 0.5})
+    assert r.json["local"][0][0] == pytest.approx(-0.25)
+    r = client.put("/api/geometry", json={"adegan-101": {"position": [1, 2, 2.5]}, "adegan-102": {"rotation": [0, 0, 90]}})
+    assert r.status_code == 200
+    assert core.get_device("adegan-101").geometry.position == (1, 2, 2.5)
+    assert core.get_device("adegan-102").geometry.rotation == (0, 0, 90)
+    assert client.put("/api/geometry", json={"gibtsnicht": {}}).status_code == 404

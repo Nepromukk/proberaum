@@ -35,9 +35,11 @@ class Geometry(_Model):
     width: int | None = Field(default=None, gt=0)
     height: int | None = Field(default=None, gt=0)
     serpentine: bool = False
-    # cylinder (z. B. Pflanzentopf)
+    spacing_m: float | None = Field(default=None, gt=0)  # matrix: Abstand der Pixel
+    # cylinder (z. B. Pflanzentopf mit eingewebter Lichterkette, von oben nach unten)
     radius_m: float | None = Field(default=None, gt=0)
     height_m: float | None = Field(default=None, gt=0)
+    turns: float | None = Field(default=None, gt=0)  # cylinder: Windungen der Kette um den Topf
 
 
 class DeviceType(_Model):
@@ -88,6 +90,20 @@ class PowerSettings(_Model):
     warn_ratio: float = Field(default=0.2, ge=0, le=1)
 
 
+class Room(_Model):
+    """Raummaße in Metern für die Raumansicht. x = Breite, y = Tiefe, z = Höhe."""
+
+    width_m: float = Field(default=6.0, gt=0, le=100)
+    depth_m: float = Field(default=4.0, gt=0, le=100)
+    height_m: float = Field(default=2.6, gt=0, le=20)
+
+
+class ColorSettings(_Model):
+    # Gammakorrektur: Effekte rechnen in empfundener Helligkeit, die LEDs bekommen Wert^gamma.
+    # 1.0 = aus. WLED selbst muss dann "Disable realtime gamma correction" an haben.
+    gamma: float = Field(default=2.2, ge=1.0, le=3.0)
+
+
 class GitSettings(_Model):
     auto_commit: bool = True
 
@@ -106,6 +122,8 @@ class Settings(_Model):
     naming: Naming = Field(default_factory=Naming)
     device_types: dict[str, DeviceType] = Field(default_factory=default_device_types)
     power: PowerSettings = Field(default_factory=PowerSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+    room: Room = Field(default_factory=Room)
     git: GitSettings = Field(default_factory=GitSettings)
     web: WebSettings = Field(default_factory=WebSettings)
     # Abstand der WLED-Statusabfragen in Sekunden
