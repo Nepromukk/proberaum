@@ -1,0 +1,7 @@
+# Laufzeit-Zustand, ändert sich ständig
+runtime.json
+*.tmp
+# Audio-Aufnahmen werden groß
+recordings/
+# Logs des Dienstes
+logs/
