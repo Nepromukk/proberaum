@@ -1,0 +1,192 @@
+"""Web-Backend: REST-API, WebSocket und Auslieferung der Oberfläche."""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from flask import Flask, jsonify, redirect, request, send_from_directory
+from flask_sock import Sock
+
+from .actions import ActionError
+from .core import ConfigError, Core, NotFound
+
+log = logging.getLogger(__name__)
+
+STATIC = Path(__file__).parent / "static"
+
+
+class Hub:
+    """Verbundene Browser: Vorschau-Bilder und Status per WebSocket verteilen."""
+
+    STATUS_INTERVAL = 0.25
+
+    def __init__(self, core: Core):
+        self.core = core
+        self._clients: dict[Any, threading.Lock] = {}
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="ws-hub", daemon=True)
+        core.on_change(self._on_change)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def add(self, ws) -> None:
+        with self._lock:
+            self._clients[ws] = threading.Lock()
+
+    def remove(self, ws) -> None:
+        with self._lock:
+            self._clients.pop(ws, None)
+
+    def send(self, ws, msg: dict[str, Any]) -> None:
+        with self._lock:
+            lock = self._clients.get(ws)
+        if lock is None:
+            return
+        try:
+            with lock:
+                ws.send(json.dumps(msg, separators=(",", ":")))
+        except Exception:
+            self.remove(ws)
+
+    def broadcast(self, msg: dict[str, Any]) -> None:
+        with self._lock:
+            clients = list(self._clients)
+        for ws in clients:
+            self.send(ws, msg)
+
+    def _on_change(self, what: str) -> None:
+        if what == "config":
+            self.broadcast({"t": "config"})
+
+    def _run(self) -> None:
+        last_status = 0.0
+        while not self._stop.is_set():
+            period = 1.0 / self.core.settings.preview_fps
+            if self._clients:
+                frames = {k: base64.b64encode(v).decode("ascii")
+                          for k, v in self.core.engine.preview().items()}
+                self.broadcast({"t": "frames", "d": frames})
+                now = time.monotonic()
+                if now - last_status >= self.STATUS_INTERVAL:
+                    last_status = now
+                    self.broadcast({"t": "live", "d": self.core.live()})
+            time.sleep(period)
+
+
+def create_app(core: Core) -> tuple[Flask, Hub]:
+    app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
+    app.json.ensure_ascii = False
+    app.json.sort_keys = False
+    sock = Sock(app)
+    hub = Hub(core)
+
+    def body() -> dict[str, Any]:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise ConfigError("JSON-Objekt erwartet")
+        return data
+
+    @app.errorhandler(ConfigError)
+    @app.errorhandler(ActionError)
+    def _bad_request(e):
+        return jsonify(error=str(e)), 400
+
+    @app.errorhandler(NotFound)
+    def _not_found(e):
+        return jsonify(error=str(e)), 404
+
+    @app.get("/")
+    def index():
+        return redirect("/editor")
+
+    @app.get("/editor")
+    def editor():
+        return send_from_directory(STATIC, "editor.html")
+
+    @app.get("/api/state")
+    def api_state():
+        return jsonify(core.state())
+
+    @app.get("/api/live")
+    def api_live():
+        return jsonify(core.live())
+
+    @app.post("/api/devices")
+    def api_device_add():
+        return jsonify(core.add_device(body()).model_dump(mode="json")), 201
+
+    @app.put("/api/devices/<dev_id>")
+    def api_device_update(dev_id: str):
+        return jsonify(core.update_device(dev_id, body()).model_dump(mode="json"))
+
+    @app.delete("/api/devices/<dev_id>")
+    def api_device_delete(dev_id: str):
+        core.delete_device(dev_id)
+        return "", 204
+
+    @app.post("/api/psus")
+    def api_psu_add():
+        return jsonify(core.add_psu(body()).model_dump(mode="json")), 201
+
+    @app.put("/api/psus/<psu_id>")
+    def api_psu_update(psu_id: str):
+        return jsonify(core.update_psu(psu_id, body()).model_dump(mode="json"))
+
+    @app.delete("/api/psus/<psu_id>")
+    def api_psu_delete(psu_id: str):
+        core.delete_psu(psu_id)
+        return "", 204
+
+    @app.put("/api/settings")
+    def api_settings():
+        return jsonify(core.update_settings(body()).model_dump(mode="json"))
+
+    @app.post("/api/discover")
+    def api_discover():
+        data = request.get_json(silent=True) or {}
+        return jsonify(core.discover(data.get("mode", "mdns"), data.get("cidr")))
+
+    @app.get("/api/actions")
+    def api_actions():
+        return jsonify(core.actions.catalog())
+
+    @app.post("/api/action/<name>")
+    def api_action(name: str):
+        data = request.get_json(silent=True) or {}
+        core.actions.run(name, data)
+        return jsonify(ok=True)
+
+    @sock.route("/ws")
+    def ws_route(ws):
+        hub.add(ws)
+        try:
+            while True:
+                raw = ws.receive()
+                if raw is None:
+                    break
+                try:
+                    msg = json.loads(raw)
+                except (TypeError, ValueError):
+                    continue
+                if msg.get("t") == "action":
+                    reply: dict[str, Any] = {"t": "result", "id": msg.get("id"), "ok": True}
+                    try:
+                        core.actions.run(str(msg.get("name")), msg.get("params") or {})
+                    except (ActionError, KeyError) as e:
+                        reply.update(ok=False, error=str(e))
+                    hub.send(ws, reply)
+        finally:
+            hub.remove(ws)
+
+    return app, hub

@@ -1,0 +1,309 @@
+# Projektplan: Zentrale Lichtsteuerung (WLED + Audio-Engine + Effektgenerator)
+
+*Arbeitstitel offen, Name wird festgelegt, wenn das Ganze Form annimmt · Stand: 25.11.2026*
+
+## Umsetzungsstand
+
+| Phase | Stand |
+|---|---|
+| 1 – Pipeline | ✅ umgesetzt (Code in `lichtsteuerung/`, getestet gegen den WLED-Simulator, noch nicht an echter Hardware) |
+| 2 – Effekt-Engine | als Nächstes |
+
+**Entscheidungen aus Phase 1:**
+- **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.
+- **Helligkeitsgrenze pro Gerät bzw. Typ** zusätzlich zur Strombegrenzung: Die Röhren sollen ohnehin nicht voll leuchten, sonst wird es auf dem Floor zu hell.
+- **Daten im proberaum-Repo** (`lichtsteuerung/daten/`): ein Repo für Code und Daten, Abgleich Zuhause ↔ Raum per `git pull`/`git push`. Auto-Commits des Programms enthalten nur den Datenordner.
+- **Oberfläche:** Flask mit eingebautem Server, Vanilla-JS ohne Build-Schritt. Phase 1 hat eine Setup-Seite (Geräte, Netzteile, Testeffekt, Einstellungen).
+
+---
+
+## Ziel
+
+Ein Programm, das zentral von einem Rechner aus alle WLED-Geräte im Proberaum (`korriban`) steuert: LED-Röhren, Fackeln, Pflanzen, später Pixel-Vorhang, dazu geliehene WLED-Geräte. Es vereint in einer Oberfläche:
+
+- **Eine einheitliche, native Steuerung:** Alle Effekte, ruhig oder audioreaktiv, rechnet das Programm selbst und streamt sie per DDP an die ESPs. WLED ist nur noch Empfänger. Es gibt kein Umschalten zwischen WLED und einer Audio-Software, keine Modi.
+- **Audioreaktivität eingebaut:** eigene Engine statt LedFx, als Modulationsquelle für jeden Effekt
+- **Effektgenerator:** eigene Effekte bauen, einfach, detailliert oder mit einer KI (künstliche Intelligenz) nach Wahl
+- **Sets & Playlists:** komplette DJ-Sets mit vorbereiteten Abläufen abdecken
+- **Vorbereitung zu Hause:** Set-Aufnahmen abspielen und Effekte in einer groben Raumansicht vorab einstellen
+- **Bedienung:** per App im Browser (PC, Tablet, Handy) und per MIDI-Controller, **auch für andere Leute und absolute Anfänger** (einfacher Modus)
+
+Leitgedanke: **gezielte Effekte statt Dauergeflacker.** Ruhige Grundstimmung, audioreaktive Momente nur bewusst (z. B. Drops bei Neurofunk, ca. 185 BPM).
+
+---
+
+## Architektur im Überblick
+
+```
+Audio-Eingang (live oder Datei) ──► Audio-Analyse ──► Modulationsquellen (+ Tempo)
+                                                            │
+Set/Playlist-Ablauf ──► Szenen ──► Effekt-Engine (Ebenen + Modulation) ◄── Effekte (JSON, Git)
+                                                            │                    ▲
+                                    Raum-Zuordnung (Pixel → Geräte)              │
+                                                            │           KI nach Wahl
+                         Helligkeitsgrenze + Farbkorrektur + Strombegrenzung  (Copy & Paste / API / MCP)
+                                                            ▼
+                                     DDP-Stream (UDP, Port 4048), dauerhaft
+                                                            ▼
+                                          ESPs mit WLED (nur Empfänger)
+
+   Render-Schleife (eigener Thread/Prozess, fester Takt)
+        ▲  Befehle
+Backend (Python/Flask + WebSocket) ◄──► App im Browser: /live · /editor
+                                   ◄──► MIDI-Controller
+```
+
+**Prinzip: eine Steuerung, ein Weg.** Das Programm sendet ununterbrochen Pixeldaten an alle Geräte, auch bei ruhigem Grundlicht oder „aus" (dann eben schwarz). Was auf den Lampen passiert, entscheidet ausschließlich das Programm. Übergänge zwischen Szenen sind echte Überblendungen statt harter Moduswechsel.
+
+Die WLED-JSON-API wird nur noch im Hintergrund genutzt: einmalige Einrichtung der Geräte, Statusabfrage und das Hinterlegen eines Ausfall-Presets (siehe Baustein 1).
+
+**Render-Schleife getrennt vom Web-Teil:** Die Effekte werden in einem eigenen Thread bzw. Prozess mit festem Takt berechnet. Das Backend nimmt nur Befehle entgegen und leitet sie weiter. Klicks im Editor oder viele verbundene Clients bringen das Licht dadurch nicht ins Ruckeln.
+
+**Latenz-Ziel:** vom Ton bis zum Licht unter 50 ms. Messung ab Phase 3 (Audiopuffer, Bildrate, WLAN).
+
+---
+
+## Plattform & Betrieb
+
+- **Läuft auf jedem PC:** Linux, Windows und macOS. Laptop, fest installierter Mini-PC im Raum oder Rechner zu Hause, keine Abhängigkeit von einem bestimmten Gerät
+- **Als Dienst startbar** (Linux: systemd, Windows: Dienst bzw. Autostart): startet mit dem Rechner und aktiviert sofort die zuletzt aktive Szene
+- **Steuerung per App:** Die Oberfläche ist eine PWA (Progressive Web App). Sie lässt sich auf iPad, iPhone oder Android auf den Homescreen legen, startet im Vollbild und fühlt sich wie eine App an, ohne App-Store und ohne separate Entwicklung
+  - Optimiert für Touch: große Buttons, Fader, Hoch- und Querformat
+  - Zugriff im lokalen Netz, optional mit PIN geschützt
+  - Automatisches Wiederverbinden, wenn das Tablet kurz das WLAN verliert
+
+---
+
+## Bausteine
+
+### 1. Geräteverwaltung & Ausgabe
+- **Geräte-Erkennung:** ESPs werden im Netz automatisch gefunden (mDNS bzw. Subnetz-Scan als Fallback). Das funktioniert für eigene und fremde WLED-Geräte gleichermaßen.
+  - **Eigene Geräte, optionales Namensschema** `adegan-<Ziffer><Nr>`: Die Ziffer verweist auf einen Gerätetyp, das Programm schlägt Typ, Form und Pixelanzahl vor. Standard-Typen: 1 = Röhre (Linie, 144 Pixel), 2 = Fackel, 3 = Vorhang-Modul (2D), 4 = Kristall/Deko. Weitere Typen (z. B. Pflanze) frei ergänzbar.
+  - **Fremde/geliehene Geräte:** Name, Pixelanzahl, Matrix-Größe und die in WLED eingestellte Stromgrenze kommen aus dem Gerät. Typ optional.
+- Geräte-Config (Datei): ID, Host/IP, Pixelanzahl, Typ, Gruppen, Position im Raum, Netzteil-Gruppe, Strom- und Helligkeitsgrenze
+- DDP-Sender (Distributed Display Protocol: 10 Byte Header + RGB-Daten per UDP), Unicast an jedes Gerät
+- Gleichmäßige Bildrate (z. B. 40–60 Bilder pro Sekunde), alle Geräte im selben Takt
+- WLED-API-Client, nur im Hintergrund:
+  - **Einrichtung:** Geräte automatisch passend konfigurieren (Realtime-Empfang an, Helligkeit auf Maximum, damit das Programm die Helligkeit allein bestimmt)
+  - **Status:** Gerät erreichbar? Empfängt es den Stream? Anzeige in der Oberfläche
+  - **Ausfall-Fallback:** Auf jedem ESP wird ein ruhiges Grundlicht-Preset hinterlegt. Fällt der Rechner aus oder stürzt das Programm ab, wechselt WLED nach kurzem Timeout selbstständig dorthin. Das ist kein Modus zum Umschalten, sondern ein Sicherheitsnetz, damit der Raum nicht plötzlich dunkel ist.
+
+### 2. Strom- und Helligkeitsbegrenzung
+Die Strombegrenzung von WLED (ABL, Automatic Brightness Limiter) greift im Streaming-Betrieb nicht zuverlässig. Deshalb begrenzt das Programm selbst, und zwar als letzter Schritt vor dem Senden.
+
+- Stromschätzung pro Bild: Ruhestrom + Summe der RGB-Werte × ca. 20 mA pro Kanal bei voller Helligkeit (≈ 60 mA pro LED bei Weiß)
+- **Grenze pro Gerät:** Standard 4 A pro Röhre. Begründung: Hohlbuchsen 5,5×2,1 sind meist nur für 3–5 A ausgelegt (Datenblatt prüfen)
+- **Grenze pro Netzteil-Gruppe:** Geräte am selben Netzteil teilen sich das Budget (Standard: 80 % der Nennleistung)
+- Bei Überschreitung wird die Helligkeit des Geräts bzw. der Gruppe proportional gesenkt, nicht abgeschnitten. Farben und Verläufe bleiben erhalten.
+- Anzeige in der Oberfläche: geschätzter Strom pro Gerät und Netzteil, Warnung bei häufigem Begrenzen
+- **Helligkeitsgrenze** pro Gerät bzw. Typ als gestalterische Obergrenze, unabhängig vom Strom. Die Röhren sollen ohnehin nicht voll leuchten, sonst wird es auf dem Floor zu hell.
+
+**Faustregel für die Röhren (WS2812B, 144 LEDs, 1 m):**
+
+| | Wert |
+|---|---|
+| Maximum bei vollem Weiß | ca. 8,6 A |
+| Eine Grundfarbe voll (z. B. Rot) | ca. 2,9 A |
+| Begrenzung pro Röhre (wegen Hohlbuchse) | 4 A |
+| Mean Well LRS-50-5 (10 A, 80 % = 8 A) | **2 Röhren pro Netzteil** |
+| Mean Well LRS-150-12 | 12 V, ohne Spannungswandler nicht für die 5-V-Röhren nutzbar |
+
+### 3. Farbkorrektur
+- **Globale Gammakorrektur:** Helligkeitsstufen wirken für das Auge gleichmäßig, dunkle Töne werden nicht matschig. Wichtig fürs Dungeon-Licht mit viel niedriger Helligkeit
+- **Farbabgleich pro Gerät bzw. Gerätetyp:** Verstärkung pro Farbkanal, damit dasselbe „Rot" auf Röhren und Fairy Lights gleich aussieht
+- Kalibrierung über eine einfache Testansicht: Farbe auf allen Geräten gleichzeitig, pro Gerät nachregeln
+
+### 4. Audio-Engine
+
+**Audioquellen (Auswahl in den Einstellungen):**
+
+| Quelle | Bewertung |
+|---|---|
+| **USB-Soundkarte am Mischpult** | Empfohlen. Sauberer Line-Pegel, stabil, unabhängig vom Rechner |
+| **Master-Ausgang per Aux in den Rechner** | Notlösung. Viele Laptops haben nur eine kombinierte Kopfhörer-/Headset-Buchse mit Mikrofon-Eingang: Mono, für Mikrofonpegel gebaut, ein Line-Signal übersteuert leicht. MacBooks haben gar keinen Line-Eingang. Wenn Aux, dann mit Pegelabschwächung |
+| **Audiodatei** (WAV, FLAC, MP3) | Zum Vorbereiten zu Hause, siehe Baustein 5 |
+
+- Eingangsgerät wählbar, Pegelanzeige, Eingangsverstärkung einstellbar
+- Automatische Pegelanpassung (langsame Normalisierung), damit Effekte nicht davon abhängen, wie laut das Pult gerade fährt
+- Für die Analyse reicht ein Kanal (Mono-Summe)
+
+**Analyse:**
+- Aufnahme über `sounddevice`
+- FFT (Fast Fourier Transform) mit `numpy` → Pegel je Band: Bass, Mitten, Höhen
+- Beat-Erkennung (`aubio`)
+- **Drop-/Build-up-Erkennung:** Bassenergie springt nach einer Phase mit wenig Bass
+- Glättung, Schwellwerte und Abklingzeiten einstellbar
+
+**Tempo-Sync (optional pro Effekt):**
+- Erkannte BPM (Beats per Minute) plus **Tap-Tempo-Taste** zum Korrigieren oder manuellen Setzen
+- Geschwindigkeiten wahlweise frei (Hertz/Sekunden) oder **musikalisch**: 1/4, 1/2, 1 Takt, 2 Takte, 4 Takte …
+- Wellen und Lauflichter laufen dadurch im Takt mit, ohne auf jeden einzelnen Kick zu reagieren
+- Tempo-Anzeige in der Live-Ansicht, Tap-Tempo auch per MIDI-Pad
+
+### 5. Vorbereitung zu Hause (Aufnahme & Wiedergabe)
+Ziel: ein Set vorab zu Hause durchspielen und die Effekte einstellen, ohne PA und ohne aufgebaute Lampen.
+
+- **Audiodatei importieren** (z. B. ein vorab geschickter Set-Mitschnitt) und abspielen. Die Analyse läuft exakt wie live, Drops und Beats werden genauso erkannt
+- **Eigene Aufnahme** im Proberaum direkt aus dem Programm heraus (Audio-Eingang → Datei)
+- **Grobe Raumansicht:** Die Vorschau zeigt die Geräte so, wie sie im Raum hängen. Draufsicht bzw. einfache 3D-Ansicht auf Basis der Positionen aus der Raum-Zuordnung: Röhren an der Decke, Fackeln an der Wand, Pflanzen als Zylinder. Grob, aber ausreichend, um Wirkung und Abläufe zu beurteilen
+- Transport-Steuerung: Play, Pause, Spulen, Abschnitte als Schleife wiederholen (z. B. einen Drop zehnmal hintereinander zum Feintuning)
+- Erkannte Ereignisse (Beats, Build-ups, Drops) als Markierungen auf einer Zeitleiste
+- Alle Einstellungen (Schwellwerte, Effekte, Szenen, Sets) werden wie live gespeichert und sind im Proberaum sofort einsatzbereit
+- **Ausgabe wahlweise:** nur Vorschau, oder zusätzlich an echte Geräte, falls zu Hause ein paar Röhren angeschlossen sind
+
+### 6. Effekt-Engine
+- Effekt = Stapel von **Ebenen**
+- **Generatoren:** Farbverlauf, Lauflicht, Welle, Puls, Rauschen (Feuer/Nebel), Funkeln, Balken
+- **Nachbauten beliebter WLED-Effekte** als eigene Generatoren (z. B. Feuer, Lauflicht-Varianten, Funkeln, Atmen), damit nichts fehlt, was WLED selbst konnte. Dafür sind sie im Programm voll parametrierbar, mischbar und audio-modulierbar.
+- **Parameter** je Generator: Farbe/Palette, Tempo, Breite, Richtung, Weichheit, Position
+- **Mischmodi:** addieren, multiplizieren, maskieren, überdecken
+- **Modulation:** jeder Parameter koppelbar an Audio (Band, Beat, Drop), LFO (Low Frequency Oscillator, optional tempo-synchron), Zufall oder manuellen Fader, mit Hüllkurve (Anstieg/Abklingen)
+- Effekte als JSON gespeichert
+- **Dokumentiertes JSON-Schema** mit Beispielen: Grundlage für Validierung und für die KI-Anbindung
+
+### 7. Raum-Zuordnung
+- Jedes Gerät hat eine Position und Form: Linie (Röhre), Punkt/Gruppe (Fackel), 2D-Fläche (Vorhang), Zylinder (Pflanzentopf)
+- **Ab Phase 2:** Positionen erfassen und für die grobe Raumansicht nutzen
+- **Später:** Effekte werden im Raum gerechnet und auf die Geräte verteilt, z. B. läuft eine Welle einmal durch alle Röhren
+- Von Anfang an im Datenmodell vorgesehen (umgesetzt in Phase 1)
+
+### 8. Szenen & Makros
+- **Szene** = Zuweisung von Effekten zu Geräten bzw. Gruppen
+- **Überblendung** zwischen Szenen mit einstellbarer Dauer (von hartem Schnitt bis langsamem Übergang)
+- **Makro** = ein Regler, der mehrere echte Parameter gleichzeitig steuert, je mit eigenem Bereich. Die Bedeutung ist pro Szene definierbar (z. B. „Intensität" in „Dungeon")
+
+### 9. Bedienoberflächen: drei Stufen auf demselben Kern
+
+**Anspruch:** Gute, intuitive Bedienung ist essenziell. Auch andere Leute sollen das Licht steuern können, im einfachen Modus auch absolute Anfänger ohne Erklärung.
+
+| Stufe | Zweck | Inhalt |
+|---|---|---|
+| **Live** (`/live`) | Abspielen während Musik läuft, z. B. Tablet am Mischpult | Szenen-Buttons, Master-Helligkeit, Makros (Intensität, Tempo, Farbstimmung), Tap-Tempo, Blackout, Flash, Freeze, Gruppen an/aus, Set-Steuerung (weiter/zurück) |
+| **Einfach bauen** (`/editor`, einfacher Modus) | Schnell Effekte aus Vorlagen bauen | Vorlage wählen, wenige Regler, Audio-Reaktion als Auswahl, max. 2–3 Vorlagen kombinieren, „Variieren"-Button, KI-Eingabefeld |
+| **Advanced** (`/editor`, Advanced-Modus) | Volle Kontrolle | alle Ebenen, Parameter, Mischmodi, Modulation, Raum-Zuordnung, Geräte, Strom, Farbkorrektur, Szenen, Makros, Sets |
+
+- **Einfach → Advanced:** Jeder einfache Effekt lässt sich im Advanced-Editor öffnen und erweitern
+- **Advanced → Einfach:** Parameter als „im einfachen Modus sichtbar" markieren (Name + Bereich), dadurch wird der Effekt zur neuen Vorlage
+- Vorschau im Browser (Canvas), also auch ohne Hardware nutzbar
+- Mehrere Clients gleichzeitig, synchronisiert per WebSocket
+- Einfacher Modus und Live-Ansicht ohne Fachbegriffe, mit sicheren Grenzen (nichts kaputt machbar, Rückgängig)
+
+### 10. MIDI-Steuerung (Musical Instrument Digital Interface)
+- USB-MIDI-Controller am Rechner, z. B. Pad-Controller mit Fadern (Typ Akai APC Mini, Novation Launchpad, Akai LPD8)
+- **Pads** (Noten-Nachrichten): Szenen auslösen, Blackout, Flash, Freeze, Gruppen an/aus, Set weiter/zurück, Tap-Tempo
+  - Verhalten je Pad wählbar: *Umschalten* (einmal drücken = an, nochmal = aus) oder *Momentan* (nur solange gedrückt, z. B. Flash)
+  - Anschlagstärke optional als Intensität nutzbar (z. B. stärker drücken = hellerer Blitz)
+- **Fader/Drehregler** (Control-Change-Nachrichten): Makros, Master-Helligkeit, Tempo
+- **MIDI-Learn:** In der Oberfläche eine Funktion anklicken, dann Pad oder Regler bewegen, und die Zuordnung steht. Keine Kanal- oder Notennummern von Hand eintragen.
+- **Rückmeldung auf dem Controller:** Bei Controllern mit beleuchteten Pads zeigen die Pad-LEDs den Zustand an (aktive Szene, Blackout an …)
+- Zuordnungen als JSON gespeichert, mehrere Profile möglich (z. B. pro Controller)
+- MIDI ist nur ein weiterer Eingang auf dieselben Aktionen wie die Live-Oberfläche. App und Pad funktionieren gleichzeitig und bleiben synchron. (Zentrale Aktionen mit Art und Wertebereich existieren seit Phase 1.)
+
+### 11. KI-Anbindung (KI nach Wahl)
+Funktioniert, weil Effekte als JSON mit festem, dokumentiertem Schema beschrieben sind. Die KI muss keinen Code schreiben, sondern nur eine Effektbeschreibung ausfüllen. Das Programm ist an keinen Anbieter gebunden.
+
+**Was man damit macht:**
+- Effekt in Worten beschreiben, z. B. *„dunkelrotes Glimmen wie Glut, bei jedem Drop ein weißer Blitz, der langsam von der Mitte nach außen ausläuft"*
+- **Nachbessern per Text:** *„langsamer"*, *„mehr Orange"*, *„weniger Funkeln"*
+- **Variationen:** „Gib mir 3 Varianten davon"
+- Ganze Szenen oder Set-Abläufe vorschlagen lassen
+
+**Drei Wege, beliebig kombinierbar:**
+
+| Weg | Wie | Aufwand |
+|---|---|---|
+| **Copy & Paste** | Button „Prompt kopieren" erzeugt einen Text mit Schema, Beispielen, aktuellem Effekt und Wunsch. In einen beliebigen KI-Chat einfügen, das JSON zurück ins Programm einfügen | keiner, ab Phase 2 |
+| **API, Anbieter wählbar** | In den Einstellungen Anbieter, Modell und API-Schlüssel eintragen. Unterstützt werden gängige Schnittstellen (Anthropic, OpenAI und alle dazu kompatiblen Anbieter, Google). Eingabefeld direkt im Editor | gering |
+| **MCP-Server** (Model Context Protocol) | Das Programm bietet Werkzeuge wie „Effekt anlegen", „Effekt ändern", „Szene bauen", „Geräte auflisten" an. Eine KI-App, die MCP unterstützt, arbeitet damit direkt im Programm, und das Ergebnis erscheint sofort in der Vorschau | mittel, optional |
+
+**Für alle Wege gilt:**
+- **Validierung:** ungültige oder unsinnige Werte werden abgefangen bzw. korrigiert, bevor etwas an die Lampen geht
+- **Vorschau zuerst:** Ergebnis landet in der Vorschau, erst nach Bestätigung live
+- Ergebnis ist ein normaler Effekt: im einfachen oder Advanced-Editor weiter bearbeitbar
+- KI wird nur beim **Erstellen** genutzt. Live läuft alles lokal ohne KI und ohne Internet
+
+### 12. Sets & Playlists
+Ziel: ein komplettes DJ-Set mit vorbereitetem Lichtablauf abdecken.
+
+**Stufe 1 – Setlisten (Cue-Listen)**
+- Ein Set = geordnete Liste von Einträgen, je Eintrag: Track (Titel/Notiz), Szene, optional Effekt-Zuordnungen für Abschnitte (Intro, Build-up, Drop, Breakdown)
+- Weiterschalten per Pad, Tastatur oder App
+- Pro Set eine **Grundstimmung** (Palette, Intensitätsbereich), damit ein Set einheitlich aussieht
+- Sets als JSON speicherbar, duplizierbar, umsortierbar
+- Zu Hause mit dem Set-Mitschnitt durchspielbar (Baustein 5)
+
+**Stufe 2 – Automatik innerhalb eines Tracks**
+- Die Live-Analyse erkennt Build-up, Drop und Breakdown und schaltet innerhalb des aktuellen Eintrags automatisch auf die passende Abschnitts-Szene
+- Regeln je Set einstellbar, z. B. „Drop-Blitz nur bei jedem 2. Drop", „nach Drop 30 s hohe Intensität, dann zurück", Mindestabstand zwischen Wechseln
+- Manuelles Eingreifen jederzeit möglich (Automatik pausieren, Szene erzwingen)
+
+### 13. Versionierung mit Git
+- Alle Daten (Effekte, Szenen, Sets, Geräte, MIDI-Profile, Einstellungen) liegen als JSON im Datenordner `lichtsteuerung/daten/` des proberaum-Repos
+- Änderungen nachvollziehbar, alte Stände wiederherstellbar, Abgleich zwischen Rechner zu Hause und Rechner im Raum per `git pull`/`git push`
+- Speichern im Programm legt automatisch einen Commit an, der nur den Datenordner enthält (abschaltbar)
+
+---
+
+## Bau-Reihenfolge
+
+| Phase | Inhalt | Ergebnis |
+|---|---|---|
+| **1 – Pipeline** ✅ | Geräte-Erkennung (eigene und fremde Geräte), Geräte-Config inkl. Netzteil-Gruppen, Render-Schleife im eigenen Thread, DDP-Sender, Strom- und Helligkeitsbegrenzung, Testeffekt, Git-Datenordner, Setup-Seite, Simulator | Rechner steuert die Röhren direkt und sicher an |
+| **2 – Effekt-Engine** | Ebenensystem, 3–4 Generatoren, Positionen erfassen, grobe Raumansicht, Gammakorrektur, JSON-Schema dokumentieren, „Prompt kopieren"-Button | Effekte bauen und so sehen, wie sie im Raum wirken. KI per Copy & Paste nutzbar |
+| **3 – Audio** | Audio-Eingang (USB/Aux), Pegelanpassung, Datei-Import, Aufnahme, Wiedergabe mit Zeitleiste, Analyse, Modulation, Drop-Erkennung, Tempo-Sync (optional), Latenzmessung | **Erstes brauchbares Werkzeug, auch zu Hause vorbereitbar** |
+| **4 – Szenen & Betrieb** | Szenen, Gruppen, Überblendungen, WLED-Nachbauten, automatische Geräte-Einrichtung, Ausfall-Fallback, Farbabgleich pro Gerät, Start als Dienst | Grundlicht und Effekte nativ aus einem Programm, stabil im Dauerbetrieb |
+| **5 – Live & App** | `/live`-Oberfläche als PWA, Makros, Tap-Tempo, Blackout/Flash/Freeze, PIN-Schutz | Bedienbar per Tablet/Handy, während Musik läuft |
+| | **→ Version 1 fertig. Danach neu priorisieren.** | |
+| **6 – MIDI** | MIDI-Eingang, MIDI-Learn, Pad-Verhalten, LED-Rückmeldung | Bedienung mit echten Pads und Fadern |
+| **7 – Sets Stufe 1** | Setlisten, Weiterschalten, Grundstimmung pro Set | Ganze Sets vorbereitet abfahren |
+| **8 – Einfacher Editor + KI** | Vorlagen, vereinfachte Regler, Variieren, KI per API (Anbieter wählbar), Nachbessern per Text, optional MCP-Server | Schnelles Effektebauen, auch per KI |
+| **9 – Sets Stufe 2** | Automatische Abschnittswechsel, Regeln je Set | Set läuft weitgehend von selbst |
+| **10 – Raum-Effekte** | Effekte im Raum rechnen und über mehrere Geräte verteilen | Installation statt einzelner Lichter |
+
+Das Design (gemeinsamer Kern, getrennte Render-Schleife, Trennung Live/Editor, Raum-Datenmodell, zentrale Aktionen für App und MIDI, JSON-Schema) steht ab Phase 1. Die Phasen bauen danach nur Funktionen aus.
+
+### Später prüfen (nicht eingeplant)
+- **Track-Synchronisation mit DJ-Software:** Das Programm erkennt, welcher Track läuft und an welcher Stelle, und springt automatisch zum passenden Set-Eintrag. Mögliche Wege je nach Ausrüstung: Pioneer-Player per Pro DJ Link (z. B. Open-Source-Bibliothek Beat Link), MIDI-Clock oder Ableton Link (nur Tempo und Takt), Software mit offener Schnittstelle (z. B. Mixxx). **Vorher klären:** rekordbox (Lighting-Modus) und SoundSwitch bieten schon phrasenbasierte Lichtshows. Ob die sich sinnvoll mit WLED bzw. diesem Programm kombinieren lassen?
+- **Weitere Generatoren**
+- **Produktiver Webserver** statt des eingebauten Flask-Servers, falls der Dauerbetrieb (Phase 4) Probleme macht
+
+---
+
+## Technik-Stack
+
+- **Backend:** Python ≥ 3.11, Flask, WebSocket (`flask-sock`), Render-Schleife als eigener Thread
+- **Audio:** `sounddevice`, `soundfile` (Dateien), `numpy`, `aubio`
+- **MIDI:** `mido` + `python-rtmidi`
+- **KI:** HTTP-Anbindung an wählbare Anbieter, optional MCP-Server (offizielles MCP-Python-SDK), JSON-Validierung mit `pydantic`
+- **Ausgabe:** DDP per UDP (eigene Implementierung); WLED-JSON-API per `requests` (ohne Proxy) nur für Einrichtung, Status und Fallback; Geräte-Suche per mDNS (`zeroconf`) oder Subnetz-Scan
+- **Frontend:** HTML/JS ohne Build-Schritt, später als PWA, Canvas für Vorschau und Raumansicht
+- **Daten:** JSON-Dateien im proberaum-Repo
+
+---
+
+## Risiken & Hinweise
+
+- **WLAN:** Echtzeit-Streaming an mehrere D1 Minis (ESP8266) braucht ein ordentliches Router-WLAN (eigener 2,4-GHz-Access-Point, feste IPs, WLAN-Schlafmodus auf den ESPs aus). Ist geplant und teilweise umgesetzt.
+- **Rechner ist Pflicht:** Ohne laufendes Programm gibt es nur das Ausfall-Grundlicht. Das ist die bewusste Kehrseite der einheitlichen Steuerung. Ein fester Mini-PC im Raum mit Start als Dienst entschärft das. Der Datenverkehr ist unkritisch (eine Röhre mit 144 LEDs ≈ 430 Byte pro Bild).
+- **Stromversorgung:** Die Strombegrenzung im Programm ersetzt keine passende Hardware. Querschnitte der Kabel und Belastbarkeit der Hohlbuchsen prüfen. Bei Ausfall des Programms greift das WLED-Fallback-Preset, das deshalb ebenfalls hell genug, aber stromsparend sein muss.
+- **Fremdgeräte:** Bei geliehenen Geräten sind Netzteil und Verkabelung unbekannt. Das Programm übernimmt die in WLED eingestellte Stromgrenze, wenn eine gesetzt ist, sonst gilt der globale Standard. Im Zweifel beim Besitzer nachfragen.
+- **Aux-Eingang:** Bei kombinierter Headset-Buchse Übersteuerung und Mono. USB-Soundkarte bevorzugen.
+- **Tuning-Aufwand:** Gute audioreaktive Effekte und eine zuverlässige Drop-Erkennung sind mehr Feinabstimmung als Code. Die Wiedergabe von Mitschnitten (Baustein 5) macht das zu Hause möglich.
+- **KI-Ergebnisse:** Nicht jeder generierte Effekt sieht gut aus. Die Stärke liegt im schnellen Ausprobieren und Nachbessern, nicht im perfekten ersten Wurf.
+- **Umfang:** Version 1 = Phase 1–5. Alles danach wird nach Version 1 neu priorisiert.
+- **Bezug zu LedFx:** wird nicht eingebunden. LedFx kann parallel zum Vergleich oder als Ideenquelle laufen.
+
+---
+
+## Offene Punkte
+
+- [ ] Rechner im Raum: Laptop oder fester Mini-PC? Betriebssystem?
+- [ ] Audioquelle: welche USB-Soundkarte?
+- [ ] Hohlbuchsen: Belastbarkeit laut Datenblatt (bestimmt die Strombegrenzung pro Röhre; bis dahin 4 A, Röhren laufen ohnehin gedimmt)
+- [x] ~~Namensschema: Typ für die Pflanzentöpfe~~ → Gerätetypen frei definierbar, Pflanzen bis auf Weiteres als Kristall/Deko oder eigener Typ (z. B. `pflanze`, Ziffer 5)
+- [ ] Helligkeitsgrenze der Röhren im Raum ausprobieren (wie hell ist „nicht zu hell" für den Floor?)
+- [ ] MIDI-Controller: schon vorhanden oder noch auszuwählen? (Pads mit LED-Rückmeldung sind empfehlenswert)
+- [ ] KI-Anbindung: welche Anbieter sollen zuerst unterstützt werden? MCP gewünscht?
+- [ ] Format der Set-Mitschnitte (WAV, FLAC, MP3?)
+- [ ] DJ-Setup: welche Player/Software (rekordbox, Traktor, Serato, Mixxx, CDJs …)? Relevant für „Später prüfen"
+- [ ] Arbeitstitel / Name des Tools (wird festgelegt, wenn das Ganze Form annimmt)

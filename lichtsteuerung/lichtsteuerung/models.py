@@ -1,0 +1,218 @@
+"""Datenmodell: Geräte, Netzteile, Einstellungen.
+
+Alles liegt als JSON im Datenordner und wird beim Laden mit pydantic geprüft.
+Die Raum-Geometrie ist von Anfang an im Modell, genutzt wird sie ab Phase 2.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+ShapeKind = Literal["line", "point", "matrix", "cylinder"]
+
+ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$"
+
+
+class _Model(BaseModel):
+    # Tippfehler in den JSON-Dateien sollen auffallen statt still ignoriert zu werden
+    model_config = ConfigDict(extra="forbid")
+
+
+class Geometry(_Model):
+    """Form und Lage eines Geräts im Raum (Meter bzw. Grad)."""
+
+    shape: ShapeKind = "line"
+    # x/y = Grundriss, z = Höhe über dem Boden
+    position: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # Drehung um x/y/z in Grad
+    rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # line
+    length_m: float | None = Field(default=None, gt=0)
+    # matrix: Pixel pro Zeile, Zeilen, Zickzack-Verkabelung
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+    serpentine: bool = False
+    # cylinder (z. B. Pflanzentopf)
+    radius_m: float | None = Field(default=None, gt=0)
+    height_m: float | None = Field(default=None, gt=0)
+
+
+class DeviceType(_Model):
+    """Gerätetyp mit Standardwerten. Gilt für eigene und fremde Geräte.
+
+    Ein Typ kann optional eine Ziffer im Namensschema haben (adegan-<Ziffer><Nr>),
+    dann wird er bei der Suche automatisch erkannt. Ohne Ziffer wählt man ihn von Hand.
+    """
+
+    name: str
+    digit: int | None = Field(default=None, ge=0, le=9)
+    shape: ShapeKind = "point"
+    default_pixels: int | None = Field(default=None, gt=0)
+    # Standard-Stromgrenze für diesen Typ; leer = globaler Standard
+    current_limit_a: float | None = Field(default=None, gt=0)
+    # Standard-Helligkeitsgrenze (0–1); leer = keine
+    max_brightness: float | None = Field(default=None, ge=0, le=1)
+    length_m: float | None = Field(default=None, gt=0)
+
+
+def default_device_types() -> dict[str, DeviceType]:
+    return {
+        "roehre": DeviceType(name="Röhre", digit=1, shape="line", default_pixels=144,
+                             current_limit_a=4.0, length_m=1.0),
+        "fackel": DeviceType(name="Fackel", digit=2, shape="point"),
+        "vorhang": DeviceType(name="Vorhang-Modul", digit=3, shape="matrix"),
+        "deko": DeviceType(name="Kristall/Deko", digit=4, shape="point"),
+    }
+
+
+class Naming(_Model):
+    """Optionales Namensschema <präfix>-<Ziffer><Nr> für eigene Geräte."""
+
+    enabled: bool = True
+    prefix: str = Field(default="adegan", pattern=r"^[A-Za-z0-9]*$")
+
+
+class PowerSettings(_Model):
+    # Strom pro Farbkanal bei Wert 255 (WS2812B: ca. 20 mA, also 60 mA bei Weiß)
+    ma_per_channel: float = Field(default=20.0, gt=0)
+    # Ruhestrom pro LED, auch bei Schwarz. Lässt sich nicht wegregeln, wird vom Budget abgezogen.
+    idle_ma_per_led: float = Field(default=1.0, ge=0)
+    # Grenze pro Gerät, wenn weder Gerät noch Typ eine eigene haben
+    default_current_limit_a: float = Field(default=4.0, gt=0)
+    # Vorschlag für neue Netzteile: nutzbarer Anteil der Nennleistung
+    psu_budget_factor: float = Field(default=0.8, gt=0, le=1)
+    # Warnung, wenn mehr als dieser Anteil der Bilder (letzte ~10 s) begrenzt wurde
+    warn_ratio: float = Field(default=0.2, ge=0, le=1)
+
+
+class GitSettings(_Model):
+    auto_commit: bool = True
+
+
+class WebSettings(_Model):
+    host: str = "0.0.0.0"
+    port: int = Field(default=8080, ge=1, le=65535)
+
+
+class Settings(_Model):
+    version: int = 1
+    # Bildrate der Ausgabe an die Geräte
+    fps: int = Field(default=50, ge=10, le=120)
+    # Bildrate der Vorschau im Browser
+    preview_fps: int = Field(default=20, ge=1, le=60)
+    naming: Naming = Field(default_factory=Naming)
+    device_types: dict[str, DeviceType] = Field(default_factory=default_device_types)
+    power: PowerSettings = Field(default_factory=PowerSettings)
+    git: GitSettings = Field(default_factory=GitSettings)
+    web: WebSettings = Field(default_factory=WebSettings)
+    # Abstand der WLED-Statusabfragen in Sekunden
+    status_interval_s: float = Field(default=10.0, ge=2)
+
+    @field_validator("device_types")
+    @classmethod
+    def _check_types(cls, v: dict[str, DeviceType]) -> dict[str, DeviceType]:
+        digits: dict[int, str] = {}
+        for key, t in v.items():
+            if not re.fullmatch(ID_PATTERN, key):
+                raise ValueError(f"Gerätetyp '{key}': nur Buchstaben, Ziffern, '-', '_', '.'")
+            if t.digit is not None:
+                if t.digit in digits:
+                    raise ValueError(f"Ziffer {t.digit} doppelt vergeben ({digits[t.digit]}, {key})")
+                digits[t.digit] = key
+        return v
+
+    def type_for_digit(self, digit: int) -> str | None:
+        return next((k for k, t in self.device_types.items() if t.digit == digit), None)
+
+
+class Psu(_Model):
+    """Netzteil. Alle Geräte daran teilen sich ein Strombudget."""
+
+    id: str = Field(pattern=ID_PATTERN)
+    name: str = ""
+    voltage: float = Field(default=5.0, gt=0)
+    rated_current_a: float = Field(gt=0)
+    budget_factor: float = Field(default=0.8, gt=0, le=1)
+
+    @property
+    def budget_a(self) -> float:
+        return self.rated_current_a * self.budget_factor
+
+
+class Device(_Model):
+    id: str = Field(pattern=ID_PATTERN)  # in der Regel der Hostname, z. B. adegan-101
+    name: str = ""
+    host: str = Field(min_length=1)       # IP-Adresse oder Hostname
+    ddp_port: int = Field(default=4048, ge=1, le=65535)
+    http_port: int = Field(default=80, ge=1, le=65535)
+    pixel_count: int = Field(gt=0, le=10000)
+    type: str | None = None  # Schlüssel aus settings.device_types, leer = ohne Typ (z. B. Leihgerät)
+    enabled: bool = True
+    groups: list[str] = Field(default_factory=list)
+    psu: str | None = None
+    # leer = Standard des Typs bzw. globaler Standard
+    current_limit_a: float | None = Field(default=None, gt=0)
+    # Helligkeitsgrenze 0–1, z. B. damit die Röhren den Floor nicht überstrahlen.
+    # Gilt für alles, was das Gerät zeigt. leer = Standard des Typs bzw. keine Grenze
+    max_brightness: float | None = Field(default=None, ge=0, le=1)
+    # Farbabgleich pro Kanal (Phase 4)
+    color_gain: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    geometry: Geometry = Field(default_factory=Geometry)
+    mac: str | None = None
+
+
+class DevicesFile(_Model):
+    version: int = 1
+    devices: list[Device] = Field(default_factory=list)
+
+    @field_validator("devices")
+    @classmethod
+    def _unique_ids(cls, v: list[Device]) -> list[Device]:
+        seen: set[str] = set()
+        for d in v:
+            if d.id in seen:
+                raise ValueError(f"Geräte-ID doppelt: {d.id}")
+            seen.add(d.id)
+        return v
+
+
+class PsusFile(_Model):
+    version: int = 1
+    psus: list[Psu] = Field(default_factory=list)
+
+    @field_validator("psus")
+    @classmethod
+    def _unique_ids(cls, v: list[Psu]) -> list[Psu]:
+        seen: set[str] = set()
+        for p in v:
+            if p.id in seen:
+                raise ValueError(f"Netzteil-ID doppelt: {p.id}")
+            seen.add(p.id)
+        return v
+
+
+def device_type(device: Device, settings: Settings) -> DeviceType | None:
+    return settings.device_types.get(device.type) if device.type else None
+
+
+def device_limit_a(device: Device, settings: Settings) -> float:
+    """Stromgrenze eines Geräts: Gerät > Typ > globaler Standard."""
+    if device.current_limit_a is not None:
+        return device.current_limit_a
+    t = device_type(device, settings)
+    if t is not None and t.current_limit_a is not None:
+        return t.current_limit_a
+    return settings.power.default_current_limit_a
+
+
+def device_max_brightness(device: Device, settings: Settings) -> float:
+    """Helligkeitsgrenze eines Geräts: Gerät > Typ > 1.0 (keine)."""
+    if device.max_brightness is not None:
+        return device.max_brightness
+    t = device_type(device, settings)
+    if t is not None and t.max_brightness is not None:
+        return t.max_brightness
+    return 1.0
