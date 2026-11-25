@@ -84,10 +84,10 @@
     "noise_floor_db": -60.0
   },
   "setup": {
-    "realtime_timeout_s": 2.5,
+    "realtime_timeout_s": 30.0,
     "fallback_preset": 250,
     "fallback_color": "#ff5010",
-    "fallback_brightness": 0.15,
+    "fallback_brightness": 0.05,
     "fallback_effect": "solid"
   },
   "git": {
