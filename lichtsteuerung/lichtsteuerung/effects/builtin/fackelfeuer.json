@@ -1,0 +1,19 @@
+{
+  "name": "Fackelfeuer",
+  "description": "Flackerndes Feuer mit aufsteigenden Flammen.",
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#5a0800",
+        "#ff3800",
+        "#ffa020"
+      ],
+      "scale": 6.0,
+      "speed": 1.6,
+      "flow": 0.6,
+      "contrast": 1.4
+    }
+  ]
+}

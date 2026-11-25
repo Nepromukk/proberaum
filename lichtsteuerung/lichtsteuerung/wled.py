@@ -63,3 +63,25 @@ def get_mdns_name(host: str, port: int = 80, timeout: float = 2.0) -> str | None
 def leds_count(info: dict[str, Any]) -> int | None:
     n = info.get("leds", {}).get("count")
     return n if isinstance(n, int) and n > 0 else None
+
+
+def post_json(host: str, path: str, data: dict[str, Any], port: int = 80, timeout: float = 4.0) -> Any:
+    try:
+        r = _session().post(_url(host, port, path), json=data, timeout=timeout)
+        r.raise_for_status()
+        return r.json() if r.content else None
+    except (requests.RequestException, ValueError) as e:
+        raise WledError(str(e)) from e
+
+
+def get_presets(host: str, port: int = 80, timeout: float = 3.0) -> dict[str, Any]:
+    """Inhalt von /presets.json (Preset-ID als Text → Preset)."""
+    try:
+        r = _session().get(_url(host, port, "/presets.json"), timeout=timeout)
+        if r.status_code == 404:
+            return {}
+        r.raise_for_status()
+        data = r.json()
+        return data if isinstance(data, dict) else {}
+    except (requests.RequestException, ValueError) as e:
+        raise WledError(str(e)) from e

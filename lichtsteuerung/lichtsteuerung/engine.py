@@ -3,9 +3,13 @@
 Das Backend schickt nur Befehle (Warteschlange). Die Schleife übernimmt sie zu Beginn
 jedes Bildes. Klicks im Browser oder viele Clients bremsen das Licht dadurch nicht aus.
 
-Pipeline pro Bild:
-  Effekt rendern → Master/Blackout → Identifizieren → [Farbkorrektur ab Phase 2]
-  → Strombegrenzung → 8 Bit → DDP
+Pipeline pro Bild (Werte 0..1):
+  Audio/Takt-Kontext → Effekte weiterzählen → pro Gerät rendern (empfundene Helligkeit)
+  → Überblendung → Master × Helligkeitsgrenze → Identifizieren → Blackout
+  → Gamma (→ linear) → Farbabgleich → Strombegrenzung → 8 Bit → DDP
+Die Vorschau im Browser bekommt die gesendeten Werte zurückgerechnet in empfundene Helligkeit.
+
+Zusätzlich gibt es einen Entwurf (Effekt-Editor): wird mitgerechnet, aber nie gesendet.
 """
 
 from __future__ import annotations
@@ -14,53 +18,91 @@ import logging
 import queue
 import threading
 import time
+import zlib
+from dataclasses import dataclass
 from typing import Any, Callable
 
 import numpy as np
 
-from . import power, testeffects
+from . import power
 from .ddp import DdpSender
-from .models import Device, Psu, Settings, device_max_brightness
+from .effects.model import Effect
+from .effects.modulation import ModContext
+from .effects.render import CompiledEffect
+from .geometry import local_layout
+from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
 
 log = logging.getLogger(__name__)
 
 Resolver = Callable[[Device], "tuple[str, int] | None"]
+ContextProvider = Callable[[float], ModContext]
+EventClock = Callable[[], "float | None"]   # Sekunden bis zum nächsten vorhergesagten Ereignis (Beat)
+
+# Mindestabstand zwischen zwei Bildern, wenn außer der Reihe gerechnet wird (schont die ESPs)
+MIN_GAP = 0.004
 
 # Ab dieser Absenkung zählt ein Bild für die Warnung "oft begrenzt" (1–2 % sieht man nicht)
 NOTICEABLE = 0.97
 
-DEFAULT_ASSIGNMENT = {"effect": "solid", "values": {"color": "#ff7a30", "brightness": 0.2}}
+
+@dataclass
+class Assignment:
+    spec: dict[str, Any]          # {"effect": id} oder {"inline": {...}}, so wird es gespeichert
+    compiled: CompiledEffect
+    effect_id: str | None
+
+    @property
+    def name(self) -> str:
+        return self.compiled.effect.name
+
+
+def _fallback_context() -> ContextProvider:
+    beat = [0.0]
+
+    def provider(dt: float) -> ModContext:
+        beat[0] += dt * 120.0 / 60.0
+        return ModContext(beat_pos=beat[0], bpm=120.0)
+    return provider
 
 
 class Engine:
     def __init__(self, settings: Settings, devices: list[Device], psus: list[Psu],
                  resolve: Resolver, runtime: dict[str, Any] | None = None,
-                 sender: DdpSender | None = None):
+                 assignments: dict[str, tuple[dict, Effect]] | None = None,
+                 sender: DdpSender | None = None, context: ContextProvider | None = None):
         self._settings = settings
         self._devices = list(devices)
         self._psus = list(psus)
         self._resolve = resolve
         self._sender = sender or DdpSender()
+        self._context = context or _fallback_context()
+        self._next_event: EventClock | None = None
+        self._wake = threading.Event()
         self._cmds: queue.SimpleQueue = queue.SimpleQueue()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._snap_lock = threading.Lock()
         self._snapshot: dict[str, Any] = {}
         self._preview: dict[str, bytes] = {}
+        self._draft_preview: dict[str, bytes] | None = None
         self._render_errors: set[str] = set()
+        self._layout: dict[str, tuple[np.ndarray, int]] = {}
+        self._rebuild_layout()
 
         rt = runtime or {}
         self._master = float(np.clip(rt.get("master", 1.0), 0.0, 1.0))
         self._blackout = bool(rt.get("blackout", False))
         self._output = bool(rt.get("output", True))
-        # Ziel → (Beschreibung, Effekt). Ziel: "*" | Geräte-ID | "group:<name>"
-        self._assign: dict[str, tuple[dict[str, Any], testeffects.TestEffect]] = {}
-        for target, spec in (rt.get("assignments") or {"*": DEFAULT_ASSIGNMENT}).items():
-            try:
-                self._assign[target] = (spec, testeffects.create(spec["effect"], spec.get("values")))
-            except (KeyError, ValueError, TypeError) as e:
-                log.warning("Gespeicherte Zuweisung für %s ignoriert: %s", target, e)
-        self._identify: dict[str, float] = {}  # Geräte-ID → Ende (monotone Zeit)
+        self._assign: dict[str, Assignment] = {}
+        for target, (spec, effect) in (assignments or {}).items():
+            self._assign[target] = Assignment(spec, CompiledEffect(effect), spec.get("effect"))
+        self._fade_from: dict[str, Assignment] | None = None  # Überblendung (Phase 4)
+        self._fade_t = 0.0
+        self._fade_len = 0.0
+        self._draft: tuple[str, CompiledEffect] | None = None
+        self._identify: dict[str, float] = {}
+        self._last_ctx = ModContext()
+        self._snapshot_due = False
 
         # Statistik
         self._fps = 0.0
@@ -78,6 +120,17 @@ class Engine:
     def set_config(self, settings: Settings, devices: list[Device], psus: list[Psu]) -> None:
         self._cmds.put(("config", (settings, list(devices), list(psus))))
 
+    def set_context(self, provider: ContextProvider) -> None:
+        self._cmds.put(("context", provider))
+
+    def set_event_clock(self, fn: EventClock | None) -> None:
+        """Bilder zusätzlich genau zu vorhergesagten Beats rechnen statt auf den nächsten Takt zu warten."""
+        self._next_event = fn
+
+    def wake(self) -> None:
+        """Sofort ein Bild rechnen (z. B. Drop oder Bass-Einsatz erkannt). Aus jedem Thread aufrufbar."""
+        self._wake.set()
+
     def set_master(self, value: float) -> None:
         self._cmds.put(("master", float(np.clip(value, 0.0, 1.0))))
 
@@ -90,14 +143,35 @@ class Engine:
     def set_output(self, on: bool) -> None:
         self._cmds.put(("output", bool(on)))
 
-    def set_effect(self, target: str, effect_id: str, values: dict[str, Any] | None = None) -> None:
-        """Prüft sofort (Fehler landen beim Aufrufer), übernimmt im nächsten Bild."""
-        effect = testeffects.create(effect_id, values)
-        spec = {"effect": effect_id, "values": effect.values}
-        self._cmds.put(("effect", (target, spec, effect)))
+    def assign(self, target: str, spec: dict[str, Any], effect: Effect) -> None:
+        """Effekt live auf Ziel legen. Ziel: "*" | Geräte-ID | "group:<name>"."""
+        self._cmds.put(("assign", (target, spec, effect)))
+
+    def unassign(self, target: str) -> None:
+        self._cmds.put(("unassign", target))
+
+    def set_assignments(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float = 0.0) -> None:
+        """Alle Zuweisungen auf einmal ersetzen (Szene), optional mit Überblendung."""
+        self._cmds.put(("assign_all", (assignments, fade_s)))
+
+    def update_effect(self, effect_id: str, effect: Effect) -> None:
+        """Bibliotheks-Effekt wurde gespeichert: laufende Zuweisungen übernehmen ihn ohne Sprung."""
+        self._cmds.put(("update_effect", (effect_id, effect)))
+
+    def set_draft(self, target: str | None, effect: Effect | None) -> None:
+        self._cmds.put(("draft", (target, effect)))
 
     def identify(self, device_id: str, seconds: float = 5.0) -> None:
         self._cmds.put(("identify", (device_id, float(seconds))))
+
+    def sync(self, timeout: float = 0.5) -> bool:
+        """Warten, bis die Render-Schleife alle bisher geschickten Befehle übernommen hat."""
+        if self._thread is None or not self._thread.is_alive():
+            return False
+        ev = threading.Event()
+        self._cmds.put(("sync", ev))
+        self._wake.set()
+        return ev.wait(timeout)
 
     def runtime_state(self) -> dict[str, Any]:
         with self._snap_lock:
@@ -110,6 +184,10 @@ class Engine:
     def preview(self) -> dict[str, bytes]:
         with self._snap_lock:
             return dict(self._preview)
+
+    def draft_preview(self) -> dict[str, bytes] | None:
+        with self._snap_lock:
+            return None if self._draft_preview is None else dict(self._draft_preview)
 
     def start(self) -> None:
         self._update_snapshot()
@@ -125,25 +203,52 @@ class Engine:
     # ---------- Render-Thread ----------
 
     def _run(self) -> None:
+        """Fester Takt plus Bilder außer der Reihe: bei Ereignissen aus der Audio-Analyse (wake)
+        und genau zum nächsten vorhergesagten Beat. So wartet ein Drop oder Beat nie auf den Takt."""
         start = time.perf_counter()
         next_t = start
+        last = start
         self._fps_window = start
         while not self._stop.is_set():
+            t0 = time.perf_counter()
             try:
                 self._process_commands()
-                t0 = time.perf_counter()
-                self._tick(t0 - start)
-                t1 = time.perf_counter()
-                self._stats(t0, t1)
+                dt = min(t0 - last, 0.25)  # nach Hängern keine Riesensprünge
+                last = t0
+                self._tick(dt)
+                self._stats(t0, time.perf_counter())
             except Exception:  # Die Schleife darf nie sterben
                 log.exception("Fehler in der Render-Schleife")
             period = 1.0 / self._settings.fps
-            next_t += period
-            now = time.perf_counter()
-            if next_t < now - period:
-                next_t = now  # weit hinterher (z. B. Rechner hing): nicht nachholen, neu takten
-            else:
-                time.sleep(max(0.0, next_t - now))
+            if t0 - next_t > 1.0:
+                next_t = t0  # weit hinterher (Rechner hing): nicht nachholen, neu takten
+            while next_t <= t0:
+                next_t += period
+            wake_at = next_t
+            if self._next_event is not None:
+                try:
+                    ev = self._next_event()
+                except Exception:
+                    ev = None
+                if ev is not None and ev >= 0:
+                    wake_at = min(wake_at, time.perf_counter() + ev + 0.0005)
+            wake_at = max(wake_at, t0 + MIN_GAP)
+            timeout = wake_at - time.perf_counter()
+            if timeout > 0 and self._wake.wait(timeout):
+                self._wake.clear()
+                gap = t0 + MIN_GAP - time.perf_counter()
+                if gap > 0:
+                    time.sleep(gap)
+
+    def _rebuild_layout(self) -> None:
+        self._layout = {}
+        for d in self._devices:
+            _, u = local_layout(d, self._settings)
+            self._layout[d.id] = (u, zlib.crc32(d.id.encode()) & 0xFFFF)
+
+    def _compile(self, spec: dict, effect: Effect, previous: Assignment | None) -> Assignment:
+        prev = previous.compiled if previous and previous.effect_id == spec.get("effect") else None
+        return Assignment(spec, CompiledEffect(effect, prev), spec.get("effect"))
 
     def _process_commands(self) -> None:
         while True:
@@ -151,10 +256,14 @@ class Engine:
                 cmd, arg = self._cmds.get_nowait()
             except queue.Empty:
                 return
+            self._snapshot_due = True  # Zustand sofort sichtbar machen, nicht erst im nächsten Intervall
             if cmd == "config":
                 self._settings, self._devices, self._psus = arg
                 ids = {d.id for d in self._devices}
                 self._limited_ratio = {k: v for k, v in self._limited_ratio.items() if k in ids}
+                self._rebuild_layout()
+            elif cmd == "context":
+                self._context = arg
             elif cmd == "master":
                 self._master = arg
             elif cmd == "blackout":
@@ -163,7 +272,7 @@ class Engine:
                 self._blackout = not self._blackout
             elif cmd == "output":
                 self._output = arg
-            elif cmd == "effect":
+            elif cmd == "assign":
                 target, spec, effect = arg
                 if target == "*":
                     self._assign.clear()
@@ -172,42 +281,118 @@ class Engine:
                     for d in self._devices:
                         if group in d.groups:
                             self._assign.pop(d.id, None)
-                self._assign[target] = (spec, effect)
+                self._assign[target] = self._compile(spec, effect, self._assign.get(target))
+            elif cmd == "unassign":
+                self._assign.pop(arg, None)
+            elif cmd == "assign_all":
+                assignments, fade_s = arg
+                new = {t: self._compile(spec, e, self._assign.get(t)) for t, (spec, e) in assignments.items()}
+                if fade_s > 0:
+                    self._fade_from, self._fade_t, self._fade_len = self._assign, 0.0, fade_s
+                self._assign = new
+            elif cmd == "update_effect":
+                effect_id, effect = arg
+                for target, a in list(self._assign.items()):
+                    if a.effect_id == effect_id:
+                        self._assign[target] = Assignment(a.spec, CompiledEffect(effect, a.compiled), effect_id)
+            elif cmd == "draft":
+                target, effect = arg
+                if effect is None:
+                    self._draft = None
+                else:
+                    prev = self._draft[1] if self._draft else None
+                    self._draft = (target or "*", CompiledEffect(effect, prev))
             elif cmd == "identify":
                 dev_id, seconds = arg
                 self._identify[dev_id] = time.monotonic() + seconds
+            elif cmd == "sync":
+                self._update_snapshot()
+                arg.set()
 
-    def _effect_for(self, d: Device) -> testeffects.TestEffect | None:
-        if d.id in self._assign:
-            return self._assign[d.id][1]
+    @staticmethod
+    def _lookup(assign: dict[str, Assignment], d: Device) -> Assignment | None:
+        if d.id in assign:
+            return assign[d.id]
         for g in d.groups:
-            if (a := self._assign.get(f"group:{g}")) is not None:
-                return a[1]
-        a = self._assign.get("*")
-        return a[1] if a else None
+            if (a := assign.get(f"group:{g}")) is not None:
+                return a
+        return assign.get("*")
 
-    def _tick(self, t: float) -> None:
+    def _render_device(self, a: Assignment | CompiledEffect | None, d: Device) -> np.ndarray:
+        n = d.pixel_count
+        compiled = a.compiled if isinstance(a, Assignment) else a
+        if compiled is None:
+            return np.zeros((n, 3), np.float32)
+        u, seed = self._layout[d.id]
+        try:
+            f = np.asarray(compiled.render(u, seed), dtype=np.float32)
+            if f.shape != (n, 3):
+                raise ValueError(f"Effekt lieferte Form {f.shape}, erwartet {(n, 3)}")
+            self._render_errors.discard(d.id)
+            return np.clip(f, 0.0, 1.0)
+        except Exception:
+            if d.id not in self._render_errors:
+                log.exception("Effekt für %s fehlerhaft, sende Schwarz", d.id)
+                self._render_errors.add(d.id)
+            return np.zeros((n, 3), np.float32)
+
+    def _finish(self, frames: dict[str, np.ndarray]) -> tuple[dict[str, bytes], dict[str, bytes], power.PowerReport]:
+        """Gamma, Farbabgleich, Strombegrenzung. Liefert (zu senden, Vorschau, Bericht)."""
         devices = self._devices
+        gamma = self._settings.color.gamma
+        for d in devices:
+            f = frames[d.id]
+            if gamma != 1.0:
+                np.power(f, gamma, out=f)
+            gain = device_color_gain(d, self._settings)
+            if gain != (1.0, 1.0, 1.0):
+                f *= np.array(gain, np.float32)
+        report = power.apply_limits(frames, devices, self._psus, self._settings)
+        out, preview = {}, {}
+        for d in devices:
+            lin = frames[d.id]
+            # Abrunden statt runden: der tatsächliche Strom liegt nie über der Schätzung
+            out[d.id] = (lin * 255.0).astype(np.uint8).tobytes()
+            perc = lin if gamma == 1.0 else np.power(lin, 1.0 / gamma)
+            preview[d.id] = (perc * 255.0 + 0.5).astype(np.uint8).tobytes()
+        return out, preview, report
+
+    def _tick(self, dt: float) -> None:
+        devices = self._devices
+        ctx = self._context(dt)
+        self._last_ctx = ctx
+
+        compiled = {id(a.compiled): a.compiled for a in self._assign.values()}
+        if self._fade_from:
+            compiled.update({id(a.compiled): a.compiled for a in self._fade_from.values()})
+        if self._draft:
+            compiled[id(self._draft[1])] = self._draft[1]
+        for c in compiled.values():
+            c.advance(dt, ctx)
+
         frames: dict[str, np.ndarray] = {}
         for d in devices:
-            n = d.pixel_count
-            eff = self._effect_for(d)
-            f = None
-            if eff is not None:
-                try:
-                    f = np.asarray(eff.render(t, n), dtype=np.float32)
-                    if f.shape != (n, 3):
-                        raise ValueError(f"Effekt lieferte Form {f.shape}, erwartet {(n, 3)}")
-                    self._render_errors.discard(d.id)
-                except Exception:
-                    if d.id not in self._render_errors:
-                        log.exception("Effekt für %s fehlerhaft, sende Schwarz", d.id)
-                        self._render_errors.add(d.id)
-                    f = None
-            # clip erzeugt außerdem eine beschreibbare Kopie
-            frames[d.id] = np.zeros((n, 3), np.float32) if f is None else np.clip(f, 0.0, 1.0)
+            f = self._render_device(self._lookup(self._assign, d), d)
+            if self._fade_from is not None:
+                old = self._render_device(self._lookup(self._fade_from, d), d)
+                k = min(1.0, self._fade_t / self._fade_len)
+                f = old * (1.0 - k) + f * k
+            frames[d.id] = f
+        if self._fade_from is not None:
+            self._fade_t += dt
+            if self._fade_t >= self._fade_len:
+                self._fade_from = None
 
-        # Master × Helligkeitsgrenze des Geräts (z. B. Röhren gedeckelt, damit der Floor nicht überstrahlt)
+        # Entwurf (Editor): wie live, aber ohne Master/Blackout und ohne Senden
+        draft_frames = None
+        if self._draft:
+            target, c = self._draft
+            draft_frames = {}
+            for d in devices:
+                in_target = target == "*" or target == d.id or (target.startswith("group:") and target[6:] in d.groups)
+                f = self._render_device(c, d) if in_target else frames[d.id].copy()
+                draft_frames[d.id] = f * device_max_brightness(d, self._settings)
+
         for d in devices:
             scale = self._master * device_max_brightness(d, self._settings)
             if scale < 1.0:
@@ -221,34 +406,26 @@ class Engine:
                 if now > until:
                     del self._identify[dev_id]
                 elif dev_id in frames:
-                    frames[dev_id][:] = 0.35 if blink_on else 0.0
+                    frames[dev_id][:] = 0.6 if blink_on else 0.0
 
         if self._blackout:
             for f in frames.values():
                 f[:] = 0.0
 
-        # Farbkorrektur (Gamma, Abgleich pro Gerät) folgt in Phase 2 bzw. 4
+        out, preview, report = self._finish(frames)
+        if self._output:
+            for d in devices:
+                if d.enabled and (addr := self._resolve(d)) is not None:
+                    self._sender.send(addr, out[d.id])
 
-        report = power.apply_limits(frames, devices, self._psus, self._settings)
-
-        preview: dict[str, bytes] = {}
-        send = self._output
-        for d in devices:
-            # Abrunden statt runden: der tatsächliche Strom liegt nie über der Schätzung
-            data = (frames[d.id] * 255.0).astype(np.uint8).tobytes()
-            preview[d.id] = data
-            if send and d.enabled:
-                addr = self._resolve(d)
-                if addr is not None:
-                    self._sender.send(addr, data)
-
+        draft_preview = self._finish(draft_frames)[1] if draft_frames is not None else None
         self._last_report = report
         with self._snap_lock:
             self._preview = preview
+            self._draft_preview = draft_preview
 
     def _stats(self, t0: float, t1: float) -> None:
         self._frames += 1
-        # Bildrate: gezählte Bilder pro Messfenster (ca. 1 s)
         self._fps_count += 1
         if t0 - self._fps_window >= 1.0:
             self._fps = self._fps_count / (t0 - self._fps_window)
@@ -257,7 +434,7 @@ class Engine:
         ms = (t1 - t0) * 1000.0
         self._tick_ms = self._tick_ms * 0.95 + ms * 0.05
         self._tick_ms_max = max(self._tick_ms_max * 0.999, ms)
-        # Anteil begrenzter Bilder, gleitend über ca. 10 s
+        # Anteil spürbar begrenzter Bilder, gleitend über ca. 10 s
         alpha = 1.0 / (self._settings.fps * 10)
         rep = self._last_report
         for dev_id, factor in rep.device_factor.items():
@@ -266,12 +443,14 @@ class Engine:
         for psu_id, factor in rep.psu_factor.items():
             r = self._psu_limited_ratio.get(psu_id, 0.0)
             self._psu_limited_ratio[psu_id] = r + alpha * ((1.0 if factor < NOTICEABLE else 0.0) - r)
-        if self._frames % max(1, self._settings.fps // 5) == 0:
+        if self._snapshot_due or self._frames % max(1, self._settings.fps // 5) == 0:
+            self._snapshot_due = False
             self._update_snapshot()
 
     def _update_snapshot(self) -> None:
         rep = self._last_report
         warn = self._settings.power.warn_ratio
+        ctx = self._last_ctx
         snap = {
             "fps": round(self._fps, 1),
             "fps_target": self._settings.fps,
@@ -279,12 +458,18 @@ class Engine:
             "tick_ms_max": round(self._tick_ms_max, 2),
             "frames": self._frames,
             "send_errors": self._sender.errors,
+            "fading": self._fade_from is not None,
+            "draft": self._draft[0] if self._draft else None,
             "runtime": {
                 "master": self._master,
                 "blackout": self._blackout,
                 "output": self._output,
-                "assignments": {k: v[0] for k, v in self._assign.items()},
+                "assignments": {k: a.spec for k, a in self._assign.items()},
             },
+            "assignment_names": {k: a.name for k, a in self._assign.items()},
+            "context": {"bpm": round(ctx.bpm, 1), "beat_pos": round(ctx.beat_pos, 3),
+                        "levels": {k: round(v, 3) for k, v in ctx.levels.items()},
+                        "buildup": round(ctx.buildup, 3), "faders": list(ctx.faders)},
             "power": {
                 "devices": {
                     i: {"ma": round(rep.device_ma.get(i, 0.0)),

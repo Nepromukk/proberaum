@@ -1,0 +1,411 @@
+"""Audio-Zentrale: Quelle, Analyse, Taktuhr, Aufnahme, Fader. Liefert der Render-Schleife pro Bild
+den Kontext (Pegel, Beat/Takt/Drop-Impulse, Build-up, Beat-Position).
+
+Zeitbezug: Die Analyse läuft in Audio-Zeit. Zu jedem verarbeiteten Block merken wir uns, wann er
+(monoton gemessen) zu hören war. Daraus ergibt sich die aktuelle Audio-Zeit für die Render-Schleife,
+plus Latenzausgleich, damit Takt-Effekte rechtzeitig auf den Lampen sind.
+"""
+
+from __future__ import annotations
+
+import bisect
+import logging
+import math
+import re
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from ..effects.modulation import ModContext
+from ..models import AudioSettings
+from . import offline
+from .analysis import HOP, Analyzer, Snapshot, mono, aubio
+from .sources import FilePlayer, LiveInput, Recorder, list_devices
+from .tempo import TempoTracker
+
+log = logging.getLogger(__name__)
+
+AUDIO_EXT = {".wav", ".flac", ".mp3", ".ogg", ".aiff", ".aif"}
+SAFE_NAME = re.compile(r"^[^/\\:*?\"<>|]{1,200}$")
+
+
+class AudioError(ValueError):
+    """Bedienfehler oder Gerät nicht verfügbar. Meldung ist für Menschen gedacht."""
+
+
+class AudioEngine:
+    def __init__(self, settings: AudioSettings, files_dir: Path):
+        self.s = settings
+        self.files_dir = Path(files_dir)
+        self.tracker = TempoTracker(settings.default_bpm, settings.bpm_min, settings.bpm_max)
+        self.analyzer: Analyzer | None = None
+        self.source: LiveInput | FilePlayer | None = None
+        self.recorder: Recorder | None = None
+        self.faders = [0.0, 0.0, 0.0, 0.0]
+        self.error: str | None = None
+        self._lock = threading.RLock()
+        self._mono0 = time.monotonic()
+        self._map: tuple[float, float] | None = None   # (monotone Zeit, Audio-Zeit) des letzten Blocks
+        self._last_pos: float | None = None
+        self._last_bar: float | None = None
+        self._last_drops = 0
+        self._timeline: dict | None = None
+        self._analysis: dict[str, Any] = {"state": "none"}
+        self._analysis_cancel = threading.Event()
+        self.wake: Any = None                     # von der Render-Schleife gesetzt: sofort ein Bild rechnen
+        self._last_block_mono: float | None = None
+        self._lat_avg = 0.0                       # gemessen: Ton am Eingang → Bild gerechnet (ms)
+        self._lat_max = 0.0
+
+    # ---------- Zeit ----------
+
+    def audio_now(self, mono_t: float | None = None) -> float:
+        mono_t = time.monotonic() if mono_t is None else mono_t
+        m = self._map
+        if m is None:
+            return mono_t - self._mono0
+        return m[1] + (mono_t - m[0])  # auch pausiert: die Uhr läuft im letzten Tempo frei weiter
+
+    # ---------- Quellen ----------
+
+    def _new_analyzer(self, sr: int) -> None:
+        self.analyzer = Analyzer(sr, self.s, self.tracker, on_event=self._on_analysis_event)
+        self._last_drops = 0
+        self._lat_avg = self._lat_max = 0.0
+        self._last_block_mono = None
+
+    def _on_analysis_event(self, kind: str) -> None:
+        if self.wake is not None:
+            self.wake()
+
+    def stop_source(self) -> None:
+        with self._lock:
+            self.stop_recording()
+            if self.source is not None:
+                try:
+                    self.source.stop()
+                except Exception:
+                    log.exception("Quelle ließ sich nicht sauber stoppen")
+            self.source = None
+            self.analyzer = None
+            # Uhr nahtlos in freien Lauf überführen
+            now = time.monotonic()
+            t = self.audio_now(now)
+            self._map = None
+            self._mono0 = now - t
+
+    def start_live(self, device: str | None = None) -> None:
+        with self._lock:
+            self.stop_source()
+            try:
+                src = LiveInput(device if device is not None else self.s.input_device, self._on_block,
+                                exclusive=self.s.wasapi_exclusive)
+            except Exception as e:
+                self.error = str(e)
+                raise AudioError(str(e)) from e
+            self._new_analyzer(src.sr)
+            self.analyzer.reset_time(self.audio_now())
+            self.source = src
+            self.error = None
+
+    def open_file(self, name: str) -> dict:
+        path = self._file_path(name)
+        with self._lock:
+            self.stop_source()
+            try:
+                player = FilePlayer(path, self._on_block, self.s.output_device, self.s.play_output,
+                                    on_jump=self._on_jump)
+            except Exception as e:
+                self.error = f"Datei lässt sich nicht öffnen: {e}"
+                raise AudioError(self.error) from e
+            self._new_analyzer(player.sr)
+            self.analyzer.reset_time(0.0)
+            self.tracker.reset_phase(0.0)
+            self._map = (time.monotonic(), 0.0)
+            self.source = player
+            self.error = None
+            self._timeline = offline.load_cached(path)
+            if self._timeline is None:
+                self._start_analysis(path)
+            else:
+                self._analysis = {"state": "done", "progress": 1.0}
+            return player.status()
+
+    def _on_jump(self, t: float) -> None:
+        if self.analyzer is not None:
+            self.analyzer.reset_time(t)
+            self._restore(t)
+        self._map = (time.monotonic(), t)
+        self._last_pos = None
+        self._last_bar = None
+
+    def _restore(self, t: float) -> None:
+        """Nach einem Sprung in der Datei: Vorgeschichte aus der Vorab-Analyse übernehmen.
+
+        Sonst wüsste die Analyse nach dem Springen nicht, wie laut der Bass normalerweise ist
+        oder dass gerade ein Breakdown läuft, und würde den nächsten Drop verpassen.
+        Die Taktuhr rastet auf den bekannten Taktstrich ein.
+        """
+        tl = self._timeline
+        if not tl or not tl.get("states") or self.analyzer is None:
+            return
+        states = tl["states"]
+        i = bisect.bisect_right([st["t"] for st in states], t) - 1
+        if i < 0:
+            return
+        st = states[i]
+        self.analyzer.import_state(st, t)
+        if not self.tracker.manual:
+            bars = tl.get("bars") or []
+            j = bisect.bisect_right(bars, t) - 1
+            self.tracker.bar_offset = st["bar_offset"]
+            if j >= 0 and t - bars[j] < 8 * 240.0 / max(st["bpm"], 1):
+                # Taktstrich bei bars[j]: dort ist die Beat-Position ein Vielfaches von 4 (+ Versatz)
+                self.tracker.align_bar(bars[j], st["bpm"], st["bar_offset"])
+
+    def _on_block(self, block: np.ndarray, mono_end: float, audio_end: float | None) -> None:
+        a = self.analyzer
+        if a is None:
+            return
+        if isinstance(self.source, FilePlayer):
+            # Datei: erst auswerten, wenn der Block zu hören ist, damit das Licht wie live reagiert
+            delay = mono_end - time.monotonic()
+            if 0 < delay < 1.0:
+                time.sleep(delay)
+        m = mono(block)
+        if audio_end is not None and abs((audio_end - len(m) / a.sr) - a.t) > 0.05:
+            a.reset_time(audio_end - len(m) / a.sr)
+        a.process(m)
+        self._map = (mono_end, a.t)
+        self._last_block_mono = mono_end
+        rec = self.recorder
+        if rec is not None:
+            rec.write(block)
+
+    # ---------- Datei-Steuerung ----------
+
+    def _player(self) -> FilePlayer:
+        if not isinstance(self.source, FilePlayer):
+            raise AudioError("Keine Datei geöffnet")
+        return self.source
+
+    def play(self, on: bool) -> None:
+        p = self._player()
+        if on and not p.playing:
+            # Uhr auf die Dateiposition setzen, damit die Phase nicht springt
+            self._on_jump(p.position)
+        p.play(on)
+
+    def seek(self, t: float) -> None:
+        self._player().seek(t)
+
+    def set_loop(self, start: float | None, end: float | None) -> None:
+        self._player().set_loop(start, end)
+
+    def jump_to_next_drop(self, lead_bars: float = 4) -> float | None:
+        """Ein paar Takte vor den nächsten Drop springen (zum Feintuning)."""
+        p = self._player()
+        tl = self._timeline or {}
+        drops = [e["t"] for e in tl.get("events", []) if e["kind"] == "drop"]
+        lead = lead_bars * 4 * 60.0 / max(self.tracker.bpm, 1)
+        upcoming = [d for d in drops if d - lead > p.position + 0.5] or drops
+        if not upcoming:
+            return None
+        target = max(0.0, upcoming[0] - lead)
+        p.seek(target)
+        return target
+
+    # ---------- Aufnahme ----------
+
+    def start_recording(self) -> str:
+        with self._lock:
+            if not isinstance(self.source, LiveInput):
+                raise AudioError("Aufnehmen geht nur vom Live-Eingang")
+            if self.recorder is not None:
+                return self.recorder.path.name
+            name = datetime.now().strftime("aufnahme-%Y-%m-%d-%H%M%S.flac")
+            self.recorder = Recorder(self.files_dir / name, self.source.sr, self.source.channels)
+            return name
+
+    def stop_recording(self) -> str | None:
+        with self._lock:
+            rec, self.recorder = self.recorder, None
+        if rec is None:
+            return None
+        rec.close()
+        return rec.path.name
+
+    # ---------- Tempo & Fader ----------
+
+    def tap(self) -> None:
+        self.tracker.tap(self.audio_now())
+
+    def set_bpm(self, bpm: float) -> None:
+        self.tracker.set_bpm(float(bpm), self.audio_now(), manual=True)
+
+    def auto_tempo(self) -> None:
+        self.tracker.auto()
+
+    def set_fader(self, index: int, value: float) -> None:
+        if not 1 <= index <= 4:
+            raise AudioError("Fader 1–4")
+        self.faders[index - 1] = float(min(1.0, max(0.0, value)))
+
+    def update_settings(self, s: AudioSettings) -> None:
+        self.s = s
+        self.tracker.lo, self.tracker.hi = s.bpm_min, s.bpm_max
+        if self.analyzer is not None:
+            self.analyzer.s = s
+
+    # ---------- Für die Render-Schleife ----------
+
+    def next_event_in(self) -> float | None:
+        """Sekunden bis zum nächsten Beat (inkl. Latenzausgleich), damit genau dann ein Bild entsteht."""
+        bpm = self.tracker.bpm
+        if bpm <= 0:
+            return None
+        pos = self.tracker.position(self.audio_now() + self.s.latency_comp_ms / 1000.0)
+        return (math.floor(pos) + 1 - pos) * 60.0 / bpm
+
+    def context(self, dt: float) -> ModContext:
+        a = self.analyzer
+        if a is not None and self._last_block_mono is not None:
+            age = (time.monotonic() - self._last_block_mono) * 1000.0
+            if 0 <= age < 1000:
+                self._lat_avg = age if self._lat_avg == 0 else self._lat_avg * 0.98 + age * 0.02
+                self._lat_max = max(age, self._lat_max * 0.995)
+        snap = a.snapshot() if a is not None else Snapshot()
+        active = a is not None and (not isinstance(self.source, FilePlayer) or self.source.playing)
+        now = self.audio_now() + self.s.latency_comp_ms / 1000.0
+        pos = self.tracker.position(now)
+        bar = self.tracker.bar_position(now)
+        triggers = set()
+        if self._last_pos is not None and 0 < pos - self._last_pos < 1.5 and math.floor(pos) > math.floor(self._last_pos):
+            triggers.add("beat")
+        if self._last_bar is not None and 0 < bar - self._last_bar < 0.5 and math.floor(bar) > math.floor(self._last_bar):
+            triggers.add("bar")
+        if snap.drops > self._last_drops:
+            triggers.add("drop")
+        self._last_drops = snap.drops
+        self._last_pos, self._last_bar = pos, bar
+        levels = snap.levels if active else {k: 0.0 for k in snap.levels}
+        buildup = snap.buildup if active and snap.section in ("breakdown", "buildup") else 0.0
+        return ModContext(levels=dict(levels), triggers=frozenset(triggers), buildup=buildup,
+                          beat_pos=bar * 4.0, bpm=self.tracker.bpm, faders=tuple(self.faders))
+
+    # ---------- Zustand ----------
+
+    def status(self) -> dict:
+        a = self.analyzer
+        snap = a.snapshot() if a is not None else Snapshot()
+        now = self.audio_now()
+        src = self.source.status() if self.source is not None else {"kind": "off"}
+        return {
+            "source": src,
+            "error": self.error,
+            "aubio": aubio is not None,
+            "bpm": round(self.tracker.bpm, 2),
+            "manual": self.tracker.manual,
+            "confidence": round(self.tracker.confidence, 2),
+            "beat_pos": round(self.tracker.bar_position(now) * 4.0, 4),
+            "levels": snap.levels,
+            "level_db": round(snap.level_db, 1),
+            "clipping": snap.clipping,
+            "section": snap.section,
+            "buildup": round(snap.buildup, 3),
+            "drops": snap.drops,
+            "recording": {"file": self.recorder.path.name, "seconds": round(self.recorder.seconds, 1)}
+            if self.recorder else None,
+            "faders": self.faders,
+            "latency": {
+                "input_ms": src.get("latency_ms") if src.get("kind") == "live" else 0.0,
+                "block_ms": round(HOP / (a.sr if a else 44100) * 1000, 1),
+                "to_frame_avg_ms": round(self._lat_avg, 1),
+                "to_frame_max_ms": round(self._lat_max, 1),
+            },
+            "analysis": self._analysis,
+        }
+
+    # ---------- Dateien ----------
+
+    def _file_path(self, name: str) -> Path:
+        if not SAFE_NAME.match(name) or name.startswith("."):
+            raise AudioError("Ungültiger Dateiname")
+        p = (self.files_dir / name).resolve()
+        if p.parent != self.files_dir.resolve() or not p.is_file():
+            raise AudioError(f"Datei '{name}' gibt es nicht")
+        return p
+
+    def list_files(self) -> list[dict]:
+        if not self.files_dir.is_dir():
+            return []
+        out = []
+        for p in sorted(self.files_dir.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
+            if p.suffix.lower() in AUDIO_EXT and p.is_file():
+                cached = offline.load_cached(p)
+                out.append({"name": p.name, "size": p.stat().st_size,
+                            "duration": cached["duration"] if cached else None,
+                            "bpm": cached["bpm"] if cached else None,
+                            "drops": sum(1 for e in cached["events"] if e["kind"] == "drop") if cached else None,
+                            "open": isinstance(self.source, FilePlayer) and self.source.path.name == p.name})
+        return out
+
+    def save_upload(self, name: str, stream) -> str:
+        name = Path(name).name
+        if Path(name).suffix.lower() not in AUDIO_EXT:
+            raise AudioError(f"Nur {', '.join(sorted(AUDIO_EXT))}")
+        if not SAFE_NAME.match(name):
+            raise AudioError("Ungültiger Dateiname")
+        self.files_dir.mkdir(parents=True, exist_ok=True)
+        target = self.files_dir / name
+        stream.save(str(target))
+        return name
+
+    def delete_file(self, name: str) -> None:
+        p = self._file_path(name)
+        if isinstance(self.source, FilePlayer) and self.source.path == p:
+            self.stop_source()
+        p.unlink()
+        offline.cache_path(p).unlink(missing_ok=True)
+
+    def timeline(self) -> dict | None:
+        """Zeitleiste für die Oberfläche (ohne die internen Analysezustände)."""
+        if not self._timeline:
+            return None
+        return {k: v for k, v in self._timeline.items() if k != "states"}
+
+    def _start_analysis(self, path: Path) -> None:
+        self._analysis_cancel.set()
+        cancel = threading.Event()
+        self._analysis_cancel = cancel
+        self._analysis = {"state": "running", "progress": 0.0}
+        settings = self.s
+
+        def run():
+            try:
+                def prog(x):
+                    self._analysis = {"state": "running", "progress": round(x, 3)}
+                result = offline.analyze_file(path, settings, prog, cancel.is_set)
+                if not cancel.is_set():
+                    self._timeline = result
+                    self._analysis = {"state": "done", "progress": 1.0}
+                    p = self.source
+                    if isinstance(p, FilePlayer) and p.path == path:
+                        self._restore(p.position)
+            except InterruptedError:
+                pass
+            except Exception as e:
+                log.exception("Analyse fehlgeschlagen")
+                self._analysis = {"state": "error", "error": str(e)}
+        threading.Thread(target=run, name="audio-offline", daemon=True).start()
+
+    def devices(self) -> dict:
+        return list_devices()
+
+    def shutdown(self) -> None:
+        self._analysis_cancel.set()
+        self.stop_source()

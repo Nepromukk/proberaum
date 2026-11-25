@@ -1,0 +1,63 @@
+"""Effekt-Bibliothek: eine JSON-Datei pro Effekt unter <Datenordner>/effects/."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from ..datastore import DataStore
+from ..library import Library, NotInLibrary
+from .model import Effect, compact
+from .validate import EffectError, validate_effect
+
+BUILTIN = Path(__file__).parent / "builtin"
+
+
+class EffectNotFound(NotInLibrary):
+    pass
+
+
+def builtin_effects() -> dict[str, Effect]:
+    return {p.stem: Effect.model_validate_json(p.read_text(encoding="utf-8"))
+            for p in sorted(BUILTIN.glob("*.json"))}
+
+
+def _parse(data: Any) -> Effect:
+    try:
+        return validate_effect(data)[0]
+    except EffectError as e:
+        raise ValueError(str(e)) from e
+
+
+class EffectLibrary(Library[Effect]):
+    folder = "effects"
+    label = "Effekt"
+    builtin_dir = BUILTIN
+
+    def __init__(self, store: DataStore):
+        super().__init__(store, _parse, compact)
+
+    def get(self, key: str) -> Effect:
+        try:
+            return super().get(key)
+        except NotInLibrary as e:
+            raise EffectNotFound(str(e)) from None
+
+    def list(self) -> list[dict[str, Any]]:
+        out = []
+        for key, e in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower()):
+            audio = any(m.source not in ("lfo", "random") and not m.source.startswith("fader")
+                        for holder in (e, *e.layers) for m in holder.mods) or \
+                any(layer.sync != "free" for layer in e.layers)
+            out.append({"id": key, "name": e.name, "description": e.description,
+                        "layers": len(e.layers), "audio": audio})
+        return out
+
+    def save(self, effect: Effect, key: str | None = None) -> str:
+        try:
+            return super().save(effect, key)
+        except ValueError as e:
+            raise EffectError([str(e)]) from e
+
+
+__all__ = ["EffectLibrary", "EffectNotFound", "builtin_effects"]

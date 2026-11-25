@@ -1,0 +1,11 @@
+{
+  "name": "Feuer",
+  "description": "Lebendiges Feuer nach WLED „Fire 2012“, ideal für die Fackeln.",
+  "layers": [
+    {
+      "generator": "fire",
+      "cooling": 0.55,
+      "sparking": 0.6
+    }
+  ]
+}

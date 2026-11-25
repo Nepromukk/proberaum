@@ -1,0 +1,44 @@
+{
+  "name": "Glut mit Drop-Blitz",
+  "description": "Glut als Grundstimmung. Bei jedem Drop ein weißer Blitz in der Mitte, der sich nach außen ausbreitet und dabei verglimmt.",
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#2a0300",
+        "#7a1200",
+        "#d04000"
+      ],
+      "scale": 3.0,
+      "speed": 0.15,
+      "contrast": 1.2
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        },
+        {
+          "param": "width",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 1.5
+        }
+      ],
+      "color": "#ffffff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.95
+    }
+  ]
+}

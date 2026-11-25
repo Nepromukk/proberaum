@@ -1,0 +1,23 @@
+{
+  "name": "Bass-Puls",
+  "description": "Dunkelrotes Grundlicht, das mit dem Bass aufleuchtet.",
+  "brightness": 0.25,
+  "layers": [
+    {
+      "generator": "gradient",
+      "direction": "center_out",
+      "colors": [
+        "#ff2000",
+        "#800000"
+      ]
+    }
+  ],
+  "mods": [
+    {
+      "param": "brightness",
+      "source": "bass",
+      "amount": 0.75,
+      "release": 0.25
+    }
+  ]
+}

@@ -6,14 +6,29 @@
 
 | Phase | Stand |
 |---|---|
-| 1 – Pipeline | ✅ umgesetzt (Code in `lichtsteuerung/`, getestet gegen den WLED-Simulator, noch nicht an echter Hardware) |
-| 2 – Effekt-Engine | als Nächstes |
+| 1 – Pipeline | ✅ umgesetzt |
+| 2 – Effekt-Engine | ✅ umgesetzt |
+| 3 – Audio | ✅ umgesetzt |
+| 4 – Szenen & Betrieb | ✅ umgesetzt |
+| 5 – Live & App | als Nächstes |
+
+Alles getestet gegen den WLED-Simulator (128 automatische Tests, inkl. Ende-zu-Ende), **noch nicht an echter Hardware.** Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.
 - **Helligkeitsgrenze pro Gerät bzw. Typ** zusätzlich zur Strombegrenzung: Die Röhren sollen ohnehin nicht voll leuchten, sonst wird es auf dem Floor zu hell.
 - **Daten im proberaum-Repo** (`lichtsteuerung/daten/`): ein Repo für Code und Daten, Abgleich Zuhause ↔ Raum per `git pull`/`git push`. Auto-Commits des Programms enthalten nur den Datenordner.
-- **Oberfläche:** Flask mit eingebautem Server, Vanilla-JS ohne Build-Schritt. Phase 1 hat eine Setup-Seite (Geräte, Netzteile, Testeffekt, Einstellungen).
+- **Oberfläche:** Flask mit eingebautem Server, JavaScript-Module ohne Build-Schritt. Tabs: Raum, Szenen, Effekte, Audio, Geräte, Einstellungen.
+
+**Entscheidungen aus Phase 2–4:**
+- **Modulation und Takt-Sync** schon in Phase 2 ins Effekt-Format aufgenommen, damit der Editor nur einmal gebaut wird. Quellen: Bänder, Beat, Taktanfang, Drop, Build-up, LFO, Zufall, Fader 1–4.
+- **Beat-Erkennung mit aubio** (Entscheidung Jan). Unter Windows nur über conda-forge (Python 3.11) installierbar, ohne aubio laufen Tap-Tempo und feste BPM. aubio erkennt DnB oft im halben Tempo, das korrigiert ein einstellbarer BPM-Bereich (Standard 100–200).
+- **Geringstmögliche Latenz** (Anforderung Jan): Blöcke mit 256 Samples (5,8 ms), Pegel über Bandfilter statt FFT-Fenster, Drop-Erkennung ca. 10 ms nach dem echten Drop, Render-Schleife rechnet sofort bei Drops/Bass-Einsätzen und genau zum vorhergesagten Beat, Windows-Timer 1 ms, WASAPI/ASIO statt MME, optional exklusiv. Die Software-Strecke wird gemessen und angezeigt.
+- **Vorab-Analyse von Dateien** speichert jede Sekunde den Analysezustand. Beim Springen in der Datei übernimmt die Live-Analyse die Vorgeschichte, Drops werden auch direkt nach dem Springen erkannt.
+- **Geräte-Einrichtung nur auf Knopfdruck** (Entscheidung Jan), mit Vorschau „aktuell → Ziel“. Es werden nur Schlüssel geschrieben, die es in der WLED-Konfiguration des Geräts gibt. Fehlende werden als „von Hand prüfen“ gemeldet, nicht geraten. Leihgeräte werden nie automatisch angefasst.
+- **Ausfall-Grundlicht** als WLED-Preset 250 (Standard: einfarbig #ff5010, 15 %) und Boot-Preset. Standardmäßig dunkel, weil dabei nur WLED selbst begrenzt.
+- **Start als Dienst für Windows und Linux** (Entscheidung Jan): Windows über ein unsichtbares Skript im Autostart-Ordner (ohne Adminrechte, Neustart bei Absturz), Linux als systemd-Benutzerdienst.
+- **WLED-Nachbauten:** Feuer (Fire 2012), Kerze, Theater, Meteor, Gewitter. Atmen, Lauflicht, Scanner, Funkeln und Regenbogen decken die vorhandenen Generatoren ab.
 
 ---
 
@@ -249,9 +264,9 @@ Ziel: ein komplettes DJ-Set mit vorbereitetem Lichtablauf abdecken.
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
 | **1 – Pipeline** ✅ | Geräte-Erkennung (eigene und fremde Geräte), Geräte-Config inkl. Netzteil-Gruppen, Render-Schleife im eigenen Thread, DDP-Sender, Strom- und Helligkeitsbegrenzung, Testeffekt, Git-Datenordner, Setup-Seite, Simulator | Rechner steuert die Röhren direkt und sicher an |
-| **2 – Effekt-Engine** | Ebenensystem, 3–4 Generatoren, Positionen erfassen, grobe Raumansicht, Gammakorrektur, JSON-Schema dokumentieren, „Prompt kopieren"-Button | Effekte bauen und so sehen, wie sie im Raum wirken. KI per Copy & Paste nutzbar |
-| **3 – Audio** | Audio-Eingang (USB/Aux), Pegelanpassung, Datei-Import, Aufnahme, Wiedergabe mit Zeitleiste, Analyse, Modulation, Drop-Erkennung, Tempo-Sync (optional), Latenzmessung | **Erstes brauchbares Werkzeug, auch zu Hause vorbereitbar** |
-| **4 – Szenen & Betrieb** | Szenen, Gruppen, Überblendungen, WLED-Nachbauten, automatische Geräte-Einrichtung, Ausfall-Fallback, Farbabgleich pro Gerät, Start als Dienst | Grundlicht und Effekte nativ aus einem Programm, stabil im Dauerbetrieb |
+| **2 – Effekt-Engine** ✅ | Ebenensystem, 3–4 Generatoren, Positionen erfassen, grobe Raumansicht, Gammakorrektur, JSON-Schema dokumentieren, „Prompt kopieren"-Button | Effekte bauen und so sehen, wie sie im Raum wirken. KI per Copy & Paste nutzbar |
+| **3 – Audio** ✅ | Audio-Eingang (USB/Aux), Pegelanpassung, Datei-Import, Aufnahme, Wiedergabe mit Zeitleiste, Analyse, Modulation, Drop-Erkennung, Tempo-Sync (optional), Latenzmessung | **Erstes brauchbares Werkzeug, auch zu Hause vorbereitbar** |
+| **4 – Szenen & Betrieb** ✅ | Szenen, Gruppen, Überblendungen, WLED-Nachbauten, automatische Geräte-Einrichtung, Ausfall-Fallback, Farbabgleich pro Gerät, Start als Dienst | Grundlicht und Effekte nativ aus einem Programm, stabil im Dauerbetrieb |
 | **5 – Live & App** | `/live`-Oberfläche als PWA, Makros, Tap-Tempo, Blackout/Flash/Freeze, PIN-Schutz | Bedienbar per Tablet/Handy, während Musik läuft |
 | | **→ Version 1 fertig. Danach neu priorisieren.** | |
 | **6 – MIDI** | MIDI-Eingang, MIDI-Learn, Pad-Verhalten, LED-Rückmeldung | Bedienung mit echten Pads und Fadern |
@@ -271,8 +286,8 @@ Das Design (gemeinsamer Kern, getrennte Render-Schleife, Trennung Live/Editor, R
 
 ## Technik-Stack
 
-- **Backend:** Python ≥ 3.11, Flask, WebSocket (`flask-sock`), Render-Schleife als eigener Thread
-- **Audio:** `sounddevice`, `soundfile` (Dateien), `numpy`, `aubio`
+- **Backend:** Python ≥ 3.11, Flask, WebSocket (`flask-sock`), Render-Schleife als eigener Thread (Bilder im festen Takt plus außer der Reihe bei Audio-Ereignissen)
+- **Audio:** `sounddevice`, `soundfile` (Dateien), `numpy`, `scipy` (Bandfilter), `aubio`
 - **MIDI:** `mido` + `python-rtmidi`
 - **KI:** HTTP-Anbindung an wählbare Anbieter, optional MCP-Server (offizielles MCP-Python-SDK), JSON-Validierung mit `pydantic`
 - **Ausgabe:** DDP per UDP (eigene Implementierung); WLED-JSON-API per `requests` (ohne Proxy) nur für Einrichtung, Status und Fallback; Geräte-Suche per mDNS (`zeroconf`) oder Subnetz-Scan
@@ -297,11 +312,15 @@ Das Design (gemeinsamer Kern, getrennte Render-Schleife, Trennung Live/Editor, R
 
 ## Offene Punkte
 
-- [ ] Rechner im Raum: Laptop oder fester Mini-PC? Betriebssystem?
+- [ ] **Praxistest an echter Hardware** (DDP-Empfang, Bildrate über WLAN, Einrichtung, Latenz mit Musik)
+- [ ] Rechner im Raum: Laptop oder fester Mini-PC? (Dienst gibt es für Windows und Linux)
 - [ ] Audioquelle: welche USB-Soundkarte?
 - [ ] Hohlbuchsen: Belastbarkeit laut Datenblatt (bestimmt die Strombegrenzung pro Röhre; bis dahin 4 A, Röhren laufen ohnehin gedimmt)
 - [x] ~~Namensschema: Typ für die Pflanzentöpfe~~ → Gerätetypen frei definierbar, Pflanzen bis auf Weiteres als Kristall/Deko oder eigener Typ (z. B. `pflanze`, Ziffer 5)
 - [ ] Helligkeitsgrenze der Röhren im Raum ausprobieren (wie hell ist „nicht zu hell" für den Floor?)
+- [ ] Raummaße von `korriban` eintragen (Einstellungen → Raum, Standard 6 × 4 × 2,6 m)
+- [ ] Beat- und Drop-Erkennung mit echten Neurofunk-Mitschnitten feinjustieren (bisher nur synthetische Testsignale). Die Erkennung der Eins im Takt ist eine Näherung, per Tap korrigierbar
+- [ ] Latenz Ende-zu-Ende messen (Ton → Licht). Die Software-Strecke wird gemessen, WLAN und ESP nur mit Hardware
 - [ ] MIDI-Controller: schon vorhanden oder noch auszuwählen? (Pads mit LED-Rückmeldung sind empfehlenswert)
 - [ ] KI-Anbindung: welche Anbieter sollen zuerst unterstützt werden? MCP gewünscht?
 - [ ] Format der Set-Mitschnitte (WAV, FLAC, MP3?)

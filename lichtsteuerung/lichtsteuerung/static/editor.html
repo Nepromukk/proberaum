@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lichtsteuerung · Setup</title>
+  <title>Lichtsteuerung</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%23ff7a30'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -12,9 +12,19 @@
   <div class="brand">
     <span class="dot" id="conn" title="Verbindung zum Server"></span>
     <h1>Lichtsteuerung</h1>
-    <span class="muted small">Setup · Phase 1</span>
   </div>
+  <nav class="tabs">
+    <button data-tab="raum">Raum</button>
+    <button data-tab="szenen">Szenen</button>
+    <button data-tab="effekte">Effekte</button>
+    <button data-tab="audio">Audio</button>
+    <button data-tab="geraete">Geräte</button>
+    <button data-tab="einstellungen">Einstellungen</button>
+  </nav>
   <div class="controls">
+    <span class="beat-dot" id="beatDot" title="Beat"></span>
+    <span class="readout bpm" id="bpmHead" title="Tempo">– BPM</span>
+    <button class="btn small" id="tapBtn" title="Tap-Tempo (Taste T)">Tap</button>
     <span class="readout" id="fps" title="Bilder pro Sekunde (Ist / Soll)">– fps</span>
     <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
       <input type="checkbox" id="output"><span>Ausgabe</span>
@@ -29,43 +39,268 @@
 </header>
 
 <main>
-  <section class="card" id="testCard">
-    <div class="card-head"><h2>Testeffekt</h2></div>
-    <div class="row wrap">
-      <label>Ziel <select id="testTarget"></select></label>
-      <label>Effekt <select id="testEffect"></select></label>
-      <div id="testParams" class="row wrap"></div>
-      <button class="btn primary" id="testApply">Anwenden</button>
-    </div>
-    <p class="muted small" id="assignments"></p>
-  </section>
-
-  <section class="card">
-    <div class="card-head">
-      <h2>Geräte</h2>
-      <div class="row wrap">
-        <button class="btn" id="discoverMdns">Suchen (mDNS)</button>
-        <input id="scanCidr" class="cidr" placeholder="192.168.50.0/24" title="Subnetz für den Scan">
-        <button class="btn" id="discoverScan">Netz scannen</button>
-        <button class="btn primary" id="addDevice">+ Gerät</button>
+  <!-- ======================= Raum ======================= -->
+  <section id="tab-raum" class="tab" hidden>
+    <div class="room-layout">
+      <div class="card room-card">
+        <div class="card-head">
+          <h2>Raum</h2>
+          <div class="seg">
+            <button class="btn small active" data-roomview="top">Draufsicht</button>
+            <button class="btn small" data-roomview="3d">3D</button>
+          </div>
+        </div>
+        <canvas id="roomCanvas" class="room-canvas"></canvas>
+        <p class="muted small" id="roomHint">Gerät anklicken und ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = drehen</p>
+      </div>
+      <div class="side">
+        <div class="card">
+          <div class="card-head"><h2>Effekt zuweisen</h2></div>
+          <div class="grid-form compact">
+            <label>Ziel<select id="assignTarget"></select></label>
+            <label>Effekt<select id="assignEffect"></select></label>
+          </div>
+          <div class="row end"><button class="btn primary" id="assignBtn">Zuweisen</button></div>
+          <div id="assignList" class="assign-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Position</h2></div>
+          <div id="inspector"></div>
+          <div class="row end">
+            <button class="btn small" id="geoDiscard" disabled>Verwerfen</button>
+            <button class="btn small primary" id="geoSave" disabled>Positionen speichern</button>
+          </div>
+        </div>
       </div>
     </div>
-    <div id="discoverResult" class="discover hidden"></div>
-    <div id="devices"></div>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Netzteile</h2>
-      <button class="btn primary" id="addPsu">+ Netzteil</button>
+  <!-- ======================= Szenen ======================= -->
+  <section id="tab-szenen" class="tab" hidden>
+    <div class="card">
+      <div class="card-head"><h2>Szenen</h2>
+        <label class="small">Überblendung <input type="number" id="sceneFadeOverride" min="0" max="60" step="0.1" placeholder="auto" class="bpm-input" title="leer = Überblendzeit der Szene"> s</label>
+      </div>
+      <div id="sceneButtons" class="scene-buttons"></div>
     </div>
-    <div id="psus"></div>
+    <div class="card">
+      <div class="card-head"><h2>Szene bearbeiten</h2>
+        <div class="row wrap">
+          <select id="sceneEditList"></select>
+          <button class="btn small" id="sceneCapture" title="Die aktuellen Zuweisungen als neue Szene übernehmen">Aus aktuellen Zuweisungen</button>
+          <button class="btn small primary" id="sceneNew">+ Neu</button>
+        </div>
+      </div>
+      <div id="sceneEditor"></div>
+    </div>
   </section>
 
-  <section class="card">
-    <div class="card-head"><h2>Einstellungen</h2></div>
-    <form id="settingsForm" class="grid-form"></form>
-    <p class="muted small" id="dataInfo"></p>
+  <!-- ======================= Effekte ======================= -->
+  <section id="tab-effekte" class="tab" hidden>
+    <div class="fx-layout">
+      <aside class="card fx-list">
+        <div class="card-head"><h2>Bibliothek</h2><button class="btn small primary" id="fxNew">+ Neu</button></div>
+        <input id="fxSearch" placeholder="Suchen …">
+        <div id="fxList" class="fx-items"></div>
+        <div id="fxErrors"></div>
+      </aside>
+      <div class="fx-main">
+        <div class="card">
+          <div class="card-head">
+            <h2 id="fxTitle">Effekt</h2>
+            <div class="row wrap">
+              <button class="btn small" id="fxRevert" title="Letzten gespeicherten Stand laden">Verwerfen</button>
+              <button class="btn small" id="fxDuplicate">Duplizieren</button>
+              <button class="btn small danger" id="fxDelete">Löschen</button>
+              <button class="btn small" id="fxSaveNew">Als neu speichern</button>
+              <button class="btn small primary" id="fxSave">Speichern</button>
+            </div>
+          </div>
+          <div class="fx-preview">
+            <canvas id="fxRoom" class="room-canvas small"></canvas>
+            <div class="fx-preview-side">
+              <div class="seg">
+                <button class="btn small active" data-fxview="3d">3D</button>
+                <button class="btn small" data-fxview="top">Draufsicht</button>
+              </div>
+              <p class="muted small">Vorschau des Entwurfs. Geht erst mit „Live schalten“ auf die Lampen.</p>
+              <label>Ziel<select id="fxTarget"></select></label>
+              <button class="btn primary" id="fxLive">Live schalten</button>
+              <label class="check"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
+              <div id="fxWarnings" class="warnings"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="fields" id="fxEffectFields"></div>
+          <div id="fxEffectMods"></div>
+        </div>
+        <div id="fxLayers" class="layers"></div>
+        <button class="btn" id="fxAddLayer">+ Ebene</button>
+        <div class="card">
+          <div class="card-head"><h2>Mit KI bauen</h2></div>
+          <p class="muted small">Wunsch beschreiben, Prompt kopieren und in einen beliebigen KI-Chat einfügen. Die Antwort hier einfügen, sie landet zuerst in der Vorschau.</p>
+          <label class="block">Wunsch<textarea id="fxWish" rows="2" placeholder="z. B. dunkelrotes Glimmen wie Glut, bei jedem Drop ein weißer Blitz"></textarea></label>
+          <div class="row wrap">
+            <label class="check"><input type="checkbox" id="fxSendCurrent" checked> aktuellen Effekt mitschicken (zum Nachbessern)</label>
+            <span class="spacer"></span>
+            <button class="btn primary" id="fxPromptCopy">Prompt kopieren</button>
+          </div>
+          <details id="fxPromptBox"><summary class="small muted">Prompt anzeigen</summary>
+            <textarea id="fxPrompt" rows="8" class="mono" readonly></textarea></details>
+          <label class="block">Antwort der KI<textarea id="fxAnswer" rows="4" placeholder="Antwort hier einfügen (der JSON-Teil wird automatisch gefunden)"></textarea></label>
+          <div class="row end"><button class="btn primary" id="fxImport">Übernehmen</button></div>
+          <details id="fxJsonDetails"><summary class="small muted">JSON anzeigen / bearbeiten</summary>
+            <textarea id="fxJson" rows="12" class="mono" spellcheck="false"></textarea>
+            <div class="row end"><button class="btn small" id="fxJsonApply">JSON übernehmen</button></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Audio ======================= -->
+  <section id="tab-audio" class="tab" hidden>
+    <div class="audio-grid">
+      <div class="card">
+        <div class="card-head"><h2>Quelle</h2>
+          <div class="seg"><button class="btn small" id="srcOff">Aus</button><button class="btn small" id="srcLive">Live-Eingang</button></div>
+        </div>
+        <div class="grid-form compact2">
+          <label>Eingang<select id="inDevice"></select></label>
+          <label>Ausgabe für Dateien<select id="outDevice"></select></label>
+          <label class="check"><input type="checkbox" id="playOutput"> Dateien hörbar abspielen</label>
+          <label class="check" title="Nur Windows/WASAPI: geringste Latenz, das Gerät ist dann für andere Programme gesperrt"><input type="checkbox" id="exclusive"> Exklusiv-Modus (Windows)</label>
+          <label class="full">Eingangsverstärkung <span class="range"><input type="range" id="gain" min="-24" max="24" step="0.5"><span class="readout" id="gainVal"></span></span></label>
+        </div>
+        <p class="muted small" id="srcInfo"></p>
+        <p class="error small" id="audioError"></p>
+        <p class="error small" id="deviceError"></p>
+        <p class="warnings small" id="aubioHint" hidden>aubio ist nicht installiert: keine automatische Beat-Erkennung, Tempo per Tap oder von Hand. Installation siehe README.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Tempo</h2><span class="muted small" id="tempoMode"></span></div>
+        <div class="tempo-row">
+          <div class="bpm-big" id="bpmBig">–</div>
+          <div class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
+        </div>
+        <div class="row wrap">
+          <button class="btn primary tap-big" id="bigTap">TAP</button>
+          <button class="btn" id="tempoAuto">Automatisch</button>
+          <label>BPM <input type="number" id="bpmSet" min="40" max="300" step="0.1" class="bpm-input"></label>
+        </div>
+        <p class="muted small">Tap-Tempo: im Takt tippen, der erste Tap legt die Eins fest. Taste <b>T</b> geht überall.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Analyse</h2><span class="section-badge" id="section">–</span></div>
+        <div class="meters">
+          <label>Bass<span class="meter"><i id="lvl-bass"></i></span></label>
+          <label>Mitten<span class="meter"><i id="lvl-mid"></i></span></label>
+          <label>Höhen<span class="meter"><i id="lvl-high"></i></span></label>
+          <label>Gesamt<span class="meter"><i id="lvl-volume"></i></span></label>
+          <label>Eingang <span class="readout" id="dbVal"></span><span class="meter"><i id="lvl-db"></i></span><span class="badge bad" id="clip" hidden>Übersteuert</span></label>
+          <label>Build-up<span class="meter"><i id="buildupBar"></i></span></label>
+        </div>
+        <p class="small">Drops erkannt: <b id="drops">0</b></p>
+        <p class="small muted" id="latencyInfo"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Aufnahme</h2></div>
+        <button class="btn" id="recBtn">Aufnahme starten</button>
+        <p class="small muted" id="recInfo"></p>
+        <p class="muted small">Nimmt den Live-Eingang als FLAC auf. Die Aufnahme erscheint unten bei den Dateien und lässt sich zu Hause abspielen.</p>
+      </div>
+
+      <div class="card wide">
+        <div class="card-head"><h2>Dateien &amp; Zeitleiste</h2>
+          <label class="btn small primary upload">Datei hochladen<input type="file" id="fileUpload" accept="audio/*,.flac,.wav,.mp3,.ogg,.aiff" hidden></label>
+        </div>
+        <span class="small muted" id="uploadInfo"></span>
+        <div id="fileList" class="file-list"></div>
+        <div id="transport" hidden>
+          <canvas id="timeline" class="timeline"></canvas>
+          <div class="row wrap">
+            <button class="btn small" id="tBack">−10 s</button>
+            <button class="btn small primary" id="tPlay">▶ Abspielen</button>
+            <button class="btn small" id="tFwd">+10 s</button>
+            <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen">Nächster Drop</button>
+            <button class="btn small" id="tLoopOff">Schleife aus</button>
+            <span class="readout" id="tTime"></span>
+            <span class="spacer"></span>
+            <span class="small muted" id="analysisInfo"></span>
+          </div>
+          <p class="muted small">Klick = springen, Shift + Ziehen = Schleife (z. B. einen Drop immer wieder). Blau = Breakdown, Gelb = Build-up, Rot = Drop.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Fader</h2></div>
+        <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“). Später auch per MIDI.</p>
+        <div class="faders">
+          <label>1<input type="range" data-fader="1" min="0" max="1" step="0.01"></label>
+          <label>2<input type="range" data-fader="2" min="0" max="1" step="0.01"></label>
+          <label>3<input type="range" data-fader="3" min="0" max="1" step="0.01"></label>
+          <label>4<input type="range" data-fader="4" min="0" max="1" step="0.01"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Feineinstellung</h2></div>
+        <form id="audioSettings" class="grid-form compact2"></form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Geräte ======================= -->
+  <section id="tab-geraete" class="tab" hidden>
+    <div class="card">
+      <div class="card-head">
+        <h2>Geräte</h2>
+        <div class="row wrap">
+          <button class="btn" id="discoverMdns">Suchen (mDNS)</button>
+          <input id="scanCidr" class="cidr" placeholder="192.168.50.0/24" title="Subnetz für den Scan">
+          <button class="btn" id="discoverScan">Netz scannen</button>
+          <button class="btn" id="setupAll" title="WLED-Einstellungen aller eigenen Geräte prüfen und einrichten">Alle eigenen einrichten …</button>
+          <button class="btn primary" id="addDevice">+ Gerät</button>
+        </div>
+      </div>
+      <div id="discoverResult" class="discover hidden"></div>
+      <div id="devices"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Farbabgleich</h2><button class="btn" id="calStart">Farbabgleich starten</button></div>
+      <p class="muted small">Alle Geräte zeigen dieselbe Testfarbe. Pro Gerät die Kanäle so weit absenken, bis alle gleich aussehen. Beim Beenden kommen die vorherigen Zuweisungen zurück.</p>
+      <div id="calBody" hidden>
+        <div class="row wrap">
+          <label>Testfarbe <input type="color" id="calColor" value="#ffffff"></label>
+          <button class="btn small" data-calcolor="#ffffff">Weiß</button>
+          <button class="btn small" data-calcolor="#ff0000">Rot</button>
+          <button class="btn small" data-calcolor="#00ff00">Grün</button>
+          <button class="btn small" data-calcolor="#0000ff">Blau</button>
+          <button class="btn small" data-calcolor="#ff9040">Warmweiß</button>
+          <label>Helligkeit <input type="range" id="calBright" min="0.05" max="1" step="0.05" value="0.5"></label>
+        </div>
+      </div>
+      <div id="calDevices" class="cal-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Netzteile</h2>
+        <button class="btn primary" id="addPsu">+ Netzteil</button>
+      </div>
+      <div id="psus"></div>
+    </div>
+  </section>
+
+  <!-- ======================= Einstellungen ======================= -->
+  <section id="tab-einstellungen" class="tab" hidden>
+    <div class="card">
+      <form id="settingsForm" class="grid-form"></form>
+      <p class="muted small" id="dataInfo"></p>
+    </div>
   </section>
 </main>
 
@@ -82,6 +317,6 @@
 </dialog>
 
 <div id="toast" class="toast hidden"></div>
-<script src="/static/editor.js"></script>
+<script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

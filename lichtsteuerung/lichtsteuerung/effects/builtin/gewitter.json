@@ -1,0 +1,38 @@
+{
+  "name": "Gewitter",
+  "description": "Dunkles Blau, ab und zu schlägt ein Blitz ein. Bei Drops garantiert.",
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000004",
+        "#04081a",
+        "#0c1838"
+      ],
+      "scale": 1.5,
+      "speed": 0.08
+    },
+    {
+      "generator": "lightning",
+      "blend": "add",
+      "frequency": 0.15
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#d8e4ff"
+      ]
+    }
+  ]
+}

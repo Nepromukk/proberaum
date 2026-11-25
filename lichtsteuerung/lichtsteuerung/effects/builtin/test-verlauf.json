@@ -1,0 +1,13 @@
+{
+  "name": "Test: Verlauf Rot → Blau",
+  "description": "Rot am ersten Pixel, Blau am letzten. Zum Prüfen der Richtung.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#ff0000",
+        "#0000ff"
+      ]
+    }
+  ]
+}
