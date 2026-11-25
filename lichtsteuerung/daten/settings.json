@@ -65,7 +65,7 @@
   },
   "audio": {
     "source": "off",
-    "input_device": null,
+    "input_device": "Mikrofon (USBAudio1.0)",
     "output_device": null,
     "play_output": true,
     "gain_db": 0.0,
