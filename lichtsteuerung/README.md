@@ -57,6 +57,8 @@ pip install -r requirements.txt
 
 Ohne aubio läuft alles außer der automatischen Beat-Erkennung (Tap-Tempo und feste BPM gehen trotzdem).
 
+Außerdem einmalig `git config --global pull.rebase true` (Grund siehe „Datenordner und Git“).
+
 `libblas=*=*openblas` sorgt dafür, dass numpy mit OpenBLAS statt Intel MKL kommt. Mit MKL stürzte die Tempo-Rechnung auf einem Rechner mit Fehler `0xc06d007f` ab. Bei einer schon bestehenden Umgebung nachträglich: `conda install -n licht -c conda-forge "libblas=*=*openblas"`.
 
 Danach startet `start-windows.bat` im Ordner `lichtsteuerung` das Programm per Doppelklick (sucht Miniforge in den üblichen Ordnern).
@@ -210,6 +212,12 @@ Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.j
 - Jede Änderung in der Oberfläche wird automatisch committet, und zwar **nur der Datenordner** (abschaltbar)
 - Nicht versioniert: `runtime.json` (letzter Zustand), `recordings/` (Audio), `logs/`
 - Die Dateien sind von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld
+
+Einmalig pro Rechner, sonst bricht `git pull` ab, sobald das Programm eigene Daten-Commits gemacht hat und neuer Code dazukommt:
+
+```bash
+git config --global pull.rebase true
+```
 
 Abgleich zwischen Zuhause und Proberaum:
 
