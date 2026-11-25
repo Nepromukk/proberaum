@@ -1,0 +1,29 @@
+{
+  "name": "Glut",
+  "description": "Dunkelrotes Glimmen wie Glut, vereinzelt glühen Funken auf.",
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#2a0300",
+        "#7a1200",
+        "#d04000"
+      ],
+      "scale": 3.0,
+      "speed": 0.15,
+      "contrast": 1.2
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "colors": [
+        "#ff5a00",
+        "#ff8a20"
+      ],
+      "density": 0.04,
+      "speed": 0.3,
+      "sharpness": 3.0
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Test: Weiß 30 %",
+  "description": "Gleichmäßiges Weiß, zum Prüfen von Farbe und Strom.",
+  "brightness": 0.3,
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#ffffff"
+      ]
+    }
+  ]
+}

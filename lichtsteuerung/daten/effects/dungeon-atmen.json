@@ -1,0 +1,21 @@
+{
+  "name": "Dungeon-Atmen",
+  "description": "Dunkles Rot, das langsam atmet.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#6a0800",
+        "#300000"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "mask",
+      "color": "#ffffff",
+      "waves": 0.0,
+      "speed": 0.08,
+      "min": 0.35
+    }
+  ]
+}

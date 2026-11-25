@@ -1,0 +1,27 @@
+{
+  "name": "Kristallfunkeln",
+  "description": "Dunkles Violett, darüber funkeln kalte Kristalle.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#14002a",
+        "#05000e"
+      ],
+      "speed": 0.03,
+      "wrap": true
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "colors": [
+        "#60e0ff",
+        "#ffffff",
+        "#a070ff"
+      ],
+      "density": 0.08,
+      "speed": 0.8,
+      "sharpness": 4.0
+    }
+  ]
+}
