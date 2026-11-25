@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "fps": 60,
+  "preview_fps": 20,
+  "naming": {
+    "enabled": true,
+    "prefix": "adegan"
+  },
+  "device_types": {
+    "roehre": {
+      "name": "Röhre",
+      "digit": 1,
+      "shape": "line",
+      "default_pixels": 144,
+      "current_limit_a": 4.0,
+      "max_brightness": null,
+      "color_gain": null,
+      "length_m": 1.0
+    },
+    "fackel": {
+      "name": "Fackel",
+      "digit": 2,
+      "shape": "point",
+      "default_pixels": null,
+      "current_limit_a": null,
+      "max_brightness": null,
+      "color_gain": null,
+      "length_m": null
+    },
+    "vorhang": {
+      "name": "Vorhang-Modul",
+      "digit": 3,
+      "shape": "matrix",
+      "default_pixels": null,
+      "current_limit_a": null,
+      "max_brightness": null,
+      "color_gain": null,
+      "length_m": null
+    },
+    "deko": {
+      "name": "Kristall/Deko",
+      "digit": 4,
+      "shape": "point",
+      "default_pixels": null,
+      "current_limit_a": null,
+      "max_brightness": null,
+      "color_gain": null,
+      "length_m": null
+    }
+  },
+  "power": {
+    "ma_per_channel": 20.0,
+    "idle_ma_per_led": 1.0,
+    "default_current_limit_a": 4.0,
+    "psu_budget_factor": 0.8,
+    "warn_ratio": 0.2
+  },
+  "color": {
+    "gamma": 2.2
+  },
+  "room": {
+    "width_m": 6.0,
+    "depth_m": 4.0,
+    "height_m": 2.6
+  },
+  "audio": {
+    "source": "off",
+    "input_device": null,
+    "output_device": null,
+    "play_output": true,
+    "gain_db": 0.0,
+    "wasapi_exclusive": false,
+    "asio": false,
+    "bpm_min": 100.0,
+    "bpm_max": 200.0,
+    "default_bpm": 174.0,
+    "latency_comp_ms": 30.0,
+    "level_attack_ms": 5.0,
+    "level_release_ms": 150.0,
+    "breakdown_ratio": 0.35,
+    "min_breakdown_s": 4.0,
+    "drop_ratio": 0.6,
+    "drop_hold_s": 8.0,
+    "noise_floor_db": -60.0
+  },
+  "setup": {
+    "realtime_timeout_s": 2.5,
+    "fallback_preset": 250,
+    "fallback_color": "#ff5010",
+    "fallback_brightness": 0.15,
+    "fallback_effect": "solid"
+  },
+  "git": {
+    "auto_commit": true
+  },
+  "web": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
+  "status_interval_s": 10.0
+}
