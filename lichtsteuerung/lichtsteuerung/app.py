@@ -150,15 +150,26 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.post("/api/devices/<dev_id>/setup")
     def api_setup_apply(dev_id: str):
-        keys = body().get("keys")
+        b = body()
+        keys = b.get("keys")
         if not isinstance(keys, list):
             raise ConfigError("'keys' muss eine Liste sein")
-        return jsonify(core.setup_apply(dev_id, keys))
+        reboot = b.get("reboot")
+        if reboot is not None and not isinstance(reboot, bool):
+            raise ConfigError("'reboot' muss true, false oder leer sein")
+        return jsonify(core.setup_apply(dev_id, keys, reboot))
 
     @app.post("/api/devices/<dev_id>/reboot")
     def api_reboot(dev_id: str):
         core.reboot_device(dev_id)
         return jsonify(ok=True)
+
+    @app.post("/api/latency")
+    def api_latency():
+        ids = body().get("devices")
+        if ids is not None and not (isinstance(ids, list) and all(isinstance(i, str) for i in ids)):
+            raise ConfigError("'devices' muss eine Liste von Geräte-IDs sein")
+        return jsonify(core.measure_latency(ids))
 
     @app.post("/api/calibration")
     def api_calibrate():

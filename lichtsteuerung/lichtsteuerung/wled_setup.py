@@ -5,6 +5,9 @@
 
 Geändert werden nur Schlüssel, die es in der Konfiguration des Geräts wirklich gibt.
 Fehlt einer (andere WLED-Version), wird er als „von Hand prüfen“ gemeldet statt geraten.
+
+Manche Einstellungen übernimmt WLED erst beim Neustart (z. B. den WLAN-Schlafmodus, der nur beim
+Verbinden gesetzt wird). Wurde so eine geschrieben, startet das Gerät danach von selbst neu.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ class PlanItem:
     target: Any
     status: str        # "ok" | "change" | "missing"
     hint: str = ""
+    reboot: bool = False   # wirkt erst nach einem Neustart
 
 
 def _get(d: dict, path: str) -> tuple[bool, Any]:
@@ -77,12 +81,39 @@ CFG_ITEMS = [
     ("if.live.no-gc", "Realtime: Gammakorrektur in WLED aus (macht das Programm)", lambda s: True, ""),
     ("if.live.timeout", "Realtime-Timeout (in 100 ms), danach Ausfall-Grundlicht",
      lambda s: round(s.setup.realtime_timeout_s * 10), ""),
-    ("wifi.sleep", "WLAN-Schlafmodus aus (sonst 100 ms und mehr Verzögerung)", lambda s: False,
-     "Von Hand: Config → WiFi Setup → „Disable WiFi sleep“ anhaken"),
+    # Bei ESP8266 (z. B. D1 Mini) ist der Schlafmodus ab Werk an: Pakete warten dann am Router auf den
+    # nächsten Weckzeitpunkt, das sind oft 100 ms und mehr, unregelmäßig.
+    ("wifi.sleep", "WLAN-Schlafmodus aus (sonst oft 100 ms und mehr Verzögerung)", lambda s: False,
+     "Von Hand: Config → WiFi Setup → „Disable WiFi sleep“ anhaken, danach neu starten"),
     ("def.ps", "Beim Einschalten Ausfall-Grundlicht laden (Boot-Preset)", lambda s: s.setup.fallback_preset,
      "Von Hand: Config → LED Preferences → „Apply preset at boot“"),
     ("def.on", "Beim Einschalten an", lambda s: True, ""),
 ]
+REBOOT_KEYS = {"wifi.sleep"}
+
+# ESP8266: Nur an GPIO1/2 (UART) und GPIO3 (DMA) gibt WLED die LED-Daten im Hintergrund aus.
+# An allen anderen Pins sperrt es währenddessen die Interrupts, WLAN-Pakete bleiben dann liegen.
+ESP8266_GOOD_PINS = {1, 2, 3}
+DIGITAL_TYPES = range(16, 40)    # Ein-Draht-LEDs wie WS2812B (WLED: TYPE_DIGITAL_MIN … MAX)
+WEAK_SIGNAL = 50                 # Prozent laut WLED, darunter wiederholt das WLAN häufig Pakete
+
+
+def latency_warnings(cfg: dict, info: dict) -> list[str]:
+    """Hinweise auf Hardware- und Funkursachen für Verzögerung."""
+    out = []
+    if info.get("arch") == "esp8266":
+        ins = ((cfg.get("hw") or {}).get("led") or {}).get("ins") or []
+        for bus in ins if isinstance(ins, list) else []:
+            pins = bus.get("pin") or []
+            if bus.get("type") in DIGITAL_TYPES and pins and pins[0] not in ESP8266_GOOD_PINS:
+                out.append(f"LED-Daten an GPIO{pins[0]}: Dort sperrt WLED beim Ausgeben die Interrupts, "
+                           "WLAN-Pakete kommen verzögert an. Besser GPIO2 (D4) oder GPIO3 (RX).")
+    wifi = info.get("wifi") if isinstance(info.get("wifi"), dict) else {}
+    sig = wifi.get("signal")
+    if isinstance(sig, (int, float)) and sig < WEAK_SIGNAL:
+        out.append(f"WLAN-Empfang schwach ({sig:.0f} %, {wifi.get('rssi', '?')} dBm): Pakete werden oft "
+                   "wiederholt, das kostet Zeit. Näher an den Router oder Antenne frei.")
+    return out
 
 
 def plan(device: Device, settings: Settings) -> dict:
@@ -98,7 +129,8 @@ def plan(device: Device, settings: Settings) -> dict:
         target = target_fn(settings)
         found, cur = _get(cfg, key)
         status = "missing" if not found else ("ok" if cur == target else "change")
-        items.append(PlanItem(key, label, cur, target, status, hint if status == "missing" else ""))
+        items.append(PlanItem(key, label, cur, target, status, hint if status == "missing" else "",
+                              reboot=key in REBOOT_KEYS))
 
     pid = str(settings.setup.fallback_preset)
     want = fallback_state(settings)
@@ -115,7 +147,7 @@ def plan(device: Device, settings: Settings) -> dict:
         "ok" if same else "change",
         f"Achtung: überschreibt das vorhandene Preset „{have.get('n')}“" if other else ""))
 
-    warnings = []
+    warnings = latency_warnings(cfg, info)
     leds = wled.leds_count(info)
     if leds is not None and leds != device.pixel_count:
         warnings.append(f"WLED hat {leds} LEDs eingestellt, das Programm {device.pixel_count}. Bitte angleichen.")
@@ -128,7 +160,8 @@ def plan(device: Device, settings: Settings) -> dict:
             "warnings": warnings, "fallback_ma": round(fb_ma)}
 
 
-def apply(device: Device, settings: Settings, keys: list[str]) -> dict:
+def apply(device: Device, settings: Settings, keys: list[str], reboot: bool | None = None) -> dict:
+    """reboot: None = nur wenn eine geschriebene Einstellung erst nach dem Neustart wirkt."""
     host, port = device.host, device.http_port
     current = plan(device, settings)
     todo = {i["key"]: i for i in current["items"] if i["key"] in keys and i["status"] == "change"}
@@ -159,4 +192,13 @@ def apply(device: Device, settings: Settings, keys: list[str]) -> dict:
     if still:
         errors.append("Nach dem Schreiben noch nicht wie gewünscht: " + "; ".join(still)
                       + ". Eventuell ist ein Neustart des Geräts nötig.")
-    return {"device": device.id, "applied": done, "errors": errors, "plan": after}
+    if reboot is None:
+        reboot = any(k in REBOOT_KEYS for k in done)
+    rebooted = False
+    if reboot and not errors:
+        try:
+            wled.post_json(host, "/json/state", {"rb": True}, port, timeout=2.0)
+            rebooted = True
+        except wled.WledError as e:
+            errors.append(f"Neustart fehlgeschlagen ({e}). Bitte Gerät kurz vom Strom nehmen.")
+    return {"device": device.id, "applied": done, "errors": errors, "plan": after, "rebooted": rebooted}

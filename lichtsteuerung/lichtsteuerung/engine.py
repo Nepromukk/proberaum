@@ -38,8 +38,11 @@ Resolver = Callable[[Device], "tuple[str, int] | None"]
 ContextProvider = Callable[[float], ModContext]
 EventClock = Callable[[], "float | None"]   # Sekunden bis zum nächsten vorhergesagten Ereignis (Beat)
 
-# Mindestabstand zwischen zwei Bildern, wenn außer der Reihe gerechnet wird (schont die ESPs)
-MIN_GAP = 0.004
+# WLED zeigt ein Realtime-Bild frühestens 15 ms nach dem vorigen an (udp.cpp: millis() - lastShow > 15).
+# Ein Bild, das früher kommt, wartet im Gerät. Deshalb nie enger senden als das.
+MIN_GAP = 0.016
+# Vorhergesagte Beats: so viele Bilder vorher den Takt leicht strecken, damit eins genau auf den Beat fällt
+ALIGN_FRAMES = 4
 
 # Ab dieser Absenkung zählt ein Bild für die Warnung "oft begrenzt" (1–2 % sieht man nicht)
 NOTICEABLE = 0.97
@@ -124,7 +127,7 @@ class Engine:
         self._cmds.put(("context", provider))
 
     def set_event_clock(self, fn: EventClock | None) -> None:
-        """Bilder zusätzlich genau zu vorhergesagten Beats rechnen statt auf den nächsten Takt zu warten."""
+        """Bilder so legen, dass eins genau auf jeden vorhergesagten Beat fällt."""
         self._next_event = fn
 
     def wake(self) -> None:
@@ -203,12 +206,13 @@ class Engine:
     # ---------- Render-Thread ----------
 
     def _run(self) -> None:
-        """Fester Takt plus Bilder außer der Reihe: bei Ereignissen aus der Audio-Analyse (wake)
-        und genau zum nächsten vorhergesagten Beat. So wartet ein Drop oder Beat nie auf den Takt."""
-        start = time.perf_counter()
-        next_t = start
-        last = start
-        self._fps_window = start
+        """Fester Takt, aber mit zwei Ausnahmen, damit nichts auf den nächsten Takt warten muss:
+        - Vorhergesagter Beat: Die Bilder davor werden leicht gestreckt, sodass eins genau auf dem
+          Beat liegt (kein Extra-Bild, das WLED wegen der 15-ms-Sperre ohnehin zurückhalten würde).
+        - Ereignis aus der Audio-Analyse (wake, z. B. Drop): sofort, sobald WLED wieder annimmt."""
+        planned = time.perf_counter()     # Sollzeit des zuletzt gerechneten Bildes
+        last = planned
+        self._fps_window = planned
         while not self._stop.is_set():
             t0 = time.perf_counter()
             try:
@@ -219,26 +223,36 @@ class Engine:
                 self._stats(t0, time.perf_counter())
             except Exception:  # Die Schleife darf nie sterben
                 log.exception("Fehler in der Render-Schleife")
-            period = 1.0 / self._settings.fps
-            if t0 - next_t > 1.0:
-                next_t = t0  # weit hinterher (Rechner hing): nicht nachholen, neu takten
-            while next_t <= t0:
-                next_t += period
-            wake_at = next_t
-            if self._next_event is not None:
-                try:
-                    ev = self._next_event()
-                except Exception:
-                    ev = None
-                if ev is not None and ev >= 0:
-                    wake_at = min(wake_at, time.perf_counter() + ev + 0.0005)
-            wake_at = max(wake_at, t0 + MIN_GAP)
-            timeout = wake_at - time.perf_counter()
+            period = max(1.0 / self._settings.fps, MIN_GAP)
+            if planned + period - t0 < MIN_GAP / 2:
+                planned = t0  # hinterher (Rechner hing): nicht nachholen, ab jetzt neu takten
+            nxt = planned + period
+            beat = self._beat_at()
+            if beat is not None and t0 < beat <= planned + ALIGN_FRAMES * period:
+                span = beat - planned
+                n = max(1, min(round(span / period), int(span / MIN_GAP)))
+                nxt = planned + span / n
+            nxt = max(nxt, t0 + MIN_GAP)  # auch wenn dieses Bild etwas zu spät dran war
+            planned = nxt
+            timeout = nxt - time.perf_counter()
             if timeout > 0 and self._wake.wait(timeout):
                 self._wake.clear()
                 gap = t0 + MIN_GAP - time.perf_counter()
                 if gap > 0:
                     time.sleep(gap)
+                planned = time.perf_counter()
+
+    def _beat_at(self) -> float | None:
+        """Zeitpunkt (perf_counter) des nächsten vorhergesagten Beats, Licht-Vorlauf schon eingerechnet."""
+        if self._next_event is None:
+            return None
+        try:
+            ev = self._next_event()
+        except Exception:
+            return None
+        if ev is None or ev < 0:
+            return None
+        return time.perf_counter() + ev + 0.0005  # knapp danach, damit der Beat im Bild schon zählt
 
     def _rebuild_layout(self) -> None:
         self._layout = {}

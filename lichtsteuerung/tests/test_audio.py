@@ -301,6 +301,35 @@ class FakeSD:
     def WasapiSettings(self, exclusive=False):
         return {"exclusive": exclusive}
 
+    def OutputStream(self, **kw):
+        fake = self
+
+        class Stream:
+            def __init__(self):
+                self.kw = kw
+                self.latency = kw["latency"] if isinstance(kw["latency"], float) else 0.003
+                self.running = False
+                fake.opened.append(kw)
+
+            def start(self):
+                import threading
+                self.running = True
+                threading.Thread(target=self._run, daemon=True).start()
+
+            def _run(self):
+                hop, ch = kw["blocksize"], kw["channels"]
+                out = np.zeros((hop, ch), dtype="float32")
+                while self.running:
+                    kw["callback"](out, hop, None, None)
+                    time.sleep(hop / kw["samplerate"])
+
+            def stop(self):
+                self.running = False
+
+            def close(self):
+                pass
+        return Stream()
+
     def InputStream(self, **kw):
         fake = self
 
@@ -356,3 +385,60 @@ def test_live_input_prefers_wasapi_records_and_measures(tmp_path, monkeypatch):
     data, sr = sf.read(tmp_path / name)
     assert sr == SR and data.shape[1] == 2 and len(data) > SR * 0.5
     eng.shutdown()
+
+
+def test_file_analysis_runs_ahead_by_light_lead(tmp_path, monkeypatch):
+    """Datei: Die Analyse läuft um den Licht-Vorlauf vor dem Hören, damit Licht und Ton gleichzeitig ankommen."""
+    from lichtsteuerung.audio import sources
+    sig, _, _ = track(bpm=174, intro_bars=4, breakdown_bars=0, drop_bars=0)
+    sf.write(tmp_path / "t.wav", sig, SR)
+    fake = FakeSD(sig)
+    monkeypatch.setattr(sources, "sounddevice", lambda: fake)
+    eng = AudioEngine(AudioSettings(latency_comp_ms=40), tmp_path)
+    leads = []
+    orig = eng._on_block
+
+    def spy(block, mono_end, audio_end):
+        orig(block, mono_end, audio_end)
+        leads.append(mono_end - time.monotonic())   # so lange vor dem Hören ausgewertet
+
+    eng._on_block = spy
+    eng.open_file("t.wav")
+    assert fake.opened[-1]["latency"] >= 0.06       # Ausgabepuffer reicht für den Vorlauf
+    eng.play(True)
+    time.sleep(0.6)
+    st = eng.status()
+    eng.shutdown()
+    assert len(leads) > 50
+    lead = sorted(leads)[len(leads) // 2]
+    assert 0.03 < lead < 0.0405, lead
+    assert st["latency"]["lookahead_ms"] == 40 and st["latency"]["lookahead_ok"]
+
+
+def test_frames_respect_wled_gap_and_land_on_beats(tmp_path):
+    """WLED nimmt höchstens alle 15 ms ein Bild an: nie enger senden und trotzdem genau auf dem Beat."""
+    from lichtsteuerung.engine import MIN_GAP, Engine
+    from lichtsteuerung.models import Settings
+
+    eng_audio = AudioEngine(AudioSettings(latency_comp_ms=0), tmp_path)
+    eng_audio.set_bpm(174)
+    times, late = [], []
+    orig = eng_audio.context
+
+    def spy(dt):
+        times.append(time.perf_counter())
+        ctx = orig(dt)
+        if "beat" in ctx.triggers:
+            pos = eng_audio.tracker.position(eng_audio.audio_now())
+            late.append((pos - int(pos)) * 60 / 174 * 1000)
+        return ctx
+
+    engine = Engine(Settings(fps=60), [], [], resolve=lambda d: None, context=spy)
+    engine.set_event_clock(eng_audio.next_event_in)
+    engine.start()
+    time.sleep(2.0)
+    engine.stop()
+    gaps = np.diff(times)
+    assert gaps.min() >= MIN_GAP - 0.0003, gaps.min()
+    assert len(late) >= 4 and max(late) < 4, late
+    assert 50 <= len(times) / 2.0 <= 61

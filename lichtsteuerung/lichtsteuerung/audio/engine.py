@@ -2,8 +2,13 @@
 den Kontext (Pegel, Beat/Takt/Drop-Impulse, Build-up, Beat-Position).
 
 Zeitbezug: Die Analyse läuft in Audio-Zeit. Zu jedem verarbeiteten Block merken wir uns, wann er
-(monoton gemessen) zu hören war. Daraus ergibt sich die aktuelle Audio-Zeit für die Render-Schleife,
-plus Latenzausgleich, damit Takt-Effekte rechtzeitig auf den Lampen sind.
+(monoton gemessen) zu hören war. Daraus ergibt sich die aktuelle Audio-Zeit für die Render-Schleife.
+
+Licht-Vorlauf (latency_comp_ms): So lange braucht ein Bild vom Rechnen bis zu den LEDs (WLAN, WLED,
+LED-Ausgabe). Um so viel früher wird gerechnet:
+- Taktuhr (Beat, Takt, synchronisierte Ebenen): immer, sie ist ja eine Vorhersage.
+- Datei: alles, auch Pegel und Drops, denn die Blöcke sind vor dem Hören schon da.
+- Live-Eingang: Pegel und Drops nicht, die Zukunft kennt hier niemand.
 """
 
 from __future__ import annotations
@@ -63,6 +68,11 @@ class AudioEngine:
 
     # ---------- Zeit ----------
 
+    @property
+    def lookahead(self) -> float:
+        """Licht-Vorlauf in Sekunden."""
+        return self.s.latency_comp_ms / 1000.0
+
     def audio_now(self, mono_t: float | None = None) -> float:
         mono_t = time.monotonic() if mono_t is None else mono_t
         m = self._map
@@ -118,7 +128,7 @@ class AudioEngine:
             self.stop_source()
             try:
                 player = FilePlayer(path, self._on_block, self.s.output_device, self.s.play_output,
-                                    on_jump=self._on_jump)
+                                    on_jump=self._on_jump, lookahead=self.lookahead)
             except Exception as e:
                 self.error = f"Datei lässt sich nicht öffnen: {e}"
                 raise AudioError(self.error) from e
@@ -171,9 +181,11 @@ class AudioEngine:
         a = self.analyzer
         if a is None:
             return
+        due = mono_end
         if isinstance(self.source, FilePlayer):
-            # Datei: erst auswerten, wenn der Block zu hören ist, damit das Licht wie live reagiert
-            delay = mono_end - time.monotonic()
+            # Datei: um den Licht-Vorlauf vor dem Hören auswerten, dann leuchtet es genau mit dem Ton
+            due = mono_end - self.lookahead
+            delay = due - time.monotonic()
             if 0 < delay < 1.0:
                 time.sleep(delay)
         m = mono(block)
@@ -181,7 +193,7 @@ class AudioEngine:
             a.reset_time(audio_end - len(m) / a.sr)
         a.process(m)
         self._map = (mono_end, a.t)
-        self._last_block_mono = mono_end
+        self._last_block_mono = due
         rec = self.recorder
         if rec is not None:
             rec.write(block)
@@ -264,11 +276,11 @@ class AudioEngine:
     # ---------- Für die Render-Schleife ----------
 
     def next_event_in(self) -> float | None:
-        """Sekunden bis zum nächsten Beat (inkl. Latenzausgleich), damit genau dann ein Bild entsteht."""
+        """Sekunden bis zum nächsten Beat (inkl. Licht-Vorlauf), damit genau dann ein Bild entsteht."""
         bpm = self.tracker.bpm
         if bpm <= 0:
             return None
-        pos = self.tracker.position(self.audio_now() + self.s.latency_comp_ms / 1000.0)
+        pos = self.tracker.position(self.audio_now() + self.lookahead)
         return (math.floor(pos) + 1 - pos) * 60.0 / bpm
 
     def context(self, dt: float) -> ModContext:
@@ -280,7 +292,7 @@ class AudioEngine:
                 self._lat_max = max(age, self._lat_max * 0.995)
         snap = a.snapshot() if a is not None else Snapshot()
         active = a is not None and (not isinstance(self.source, FilePlayer) or self.source.playing)
-        now = self.audio_now() + self.s.latency_comp_ms / 1000.0
+        now = self.audio_now() + self.lookahead
         pos = self.tracker.position(now)
         bar = self.tracker.bar_position(now)
         triggers = set()
@@ -326,6 +338,10 @@ class AudioEngine:
                 "block_ms": round(HOP / (a.sr if a else 44100) * 1000, 1),
                 "to_frame_avg_ms": round(self._lat_avg, 1),
                 "to_frame_max_ms": round(self._lat_max, 1),
+                "lookahead_ms": round(self.s.latency_comp_ms),
+                # Datei: Analyse wirklich so früh möglich, wie der Ausgabepuffer erlaubt?
+                "lookahead_ok": not isinstance(self.source, FilePlayer) or self.source.out is None
+                or self.source.latency >= self.lookahead,
             },
             "analysis": self._analysis,
         }

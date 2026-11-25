@@ -11,7 +11,7 @@ function render() {
   const s = store.state.settings;
   $("#settingsForm").innerHTML = `
     <h3 class="full">Ausgabe</h3>
-    <label>Bildrate Ausgabe (Bilder/s)<input type="number" name="fps" min="10" max="120" value="${s.fps}"></label>
+    <label>Bildrate Ausgabe (Bilder/s)<input type="number" name="fps" min="10" max="60" value="${s.fps}"><span class="hint">Mehr als 60 zeigt WLED nicht an</span></label>
     <label>Bildrate Vorschau (Bilder/s)<input type="number" name="preview_fps" min="1" max="60" value="${s.preview_fps}"></label>
     <label>Gamma<input type="number" name="gamma" min="1" max="3" step="0.1" value="${s.color.gamma}">
       <span class="hint">1 = aus. 2,2 = Helligkeitsstufen wirken gleichmäßig, dunkle Töne bleiben sauber</span></label>

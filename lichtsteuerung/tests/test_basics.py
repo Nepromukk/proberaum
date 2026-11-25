@@ -197,3 +197,52 @@ def test_datastore_inside_existing_repo_commits_only_data(tmp_path):
     assert "lichtsteuerung/daten/devices.json" in committed
     assert "code.py" not in committed
     assert "code.py" in git("diff", "--cached", "--name-only").stdout  # bleibt vorgemerkt
+
+
+def test_ddp_socket_asks_for_wifi_priority():
+    import socket
+    import sys
+    from lichtsteuerung.ddp import TOS_CS6, DdpSender
+    sender = DdpSender()
+    try:
+        if sys.platform.startswith("linux"):
+            assert sender.sock.getsockopt(socket.IPPROTO_IP, socket.IP_TOS) == TOS_CS6
+    finally:
+        sender.close()
+
+
+def test_netcheck_rating_and_suggestion():
+    from lichtsteuerung import netcheck
+    good = netcheck.summarize([3.0, 4.0, 3.5, 5.0] * 5, 0, 20)
+    assert good["rating"] == "gut" and good["median_ms"] == 1.9 and not good["hint"]
+    sleepy = netcheck.summarize([60.0, 210.0, 120.0, 90.0] * 5, 0, 20)
+    assert sleepy["rating"] == "schlecht" and "Schlafmodus" in sleepy["hint"]
+    spiky = netcheck.summarize([4.0] * 16 + [40.0] * 4, 0, 20)
+    assert spiky["rating"] == "mittel" and "Ausreißer" in spiky["hint"]
+    assert not netcheck.summarize([], 20, 20)["ok"]
+    # langsamstes Gerät + ESP + LED-Ausgabe bis zur Mitte (144 px × 30 µs / 2 ≈ 2 ms)
+    assert netcheck.suggest_lookahead_ms({"a": good, "b": {"ok": True, "median_ms": 6.0}},
+                                         {"a": 144, "b": 144}) == 10
+    assert netcheck.suggest_lookahead_ms({"a": {"ok": False}}, {}) is None
+
+
+def test_netcheck_measures_tcp_round_trip():
+    import socket
+    import threading
+    from lichtsteuerung import netcheck
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(32)
+    port = srv.getsockname()[1]
+
+    def accept():
+        while True:
+            try:
+                c, _ = srv.accept()
+                c.close()
+            except OSError:
+                return
+    threading.Thread(target=accept, daemon=True).start()
+    r = netcheck.measure("127.0.0.1", port, count=5, interval=0.01)
+    srv.close()
+    assert r["ok"] and r["lost"] == 0 and r["median_ms"] < 5 and r["rating"] == "gut"
