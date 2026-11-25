@@ -1,4 +1,45 @@
 {
   "version": 1,
-  "devices": []
+  "devices": [
+    {
+      "id": "adegan-101",
+      "name": "Licht 3",
+      "host": "adegan-101",
+      "ddp_port": 4048,
+      "http_port": 80,
+      "pixel_count": 144,
+      "type": "roehre",
+      "enabled": true,
+      "groups": [
+        "kurze Wand",
+        "3"
+      ],
+      "psu": "nt-01",
+      "current_limit_a": null,
+      "max_brightness": null,
+      "color_gain": null,
+      "geometry": {
+        "shape": "line",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "length_m": null,
+        "width": null,
+        "height": null,
+        "serpentine": false,
+        "spacing_m": null,
+        "radius_m": null,
+        "height_m": null,
+        "turns": null
+      },
+      "mac": null
+    }
+  ]
 }
