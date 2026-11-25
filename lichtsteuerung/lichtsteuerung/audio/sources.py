@@ -183,9 +183,14 @@ class FilePlayer:
 
     kind = "file"
     AHEAD = 40  # Blöcke Vorlauf (ca. 0,5 s)
+    # Ausgabepuffer mindestens so groß: Jeder Block ist dann so lange vor dem Hören bekannt, und die
+    # Analyse kann um den Licht-Vorlauf früher laufen (Licht und Ton kommen gleichzeitig an).
+    # Bei einer Datei merkt niemand, ob der Ton 0,1 s nach dem Klick auf Play beginnt.
+    MIN_OUTPUT_LATENCY = 0.1
 
     def __init__(self, path: Path, handler: BlockHandler, output_device: str | None = None,
-                 play_output: bool = True, on_jump: Callable[[float], None] | None = None):
+                 play_output: bool = True, on_jump: Callable[[float], None] | None = None,
+                 lookahead: float = 0.0):
         self.path = Path(path)
         self.file = sf.SoundFile(str(self.path))
         self.sr = self.file.samplerate
@@ -210,7 +215,8 @@ class FilePlayer:
                 sd = sounddevice()
                 self.out = sd.OutputStream(device=resolve_device(output_device, "output"), samplerate=self.sr,
                                            channels=min(2, self.channels), blocksize=HOP, dtype="float32",
-                                           latency="low", callback=self._out_cb)
+                                           latency=max(self.MIN_OUTPUT_LATENCY, lookahead + 0.02),
+                                           callback=self._out_cb)
                 self.latency = float(self.out.latency)
                 self.out.start()
             except Exception as e:  # kein Ausgabegerät: stumm weiter

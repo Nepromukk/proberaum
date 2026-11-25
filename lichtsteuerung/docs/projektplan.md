@@ -12,7 +12,7 @@
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
 | 5 – Live & App | als Nächstes |
 
-Alles getestet gegen den WLED-Simulator (128 automatische Tests, inkl. Ende-zu-Ende), **noch nicht an echter Hardware.** Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
+Alles getestet gegen den WLED-Simulator (135 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.
@@ -29,6 +29,13 @@ Alles getestet gegen den WLED-Simulator (128 automatische Tests, inkl. Ende-zu-E
 - **Ausfall-Grundlicht** als WLED-Preset 250 (Standard: einfarbig #ff5010, 15 %) und Boot-Preset. Standardmäßig dunkel, weil dabei nur WLED selbst begrenzt.
 - **Start als Dienst für Windows und Linux** (Entscheidung Jan): Windows über ein unsichtbares Skript im Autostart-Ordner (ohne Adminrechte, Neustart bei Absturz), Linux als systemd-Benutzerdienst.
 - **WLED-Nachbauten:** Feuer (Fire 2012), Kerze, Theater, Meteor, Gewitter. Atmen, Lauflicht, Scanner, Funkeln und Regenbogen decken die vorhandenen Generatoren ab.
+
+**Latenz über WLAN (nach den ersten Hardware-Tests):**
+- **Licht-Vorlauf:** Was vorhersehbar ist, wird um die Laufzeit Rechner → LEDs früher gerechnet. Live: die Taktuhr (Beats, Takte, taktsynchrone Ebenen). Dateien: alles, die Analyse läuft vor dem Hören. Live-Pegel und Drops lassen sich nicht vorziehen.
+- **Bild-Timing passend zu WLED:** WLED zeigt höchstens alle 15 ms ein Realtime-Bild (Quellcode `udp.cpp`). Statt Extra-Bildern auf dem Beat werden die Bilder davor leicht gestreckt, nie enger als 16 ms.
+- **Einrichtung:** Den WLAN-Schlafmodus übernimmt WLED erst beim Neustart. Beim D1 Mini (ESP8266) ist er ab Werk an. Die Einrichtung startet das Gerät deshalb danach neu und warnt bei schwachem Signal und ungünstigem LED-Pin.
+- **Latenz messen** pro Gerät (Funkstrecke, Ausreißer) mit Vorschlag für den Licht-Vorlauf. Pakete mit WLAN-Vorrang markiert (DSCP CS6 → WMM-Sprach-Warteschlange).
+- **Grenze:** Gegen unregelmäßige Verzögerung (Jitter) hilft nur ein besseres Funknetz oder eine eigene ESP-Firmware mit Zeitstempeln. Das kann WLED nicht.
 
 ---
 
@@ -320,7 +327,8 @@ Das Design (gemeinsamer Kern, getrennte Render-Schleife, Trennung Live/Editor, R
 - [ ] Helligkeitsgrenze der Röhren im Raum ausprobieren (wie hell ist „nicht zu hell" für den Floor?)
 - [ ] Raummaße von `korriban` eintragen (Einstellungen → Raum, Standard 6 × 4 × 2,6 m)
 - [ ] Beat- und Drop-Erkennung mit echten Neurofunk-Mitschnitten feinjustieren (bisher nur synthetische Testsignale). Die Erkennung der Eins im Takt ist eine Näherung, per Tap korrigierbar
-- [ ] Latenz Ende-zu-Ende messen (Ton → Licht). Die Software-Strecke wird gemessen, WLAN und ESP nur mit Hardware
+- [ ] Latenz mit Laptop per LAN-Kabel und WLAN-Schlafmodus aus erneut prüfen („Latenz messen“), danach Licht-Vorlauf nach Gefühl feinjustieren
+- [ ] Falls live trotzdem sichtbar: PA-Signal durch den Rechner leiten und um den Licht-Vorlauf verzögern? (Dann sind auch Pegel und Drops synchron, kostet aber eine Soundkarte mit Ausgang und ca. 20–30 ms mehr Weg für den Ton)
 - [ ] MIDI-Controller: schon vorhanden oder noch auszuwählen? (Pads mit LED-Rückmeldung sind empfehlenswert)
 - [ ] KI-Anbindung: welche Anbieter sollen zuerst unterstützt werden? MCP gewünscht?
 - [ ] Format der Set-Mitschnitte (WAV, FLAC, MP3?)

@@ -8,6 +8,7 @@ const fmt = (v) => (v === null || v === undefined ? "–" : typeof v === "boolea
 export function initSetup() {
   onDeviceSetup(showPlan);
   $("#setupAll").addEventListener("click", setupAll);
+  $("#measureLatency").addEventListener("click", measureLatency);
   on("state", renderCalibration);
   on("live", (l) => {
     const cal = l && l.calibration;
@@ -45,21 +46,24 @@ async function showPlan(devId) {
     const label = `${i.label}: ${fmt(i.current)} → ${fmt(i.target)}`;
     if (i.status === "ok") fields.push({ type: "info", value: `✓ ${i.label} (passt)` });
     else if (i.status === "missing") fields.push({ type: "info", value: `⚠ ${i.label}: nicht in der Konfiguration gefunden. ${i.hint}` });
-    else fields.push({ name: `k:${i.key}`, label: label + (i.hint ? ` · ${i.hint}` : ""), type: "checkbox", value: !i.hint });
+    else fields.push({ name: `k:${i.key}`, label: label + (i.reboot ? " · Gerät startet danach kurz neu" : "") + (i.hint ? ` · ${i.hint}` : ""), type: "checkbox", value: !i.hint });
   }
   for (const w of plan.warnings) fields.push({ type: "info", value: "⚠ " + w });
   fields.push({ type: "info", value: `Ausfall-Grundlicht zieht ca. ${(plan.fallback_ma / 1000).toFixed(2)} A. Farbe und Helligkeit unter Einstellungen → Einrichtung.` });
-  fields.push({ name: "reboot", label: "Danach neu starten (nötig z. B. für den WLAN-Schlafmodus)", type: "checkbox", value: false });
+  fields.push({ name: "reboot", label: "Danach auf jeden Fall neu starten", type: "checkbox", value: false });
   const changes = plan.items.filter((i) => i.status === "change").length;
   openForm(`${devId} einrichten`, fields, async (v) => {
     const keys = Object.entries(v).filter(([k, on_]) => k.startsWith("k:") && on_).map(([k]) => k.slice(2));
     if (!keys.length && !v.reboot) return;
     if (keys.length) {
-      const r = await api("POST", `/api/devices/${encodeURIComponent(devId)}/setup`, { keys });
+      // reboot: null = das Programm entscheidet (nur wenn eine Einstellung erst nach dem Neustart wirkt)
+      const r = await api("POST", `/api/devices/${encodeURIComponent(devId)}/setup`, { keys, reboot: v.reboot ? true : null });
       if (r.errors.length) throw new Error(r.errors.join(" · "));
-      toast(`${devId}: ${r.applied.length} Einstellung(en) geschrieben`);
+      toast(`${devId}: ${r.applied.length} Einstellung(en) geschrieben${r.rebooted ? ", startet neu" : ""}`);
+    } else if (v.reboot) {
+      await api("POST", `/api/devices/${encodeURIComponent(devId)}/reboot`, {});
+      toast(`${devId} startet neu`);
     }
-    if (v.reboot) { await api("POST", `/api/devices/${encodeURIComponent(devId)}/reboot`, {}); toast(`${devId} startet neu`); }
   }, { okLabel: changes ? "Anwenden" : "Schließen" });
 }
 
@@ -80,7 +84,7 @@ async function setupAll() {
   });
   fields.unshift({ type: "info", value: "Nur Geräte mit Typ (eigene Geräte). Punkte mit Warnhinweis (z. B. fremdes Preset überschreiben) bitte einzeln über „Einrichten“." });
   openForm("Alle eigenen Geräte einrichten", fields, async (v) => {
-    let ok = 0;
+    let ok = 0, restarted = 0;
     const errs = [];
     for (const p of plans) {
       if (!v[`d:${p.device}`]) continue;
@@ -88,11 +92,46 @@ async function setupAll() {
       try {
         const r = await api("POST", `/api/devices/${encodeURIComponent(p.device)}/setup`, { keys });
         if (r.errors.length) errs.push(`${p.device}: ${r.errors.join(", ")}`); else ok++;
+        if (r.rebooted) restarted++;
       } catch (e) { errs.push(`${p.device}: ${e.message}`); }
     }
     if (errs.length) throw new Error(errs.join(" · "));
-    toast(`${ok} Geräte eingerichtet`);
+    toast(`${ok} Geräte eingerichtet${restarted ? `, ${restarted} starten neu` : ""}`);
   }, { okLabel: "Anwenden" });
+}
+
+// ---------- Latenz ----------
+
+const RATING = { gut: "✓ gut", mittel: "~ mittel", schlecht: "✗ schlecht", offline: "✗ keine Antwort" };
+const ms = (v) => `${String(v).replace(".", ",")} ms`;
+
+async function measureLatency() {
+  const btn = $("#measureLatency");
+  btn.disabled = true;
+  btn.textContent = "Messe …";
+  let r;
+  try { r = await api("POST", "/api/latency", {}); }
+  catch (e) { toast(e.message, true); return; }
+  finally { btn.disabled = false; btn.textContent = "Latenz messen"; }
+  const ids = Object.keys(r.devices);
+  if (!ids.length) return toast("Keine aktiven Geräte", true);
+  const fields = [{ type: "info", value: "Zeit vom Rechner bis zum Gerät (halbe Hin- und Rückfahrt, 20 Messungen). Unregelmäßigkeit lässt sich nicht ausgleichen, gleichmäßige Zeit schon: über den Licht-Vorlauf." }];
+  for (const id of ids) {
+    const d = r.devices[id];
+    const sig = d.wifi_signal !== null && d.wifi_signal !== undefined ? ` · WLAN ${d.wifi_signal} %` : "";
+    const vals = d.ok ? `${ms(d.median_ms)}, Ausreißer bis ${ms(d.p90_ms)}${d.lost ? ` · ${d.lost}/${d.count} verloren` : ""}` : "";
+    fields.push({ type: "info", value: `${RATING[d.rating] || d.rating} · ${id}: ${vals}${sig}${d.hint ? " · " + d.hint : ""}` });
+  }
+  fields.push({ type: "info", value: "Hilft immer: Rechner per Kabel an den Router (sonst zwei Funkstrecken), eigenes 2,4-GHz-WLAN nur fürs Licht mit festem Kanal, WLAN-Schlafmodus der Geräte aus (über „Einrichten“)." });
+  if (r.suggest_ms !== null) {
+    fields.push({ name: "apply", type: "checkbox", value: r.suggest_ms !== r.current_ms,
+      label: `Licht-Vorlauf auf ${r.suggest_ms} ms setzen (bisher ${r.current_ms} ms). Startwert, Feinabstimmung siehe Audio-Tab.` });
+  }
+  openForm("Latenz der Geräte", fields, async (v) => {
+    if (!v.apply) return;
+    await api("PUT", "/api/settings", { audio: { latency_comp_ms: r.suggest_ms } });
+    toast(`Licht-Vorlauf: ${r.suggest_ms} ms`);
+  }, { okLabel: r.suggest_ms !== null ? "Übernehmen" : "Schließen" });
 }
 
 // ---------- Farbabgleich ----------

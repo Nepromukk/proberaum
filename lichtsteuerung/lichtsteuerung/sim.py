@@ -49,6 +49,7 @@ class SimDevice:
         self.cfg = {
             "id": {"mdns": name, "name": self.wled_name},
             "wifi": {"sleep": True},
+            "hw": {"led": {"ins": [{"start": 0, "len": pixels, "pin": [2], "type": 22}]}},
             "def": {"ps": 0, "on": True, "bri": 128},
             "if": {"live": {"en": True, "mso": False, "port": 5568, "mc": False, "timeout": 25,
                             "maxbri": False, "no-gc": True, "offset": 0}},
@@ -59,6 +60,8 @@ class SimDevice:
         self._buf = bytearray(pixels * 3)
         self.frames = 0
         self.packets = 0
+        self.reboots = 0
+        self.wifi_signal = 90
         self.fps = 0.0
         self.last_frame = 0.0
         self.last_ip = ""
@@ -94,7 +97,8 @@ class SimDevice:
             "live": live, "lm": "DDP" if live else "", "lip": self.last_ip if live else "",
             "udpport": 21324, "arch": "esp8266", "freeheap": 20000,
             "uptime": int(time.monotonic() - self.started),
-            "wifi": {"bssid": "00:00:00:00:00:00", "rssi": -55, "signal": 90, "channel": 6},
+            "wifi": {"bssid": "00:00:00:00:00:00", "rssi": -100 + self.wifi_signal // 2,
+                     "signal": self.wifi_signal, "channel": 6},
             "mac": f"5100000000{self.index:02x}", "x_simulator": True,
         }
         if self.ddp_port != 4048:
@@ -143,6 +147,8 @@ class SimDevice:
                     dev.cfg = _merge(dev.cfg, data)
                     return self._send(200, {"success": True})
                 if path in ("/json/state", "/json"):
+                    if data.get("rb") and "psave" not in data:
+                        dev.reboots += 1   # echter Neustart wäre ein paar Sekunden weg, das sparen wir uns
                     if "psave" in data:
                         dev.presets[str(data["psave"])] = {**dev.state, "n": data.get("n", "")}
                     else:

@@ -265,6 +265,37 @@ def test_wled_setup_plan_and_apply(setup):
     assert after["if.live.maxbri"] == "ok" and after["preset"] == "ok" and after["wifi.sleep"] == "change"
 
 
+def test_wled_setup_reboots_when_needed_and_warns(setup):
+    """Den WLAN-Schlafmodus übernimmt WLED erst beim Neustart: dann startet das Gerät von selbst neu."""
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    r = client.post("/api/devices/adegan-101/setup", json={"keys": ["if.live.maxbri"]})
+    assert r.json["rebooted"] is False and sims[0].reboots == 0
+    r = client.post("/api/devices/adegan-101/setup", json={"keys": ["wifi.sleep"]})
+    assert not r.json["errors"] and r.json["rebooted"] is True and sims[0].reboots == 1
+    assert sims[0].cfg["wifi"]["sleep"] is False
+    assert client.post("/api/devices/adegan-101/setup", json={"keys": [], "reboot": "ja"}).status_code == 400
+    # Hinweise auf Ursachen für Verzögerung
+    sims[0].cfg["hw"]["led"]["ins"][0]["pin"] = [5]
+    sims[0].wifi_signal = 30
+    plan = client.get("/api/devices/adegan-101/setup").json
+    assert {i["key"]: i["reboot"] for i in plan["items"]}["wifi.sleep"] is True
+    text = " ".join(plan["warnings"])
+    assert "GPIO5" in text and "GPIO2" in text and "schwach (30 %" in text
+
+
+def test_latency_measurement_suggests_lookahead(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:2])
+    r = client.post("/api/latency", json={})
+    assert r.status_code == 200
+    res = r.json
+    assert set(res["devices"]) == {"adegan-101", "adegan-102"}
+    assert all(d["ok"] and d["rating"] == "gut" for d in res["devices"].values())
+    assert 1 <= res["suggest_ms"] < 15 and res["current_ms"] == 30
+    assert client.post("/api/latency", json={"devices": "alle"}).status_code == 400
+
+
 def test_wled_setup_reports_missing_keys_and_realtime_off(setup):
     core, client, sims = setup
     add_sims(client, sims[:1])

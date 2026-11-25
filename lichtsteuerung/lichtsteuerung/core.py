@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from . import discovery, geometry, wled, wled_setup
+from . import discovery, geometry, netcheck, wled, wled_setup
 from .actions import ActionRegistry
 from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
@@ -215,10 +215,10 @@ class Core:
         except wled.WledError as e:
             raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
 
-    def setup_apply(self, dev_id: str, keys: list[str]) -> dict[str, Any]:
+    def setup_apply(self, dev_id: str, keys: list[str], reboot: bool | None = None) -> dict[str, Any]:
         dev = self.get_device(dev_id)
         try:
-            return wled_setup.apply(dev, self.settings, list(keys))
+            return wled_setup.apply(dev, self.settings, list(keys), reboot)
         except wled.WledError as e:
             raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
 
@@ -228,6 +228,21 @@ class Core:
             wled.post_json(dev.host, "/json/state", {"rb": True}, dev.http_port, timeout=2.0)
         except wled.WledError as e:
             raise ConfigError(f"{dev_id}: Neustart fehlgeschlagen: {e}") from e
+
+    def measure_latency(self, ids: list[str] | None = None) -> dict[str, Any]:
+        """Funkstrecke zu den Geräten messen und einen Startwert für den Licht-Vorlauf vorschlagen."""
+        devs = [self.get_device(i) for i in ids] if ids else [d for d in self.devices if d.enabled]
+        targets = {}
+        for d in devs:
+            a = self.monitor.addr(d)
+            targets[d.id] = (a[0] if a else d.host, d.http_port)
+        results = netcheck.measure_many(targets)
+        status = self.monitor.status()
+        for k, r in results.items():
+            r["wifi_signal"] = (status.get(k) or {}).get("wifi_signal")
+        return {"devices": results,
+                "suggest_ms": netcheck.suggest_lookahead_ms(results, {d.id: d.pixel_count for d in devs}),
+                "current_ms": self.settings.audio.latency_comp_ms}
 
     # ---------- Netzteile ----------
 

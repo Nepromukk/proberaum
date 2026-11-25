@@ -23,6 +23,11 @@ TYPE_RGB8 = 0x0B
 ID_DISPLAY = 0x01
 MAX_PAYLOAD = 1440  # 480 RGB-Pixel, passt sicher in ein WLAN-Paket
 
+# DSCP CS6 im IP-Header: Router mit WMM (praktisch alle) schicken die Pakete dann über die
+# Sprach-Warteschlange, also mit Vorrang und ohne auf weitere Pakete zum Bündeln zu warten.
+# Linux und macOS setzen das direkt, Windows ignoriert es ohne QoS-Richtlinie (siehe README).
+TOS_CS6 = 48 << 2
+
 _HEADER = struct.Struct("!BBBBIH")
 
 
@@ -55,6 +60,10 @@ class DdpSender:
     def __init__(self) -> None:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.setblocking(False)
+        try:
+            self.sock.setsockopt(socket.IPPROTO_IP, socket.IP_TOS, TOS_CS6)
+        except (OSError, AttributeError):
+            pass  # ohne Vorrang geht es auch
         self._seq: dict[tuple[str, int], int] = {}
         self.errors = 0
 

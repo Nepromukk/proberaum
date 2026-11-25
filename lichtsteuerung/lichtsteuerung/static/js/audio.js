@@ -101,7 +101,7 @@ function renderSettings() {
     ${num("bpm_min", "BPM min", a.bpm_min, 1, "Erkanntes halbes/doppeltes Tempo wird in diesen Bereich gefaltet")}
     ${num("bpm_max", "BPM max", a.bpm_max, 1)}
     ${num("default_bpm", "Standard-BPM", a.default_bpm, 1, "Tempo ohne Musik")}
-    ${num("latency_comp_ms", "Latenzausgleich (ms)", a.latency_comp_ms, 5, "Takt-Effekte so viel früher auslösen")}
+    ${num("latency_comp_ms", "Licht-Vorlauf (ms)", a.latency_comp_ms, 1, "So lange braucht ein Bild bis zu den LEDs (WLAN, WLED). Takt-Effekte und Dateien kommen um so viel früher. Messen: Geräte → Latenz messen")}
     ${num("level_attack_ms", "Pegel Anstieg (ms)", a.level_attack_ms, 1)}
     ${num("level_release_ms", "Pegel Abklingen (ms)", a.level_release_ms, 10)}
     ${num("breakdown_ratio", "Breakdown unter (Anteil Bass)", a.breakdown_ratio, 0.05)}
@@ -166,9 +166,11 @@ function renderStatus() {
   $("#drops").textContent = a.drops;
   const L = a.latency;
   $("#latencyInfo").innerHTML = src.kind === "off" ? "Gemessen wird, sobald eine Quelle läuft."
-    : `Gemessen: Ton am Eingang → Bild gerechnet <b>Ø ${L.to_frame_avg_ms} ms</b> (max ${L.to_frame_max_ms} ms)`
-      + (src.kind === "live" ? `, davon Treiber ${L.input_ms} ms` : "") + `. Blockgröße ${L.block_ms} ms.`
-      + ` Dazu kommen WLAN und ESP, typisch 3–10 ms.`;
+    : src.kind === "live"
+      ? `Gemessen: Ton am Eingang → Bild gerechnet <b>Ø ${L.to_frame_avg_ms} ms</b> (max ${L.to_frame_max_ms} ms), davon Treiber ${L.input_ms} ms. Blockgröße ${L.block_ms} ms.`
+        + ` Dazu kommen WLAN und ESP. Takt-Effekte gleicht der Licht-Vorlauf (${L.lookahead_ms} ms) aus, Pegel und Drops live nicht.`
+      : `Datei: Licht wird ${L.lookahead_ms} ms vor dem Ton gerechnet (Licht-Vorlauf), Takt, Pegel und Drops kommen also gleichzeitig mit dem Ton an.`
+        + (L.lookahead_ok ? "" : " <b>Vorlauf größer als der Ausgabepuffer: Datei neu öffnen.</b>");
   const rec = a.recording;
   $("#recBtn").textContent = rec ? "Aufnahme stoppen" : "Aufnahme starten";
   $("#recBtn").classList.toggle("danger", !!rec);

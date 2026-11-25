@@ -98,10 +98,12 @@ Im Tab **Geräte** gibt es pro Gerät **Einrichten** und oben **Alle eigenen ein
 | Realtime: maximale Helligkeit (`if.live.maxbri`) | die Helligkeit regelt das Programm |
 | Realtime: Gamma in WLED aus (`if.live.no-gc`) | Gamma macht das Programm, sonst doppelt |
 | Realtime-Timeout (`if.live.timeout`) | danach zeigt WLED das Ausfall-Grundlicht |
-| WLAN-Schlafmodus aus (`wifi.sleep`) | **wichtig für die Latenz**, sonst 100 ms und mehr |
+| WLAN-Schlafmodus aus (`wifi.sleep`) | **wichtig für die Latenz**, sonst oft 100 ms und mehr, unregelmäßig. Beim D1 Mini (ESP8266) ist er ab Werk **an**. Wirkt erst nach einem Neustart, das Gerät startet deshalb danach von selbst neu |
 | Ausfall-Grundlicht als Preset 250 + Boot-Preset (`def.ps`) | fällt der Rechner aus, wird der Raum nicht dunkel |
 
-Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht geraten, sondern als „von Hand prüfen“ angezeigt (mit dem Weg in der WLED-Oberfläche). Manche Punkte (z. B. WLAN-Schlafmodus) wirken erst nach einem Neustart, dafür gibt es im Dialog einen Haken.
+Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht geraten, sondern als „von Hand prüfen“ angezeigt (mit dem Weg in der WLED-Oberfläche).
+
+Der Dialog warnt außerdem vor zwei Hardware-Ursachen für Verzögerung: schwaches WLAN-Signal (unter 50 %) und beim ESP8266 ein LED-Datenpin außer GPIO2 (D4) oder GPIO3 (RX). An den anderen Pins sperrt WLED beim Ausgeben die Interrupts, WLAN-Pakete bleiben dann liegen.
 
 Von Hand bleiben: LED-Anzahl und Farbreihenfolge in WLED (*LED Preferences*), feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %).
 
@@ -114,18 +116,44 @@ Der Weg vom Ton bis zum Licht, mit den Maßnahmen im Programm:
 | Soundkarten-Treiber | Windows MME 50–100 ms, WASAPI ca. 10 ms, WASAPI exklusiv/ASIO 3–5 ms, Linux ALSA/PipeWire 3–10 ms | bevorzugt unter Windows ASIO/WASAPI statt MME, optional exklusiv |
 | Audioblock | 5,8 ms | 256 Samples pro Block |
 | Analyse | unter 0,2 ms | Bandfilter im Zeitbereich statt FFT-Fenster (Fast Fourier Transform, würde 20–50 ms verschmieren) |
-| Warten auf das nächste Bild | 0 ms | Drops und Bass-Einsätze lösen sofort ein Bild aus. Beats sagt die Taktuhr voraus, das Bild kommt genau zum Beat (plus Latenzausgleich, Standard 30 ms früher) |
-| Senden + WLAN + ESP | ca. 5–15 ms | nur mit WLAN-Schlafmodus aus. 144 LEDs übertragen dauert am ESP ca. 4,3 ms |
+| Warten auf das nächste Bild | 0 ms | Drops und Bass-Einsätze lösen sofort ein Bild aus. Vor einem vorhergesagten Beat werden die Bilder leicht gestreckt, sodass eins genau auf den Beat fällt |
+| WLAN | 1–5 ms je Funkstrecke | Pakete mit Vorrang markiert (siehe unten). Laptop im WLAN = zwei Funkstrecken |
+| WLED | 0–16 ms | WLED zeigt höchstens alle 15 ms ein neues Bild. Das Programm sendet nie enger, sonst würde das Bild im Gerät warten |
+| LED-Ausgabe | 144 LEDs ca. 4,3 ms | – |
 
-Die Software-Strecke wird **gemessen** (Tab Audio → Analyse): Zeit vom Eintreffen eines Audioblocks bis das Bild gerechnet ist. Im Test mit Datei-Wiedergabe: Ø 3 ms. Live kommt die Treiberlatenz dazu.
+### Licht-Vorlauf
 
-Was du für noch weniger tun kannst, absteigend nach Wirkung:
+Was vorhersehbar ist, rechnet das Programm um den **Licht-Vorlauf** früher (Tab Audio → Feineinstellung). Dann leuchtet es genau mit dem Ton, obwohl die Daten noch durchs WLAN müssen:
 
-1. **WLAN-Schlafmodus auf allen ESPs aus** (Einrichten-Dialog)
-2. **USB-Soundkarte am Pult** statt Klinke, unter Windows mit „Exklusiv-Modus“ (Tab Audio) oder ASIO-Treiber. Unter Linux ist der Treiber von Haus aus schnell
-3. **Eigener 2,4-GHz-Access-Point** nur fürs Licht, Rechner per LAN-Kabel daran
-4. **ESP32 statt D1 Mini (ESP8266)**, für die größte Wirkung mit LAN-Anschluss (z. B. WT32-ETH01, QuinLED-Boards). Damit fällt WLAN als größter Unsicherheitsfaktor weg
-5. Latenzausgleich (Tab Audio → Feineinstellung) so einstellen, dass Beat-Blitze genau mit dem Kick kommen
+| Quelle | Ausgeglichen | Nicht ausgeglichen |
+|---|---|---|
+| Live-Eingang | Taktuhr: Beat- und Takt-Auslöser, taktsynchrone Ebenen | Pegel, Bass-Einsätze, Drops (die Zukunft kennt hier niemand) |
+| Datei | alles, auch Pegel und Drops. Die Analyse läuft um den Vorlauf vor dem Hören | – |
+
+So stellst du ihn ein:
+
+1. Tab **Geräte → Latenz messen**. Das misst die Funkstrecke zu jedem Gerät (Ø und Ausreißer) und schlägt einen Startwert vor.
+2. Eine Datei mit klarem Kick abspielen, Effekt „Bass-Puls“. Den Vorlauf ändern, bis Blitz und Kick zusammenfallen.
+
+**Unregelmäßigkeit (Jitter) lässt sich nicht ausgleichen**, nur gleichmäßige Verzögerung. Zeigt die Messung große Ausreißer, liegt es am Funk. Gegen Jitter hilft nur eine Firmware mit Zeitstempeln und Puffer auf dem ESP, das kann WLED nicht.
+
+### Was du am Netz tun kannst, absteigend nach Wirkung
+
+1. **WLAN-Schlafmodus auf allen ESPs aus** (Einrichten-Dialog, Gerät startet danach neu). Beim D1 Mini ist er ab Werk an
+2. **Rechner per LAN-Kabel an den Router/Access-Point.** Im WLAN geht jedes Paket zweimal durch die Luft, und Laptops sparen im Akkubetrieb gern Funkenergie
+3. **Eigenes 2,4-GHz-WLAN nur fürs Licht**, fester Kanal (1, 6 oder 11, den am wenigsten belegten), keine Handys darin, Router mittig im Raum. Ein ESP als WLAN-Hotspot (ohne Router) ist für die Latenz schlechter: Jedes Paket läuft dann über den schwachen ESP
+4. **USB-Soundkarte am Pult** statt Klinke, unter Windows mit „Exklusiv-Modus“ (Tab Audio) oder ASIO-Treiber. Unter Linux ist der Treiber von Haus aus schnell
+5. **ESP32 mit LAN-Anschluss statt D1 Mini** (z. B. WT32-ETH01, QuinLED-Boards). Damit fällt WLAN als größter Unsicherheitsfaktor weg
+
+### Vorrang im WLAN (WMM)
+
+Die Lichtpakete tragen die Markierung DSCP CS6 (Differentiated Services Code Point). Router mit WMM (Wi-Fi Multimedia, praktisch alle) schicken sie dann über die Sprach-Warteschlange: mit Vorrang und ohne auf weitere Pakete zum Bündeln zu warten. Das hilft vor allem, wenn im WLAN noch anderes los ist. Unter Linux und macOS passiert das automatisch. **Windows** ignoriert die Markierung aus Programmen, dort braucht es einmalig eine Richtlinie (PowerShell als Administrator):
+
+```powershell
+New-NetQosPolicy -Name "Lichtsteuerung" -AppPathNameMatchCondition "python.exe" -IPProtocolMatchCondition UDP -IPDstPortMatchCondition 4048 -DSCPAction 48 -NetworkProfile All
+```
+
+Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem Namen anlegen. Optional, ohne geht es auch.
 
 ## Bedienung
 
