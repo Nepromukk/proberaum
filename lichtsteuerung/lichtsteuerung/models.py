@@ -123,6 +123,8 @@ class AudioSettings(_Model):
     gain_db: float = Field(default=0.0, ge=-24, le=24)
     # Windows: WASAPI im Exklusiv-Modus (geringste Latenz, blockiert das Gerät für andere Programme)
     wasapi_exclusive: bool = False
+    # Windows: ASIO-Treiber der Soundkarte nutzen (schnellster Weg). Wirkt nach einem Neustart des Programms
+    asio: bool = False
     bpm_min: float = Field(default=100.0, ge=40, le=250)
     bpm_max: float = Field(default=200.0, ge=60, le=300)
     default_bpm: float = Field(default=174.0, ge=40, le=300)

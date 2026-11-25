@@ -28,7 +28,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Sicherheit** | Strombegrenzung pro Gerät (Standard 4 A) und pro Netzteil (80 %), proportional statt abgeschnitten. Helligkeitsgrenze pro Gerät/Typ (Floor nicht überstrahlen) |
 | **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 10 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 16 Beispiel-Effekte |
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
-| **Audio** | Live-Eingang (Windows: WASAPI/ASIO bevorzugt, optional exklusiv), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
+| **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Draufsicht zum Positionieren (ziehen, drehen), 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“ |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
@@ -113,7 +113,7 @@ Der Weg vom Ton bis zum Licht, mit den Maßnahmen im Programm:
 
 | Abschnitt | Typisch | Was das Programm tut |
 |---|---|---|
-| Soundkarten-Treiber | Windows MME 50–100 ms, WASAPI ca. 10 ms, WASAPI exklusiv/ASIO 3–5 ms, Linux ALSA/PipeWire 3–10 ms | bevorzugt unter Windows ASIO/WASAPI statt MME, optional exklusiv |
+| Soundkarten-Treiber | Windows MME 50–100 ms, WASAPI ca. 10 ms, WASAPI exklusiv/ASIO 3–5 ms, Linux ALSA/PipeWire 3–10 ms | nimmt unter Windows WASAPI statt MME, optional exklusiv oder ASIO (siehe unten) |
 | Audioblock | 5,8 ms | 256 Samples pro Block |
 | Analyse | unter 0,2 ms | Bandfilter im Zeitbereich statt FFT-Fenster (Fast Fourier Transform, würde 20–50 ms verschmieren) |
 | Warten auf das nächste Bild | 0 ms | Drops und Bass-Einsätze lösen sofort ein Bild aus. Vor einem vorhergesagten Beat werden die Bilder leicht gestreckt, sodass eins genau auf den Beat fällt |
@@ -142,8 +142,22 @@ So stellst du ihn ein:
 1. **WLAN-Schlafmodus auf allen ESPs aus** (Einrichten-Dialog, Gerät startet danach neu). Beim D1 Mini ist er ab Werk an
 2. **Rechner per LAN-Kabel an den Router/Access-Point.** Im WLAN geht jedes Paket zweimal durch die Luft, und Laptops sparen im Akkubetrieb gern Funkenergie
 3. **Eigenes 2,4-GHz-WLAN nur fürs Licht**, fester Kanal (1, 6 oder 11, den am wenigsten belegten), keine Handys darin, Router mittig im Raum. Ein ESP als WLAN-Hotspot (ohne Router) ist für die Latenz schlechter: Jedes Paket läuft dann über den schwachen ESP
-4. **USB-Soundkarte am Pult** statt Klinke, unter Windows mit „Exklusiv-Modus“ (Tab Audio) oder ASIO-Treiber. Unter Linux ist der Treiber von Haus aus schnell
+4. **USB-Soundkarte am Pult** statt Klinke, unter Windows mit „Exklusiv-Modus“ oder „ASIO-Treiber“ (Tab Audio). Unter Linux ist der Treiber von Haus aus schnell. Am DJ-Pult den Rec-Out (Cinch) mit einem Kabel „2× Cinch auf 2× 6,3-mm-Klinke“ in die Line-Eingänge stecken, nicht in XLR (das ist der Mikrofonweg)
 5. **ESP32 mit LAN-Anschluss statt D1 Mini** (z. B. WT32-ETH01, QuinLED-Boards). Damit fällt WLAN als größter Unsicherheitsfaktor weg
+
+### ASIO unter Windows
+
+ASIO (Audio Stream Input/Output) ist der schnellste Treiberweg unter Windows. Er braucht den ASIO-Treiber vom Hersteller der Soundkarte.
+
+1. Treiber der Soundkarte installieren.
+2. Tab **Audio → „ASIO-Treiber (Windows)“** anhaken. Das Programm lädt ASIO zuerst in einem eigenen Testprozess. Hängt oder stürzt dabei ein installierter ASIO-Treiber ab, bleibt der Haken aus, und die Meldung sagt warum.
+3. Programm neu starten (bzw. den Dienst). Danach den Eingang mit „ASIO“ in der Liste wählen.
+
+Gut zu wissen:
+- Das klappt nur, wenn `sounddevice` per **pip** installiert ist (so steht es oben in der Installation). Über conda installiert fehlt ASIO.
+- ASIO sperrt die Soundkarte für andere Programme. Die Ausgabe für Dateien läuft deshalb weiter über WASAPI, dort gleicht der Licht-Vorlauf die Verzögerung aus.
+- Auch bei jedem Start wird ASIO erst getestet. Fällt der Test aus (z. B. nach Installation eines anderen Treibers), läuft das Programm ohne ASIO weiter und zeigt den Grund im Audio-Tab.
+- Ohne ASIO ist der „Exklusiv-Modus“ (WASAPI) fast genauso schnell.
 
 ### Vorrang im WLAN (WMM)
 

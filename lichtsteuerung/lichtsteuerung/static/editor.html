@@ -171,9 +171,11 @@
           <label>Ausgabe für Dateien<select id="outDevice"></select></label>
           <label class="check"><input type="checkbox" id="playOutput"> Dateien hörbar abspielen</label>
           <label class="check" title="Nur Windows/WASAPI: geringste Latenz, das Gerät ist dann für andere Programme gesperrt"><input type="checkbox" id="exclusive"> Exklusiv-Modus (Windows)</label>
+          <label class="check" id="asioRow" hidden title="Windows: ASIO-Treiber der Soundkarte, der schnellste Weg. Das Gerät ist dann für andere Programme gesperrt. Wirkt nach einem Neustart des Programms"><input type="checkbox" id="asio"> ASIO-Treiber (Windows)</label>
           <label class="full">Eingangsverstärkung <span class="range"><input type="range" id="gain" min="-24" max="24" step="0.5"><span class="readout" id="gainVal"></span></span></label>
         </div>
         <p class="muted small" id="srcInfo"></p>
+        <p class="muted small" id="asioInfo"></p>
         <p class="error small" id="audioError"></p>
         <p class="error small" id="deviceError"></p>
         <p class="warnings small" id="aubioHint" hidden>aubio ist nicht installiert: keine automatische Beat-Erkennung, Tempo per Tap oder von Hand. Installation siehe README.</p>

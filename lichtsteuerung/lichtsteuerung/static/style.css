@@ -118,6 +118,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .tabs button.active { color: var(--text); background: var(--card-2); border-color: var(--line); }
 .tab { display: grid; gap: 16px; }
 .tab[hidden] { display: none; }
+/* hidden gilt immer, auch wenn eine Klasse display setzt (z. B. .badge) */
+[hidden] { display: none !important; }
 main { max-width: 1400px; }
 .spacer { flex: 1; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
