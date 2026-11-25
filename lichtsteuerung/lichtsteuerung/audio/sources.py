@@ -68,7 +68,8 @@ def probe_asio(timeout: float = 20.0) -> dict:
     if sys.platform != "win32":
         return fail("ASIO gibt es nur unter Windows")
     try:
-        r = subprocess.run([_python_exe(), "-c", _PROBE], capture_output=True, text=True, timeout=timeout,
+        r = subprocess.run([_python_exe(), "-c", _PROBE], capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=timeout, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         return fail(f"Die ASIO-Treiber antworten nicht (über {timeout:.0f} s). Ein installierter ASIO-Treiber "

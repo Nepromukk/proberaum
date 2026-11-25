@@ -15,7 +15,7 @@ def test_windows_script_quotes_paths_with_spaces(tmp_path):
     data = Path("C:/Users/Jan Test/proberaum/lichtsteuerung/daten")
     vbs = service.windows_script(data, None, data / "logs" / "l.log")
     assert "sh.Run" in vbs and ", 0, True" in vbs          # unsichtbar, wartet, startet neu
-    assert '""C:/Users/Jan Test/proberaum/lichtsteuerung/daten""' in vbs
+    assert f'""{data}""' in vbs                        # Windows schreibt den Pfad mit Backslash
     assert "WScript.Sleep 3000" in vbs and "stopFile" in vbs
 
 

@@ -197,7 +197,8 @@ def test_library_first_start_save_delete(tmp_path):
     lib.delete(key)
     assert not (store.path / "effects" / f"{key}.json").exists()
     if store.git_enabled:
-        log = subprocess.run(["git", "log", "--format=%s"], cwd=store.path, capture_output=True, text=True).stdout
+        log = subprocess.run(["git", "log", "--format=%s"], cwd=store.path, capture_output=True,
+                             encoding="utf-8").stdout
         assert "Effekt Glut (Kopie) angelegt" in log and "gelöscht" in log
     # Gelöschte Beispiele kommen nicht wieder
     lib.delete("aus")
