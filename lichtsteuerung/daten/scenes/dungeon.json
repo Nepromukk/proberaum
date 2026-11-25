@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Dungeon",
+  "description": "Atmendes Dunkelrot, darüber Fackelfeuer (Gruppe fackeln).",
+  "fade_s": 4.0,
+  "color": "#6a0800",
+  "entries": [
+    {
+      "target": "*",
+      "effect": "dungeon-atmen"
+    },
+    {
+      "target": "group:fackeln",
+      "effect": "fackelfeuer"
+    }
+  ]
+}

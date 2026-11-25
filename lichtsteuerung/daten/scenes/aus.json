@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Aus",
+  "description": "Alles schwarz (Stream läuft weiter).",
+  "fade_s": 2.0,
+  "color": "#303030",
+  "entries": [
+    {
+      "target": "*",
+      "effect": "aus"
+    }
+  ]
+}

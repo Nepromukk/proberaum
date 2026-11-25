@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Party",
+  "description": "Glut mit Drop-Blitz, reagiert auf die Musik.",
+  "fade_s": 1.0,
+  "color": "#ff7a30",
+  "entries": [
+    {
+      "target": "*",
+      "effect": "glut-drop-blitz"
+    }
+  ]
+}
