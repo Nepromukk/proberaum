@@ -27,7 +27,7 @@ import numpy as np
 
 from ..effects.modulation import ModContext
 from ..models import AudioSettings
-from . import offline
+from . import offline, sources
 from .analysis import HOP, Analyzer, Snapshot, mono, aubio
 from .sources import FilePlayer, LiveInput, Recorder, list_devices
 from .tempo import TempoTracker
@@ -45,6 +45,7 @@ class AudioError(ValueError):
 class AudioEngine:
     def __init__(self, settings: AudioSettings, files_dir: Path):
         self.s = settings
+        sources.configure_asio(settings.asio)
         self.files_dir = Path(files_dir)
         self.tracker = TempoTracker(settings.default_bpm, settings.bpm_min, settings.bpm_max)
         self.analyzer: Analyzer | None = None
@@ -269,6 +270,7 @@ class AudioEngine:
 
     def update_settings(self, s: AudioSettings) -> None:
         self.s = s
+        sources.configure_asio(s.asio)
         self.tracker.lo, self.tracker.hi = s.bpm_min, s.bpm_max
         if self.analyzer is not None:
             self.analyzer.s = s
@@ -319,6 +321,7 @@ class AudioEngine:
         return {
             "source": src,
             "error": self.error,
+            "asio": sources.asio_status(),
             "aubio": aubio is not None,
             "bpm": round(self.tracker.bpm, 2),
             "manual": self.tracker.manual,
@@ -421,6 +424,16 @@ class AudioEngine:
 
     def devices(self) -> dict:
         return list_devices()
+
+    def check_asio(self, enable: bool) -> dict:
+        """ASIO ein-/ausschalten. Beim Einschalten erst testen, ob es auf diesem Rechner sicher lädt."""
+        probe = None
+        if enable:
+            probe = sources.probe_asio()
+            if not probe["ok"]:
+                raise AudioError(probe["error"])
+        sources.configure_asio(enable, probe)
+        return sources.asio_status()
 
     def shutdown(self) -> None:
         self._analysis_cancel.set()

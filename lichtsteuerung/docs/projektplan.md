@@ -12,7 +12,7 @@
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
 | 5 – Live & App | als Nächstes |
 
-Alles getestet gegen den WLED-Simulator (135 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
+Alles getestet gegen den WLED-Simulator (141 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.
@@ -36,6 +36,7 @@ Alles getestet gegen den WLED-Simulator (135 automatische Tests, inkl. Ende-zu-E
 - **Einrichtung:** Den WLAN-Schlafmodus übernimmt WLED erst beim Neustart. Beim D1 Mini (ESP8266) ist er ab Werk an. Die Einrichtung startet das Gerät deshalb danach neu und warnt bei schwachem Signal und ungünstigem LED-Pin.
 - **Latenz messen** pro Gerät (Funkstrecke, Ausreißer) mit Vorschlag für den Licht-Vorlauf. Pakete mit WLAN-Vorrang markiert (DSCP CS6 → WMM-Sprach-Warteschlange).
 - **Grenze:** Gegen unregelmäßige Verzögerung (Jitter) hilft nur ein besseres Funknetz oder eine eigene ESP-Firmware mit Zeitstempeln. Das kann WLED nicht.
+- **ASIO unter Windows** als Einstellung (Entscheidung Jan). Die Audio-Bibliothek lädt ASIO nur auf Anfrage, ein fehlerhafter ASIO-Treiber kann dabei den Prozess abstürzen lassen. Deshalb wird ASIO vorher in einem eigenen Prozess getestet, beim Einschalten und bei jedem Start. Die Datei-Ausgabe bleibt bei WASAPI.
 
 ---
 
@@ -321,7 +322,7 @@ Das Design (gemeinsamer Kern, getrennte Render-Schleife, Trennung Live/Editor, R
 
 - [ ] **Praxistest an echter Hardware** (DDP-Empfang, Bildrate über WLAN, Einrichtung, Latenz mit Musik)
 - [ ] Rechner im Raum: Laptop oder fester Mini-PC? (Dienst gibt es für Windows und Linux)
-- [ ] Audioquelle: welche USB-Soundkarte?
+- [ ] Audioquelle: welche USB-Soundkarte? Vorschlag: MOTU M2 (ca. 235 €, sehr geringe Latenz, ohne Treiber unter Linux/macOS, ASIO unter Windows), Spar-Variante Behringer UMC202HD (ca. 60 €). Anschluss: Rec-Out des Pults per Cinch auf Klinke
 - [ ] Hohlbuchsen: Belastbarkeit laut Datenblatt (bestimmt die Strombegrenzung pro Röhre; bis dahin 4 A, Röhren laufen ohnehin gedimmt)
 - [x] ~~Namensschema: Typ für die Pflanzentöpfe~~ → Gerätetypen frei definierbar, Pflanzen bis auf Weiteres als Kristall/Deko oder eigener Typ (z. B. `pflanze`, Ziffer 5)
 - [ ] Helligkeitsgrenze der Röhren im Raum ausprobieren (wie hell ist „nicht zu hell" für den Floor?)

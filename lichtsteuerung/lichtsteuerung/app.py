@@ -313,6 +313,13 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_audio_devices():
         return jsonify(core.audio.devices())
 
+    @app.post("/api/audio/asio")
+    def api_audio_asio():
+        enable = body().get("enable")
+        if not isinstance(enable, bool):
+            raise ConfigError("'enable' muss true oder false sein")
+        return jsonify(core.set_asio(enable))
+
     @app.post("/api/audio/live")
     def api_audio_live():
         data = request.get_json(silent=True) or {}
