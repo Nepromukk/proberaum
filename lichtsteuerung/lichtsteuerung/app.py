@@ -14,6 +14,7 @@ from flask import Flask, jsonify, redirect, request, send_from_directory
 from flask_sock import Sock
 
 from .actions import ActionError
+from .audio.engine import AudioError
 from .core import ConfigError, Core, NotFound
 from .effects.library import EffectNotFound
 
@@ -93,6 +94,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
     app.json.ensure_ascii = False
     app.json.sort_keys = False
+    app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 ** 3  # Set-Mitschnitte können groß sein
     sock = Sock(app)
     hub = Hub(core)
 
@@ -104,6 +106,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.errorhandler(ConfigError)
     @app.errorhandler(ActionError)
+    @app.errorhandler(AudioError)
     def _bad_request(e):
         return jsonify(error=str(e)), 400
 
@@ -229,6 +232,52 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             raise ConfigError("Erwartet {Geräte-ID: {Geometrie}}")
         core.update_geometries(changes)
         return jsonify(ok=True)
+
+    # ---------- Audio ----------
+
+    @app.get("/api/audio")
+    def api_audio():
+        return jsonify(core.audio.status())
+
+    @app.get("/api/audio/devices")
+    def api_audio_devices():
+        return jsonify(core.audio.devices())
+
+    @app.post("/api/audio/live")
+    def api_audio_live():
+        data = request.get_json(silent=True) or {}
+        core.audio.start_live(data.get("device"))
+        return jsonify(core.audio.status())
+
+    @app.delete("/api/audio/source")
+    def api_audio_stop():
+        core.audio.stop_source()
+        return jsonify(core.audio.status())
+
+    @app.get("/api/audio/files")
+    def api_audio_files():
+        return jsonify(core.audio.list_files())
+
+    @app.post("/api/audio/files")
+    def api_audio_upload():
+        f = request.files.get("file")
+        if f is None or not f.filename:
+            raise ConfigError("Keine Datei hochgeladen")
+        return jsonify(name=core.audio.save_upload(f.filename, f)), 201
+
+    @app.delete("/api/audio/files/<path:name>")
+    def api_audio_delete(name: str):
+        core.audio.delete_file(name)
+        return "", 204
+
+    @app.post("/api/audio/open")
+    def api_audio_open():
+        return jsonify(core.audio.open_file(str(body().get("name", ""))))
+
+    @app.get("/api/audio/timeline")
+    def api_audio_timeline():
+        tl = core.audio.timeline()
+        return jsonify(timeline=tl, analysis=core.audio.status()["analysis"])
 
     @app.get("/api/actions")
     def api_actions():

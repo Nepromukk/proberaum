@@ -36,6 +36,10 @@ log = logging.getLogger(__name__)
 
 Resolver = Callable[[Device], "tuple[str, int] | None"]
 ContextProvider = Callable[[float], ModContext]
+EventClock = Callable[[], "float | None"]   # Sekunden bis zum nächsten vorhergesagten Ereignis (Beat)
+
+# Mindestabstand zwischen zwei Bildern, wenn außer der Reihe gerechnet wird (schont die ESPs)
+MIN_GAP = 0.004
 
 # Ab dieser Absenkung zählt ein Bild für die Warnung "oft begrenzt" (1–2 % sieht man nicht)
 NOTICEABLE = 0.97
@@ -72,6 +76,8 @@ class Engine:
         self._resolve = resolve
         self._sender = sender or DdpSender()
         self._context = context or _fallback_context()
+        self._next_event: EventClock | None = None
+        self._wake = threading.Event()
         self._cmds: queue.SimpleQueue = queue.SimpleQueue()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -115,6 +121,14 @@ class Engine:
 
     def set_context(self, provider: ContextProvider) -> None:
         self._cmds.put(("context", provider))
+
+    def set_event_clock(self, fn: EventClock | None) -> None:
+        """Bilder zusätzlich genau zu vorhergesagten Beats rechnen statt auf den nächsten Takt zu warten."""
+        self._next_event = fn
+
+    def wake(self) -> None:
+        """Sofort ein Bild rechnen (z. B. Drop oder Bass-Einsatz erkannt). Aus jedem Thread aufrufbar."""
+        self._wake.set()
 
     def set_master(self, value: float) -> None:
         self._cmds.put(("master", float(np.clip(value, 0.0, 1.0))))
@@ -179,14 +193,16 @@ class Engine:
     # ---------- Render-Thread ----------
 
     def _run(self) -> None:
+        """Fester Takt plus Bilder außer der Reihe: bei Ereignissen aus der Audio-Analyse (wake)
+        und genau zum nächsten vorhergesagten Beat. So wartet ein Drop oder Beat nie auf den Takt."""
         start = time.perf_counter()
         next_t = start
         last = start
         self._fps_window = start
         while not self._stop.is_set():
+            t0 = time.perf_counter()
             try:
                 self._process_commands()
-                t0 = time.perf_counter()
                 dt = min(t0 - last, 0.25)  # nach Hängern keine Riesensprünge
                 last = t0
                 self._tick(dt)
@@ -194,12 +210,25 @@ class Engine:
             except Exception:  # Die Schleife darf nie sterben
                 log.exception("Fehler in der Render-Schleife")
             period = 1.0 / self._settings.fps
-            next_t += period
-            now = time.perf_counter()
-            if next_t < now - period:
-                next_t = now  # weit hinterher: nicht nachholen, neu takten
-            else:
-                time.sleep(max(0.0, next_t - now))
+            if t0 - next_t > 1.0:
+                next_t = t0  # weit hinterher (Rechner hing): nicht nachholen, neu takten
+            while next_t <= t0:
+                next_t += period
+            wake_at = next_t
+            if self._next_event is not None:
+                try:
+                    ev = self._next_event()
+                except Exception:
+                    ev = None
+                if ev is not None and ev >= 0:
+                    wake_at = min(wake_at, time.perf_counter() + ev + 0.0005)
+            wake_at = max(wake_at, t0 + MIN_GAP)
+            timeout = wake_at - time.perf_counter()
+            if timeout > 0 and self._wake.wait(timeout):
+                self._wake.clear()
+                gap = t0 + MIN_GAP - time.perf_counter()
+                if gap > 0:
+                    time.sleep(gap)
 
     def _rebuild_layout(self) -> None:
         self._layout = {}

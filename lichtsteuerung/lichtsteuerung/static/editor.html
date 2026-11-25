@@ -16,10 +16,14 @@
   <nav class="tabs">
     <button data-tab="raum">Raum</button>
     <button data-tab="effekte">Effekte</button>
+    <button data-tab="audio">Audio</button>
     <button data-tab="geraete">Geräte</button>
     <button data-tab="einstellungen">Einstellungen</button>
   </nav>
   <div class="controls">
+    <span class="beat-dot" id="beatDot" title="Beat"></span>
+    <span class="readout bpm" id="bpmHead" title="Tempo">– BPM</span>
+    <button class="btn small" id="tapBtn" title="Tap-Tempo (Taste T)">Tap</button>
     <span class="readout" id="fps" title="Bilder pro Sekunde (Ist / Soll)">– fps</span>
     <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
       <input type="checkbox" id="output"><span>Ausgabe</span>
@@ -130,6 +134,101 @@
             <div class="row end"><button class="btn small" id="fxJsonApply">JSON übernehmen</button></div>
           </details>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Audio ======================= -->
+  <section id="tab-audio" class="tab" hidden>
+    <div class="audio-grid">
+      <div class="card">
+        <div class="card-head"><h2>Quelle</h2>
+          <div class="seg"><button class="btn small" id="srcOff">Aus</button><button class="btn small" id="srcLive">Live-Eingang</button></div>
+        </div>
+        <div class="grid-form compact2">
+          <label>Eingang<select id="inDevice"></select></label>
+          <label>Ausgabe für Dateien<select id="outDevice"></select></label>
+          <label class="check"><input type="checkbox" id="playOutput"> Dateien hörbar abspielen</label>
+          <label class="check" title="Nur Windows/WASAPI: geringste Latenz, das Gerät ist dann für andere Programme gesperrt"><input type="checkbox" id="exclusive"> Exklusiv-Modus (Windows)</label>
+          <label class="full">Eingangsverstärkung <span class="range"><input type="range" id="gain" min="-24" max="24" step="0.5"><span class="readout" id="gainVal"></span></span></label>
+        </div>
+        <p class="muted small" id="srcInfo"></p>
+        <p class="error small" id="audioError"></p>
+        <p class="error small" id="deviceError"></p>
+        <p class="warnings small" id="aubioHint" hidden>aubio ist nicht installiert: keine automatische Beat-Erkennung, Tempo per Tap oder von Hand. Installation siehe README.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Tempo</h2><span class="muted small" id="tempoMode"></span></div>
+        <div class="tempo-row">
+          <div class="bpm-big" id="bpmBig">–</div>
+          <div class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
+        </div>
+        <div class="row wrap">
+          <button class="btn primary tap-big" id="bigTap">TAP</button>
+          <button class="btn" id="tempoAuto">Automatisch</button>
+          <label>BPM <input type="number" id="bpmSet" min="40" max="300" step="0.1" class="bpm-input"></label>
+        </div>
+        <p class="muted small">Tap-Tempo: im Takt tippen, der erste Tap legt die Eins fest. Taste <b>T</b> geht überall.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Analyse</h2><span class="section-badge" id="section">–</span></div>
+        <div class="meters">
+          <label>Bass<span class="meter"><i id="lvl-bass"></i></span></label>
+          <label>Mitten<span class="meter"><i id="lvl-mid"></i></span></label>
+          <label>Höhen<span class="meter"><i id="lvl-high"></i></span></label>
+          <label>Gesamt<span class="meter"><i id="lvl-volume"></i></span></label>
+          <label>Eingang <span class="readout" id="dbVal"></span><span class="meter"><i id="lvl-db"></i></span><span class="badge bad" id="clip" hidden>Übersteuert</span></label>
+          <label>Build-up<span class="meter"><i id="buildupBar"></i></span></label>
+        </div>
+        <p class="small">Drops erkannt: <b id="drops">0</b></p>
+        <p class="small muted" id="latencyInfo"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Aufnahme</h2></div>
+        <button class="btn" id="recBtn">Aufnahme starten</button>
+        <p class="small muted" id="recInfo"></p>
+        <p class="muted small">Nimmt den Live-Eingang als FLAC auf. Die Aufnahme erscheint unten bei den Dateien und lässt sich zu Hause abspielen.</p>
+      </div>
+
+      <div class="card wide">
+        <div class="card-head"><h2>Dateien &amp; Zeitleiste</h2>
+          <label class="btn small primary upload">Datei hochladen<input type="file" id="fileUpload" accept="audio/*,.flac,.wav,.mp3,.ogg,.aiff" hidden></label>
+        </div>
+        <span class="small muted" id="uploadInfo"></span>
+        <div id="fileList" class="file-list"></div>
+        <div id="transport" hidden>
+          <canvas id="timeline" class="timeline"></canvas>
+          <div class="row wrap">
+            <button class="btn small" id="tBack">−10 s</button>
+            <button class="btn small primary" id="tPlay">▶ Abspielen</button>
+            <button class="btn small" id="tFwd">+10 s</button>
+            <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen">Nächster Drop</button>
+            <button class="btn small" id="tLoopOff">Schleife aus</button>
+            <span class="readout" id="tTime"></span>
+            <span class="spacer"></span>
+            <span class="small muted" id="analysisInfo"></span>
+          </div>
+          <p class="muted small">Klick = springen, Shift + Ziehen = Schleife (z. B. einen Drop immer wieder). Blau = Breakdown, Gelb = Build-up, Rot = Drop.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Fader</h2></div>
+        <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“). Später auch per MIDI.</p>
+        <div class="faders">
+          <label>1<input type="range" data-fader="1" min="0" max="1" step="0.01"></label>
+          <label>2<input type="range" data-fader="2" min="0" max="1" step="0.01"></label>
+          <label>3<input type="range" data-fader="3" min="0" max="1" step="0.01"></label>
+          <label>4<input type="range" data-fader="4" min="0" max="1" step="0.01"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Feineinstellung</h2></div>
+        <form id="audioSettings" class="grid-form compact2"></form>
       </div>
     </div>
   </section>

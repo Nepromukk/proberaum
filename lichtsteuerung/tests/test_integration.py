@@ -90,10 +90,11 @@ def test_end_to_end_stream_and_limits(setup):
     client.post("/api/action/output.set", json={"on": True})
     assert wait_for(lambda: all(s.frames > b for s, b in zip(sims, before)))
 
-    # Takt stimmt ungefähr (Ziel 50 Bilder/s, Messfenster 1 s)
+    # Takt stimmt ungefähr (Messfenster 1 s)
     time.sleep(1.1)
     snap = core.engine.snapshot()
-    assert 40 <= snap["fps"] <= 60
+    # fester Takt plus Zusatzbilder genau auf den Beats (Taktuhr läuft auch ohne Audio)
+    assert 0.8 * snap["fps_target"] <= snap["fps"] <= snap["fps_target"] + 8
     assert snap["power"]["psus"]["nt-01"]["ma"] <= 8000
 
 

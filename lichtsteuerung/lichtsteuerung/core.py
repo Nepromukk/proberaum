@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from . import discovery, geometry
 from .actions import ActionRegistry
+from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
 from .effects import docs as effect_docs
 from .effects.library import EffectLibrary, EffectNotFound
@@ -62,8 +63,12 @@ class Core:
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
         self.monitor.set_devices(self.devices)
         runtime = self.store.load_runtime()
+        self.audio = AudioEngine(self.settings.audio, self.store.path / "recordings")
         self.engine = Engine(self.settings, self.devices, self.psus, resolve=self.monitor.addr,
-                             runtime=runtime, assignments=self._restore_assignments(runtime))
+                             runtime=runtime, assignments=self._restore_assignments(runtime),
+                             context=self.audio.context)
+        self.engine.set_event_clock(self.audio.next_event_in)
+        self.audio.wake = self.engine.wake
         self.actions = ActionRegistry()
         self._register_actions()
         self.actions.on_run(lambda name, params: self._runtime_changed())
@@ -78,11 +83,17 @@ class Core:
         self.monitor.start()
         self.engine.start()
         self._saver.start()
+        if self.settings.audio.source == "live":
+            try:
+                self.audio.start_live()
+            except AudioError as e:
+                log.warning("Live-Eingang nicht gestartet: %s", e)
 
     def stop(self) -> None:
         self._stop.set()
         self._runtime_dirty.set()
         self._saver.join(timeout=3)
+        self.audio.shutdown()
         self.engine.stop()
         self.monitor.stop()
         self.store.save_runtime(self.engine.runtime_state())
@@ -125,6 +136,7 @@ class Core:
         elif what == "settings":
             self.store.save_settings(self.settings, message)
             self.monitor.interval_s = self.settings.status_interval_s
+            self.audio.update_settings(self.settings.audio)
         self.engine.set_config(self.settings, self.devices, self.psus)
         self._notify("config")
 
@@ -430,7 +442,7 @@ class Core:
             }
 
     def live(self) -> dict[str, Any]:
-        return {"engine": self.engine.snapshot(), "devices": self.monitor.status()}
+        return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status()}
 
     # ---------- Aktionen ----------
 
@@ -465,6 +477,55 @@ class Core:
         @reg.register("effect.unassign", "Zuweisung entfernen", "command", {"target": {"type": "str"}})
         def _unassign(target: str):
             eng.unassign(target)
+
+        au = self.audio
+
+        @reg.register("tempo.tap", "Tap-Tempo", "button")
+        def _tap():
+            au.tap()
+
+        @reg.register("tempo.auto", "Tempo automatisch erkennen", "button")
+        def _tempo_auto():
+            au.auto_tempo()
+
+        @reg.register("tempo.set", "Tempo setzen (BPM)", "fader", {"bpm": {"type": "float", "min": 40, "max": 300}})
+        def _tempo_set(bpm: float):
+            au.set_bpm(bpm)
+
+        @reg.register("fader.set", "Fader (Modulationsquelle)", "fader", {
+            "index": {"type": "int", "min": 1, "max": 4}, "value": {"type": "float", "min": 0, "max": 1}})
+        def _fader(index: int, value: float):
+            au.set_fader(int(index), float(value))
+
+        @reg.register("audio.live", "Live-Eingang an/aus", "toggle", {"on": {"type": "bool"}})
+        def _live(on: bool):
+            au.start_live() if on else au.stop_source()
+
+        @reg.register("audio.play", "Wiedergabe an/aus", "toggle", {"on": {"type": "bool"}})
+        def _play(on: bool):
+            au.play(bool(on))
+
+        @reg.register("audio.toggle", "Wiedergabe umschalten", "button")
+        def _toggle():
+            au.play(not au._player().playing)
+
+        @reg.register("audio.seek", "Spulen", "command", {"t": {"type": "float"}})
+        def _seek(t: float):
+            au.seek(float(t))
+
+        @reg.register("audio.loop", "Schleife setzen/aufheben", "command", {
+            "start": {"type": "float", "default": None}, "end": {"type": "float", "default": None}})
+        def _loop(start, end):
+            au.set_loop(start, end)
+
+        @reg.register("audio.next_drop", "Zum nächsten Drop (4 Takte davor)", "button")
+        def _next_drop():
+            if au.jump_to_next_drop() is None:
+                raise AudioError("Kein Drop in der Analyse gefunden")
+
+        @reg.register("audio.record", "Aufnahme an/aus", "toggle", {"on": {"type": "bool"}})
+        def _record(on: bool):
+            au.start_recording() if on else au.stop_recording()
 
         @reg.register("device.identify", "Gerät identifizieren (blinkt)", "command", {
             "device": {"type": "str"},

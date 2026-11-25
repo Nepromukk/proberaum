@@ -20,8 +20,21 @@ def _data_dir(arg: str | None) -> Path:
     return Path(arg or os.environ.get("LICHT_DATA") or DEFAULT_DATA)
 
 
+def _windows_timer_resolution() -> None:
+    """Windows-Timer auf 1 ms stellen (Standard 15,6 ms): Render-Schleife und Wartezeiten werden genau."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ctypes.windll.winmm.timeBeginPeriod(1)
+    except Exception as e:  # pragma: no cover - nur Windows
+        logging.warning("Timer-Auflösung nicht gesetzt: %s", e)
+
+
 def cmd_serve(args) -> int:
     from werkzeug.serving import make_server
+
+    _windows_timer_resolution()
 
     from .app import create_app
     from .core import Core

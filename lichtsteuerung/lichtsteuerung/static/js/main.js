@@ -1,6 +1,7 @@
 // Einstieg: Tabs, Kopfzeile, Tab „Raum" (Ansicht, Positionen, Zuweisungen).
 
 import { $, $$, action, api, connect, emit, esc, initDialog, on, store, targetLabel, targetOptions, toast } from "./core.js";
+import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
 import { RoomView } from "./room.js";
@@ -186,6 +187,7 @@ initHeader();
 initRoom();
 initDevices();
 initSettings();
+initAudio();
 $$("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 connect();

@@ -1,0 +1,358 @@
+"""Phase 3: Taktuhr, Analyse, Offline-Zeitleiste, Datei-Wiedergabe, Kontext für die Effekte."""
+
+import io
+import time
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+from lichtsteuerung.audio import offline
+from lichtsteuerung.audio.analysis import HOP, Analyzer, aubio
+from lichtsteuerung.audio.engine import AudioEngine, AudioError
+from lichtsteuerung.audio.tempo import TempoTracker, fold_bpm
+from lichtsteuerung.models import AudioSettings
+
+from audiogen import SR, track
+
+needs_aubio = pytest.mark.skipif(aubio is None, reason="aubio nicht installiert")
+
+
+# ---------- Taktuhr ----------
+
+def test_fold_bpm():
+    assert fold_bpm(87.0, 100, 200) == 174.0
+    assert fold_bpm(350.0, 100, 200) == 175.0
+    assert fold_bpm(128.0, 100, 200) == 128.0
+
+
+def test_tap_tempo_sets_bpm_and_bar_start():
+    tt = TempoTracker(120)
+    beat = 60 / 174
+    for i in range(4):
+        tt.tap(10 + i * beat)
+    assert tt.bpm == pytest.approx(174, abs=0.1) and tt.manual
+    assert tt.bar_position(10) == pytest.approx(round(tt.bar_position(10)))  # erster Tap = Taktanfang
+    tt.auto()
+    assert not tt.manual
+
+
+def test_tracker_ignores_unsure_beats_and_locks_tempo():
+    tt = TempoTracker(174)
+    for i in range(10):
+        tt.on_beat(i * 0.5, confidence=0.2)
+    assert tt.bpm == 174
+    for i in range(20):
+        tt.on_beat(i * 60 / 87, confidence=2.5, tempo_locked=True)
+    assert tt.bpm == 174
+
+
+def test_tracker_follows_half_tempo_beats():
+    tt = TempoTracker(150)
+    for i in range(40):
+        tt.on_beat(i * 60 / 87, confidence=2.5)
+    assert tt.bpm == pytest.approx(174, abs=0.5)
+    assert abs((tt.position(40 * 60 / 87) + 0.5) % 1 - 0.5) < 0.05
+
+
+# ---------- Analyse ----------
+
+def analyze(sig, settings=None):
+    a = Analyzer(SR, settings or AudioSettings())
+    for i in range(0, len(sig) - HOP, HOP):
+        a.process(sig[i:i + HOP])
+    return a
+
+
+@needs_aubio
+@pytest.mark.parametrize("bpm", [174, 128])
+def test_analyzer_tempo_and_drop(bpm):
+    sig, drop_t, bd_t = track(bpm=bpm, intro_bars=24)
+    a = analyze(sig)
+    assert a.tracker.bpm == pytest.approx(bpm, rel=0.01)
+    drops = [e.t for e in a.events if e.kind == "drop"]
+    assert len(drops) == 1 and drops[0] == pytest.approx(drop_t, abs=0.2)
+    bds = [e.t for e in a.events if e.kind == "breakdown"]
+    assert bds and bds[0] == pytest.approx(bd_t, abs=2.0)
+    assert "buildup" in [e.kind for e in a.events]
+
+
+def test_analyzer_levels_and_silence():
+    a = analyze(np.zeros(SR * 2, np.float32))
+    snap = a.snapshot()
+    assert snap.section == "silence" and max(snap.levels.values()) == 0
+    sig, _, _ = track(bpm=174, intro_bars=4, breakdown_bars=0, drop_bars=0)
+    snap = analyze(sig[: SR * 3]).snapshot()
+    assert all(0 <= v <= 1 for v in snap.levels.values()) and snap.levels["volume"] > 0
+
+
+def test_gain_and_clipping_flag():
+    s = AudioSettings(gain_db=12)
+    a = Analyzer(SR, s)
+    a.process(np.full(HOP, 0.5, np.float32))
+    assert a.snapshot().clipping
+
+
+# ---------- Offline-Zeitleiste ----------
+
+@needs_aubio
+def test_offline_analysis_and_cache(tmp_path):
+    sig, drop_t, _ = track(bpm=174, intro_bars=16)
+    path = tmp_path / "set.flac"
+    sf.write(path, sig, SR)
+    progress = []
+    tl = offline.analyze_file(path, AudioSettings(), progress.append)
+    assert tl["bpm"] == pytest.approx(174, abs=1.5)
+    assert [e["kind"] for e in tl["events"]].count("drop") == 1
+    assert len(tl["overview"]["bass"]) == pytest.approx(tl["duration"] / tl["bucket_s"], abs=2)
+    assert progress[-1] == pytest.approx(1.0)
+    assert offline.load_cached(path) == tl
+    path.write_bytes(path.read_bytes() + b"x")  # Datei geändert → Cache ungültig
+    assert offline.load_cached(path) is None
+
+
+# ---------- AudioEngine ----------
+
+def test_free_clock_triggers_beats_and_bars(tmp_path):
+    eng = AudioEngine(AudioSettings(latency_comp_ms=0), tmp_path)
+    eng.set_bpm(240)  # 4 Beats pro Sekunde
+    beats = bars = 0
+    end = time.monotonic() + 1.05
+    while time.monotonic() < end:
+        ctx = eng.context(0.02)
+        beats += "beat" in ctx.triggers
+        bars += "bar" in ctx.triggers
+        time.sleep(0.02)
+    assert 3 <= beats <= 5 and bars <= 2
+    assert ctx.bpm == 240 and ctx.levels["bass"] == 0
+
+
+def test_fader_and_errors(tmp_path):
+    eng = AudioEngine(AudioSettings(), tmp_path)
+    eng.set_fader(2, 1.5)
+    assert eng.context(0.02).faders == (0.0, 1.0, 0.0, 0.0)
+    with pytest.raises(AudioError):
+        eng.set_fader(5, 0.5)
+    with pytest.raises(AudioError):
+        eng.play(True)  # keine Datei offen
+    with pytest.raises(AudioError):
+        eng.start_recording()
+
+
+@needs_aubio
+def test_file_playback_silent_mode(tmp_path):
+    sig, drop_t, _ = track(bpm=174, intro_bars=8, breakdown_bars=4, drop_bars=4)
+    sf.write(tmp_path / "probe.wav", sig, SR)
+    eng = AudioEngine(AudioSettings(play_output=False), tmp_path)
+    st = eng.open_file("probe.wav")
+    assert st["duration"] == pytest.approx(len(sig) / SR, abs=0.01) and not st["playing"]
+    eng.play(True)
+    time.sleep(0.6)
+    pos = eng.status()["source"]["position"]
+    assert 0.4 < pos < 0.9
+    assert eng.status()["levels"]["volume"] > 0
+    eng.seek(10.0)
+    time.sleep(0.3)
+    assert eng.status()["source"]["position"] == pytest.approx(10.25, abs=0.2)
+    # Zeitleiste fertig → zum nächsten Drop springen
+    end = time.monotonic() + 10
+    while eng.status()["analysis"]["state"] != "done" and time.monotonic() < end:
+        time.sleep(0.05)
+    assert eng.status()["analysis"]["state"] == "done"
+    target = eng.jump_to_next_drop()
+    assert target == pytest.approx(drop_t - 4 * 4 * 60 / eng.tracker.bpm, abs=0.3)
+    eng.set_loop(1.0, 2.0)
+    time.sleep(1.6)
+    assert 1.0 <= eng.status()["source"]["position"] <= 2.1
+    files = eng.list_files()
+    assert files[0]["name"] == "probe.wav" and files[0]["open"] and files[0]["drops"] == 1
+    eng.delete_file("probe.wav")
+    assert eng.list_files() == [] and eng.status()["source"]["kind"] == "off"
+    eng.shutdown()
+
+
+def test_file_names_are_checked(tmp_path):
+    eng = AudioEngine(AudioSettings(), tmp_path)
+    for bad in ("../x.wav", ".versteckt.wav", "gibtsnicht.wav"):
+        with pytest.raises(AudioError):
+            eng.open_file(bad)
+
+
+def test_upload_and_open_via_api(tmp_path):
+    from lichtsteuerung.app import create_app
+    from lichtsteuerung.core import Core
+
+    core = Core(tmp_path / "d", use_git=False)
+    core.settings = core.settings.model_copy(update={"audio": AudioSettings(play_output=False)})
+    core.audio.update_settings(core.settings.audio)
+    app, _ = create_app(core)
+    client = app.test_client()
+    buf = io.BytesIO()
+    sf.write(buf, np.zeros(SR, np.float32), SR, format="WAV")
+    buf.seek(0)
+    r = client.post("/api/audio/files", data={"file": (buf, "leer.wav")}, content_type="multipart/form-data")
+    assert r.status_code == 201
+    r = client.post("/api/audio/files", data={"file": (io.BytesIO(b"x"), "boese.exe")}, content_type="multipart/form-data")
+    assert r.status_code == 400
+    assert client.post("/api/audio/open", json={"name": "leer.wav"}).status_code == 200
+    assert client.post("/api/action/audio.play", json={"on": True}).status_code == 200
+    assert client.post("/api/action/tempo.set", json={"bpm": 150}).status_code == 200
+    assert client.get("/api/audio").json["bpm"] == 150
+    assert client.post("/api/action/fader.set", json={"index": 9, "value": 1}).status_code == 400
+    core.audio.shutdown()
+
+
+def test_render_loop_frames_land_on_beats(tmp_path):
+    """Bilder werden genau zum vorhergesagten Beat gerechnet, nicht erst beim nächsten Takt."""
+    from lichtsteuerung.engine import Engine
+    from lichtsteuerung.models import Settings
+
+    eng_audio = AudioEngine(AudioSettings(latency_comp_ms=0), tmp_path)
+    eng_audio.set_bpm(150)
+    late = []
+    orig = eng_audio.context
+
+    def spy(dt):
+        ctx = orig(dt)
+        if "beat" in ctx.triggers:
+            pos = eng_audio.tracker.position(eng_audio.audio_now())
+            late.append((pos - int(pos)) * 60 / 150 * 1000)  # ms nach dem Beat
+        return ctx
+
+    settings = Settings(fps=20)  # absichtlich grober Takt: 50 ms
+    engine = Engine(settings, [], [], resolve=lambda d: None, context=spy)
+    engine.set_event_clock(eng_audio.next_event_in)
+    engine.start()
+    time.sleep(1.5)
+    engine.stop()
+    assert len(late) >= 3
+    assert max(late) < 5, late  # trotz 50-ms-Takt höchstens wenige ms nach dem Beat
+
+
+def test_wake_renders_immediately(tmp_path):
+    from lichtsteuerung.engine import Engine
+    from lichtsteuerung.models import Settings
+
+    calls = []
+    engine = Engine(Settings(fps=10), [], [], resolve=lambda d: None,
+                    context=lambda dt: calls.append(time.perf_counter()) or __import__(
+                        "lichtsteuerung.effects.modulation", fromlist=["ModContext"]).ModContext())
+    engine.start()
+    time.sleep(0.25)
+    t = time.perf_counter()
+    engine.wake()
+    time.sleep(0.05)
+    engine.stop()
+    after = [c for c in calls if c >= t]
+    assert after and after[0] - t < 0.01  # statt bis zu 100 ms auf den nächsten Takt zu warten
+
+
+@needs_aubio
+def test_seek_into_breakdown_still_detects_drop(tmp_path):
+    """Springen mitten in die Datei: Vorgeschichte kommt aus der Vorab-Analyse, der Drop wird erkannt."""
+    sig, drop_t, _ = track(bpm=174, intro_bars=16, breakdown_bars=8, drop_bars=8)
+    sf.write(tmp_path / "set.wav", sig, SR)
+    eng = AudioEngine(AudioSettings(play_output=False), tmp_path)
+    eng.open_file("set.wav")
+    end = time.monotonic() + 15
+    while eng.status()["analysis"]["state"] != "done" and time.monotonic() < end:
+        time.sleep(0.05)
+    target = eng.jump_to_next_drop(lead_bars=2)  # mitten im Breakdown
+    time.sleep(0.2)
+    assert eng.status()["section"] in ("breakdown", "buildup")
+    pos = eng.tracker.position(drop_t)  # der Drop liegt auf einem Taktanfang
+    assert abs((pos + 0.5) % 1 - 0.5) < 0.1  # Taktuhr sofort im Takt, ohne erst einrasten zu müssen
+    eng.play(True)
+    end = time.monotonic() + 6
+    while eng.status()["drops"] == 0 and time.monotonic() < end:
+        time.sleep(0.02)
+    assert eng.status()["drops"] == 1
+    eng.shutdown()
+
+
+# ---------- Live-Eingang mit simulierter Soundkarte ----------
+
+class FakeSD:
+    """Ersetzt sounddevice: zwei Host-APIs wie unter Windows, Eingang liefert ein Testsignal in Echtzeit."""
+
+    def __init__(self, signal):
+        self.signal = signal
+        self.default = type("D", (), {"device": (0, 1)})()
+        self.opened = []
+
+    def query_hostapis(self, i=None):
+        apis = [{"name": "MME", "default_input_device": 0, "default_output_device": 1},
+                {"name": "Windows WASAPI", "default_input_device": 2, "default_output_device": 3}]
+        return apis if i is None else apis[i]
+
+    def query_devices(self, dev=None, kind=None):
+        devs = [
+            {"name": "USB Audio CODEC (MME)", "hostapi": 0, "max_input_channels": 2, "max_output_channels": 0,
+             "default_samplerate": SR, "default_low_input_latency": 0.09, "default_low_output_latency": 0.09},
+            {"name": "Lautsprecher (MME)", "hostapi": 0, "max_input_channels": 0, "max_output_channels": 2,
+             "default_samplerate": SR, "default_low_input_latency": 0.09, "default_low_output_latency": 0.09},
+            {"name": "USB Audio CODEC", "hostapi": 1, "max_input_channels": 2, "max_output_channels": 0,
+             "default_samplerate": SR, "default_low_input_latency": 0.003, "default_low_output_latency": 0.003},
+            {"name": "Lautsprecher", "hostapi": 1, "max_input_channels": 0, "max_output_channels": 2,
+             "default_samplerate": SR, "default_low_input_latency": 0.003, "default_low_output_latency": 0.003},
+        ]
+        return devs if dev is None else devs[dev]
+
+    def WasapiSettings(self, exclusive=False):
+        return {"exclusive": exclusive}
+
+    def InputStream(self, **kw):
+        fake = self
+
+        class Stream:
+            latency = 0.003
+
+            def __init__(self):
+                self.kw = kw
+                self.running = False
+                fake.opened.append(kw)
+
+            def start(self):
+                import threading
+                self.running = True
+                threading.Thread(target=self._run, daemon=True).start()
+
+            def _run(self):
+                hop, i = kw["blocksize"], 0
+                stereo = np.stack([fake.signal, fake.signal], axis=1)
+                while self.running and i + hop <= len(stereo):
+                    kw["callback"](stereo[i:i + hop], hop, None, None)
+                    i += hop
+                    time.sleep(hop / SR)
+
+            def stop(self):
+                self.running = False
+
+            def close(self):
+                pass
+        return Stream()
+
+
+def test_live_input_prefers_wasapi_records_and_measures(tmp_path, monkeypatch):
+    from lichtsteuerung.audio import sources
+    sig, _, _ = track(bpm=174, intro_bars=8, breakdown_bars=0, drop_bars=0)
+    fake = FakeSD(sig)
+    monkeypatch.setattr(sources, "sounddevice", lambda: fake)
+    devs = sources.list_devices()
+    assert [d["name"] for d in devs["inputs"]] == ["USB Audio CODEC"]  # nur WASAPI, MME ausgeblendet
+    eng = AudioEngine(AudioSettings(input_device="USB Audio", wasapi_exclusive=True), tmp_path)
+    eng.start_live()
+    assert fake.opened[-1]["device"] == 2 and fake.opened[-1]["extra_settings"] == {"exclusive": True}
+    assert fake.opened[-1]["blocksize"] == HOP
+    name = eng.start_recording()
+    for _ in range(10):  # Render-Schleife simulieren
+        time.sleep(0.1)
+        eng.context(0.1)
+    st = eng.status()
+    assert st["source"]["kind"] == "live" and st["source"]["exclusive"]
+    assert st["levels"]["volume"] > 0
+    assert 0 < st["latency"]["to_frame_avg_ms"] < 50
+    assert eng.stop_recording() == name
+    data, sr = sf.read(tmp_path / name)
+    assert sr == SR and data.shape[1] == 2 and len(data) > SR * 0.5
+    eng.shutdown()
