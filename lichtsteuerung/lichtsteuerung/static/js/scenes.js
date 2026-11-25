@@ -1,0 +1,141 @@
+// Tab „Szenen": Szenen als große Knöpfe (mit Überblendung aktivieren) und Szenen-Editor.
+
+import { $, action, api, esc, on, store, targetLabel, targetOptions, toast } from "./core.js";
+
+let scenes = [];
+let effects = [];
+let cur = null;   // {id, scene}
+let live = { active: null, modified: false };
+
+export function initScenes() {
+  on("tab", (name) => { if (name === "szenen") refresh(); });
+  on("ws:scenes", refresh);
+  on("effects-changed", refresh);
+  on("live", (l) => {
+    if (!l || !l.scene) return;
+    const changed = l.scene.active !== live.active || l.scene.modified !== live.modified;
+    live = l.scene;
+    if (changed) renderButtons();
+  });
+  $("#sceneButtons").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-scene]");
+    if (!b) return;
+    const fade = $("#sceneFadeOverride").value;
+    action("scene.activate", { scene: b.dataset.scene, fade: fade === "" ? null : parseFloat(fade) });
+  });
+  $("#sceneEditList").addEventListener("change", (e) => {
+    const id = e.target.value;
+    if (id === "") return;
+    const s = scenes.find((x) => x.id === id);
+    if (s) edit(s.id, structuredClone(s));
+  });
+  $("#sceneNew").addEventListener("click", () => edit(null, { name: "Neue Szene", description: "", fade_s: 2, color: "#ff7a30", entries: [{ target: "*", effect: effects[0] ? effects[0].id : "aus" }] }));
+  $("#sceneCapture").addEventListener("click", async () => {
+    try {
+      const r = await api("POST", "/api/scenes/capture", {});
+      edit(null, { description: "", color: "#ff7a30", ...r.scene });
+      if (r.warnings.length) toast(r.warnings.join(" · "), true);
+    } catch (e) { toast(e.message, true); }
+  });
+}
+
+async function refresh() {
+  try {
+    const [s, e] = await Promise.all([api("GET", "/api/scenes"), api("GET", "/api/effects")]);
+    scenes = s.scenes;
+    effects = e.effects;
+    live = { active: s.active, modified: s.modified };
+    renderButtons();
+    $("#sceneEditList").innerHTML = `<option value="">Szene zum Bearbeiten wählen …</option>` +
+      scenes.map((x) => `<option value="${esc(x.id)}" ${cur && cur.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+    if (cur) renderEditor();
+  } catch (err) { toast(err.message, true); }
+}
+
+function renderButtons() {
+  $("#sceneButtons").innerHTML = scenes.map((s) => `
+    <button class="scene-btn ${s.id === live.active ? "active" : ""}" data-scene="${esc(s.id)}" style="--c:${esc(s.color)}" title="${esc(s.description)}">
+      <span class="scene-name">${esc(s.name)}</span>
+      <span class="scene-sub">${s.entries.length} Zuweisung${s.entries.length === 1 ? "" : "en"} · ${s.fade_s} s</span>
+      ${s.id === live.active && live.modified ? '<span class="badge warn">geändert</span>' : ""}
+    </button>`).join("") || `<p class="muted">Noch keine Szenen.</p>`;
+}
+
+function edit(id, scene) {
+  cur = { id, scene };
+  renderEditor();
+}
+
+function renderEditor() {
+  const box = $("#sceneEditor");
+  if (!cur) { box.innerHTML = ""; return; }
+  const s = cur.scene;
+  const effOpts = (sel) => effects.map((e) => `<option value="${esc(e.id)}" ${e.id === sel ? "selected" : ""}>${esc(e.name)}</option>`).join("")
+    + (effects.some((e) => e.id === sel) ? "" : `<option value="${esc(sel)}" selected>${esc(sel)} (fehlt!)</option>`);
+  const knownTargets = new Set(["*", ...store.state.devices.map((d) => d.id),
+    ...store.state.devices.flatMap((d) => d.groups.map((g) => "group:" + g))]);
+  box.innerHTML = `
+    <div class="grid-form compact2">
+      <label>Name<input data-f="name" value="${esc(s.name)}"></label>
+      <label>Überblendung (s)<input type="number" data-f="fade_s" min="0" max="60" step="0.1" value="${s.fade_s}"></label>
+      <label>Farbe des Knopfs<input type="color" data-f="color" value="${esc(s.color)}"></label>
+      <label class="full">Beschreibung<input data-f="description" value="${esc(s.description)}"></label>
+    </div>
+    <div class="entries">
+      ${s.entries.map((e, i) => `
+        <div class="entry-row">
+          <select data-target="${i}">${targetOptions(e.target)}${knownTargets.has(e.target) ? "" : `<option value="${esc(e.target)}" selected>${esc(targetLabel(e.target))} (unbekannt)</option>`}</select>
+          <span class="muted">→</span>
+          <select data-effect="${i}">${effOpts(e.effect)}</select>
+          <button class="btn small danger" data-del="${i}" title="Zuweisung entfernen">✕</button>
+        </div>`).join("")}
+      <div class="row"><button class="btn small" id="entryAdd">+ Zuweisung</button>
+        <input id="entryGroup" placeholder="oder Gruppe eintippen, z. B. fackeln" class="cidr"><button class="btn small" id="entryAddGroup">+ Gruppe</button></div>
+      <p class="muted small">Reihenfolge egal: Gerät schlägt Gruppe, Gruppe schlägt „Alle Geräte“.</p>
+    </div>
+    <div class="row end">
+      ${cur.id ? '<button class="btn small danger" id="sceneDelete">Löschen</button>' : ""}
+      <button class="btn small" id="sceneTry">Ausprobieren</button>
+      <button class="btn small primary" id="sceneSave">Speichern</button>
+    </div>`;
+  box.querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", () => {
+    const k = el.dataset.f;
+    s[k] = k === "fade_s" ? parseFloat(el.value) || 0 : el.value;
+  }));
+  box.querySelectorAll("[data-target]").forEach((el) => el.addEventListener("change", () => { s.entries[+el.dataset.target].target = el.value; }));
+  box.querySelectorAll("[data-effect]").forEach((el) => el.addEventListener("change", () => { s.entries[+el.dataset.effect].effect = el.value; }));
+  box.querySelectorAll("[data-del]").forEach((el) => el.addEventListener("click", () => { s.entries.splice(+el.dataset.del, 1); renderEditor(); }));
+  $("#entryAdd").addEventListener("click", () => {
+    const used = new Set(s.entries.map((e) => e.target));
+    const free = ["*", ...store.state.devices.map((d) => d.id)].find((t) => !used.has(t)) || "*";
+    s.entries.push({ target: free, effect: effects[0] ? effects[0].id : "aus" });
+    renderEditor();
+  });
+  $("#entryAddGroup").addEventListener("click", () => {
+    const g = $("#entryGroup").value.trim();
+    if (!g) return;
+    s.entries.push({ target: "group:" + g, effect: effects[0] ? effects[0].id : "aus" });
+    renderEditor();
+  });
+  $("#sceneSave").addEventListener("click", save);
+  $("#sceneTry").addEventListener("click", async () => {
+    // Ungespeichert ausprobieren: Zuweisungen direkt setzen
+    for (const e of s.entries) action("effect.assign", { target: e.target, effect: e.effect });
+    toast("Zuweisungen gesetzt (ohne Überblendung). Speichern nicht vergessen.");
+  });
+  if (cur.id) $("#sceneDelete").addEventListener("click", async () => {
+    if (!confirm(`Szene „${s.name}" löschen?`)) return;
+    try { await api("DELETE", `/api/scenes/${encodeURIComponent(cur.id)}`); cur = null; refresh(); }
+    catch (e) { toast(e.message, true); }
+  });
+}
+
+async function save() {
+  try {
+    const r = cur.id ? await api("PUT", `/api/scenes/${encodeURIComponent(cur.id)}`, { scene: cur.scene })
+      : await api("POST", "/api/scenes", { scene: cur.scene });
+    cur = { id: r.id, scene: r.scene };
+    toast(`Szene „${r.scene.name}" gespeichert`);
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}

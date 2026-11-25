@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Grundlicht",
+  "description": "Ruhige Glut überall.",
+  "fade_s": 3,
+  "color": "#c03000",
+  "entries": [
+    {
+      "target": "*",
+      "effect": "glut"
+    }
+  ]
+}

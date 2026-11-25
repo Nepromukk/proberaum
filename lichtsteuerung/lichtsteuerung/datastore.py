@@ -26,8 +26,10 @@ GITIGNORE = """\
 # Laufzeit-Zustand, ändert sich ständig
 runtime.json
 *.tmp
-# Audio-Aufnahmen werden groß (Phase 3)
+# Audio-Aufnahmen werden groß
 recordings/
+# Logs des Dienstes
+logs/
 """
 
 
@@ -161,6 +163,11 @@ class DataStore:
             gi = self.path / ".gitignore"
             if not gi.exists():
                 gi.write_text(GITIGNORE, encoding="utf-8")
+            else:  # neue Einträge späterer Versionen ergänzen
+                have = gi.read_text(encoding="utf-8")
+                missing = [ln for ln in GITIGNORE.splitlines() if ln and not ln.startswith("#") and ln not in have.splitlines()]
+                if missing:
+                    gi.write_text(have.rstrip("\n") + "\n" + "\n".join(missing) + "\n", encoding="utf-8")
             # Ohne konfigurierte Identität würde git commit scheitern: dann eine Ersatz-Identität nutzen
             if self._run_git("config", "user.email").returncode != 0:
                 self._git_env = {

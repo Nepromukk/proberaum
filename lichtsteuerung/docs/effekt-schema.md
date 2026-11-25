@@ -122,6 +122,55 @@ Funkeln: einzelne Pixel blitzen zufällig auf und verglimmen.
 | `speed` | Zahl | 0.05 … 10 | `1.0` | Tempo: Funkel-Durchgänge pro Sekunde |
 | `sharpness` | Zahl | 0.5 … 8 | `2.0` | Schärfe: höher = kürzeres Aufblitzen |
 
+## Generator `fire`: Feuer (WLED)
+Feuer (WLED „Fire 2012“): Hitze steigt vom Anfang des Geräts auf, kühlt ab, Funken zünden nach.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#000000", "#ff0000", "#ffa000", "#ffffc0"]` | Farben: Von kalt nach heiß |
+| `cooling` | Zahl | 0 … 1 | `0.5` | Abkühlung: hoch = kurze Flammen |
+| `sparking` | Zahl | 0 … 1 | `0.5` | Funken: hoch = lebhaftes Feuer |
+| `speed` | Zahl | 0.1 … 4 | `1.0` | Tempo |
+
+## Generator `candle`: Kerze (WLED)
+Kerze (WLED „Candle“): ruhiges Flackern, wahlweise jedes Pixel einzeln.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#ff8a20"` | Farbe |
+| `intensity` | Zahl | 0 … 1 | `0.5` | Flackerstärke |
+| `speed` | Zahl | 0.05 … 10 | `1.0` | Tempo |
+| `multi` | `true`/`false` |  | `false` | Jedes Pixel einzeln: false = ganzes Gerät flackert gemeinsam |
+
+## Generator `theater`: Theater (WLED)
+Theater-Lauflicht (WLED „Theater“): jedes n-te Pixel leuchtet, das Muster rückt schrittweise weiter.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#ff3000"` | Farbe |
+| `spacing` | Ganzzahl | 2 … 20 | `3` | Abstand (Pixel) |
+| `width` | Ganzzahl | 1 … 19 | `1` | Breite (Pixel) |
+| `speed` | Zahl | 0 … 60 | `10.0` | Tempo: Schritte pro Sekunde |
+
+## Generator `meteor`: Meteor (WLED)
+Meteor (WLED „Meteor“): heller Kopf, der Schweif verglimmt zufällig ungleichmäßig.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#ffd0a0"` | Farbe |
+| `size` | Zahl | 0.01 … 0.5 | `0.05` | Kopfgröße: Anteil der Gerätelänge |
+| `decay` | Zahl | 0.01 … 1 | `0.15` | Verglimmen: hoch = kurzer Schweif |
+| `speed` | Zahl | 0.05 … 5 | `0.5` | Tempo: Durchläufe pro Sekunde |
+
+## Generator `lightning`: Gewitter (WLED)
+Gewitter (WLED „Lightning“): unregelmäßige Folgen kurzer Blitze, an zufälliger Stelle.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#e8f0ff"` | Farbe |
+| `frequency` | Zahl | 0 … 5 | `0.3` | Häufigkeit: Blitzfolgen pro Sekunde (Mittel) |
+| `full` | `true`/`false` |  | `false` | Ganzes Gerät: false = Blitz trifft einen zufälligen Abschnitt |
+
 ## Beispiele
 
 ### Glut mit Drop-Blitz

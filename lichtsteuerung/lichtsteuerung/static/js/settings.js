@@ -37,6 +37,13 @@ function render() {
       <span class="hint">Schlüssel = interne Typ-ID. Felder: name, digit (Ziffer im Namensschema, optional), shape (line/point/matrix/cylinder), default_pixels, current_limit_a, max_brightness (0–1), length_m</span>
     </label>
 
+    <h3 class="full">Einrichtung der Geräte (Ausfall-Grundlicht)</h3>
+    <label>Realtime-Timeout (s)<input type="number" name="rt_timeout" min="0.5" max="60" step="0.5" value="${s.setup.realtime_timeout_s}"><span class="hint">Ohne Daten vom Programm zeigt WLED danach das Grundlicht</span></label>
+    <label>Farbe<input type="color" name="fb_color" value="${esc(s.setup.fallback_color)}"></label>
+    <label>Helligkeit (%)<input type="number" name="fb_bri" min="1" max="100" value="${Math.round(s.setup.fallback_brightness * 100)}"><span class="hint">Niedrig halten: dabei begrenzt nur WLED selbst</span></label>
+    <label>Effekt<select name="fb_fx"><option value="solid" ${s.setup.fallback_effect === "solid" ? "selected" : ""}>Einfarbig</option><option value="breathe" ${s.setup.fallback_effect === "breathe" ? "selected" : ""}>Atmen</option></select></label>
+    <label>Preset-Platz<input type="number" name="fb_preset" min="1" max="250" value="${s.setup.fallback_preset}"></label>
+
     <h3 class="full">Daten</h3>
     <label class="check"><input type="checkbox" name="auto_commit" ${s.git.auto_commit ? "checked" : ""}> Beim Speichern automatisch Git-Commit</label>
     <div class="full row end"><button class="btn primary" type="submit">Einstellungen speichern</button></div>`;
@@ -66,6 +73,10 @@ async function submit(ev) {
       warn_ratio: num("warn_pct") / 100,
     },
     git: { auto_commit: f.get("auto_commit") === "on" },
+    setup: {
+      realtime_timeout_s: num("rt_timeout"), fallback_color: f.get("fb_color"),
+      fallback_brightness: num("fb_bri") / 100, fallback_effect: f.get("fb_fx"), fallback_preset: parseInt(f.get("fb_preset"), 10),
+    },
   };
   try { await api("PUT", "/api/settings", body); toast("Einstellungen gespeichert"); }
   catch (e) { toast(e.message, true); }

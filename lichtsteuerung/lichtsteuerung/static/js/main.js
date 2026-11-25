@@ -5,6 +5,8 @@ import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
 import { RoomView } from "./room.js";
+import { initScenes } from "./scenes.js";
+import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
 
 // ---------- Tabs ----------
@@ -188,6 +190,8 @@ initRoom();
 initDevices();
 initSettings();
 initAudio();
+initScenes();
+initSetup();
 $$("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 connect();

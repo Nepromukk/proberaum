@@ -16,7 +16,7 @@ from flask_sock import Sock
 from .actions import ActionError
 from .audio.engine import AudioError
 from .core import ConfigError, Core, NotFound
-from .effects.library import EffectNotFound
+from .library import NotInLibrary
 
 log = logging.getLogger(__name__)
 
@@ -68,7 +68,7 @@ class Hub:
             self.send(ws, msg)
 
     def _on_change(self, what: str) -> None:
-        if what in ("config", "effects"):
+        if what in ("config", "effects", "scenes"):
             self.broadcast({"t": what})
 
     def _run(self) -> None:
@@ -111,7 +111,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         return jsonify(error=str(e)), 400
 
     @app.errorhandler(NotFound)
-    @app.errorhandler(EffectNotFound)
+    @app.errorhandler(NotInLibrary)
     def _not_found(e):
         return jsonify(error=str(e)), 404
 
@@ -143,6 +143,33 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_device_delete(dev_id: str):
         core.delete_device(dev_id)
         return "", 204
+
+    @app.get("/api/devices/<dev_id>/setup")
+    def api_setup_plan(dev_id: str):
+        return jsonify(core.setup_plan(dev_id))
+
+    @app.post("/api/devices/<dev_id>/setup")
+    def api_setup_apply(dev_id: str):
+        keys = body().get("keys")
+        if not isinstance(keys, list):
+            raise ConfigError("'keys' muss eine Liste sein")
+        return jsonify(core.setup_apply(dev_id, keys))
+
+    @app.post("/api/devices/<dev_id>/reboot")
+    def api_reboot(dev_id: str):
+        core.reboot_device(dev_id)
+        return jsonify(ok=True)
+
+    @app.post("/api/calibration")
+    def api_calibrate():
+        data = request.get_json(silent=True) or {}
+        core.calibrate(str(data.get("color", "#ffffff")), float(data.get("brightness", 0.5)))
+        return jsonify(ok=True)
+
+    @app.delete("/api/calibration")
+    def api_calibrate_stop():
+        core.stop_calibration()
+        return jsonify(ok=True)
 
     @app.post("/api/psus")
     def api_psu_add():
@@ -219,6 +246,38 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         effect = core.assign_inline(str(data.get("target", "*")), data.get("effect"))
         return jsonify(effect=effect.model_dump(mode="json"))
 
+    # ---------- Szenen ----------
+
+    @app.get("/api/scenes")
+    def api_scenes():
+        return jsonify(scenes=core.scenes.list(), errors=core.scenes.errors,
+                       active=core.active_scene, modified=core.scene_modified)
+
+    @app.post("/api/scenes")
+    def api_scene_create():
+        key, scene = core.save_scene(body().get("scene"))
+        return jsonify(id=key, scene=scene.model_dump(mode="json")), 201
+
+    @app.put("/api/scenes/<key>")
+    def api_scene_save(key: str):
+        key, scene = core.save_scene(body().get("scene"), key)
+        return jsonify(id=key, scene=scene.model_dump(mode="json"))
+
+    @app.delete("/api/scenes/<key>")
+    def api_scene_delete(key: str):
+        core.delete_scene(key)
+        return "", 204
+
+    @app.post("/api/scenes/<key>/activate")
+    def api_scene_activate(key: str):
+        data = request.get_json(silent=True) or {}
+        return jsonify(warnings=core.activate_scene(key, data.get("fade")))
+
+    @app.post("/api/scenes/capture")
+    def api_scene_capture():
+        scene, warnings = core.capture_scene()
+        return jsonify(scene=scene, warnings=warnings)
+
     # ---------- Raum ----------
 
     @app.post("/api/layout/<dev_id>")
@@ -278,6 +337,17 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_audio_timeline():
         tl = core.audio.timeline()
         return jsonify(timeline=tl, analysis=core.audio.status()["analysis"])
+
+    @app.post("/api/shutdown")
+    def api_shutdown():
+        # Nur vom eigenen Rechner aus (für "service uninstall"), nie aus dem Netz
+        if request.remote_addr not in ("127.0.0.1", "::1"):
+            return jsonify(error="Nur lokal erlaubt"), 403
+        stop = app.config.get("SHUTDOWN")
+        if stop is None:
+            return jsonify(error="Nicht verfügbar"), 503
+        stop()
+        return jsonify(ok=True)
 
     @app.get("/api/actions")
     def api_actions():

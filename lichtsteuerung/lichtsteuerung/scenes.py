@@ -1,0 +1,63 @@
+"""Szenen: welcher Effekt auf welchem Gerät bzw. welcher Gruppe läuft, plus Überblendzeit.
+
+Eine Szene verweist auf Effekte aus der Bibliothek (per ID). Beim Aktivieren wird von der
+laufenden Zuweisung in die neue übergeblendet. Spätere Bausteine (Live-Oberfläche, MIDI,
+Setlisten) schalten nur noch Szenen.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from .datastore import DataStore
+from .library import Library
+
+
+class SceneEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target: str = Field(min_length=1, description='"*" = alle, "group:<name>" oder Geräte-ID')
+    effect: str = Field(min_length=1, description="Effekt-ID aus der Bibliothek")
+
+
+class Scene(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int = 1
+    name: str = Field(min_length=1, max_length=60)
+    description: str = Field("", max_length=300)
+    fade_s: float = Field(2.0, ge=0, le=60, description="Überblendzeit beim Aktivieren")
+    color: str = Field("#ff7a30", pattern=r"^#[0-9a-fA-F]{6}$", description="Farbe des Knopfs in der Live-Ansicht")
+    entries: list[SceneEntry] = Field(default_factory=list, max_length=128)
+
+    @field_validator("entries")
+    @classmethod
+    def _unique_targets(cls, v: list[SceneEntry]) -> list[SceneEntry]:
+        seen: set[str] = set()
+        for e in v:
+            if e.target in seen:
+                raise ValueError(f"Ziel '{e.target}' doppelt")
+            seen.add(e.target)
+        return v
+
+
+def _parse(data: Any) -> Scene:
+    try:
+        return Scene.model_validate(data)
+    except ValidationError as e:
+        raise ValueError("; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors())) from e
+
+
+class SceneLibrary(Library[Scene]):
+    folder = "scenes"
+    label = "Szene"
+    builtin_dir = Path(__file__).parent / "scenes_builtin"
+
+    def __init__(self, store: DataStore):
+        super().__init__(store, _parse, lambda s: s.model_dump(mode="json"))
+
+    def list(self) -> list[dict[str, Any]]:
+        return [{"id": k, "name": s.name, "description": s.description, "fade_s": s.fade_s,
+                 "color": s.color, "entries": [e.model_dump() for e in s.entries]}
+                for k, s in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower())]

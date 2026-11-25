@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from . import discovery, geometry
+from . import discovery, geometry, wled, wled_setup
 from .actions import ActionRegistry
 from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
@@ -23,9 +23,11 @@ from .effects.model import Effect, compact
 from .effects.prompt import build_prompt
 from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
-from .models import Device, Geometry, Psu, Settings, device_limit_a, device_max_brightness
+from .models import (Device, Geometry, Psu, Settings, device_color_gain, device_limit_a,
+                     device_max_brightness)
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
+from .scenes import Scene, SceneEntry, SceneLibrary
 
 log = logging.getLogger(__name__)
 
@@ -60,9 +62,13 @@ class Core:
         self._listeners: list[Callable[[str], None]] = []
 
         self.effects = EffectLibrary(self.store)
+        self.scenes = SceneLibrary(self.store)
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
         self.monitor.set_devices(self.devices)
         runtime = self.store.load_runtime()
+        self.active_scene: str | None = runtime.get("scene")
+        self.calibration: dict[str, Any] | None = None   # Farbabgleich läuft: Testfarbe + gesicherte Zuweisungen
+        self.scene_modified: bool = bool(runtime.get("scene_modified", False))
         self.audio = AudioEngine(self.settings.audio, self.store.path / "recordings")
         self.engine = Engine(self.settings, self.devices, self.psus, resolve=self.monitor.addr,
                              runtime=runtime, assignments=self._restore_assignments(runtime),
@@ -71,7 +77,7 @@ class Core:
         self.audio.wake = self.engine.wake
         self.actions = ActionRegistry()
         self._register_actions()
-        self.actions.on_run(lambda name, params: self._runtime_changed())
+        self.actions.on_run(self._after_action)
 
         self._runtime_dirty = threading.Event()
         self._stop = threading.Event()
@@ -96,7 +102,7 @@ class Core:
         self.audio.shutdown()
         self.engine.stop()
         self.monitor.stop()
-        self.store.save_runtime(self.engine.runtime_state())
+        self.store.save_runtime(self.runtime_data())
 
     def on_change(self, fn: Callable[[str], None]) -> None:
         """fn(was) wird aufgerufen bei 'config' oder 'runtime'."""
@@ -113,6 +119,14 @@ class Core:
         self._runtime_dirty.set()
         self._notify("runtime")
 
+    def _after_action(self, name: str, params: dict[str, Any]) -> None:
+        if name in ("effect.assign", "effect.unassign") and self.active_scene:
+            self.scene_modified = True
+        self._runtime_changed()
+
+    def runtime_data(self) -> dict[str, Any]:
+        return {**self.engine.runtime_state(), "scene": self.active_scene, "scene_modified": self.scene_modified}
+
     def _save_runtime_loop(self) -> None:
         # Fader-Bewegungen erzeugen viele Änderungen: höchstens alle 2 s speichern
         while not self._stop.is_set():
@@ -122,7 +136,7 @@ class Core:
             self._stop.wait(2.0)
             self._runtime_dirty.clear()
             try:
-                self.store.save_runtime(self.engine.runtime_state())
+                self.store.save_runtime(self.runtime_data())
             except OSError as e:
                 log.warning("runtime.json nicht gespeichert: %s", e)
 
@@ -191,6 +205,29 @@ class Core:
             self.get_device(dev_id)
             self.devices = [d for d in self.devices if d.id != dev_id]
             self._apply(f"Gerät {dev_id} entfernt", "devices")
+
+    # ---------- Einrichtung (nur auf Knopfdruck) ----------
+
+    def setup_plan(self, dev_id: str) -> dict[str, Any]:
+        dev = self.get_device(dev_id)
+        try:
+            return wled_setup.plan(dev, self.settings)
+        except wled.WledError as e:
+            raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
+
+    def setup_apply(self, dev_id: str, keys: list[str]) -> dict[str, Any]:
+        dev = self.get_device(dev_id)
+        try:
+            return wled_setup.apply(dev, self.settings, list(keys))
+        except wled.WledError as e:
+            raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
+
+    def reboot_device(self, dev_id: str) -> None:
+        dev = self.get_device(dev_id)
+        try:
+            wled.post_json(dev.host, "/json/state", {"rb": True}, dev.http_port, timeout=2.0)
+        except wled.WledError as e:
+            raise ConfigError(f"{dev_id}: Neustart fehlgeschlagen: {e}") from e
 
     # ---------- Netzteile ----------
 
@@ -332,6 +369,8 @@ class Core:
         self._check_target(target)
         effect, _ = self.parse_effect(data, lenient=False)
         self.engine.assign(target, {"inline": compact(effect)}, effect)
+        if self.active_scene:
+            self.scene_modified = True
         self._runtime_changed()
         return effect
 
@@ -386,6 +425,86 @@ class Core:
     def effect_schema(self) -> dict[str, Any]:
         return {"json_schema": Effect.model_json_schema(), "catalog": effect_docs.catalog()}
 
+    # ---------- Farbabgleich ----------
+
+    def calibrate(self, color: str = "#ffffff", brightness: float = 0.5) -> None:
+        """Alle Geräte zeigen dieselbe Testfarbe. Die bisherigen Zuweisungen werden gesichert."""
+        effect, _ = self.parse_effect({"name": "Farbabgleich", "brightness": brightness,
+                                       "layers": [{"generator": "gradient", "colors": [color]}]}, lenient=False)
+        if self.calibration is None:
+            self.engine.sync()
+            self.calibration = {"backup": dict(self.engine.runtime_state().get("assignments") or {})}
+        self.calibration.update(color=color, brightness=brightness)
+        self.engine.set_assignments({"*": ({"inline": compact(effect)}, effect)}, 0.0)
+
+    def stop_calibration(self) -> None:
+        if self.calibration is None:
+            return
+        backup = self.calibration["backup"]
+        self.calibration = None
+        restored: dict[str, tuple[dict, Effect]] = {}
+        for target, spec in backup.items():
+            try:
+                restored[target] = (spec, self.resolve_spec(spec))
+            except (ConfigError, EffectError, EffectNotFound):
+                pass
+        self.engine.set_assignments(restored, 0.5)
+
+    # ---------- Szenen ----------
+
+    def activate_scene(self, scene_id: str, fade_s: float | None = None) -> list[str]:
+        """Szene aktivieren, mit Überblendung. Liefert Hinweise (z. B. fehlende Effekte)."""
+        scene = self.scenes.get(scene_id)
+        assignments: dict[str, tuple[dict, Effect]] = {}
+        warnings: list[str] = []
+        for e in scene.entries:
+            try:
+                assignments[e.target] = ({"effect": e.effect}, self.effects.get(e.effect))
+            except EffectNotFound:
+                warnings.append(f"Effekt '{e.effect}' für {e.target} fehlt")
+        self.engine.set_assignments(assignments, scene.fade_s if fade_s is None else max(0.0, float(fade_s)))
+        self.active_scene, self.scene_modified = scene_id, False
+        self._runtime_changed()
+        return warnings
+
+    def _parse_scene(self, data: Any) -> Scene:
+        try:
+            return Scene.model_validate(data)
+        except ValidationError as e:
+            raise ConfigError(_validation_message(e)) from e
+
+    def save_scene(self, data: dict[str, Any], scene_id: str | None = None) -> tuple[str, Scene]:
+        scene = self._parse_scene(data)
+        missing = [e.effect for e in scene.entries if not self.effects.exists(e.effect)]
+        if missing:
+            raise ConfigError(f"Effekt {', '.join(missing)} gibt es nicht")
+        if scene_id is not None:
+            self.scenes.get(scene_id)
+        with self._lock:
+            key = self.scenes.save(scene, scene_id)
+        if key == self.active_scene:  # aktive Szene geändert: gleich übernehmen
+            self.activate_scene(key, fade_s=0.5)
+        self._notify("scenes")
+        return key, scene
+
+    def delete_scene(self, scene_id: str) -> None:
+        with self._lock:
+            self.scenes.delete(scene_id)
+        if self.active_scene == scene_id:
+            self.active_scene = None
+        self._notify("scenes")
+
+    def capture_scene(self) -> tuple[dict[str, Any], list[str]]:
+        """Aktuelle Zuweisungen als Szenen-Entwurf. Ungespeicherte Editor-Stände lassen sich nicht übernehmen."""
+        entries, warnings = [], []
+        self.engine.sync()
+        for target, spec in (self.engine.runtime_state().get("assignments") or {}).items():
+            if isinstance(spec.get("effect"), str):
+                entries.append(SceneEntry(target=target, effect=spec["effect"]).model_dump())
+            else:
+                warnings.append(f"{target}: ungespeicherter Effekt aus dem Editor, erst in der Bibliothek speichern")
+        return {"name": "Neue Szene", "fade_s": 2.0, "entries": entries}, warnings
+
     # ---------- Raum ----------
 
     def layout(self, device: Device) -> dict[str, Any]:
@@ -428,11 +547,13 @@ class Core:
                     {**d.model_dump(mode="json"),
                      "limit_a": device_limit_a(d, self.settings),
                      "brightness_cap": device_max_brightness(d, self.settings),
+                     "gain": device_color_gain(d, self.settings),
                      "layout": self.layout(d)}
                     for d in self.devices
                 ],
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
                 "effects": self.effects.list(),
+                "scenes": self.scenes.list(),
                 "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),
                 "git": self.store.git_enabled,
@@ -442,7 +563,10 @@ class Core:
             }
 
     def live(self) -> dict[str, Any]:
-        return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status()}
+        return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status(),
+                "scene": {"active": self.active_scene, "modified": self.scene_modified},
+                "calibration": None if self.calibration is None else
+                {k: v for k, v in self.calibration.items() if k != "backup"}}
 
     # ---------- Aktionen ----------
 
@@ -479,6 +603,11 @@ class Core:
             eng.unassign(target)
 
         au = self.audio
+
+        @reg.register("scene.activate", "Szene aktivieren", "button", {
+            "scene": {"type": "str"}, "fade": {"type": "float", "default": None, "min": 0, "max": 60}})
+        def _scene(scene: str, fade):
+            self.activate_scene(scene, fade)
 
         @reg.register("tempo.tap", "Tap-Tempo", "button")
         def _tap():

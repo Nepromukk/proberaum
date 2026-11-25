@@ -240,3 +240,88 @@ def test_geometry_bulk_save_and_layout_preview(setup):
     assert core.get_device("adegan-101").geometry.position == (1, 2, 2.5)
     assert core.get_device("adegan-102").geometry.rotation == (0, 0, 90)
     assert client.put("/api/geometry", json={"gibtsnicht": {}}).status_code == 404
+
+
+def test_wled_setup_plan_and_apply(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    sims[0].presets["250"] = {"n": "Mein Lieblingspreset"}
+    r = client.get("/api/devices/adegan-101/setup")
+    assert r.status_code == 200
+    items = {i["key"]: i for i in r.json["items"]}
+    assert items["if.live.en"]["status"] == "ok"
+    assert items["if.live.maxbri"]["status"] == "change"
+    assert items["wifi.sleep"]["status"] == "change" and items["wifi.sleep"]["target"] is False
+    assert items["preset"]["status"] == "change" and "überschreibt" in items["preset"]["hint"]
+    # Nur ausgewählte Punkte werden geschrieben
+    r = client.post("/api/devices/adegan-101/setup", json={"keys": ["if.live.maxbri", "preset", "def.ps"]})
+    assert r.status_code == 200 and not r.json["errors"], r.json
+    assert sims[0].cfg["if"]["live"]["maxbri"] is True
+    assert sims[0].cfg["wifi"]["sleep"] is True          # nicht ausgewählt → unverändert
+    assert sims[0].cfg["def"]["ps"] == 250
+    assert sims[0].presets["250"]["n"] == "Lichtsteuerung Ausfall"
+    assert sims[0].presets["250"]["seg"][0]["col"][0] == [255, 80, 16]
+    after = {i["key"]: i["status"] for i in r.json["plan"]["items"]}
+    assert after["if.live.maxbri"] == "ok" and after["preset"] == "ok" and after["wifi.sleep"] == "change"
+
+
+def test_wled_setup_reports_missing_keys_and_realtime_off(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    del sims[0].cfg["wifi"]
+    sims[0].cfg["if"]["live"]["en"] = False
+    time.sleep(0.2)
+    before = sims[0].frames
+    time.sleep(0.3)
+    assert sims[0].frames == before  # Realtime aus: Gerät nimmt nichts an
+    items = {i["key"]: i for i in client.get("/api/devices/adegan-101/setup").json["items"]}
+    assert items["wifi.sleep"]["status"] == "missing" and "Disable WiFi sleep" in items["wifi.sleep"]["hint"]
+    r = client.post("/api/devices/adegan-101/setup", json={"keys": ["if.live.en", "wifi.sleep"]})
+    assert r.json["applied"] == ["if.live.en"]          # fehlender Schlüssel wird nicht geraten
+    assert "wifi" not in sims[0].cfg
+    assert wait_for(lambda: sims[0].frames > before + 3)
+    assert client.get("/api/devices/gibtsnicht/setup").status_code == 404
+
+
+def test_scenes_activate_crossfade_capture(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:2])
+    names = [s["id"] for s in client.get("/api/scenes").json["scenes"]]
+    assert {"grundlicht", "aus", "party", "dungeon"} <= set(names)
+    r = client.post("/api/scenes", json={"scene": {"name": "Rot/Blau", "fade_s": 0.6, "entries": [
+        {"target": "*", "effect": "test-verlauf"}, {"target": "adegan-102", "effect": "aus"}]}})
+    assert r.status_code == 201
+    key = r.json["id"]
+    assert client.post(f"/api/scenes/{key}/activate", json={}).json["warnings"] == []
+    assert wait_for(lambda: core.engine.snapshot().get("fading"), timeout=1)   # überblendet
+    assert wait_for(lambda: sims[1].frames > 0 and max(sims[1].frame) == 0 and sims[0].frame[0] > 200)
+    assert client.get("/api/scenes").json["active"] == key
+    client.post("/api/action/effect.assign", json={"target": "adegan-102", "effect": "glut"})
+    assert wait_for(lambda: client.get("/api/scenes").json["modified"])
+    cap = client.post("/api/scenes/capture", json={}).json
+    assert {"target": "adegan-102", "effect": "glut"} in cap["scene"]["entries"]
+    r = client.post("/api/scenes", json={"scene": {"name": "X", "entries": [{"target": "*", "effect": "fehlt"}]}})
+    assert r.status_code == 400
+    assert client.post("/api/action/scene.activate", json={"scene": "aus", "fade": 0}).status_code == 200
+
+
+def test_color_calibration_and_gain(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:2])
+    client.post("/api/action/effect.assign", json={"effect": "aus"})
+    assert client.post("/api/calibration", json={"color": "#ffffff", "brightness": 1}).status_code == 200
+    assert wait_for(lambda: sims[0].frame[0] > 0 and sims[0].frame[0] == sims[0].frame[2])
+    # Gerät 1 zu blau: Blau-Kanal halbieren
+    assert client.put("/api/devices/adegan-101", json={"color_gain": [1, 1, 0.5]}).status_code == 200
+    assert wait_for(lambda: abs(sims[0].frame[2] - sims[0].frame[0] / 2) <= 1)
+    assert sims[1].frame[2] == sims[1].frame[0]  # anderes Gerät unverändert
+    assert client.put("/api/devices/adegan-102", json={"color_gain": [1, 1, 2]}).status_code == 400
+    # Standard pro Typ greift, wenn das Gerät keinen eigenen hat
+    types = core.settings.model_dump(mode="json")["device_types"]
+    types["roehre"]["color_gain"] = [1.0, 0.8, 1.0]
+    assert client.put("/api/settings", json={"device_types": types}).status_code == 200
+    assert wait_for(lambda: abs(sims[1].frame[1] - sims[1].frame[0] * 0.8) <= 1)
+    assert client.get("/api/live").json["calibration"]["color"] == "#ffffff"
+    client.delete("/api/calibration")
+    assert wait_for(lambda: max(sims[0].frame) == 0)  # zurück auf "aus"
+    assert client.get("/api/live").json["calibration"] is None

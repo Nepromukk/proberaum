@@ -216,16 +216,148 @@ class Twinkle(Generator):
         return self.cols[idx], env.astype(F)
 
 
+# ---------- Nachbauten beliebter WLED-Effekte ----------
+# Die zustandsbehafteten (Feuer, Meteor, Gewitter) simulieren pro Gerät in festen Schritten
+# (60 pro Sekunde × Tempo), damit sie unabhängig von der Bildrate gleich aussehen.
+
+SIM_RATE = 60.0
+MAX_STEPS = 12
+
+
+def _steps(gen: "Generator", st: dict) -> int:
+    total = int(gen.phase * SIM_RATE)
+    n = max(0, min(MAX_STEPS, total - st.get("done", total - 1)))
+    st["done"] = total
+    return n
+
+
+class Fire(Generator):
+    """Fire 2012 nach FastLED, Auflösung = Pixelanzahl des Geräts."""
+
+    stateful = True
+
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        st = self.state.setdefault(seed, {"heat": np.zeros(max(n, 3), np.float32),
+                                          "rng": np.random.default_rng(seed)})
+        heat, rng = st["heat"], st["rng"]
+        if len(heat) != max(n, 3):
+            heat = st["heat"] = np.zeros(max(n, 3), np.float32)
+        m = len(heat)
+        for _ in range(_steps(self, st)):
+            heat -= rng.random(m).astype(np.float32) * ((p.cooling * 550.0 / m + 2.0) / 255.0)
+            np.clip(heat, 0.0, 1.0, out=heat)
+            heat[2:] = (heat[1:-1] + 2.0 * heat[:-2]) / 3.0
+            if rng.random() < p.sparking:
+                y = int(rng.integers(0, min(7, m)))
+                heat[y] = min(1.0, heat[y] + rng.uniform(160, 255) / 255.0)
+        h = np.interp(u, np.linspace(0.0, 1.0, m), heat).astype(F)
+        return palette(self.cols, h, False), np.ones(n, F)
+
+
+class Candle(Generator):
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        t = self.phase * 3.0
+        if p.multi:
+            x = np.arange(n, dtype=np.float32) * 7.31
+            v = value_noise(x, np.full(n, t, F), seed) * 0.7 + value_noise(x + 3.3, np.full(n, t * 2.7, F), seed + 5) * 0.3
+        else:
+            x = np.zeros(1, F)
+            v0 = value_noise(x, np.full(1, t, F), seed)[0] * 0.7 + value_noise(x, np.full(1, t * 2.7, F), seed + 5)[0] * 0.3
+            v = np.full(n, v0, F)
+        level = 1.0 - p.intensity * (1.0 - v) * 1.3
+        return np.broadcast_to(self.col, (n, 3)), np.clip(level, 0.0, 1.0).astype(F)
+
+
+class Theater(Generator):
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        idx = np.round(u * max(n - 1, 1)).astype(np.int64)
+        step = int(np.floor(self.phase))
+        lit = ((idx - step) % int(p.spacing)) < min(int(p.width), int(p.spacing) - 1)
+        return np.broadcast_to(self.col, (n, 3)), lit.astype(F)
+
+
+class Meteor(Generator):
+    stateful = True
+
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        st = self.state.setdefault(seed, {"trail": np.zeros(max(n, 2), np.float32),
+                                          "rng": np.random.default_rng(seed)})
+        trail, rng = st["trail"], st["rng"]
+        if len(trail) != max(n, 2):
+            trail = st["trail"] = np.zeros(max(n, 2), np.float32)
+        m = len(trail)
+        for _ in range(_steps(self, st)):
+            fade = rng.random(m) < 0.5  # zufällig ungleichmäßig verglimmen
+            trail[fade] *= 1.0 - p.decay
+        head = self.phase % 1.0
+        pos = np.linspace(0.0, 1.0, m)
+        trail[np.abs(pos - head) < p.size / 2] = 1.0
+        a = np.interp(u, pos, trail).astype(F)
+        return np.broadcast_to(self.col, (n, 3)), a
+
+
+class Lightning(Generator):
+    stateful = True
+
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def advance(self, dt, ctx):
+        self.clock = getattr(self, "clock", 0.0) + dt
+
+    def take_state(self, other):
+        super().take_state(other)
+        self.clock = getattr(other, "clock", 0.0)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        now = getattr(self, "clock", 0.0)
+        st = self.state.setdefault(seed, {"rng": np.random.default_rng(seed), "flashes": [], "next": now + 0.5})
+        rng = st["rng"]
+        if now >= st["next"] and p.frequency > 0:
+            # Neue Blitzfolge: 1–4 kurze Blitze, dazwischen kurze Pausen
+            t = now
+            lo, hi = (0.0, 1.0) if p.full else sorted(rng.random(2))
+            if hi - lo < 0.15:
+                hi = min(1.0, lo + 0.3)
+            for k in range(int(rng.integers(1, 5))):
+                dur = rng.uniform(0.02, 0.08)
+                st["flashes"].append((t, t + dur, lo, hi, 1.0 if k == 0 else rng.uniform(0.3, 0.8)))
+                t += dur + rng.uniform(0.04, 0.2)
+            st["next"] = t + rng.exponential(1.0 / p.frequency)
+        st["flashes"] = [f for f in st["flashes"] if f[1] > now]
+        a = np.zeros(n, F)
+        for t0, t1, lo, hi, b in st["flashes"]:
+            if t0 <= now:
+                a = np.maximum(a, np.where((u >= lo) & (u <= hi), b, 0.0).astype(F))
+        return np.broadcast_to(self.col, (n, 3)), a
+
+
 GENERATORS: dict[str, type[Generator]] = {
     "gradient": Gradient, "wave": Wave, "chase": Chase, "noise": Noise, "twinkle": Twinkle,
+    "fire": Fire, "candle": Candle, "theater": Theater, "meteor": Meteor, "lightning": Lightning,
 }
-
-
-def register(name: str):
-    def deco(cls):
-        GENERATORS[name] = cls
-        return cls
-    return deco
 
 
 class CompiledEffect:

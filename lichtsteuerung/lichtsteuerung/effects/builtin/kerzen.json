@@ -1,0 +1,13 @@
+{
+  "name": "Kerzen",
+  "description": "Warmes, ruhiges Kerzenflackern, jedes Pixel für sich.",
+  "brightness": 0.6,
+  "layers": [
+    {
+      "generator": "candle",
+      "color": "#ff7a18",
+      "intensity": 0.45,
+      "multi": true
+    }
+  ]
+}

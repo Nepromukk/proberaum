@@ -25,6 +25,13 @@ from .ddp import parse_header
 FALLBACK_RGB = (0, 0, 40)
 
 
+def _merge(a: dict, b: dict) -> dict:
+    out = dict(a)
+    for k, v in b.items():
+        out[k] = _merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
 class SimDevice:
     def __init__(self, name: str, pixels: int, ddp_port: int, http_port: int,
                  bind: str = "0.0.0.0", timeout_s: float = 2.5, index: int = 0,
@@ -38,6 +45,16 @@ class SimDevice:
         self.index = index
         self.wled_name = wled_name or name
         self.maxpwr_ma = maxpwr_ma
+        # Auszug einer echten WLED-Konfiguration (Schlüssel wie in cfg.json)
+        self.cfg = {
+            "id": {"mdns": name, "name": self.wled_name},
+            "wifi": {"sleep": True},
+            "def": {"ps": 0, "on": True, "bri": 128},
+            "if": {"live": {"en": True, "mso": False, "port": 5568, "mc": False, "timeout": 25,
+                            "maxbri": False, "no-gc": True, "offset": 0}},
+        }
+        self.state = {"on": True, "bri": 128, "seg": [{"id": 0, "fx": 0, "col": [[255, 160, 0], [0, 0, 0], [0, 0, 0]]}]}
+        self.presets: dict[str, dict] = {"0": {}}
         self.frame = bytes(pixels * 3)
         self._buf = bytearray(pixels * 3)
         self.frames = 0
@@ -96,20 +113,42 @@ class SimDevice:
         dev = self
 
         class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):
-                routes = {
-                    "/json/info": dev.info,
-                    "/json/state": lambda: {"on": True, "bri": 255, "live": dev.live},
-                    "/json/cfg": lambda: {"id": {"mdns": dev.name, "name": dev.name}},
-                    "/json": lambda: {"state": {"on": True, "bri": 255}, "info": dev.info()},
-                }
-                fn = routes.get(self.path.rstrip("/") or "/")
-                body = json.dumps(fn() if fn else {"error": 404}).encode()
-                self.send_response(200 if fn else 404)
+            def _send(self, code, data):
+                body = json.dumps(data).encode()
+                self.send_response(code)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def do_GET(self):
+                routes = {
+                    "/json/info": dev.info,
+                    "/json/state": lambda: {**dev.state, "live": dev.live},
+                    "/json/cfg": lambda: dev.cfg,
+                    "/presets.json": lambda: dev.presets,
+                    "/json": lambda: {"state": dev.state, "info": dev.info()},
+                }
+                fn = routes.get(self.path.rstrip("/") or "/")
+                self._send(200 if fn else 404, fn() if fn else {"error": 404})
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                try:
+                    data = json.loads(self.rfile.read(length) or b"{}")
+                except ValueError:
+                    return self._send(400, {"error": 9})
+                path = self.path.rstrip("/")
+                if path == "/json/cfg":
+                    dev.cfg = _merge(dev.cfg, data)
+                    return self._send(200, {"success": True})
+                if path in ("/json/state", "/json"):
+                    if "psave" in data:
+                        dev.presets[str(data["psave"])] = {**dev.state, "n": data.get("n", "")}
+                    else:
+                        dev.state = _merge(dev.state, {k: v for k, v in data.items() if k not in ("v", "rb")})
+                    return self._send(200, {"success": True})
+                self._send(404, {"error": 404})
 
             def log_message(self, *args):
                 pass
@@ -133,8 +172,8 @@ class SimDevice:
                 continue
             except OSError:
                 return
-            if len(pkt) < 10:
-                continue
+            if len(pkt) < 10 or not self.cfg["if"]["live"]["en"]:
+                continue  # wie WLED: ohne „Receive UDP realtime“ keine DDP-Daten
             h = parse_header(pkt)
             self.packets += 1
             start = h["offset"]

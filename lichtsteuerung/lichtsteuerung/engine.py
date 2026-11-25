@@ -30,7 +30,7 @@ from .effects.model import Effect
 from .effects.modulation import ModContext
 from .effects.render import CompiledEffect
 from .geometry import local_layout
-from .models import Device, Psu, Settings, device_max_brightness
+from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
 
 log = logging.getLogger(__name__)
 
@@ -102,6 +102,7 @@ class Engine:
         self._draft: tuple[str, CompiledEffect] | None = None
         self._identify: dict[str, float] = {}
         self._last_ctx = ModContext()
+        self._snapshot_due = False
 
         # Statistik
         self._fps = 0.0
@@ -162,6 +163,15 @@ class Engine:
 
     def identify(self, device_id: str, seconds: float = 5.0) -> None:
         self._cmds.put(("identify", (device_id, float(seconds))))
+
+    def sync(self, timeout: float = 0.5) -> bool:
+        """Warten, bis die Render-Schleife alle bisher geschickten Befehle übernommen hat."""
+        if self._thread is None or not self._thread.is_alive():
+            return False
+        ev = threading.Event()
+        self._cmds.put(("sync", ev))
+        self._wake.set()
+        return ev.wait(timeout)
 
     def runtime_state(self) -> dict[str, Any]:
         with self._snap_lock:
@@ -246,6 +256,7 @@ class Engine:
                 cmd, arg = self._cmds.get_nowait()
             except queue.Empty:
                 return
+            self._snapshot_due = True  # Zustand sofort sichtbar machen, nicht erst im nächsten Intervall
             if cmd == "config":
                 self._settings, self._devices, self._psus = arg
                 ids = {d.id for d in self._devices}
@@ -294,6 +305,9 @@ class Engine:
             elif cmd == "identify":
                 dev_id, seconds = arg
                 self._identify[dev_id] = time.monotonic() + seconds
+            elif cmd == "sync":
+                self._update_snapshot()
+                arg.set()
 
     @staticmethod
     def _lookup(assign: dict[str, Assignment], d: Device) -> Assignment | None:
@@ -330,8 +344,9 @@ class Engine:
             f = frames[d.id]
             if gamma != 1.0:
                 np.power(f, gamma, out=f)
-            if d.color_gain != (1.0, 1.0, 1.0):
-                f *= np.clip(np.array(d.color_gain, np.float32), 0.0, 1.0)
+            gain = device_color_gain(d, self._settings)
+            if gain != (1.0, 1.0, 1.0):
+                f *= np.array(gain, np.float32)
         report = power.apply_limits(frames, devices, self._psus, self._settings)
         out, preview = {}, {}
         for d in devices:
@@ -428,7 +443,8 @@ class Engine:
         for psu_id, factor in rep.psu_factor.items():
             r = self._psu_limited_ratio.get(psu_id, 0.0)
             self._psu_limited_ratio[psu_id] = r + alpha * ((1.0 if factor < NOTICEABLE else 0.0) - r)
-        if self._frames % max(1, self._settings.fps // 5) == 0:
+        if self._snapshot_due or self._frames % max(1, self._settings.fps // 5) == 0:
+            self._snapshot_due = False
             self._update_snapshot()
 
     def _update_snapshot(self) -> None:

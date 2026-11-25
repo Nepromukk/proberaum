@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import logging
+import logging.handlers
 import os
 import signal
 import sys
+import threading
 from pathlib import Path
 
 from . import __version__
@@ -50,6 +52,7 @@ def cmd_serve(args) -> int:
     port = args.port or core.settings.web.port
     app, hub = create_app(core)
     server = make_server(host, port, app, threaded=True)
+    app.config["SHUTDOWN"] = lambda: threading.Thread(target=server.shutdown, daemon=True).start()
 
     core.start()
     hub.start()
@@ -64,6 +67,7 @@ def cmd_serve(args) -> int:
     signal.signal(signal.SIGTERM, shutdown)
     try:
         server.serve_forever()
+        logging.info("Beende …")
     except KeyboardInterrupt:
         logging.info("Beende …")
     finally:
@@ -114,6 +118,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--host", help="Adresse für die Oberfläche (Standard aus settings.json: 0.0.0.0)")
     s.add_argument("--port", type=int, help="Port für die Oberfläche (Standard aus settings.json: 8080)")
     s.add_argument("--no-git", action="store_true", help="Datenordner nicht mit Git versionieren")
+    s.add_argument("--log-file", help="zusätzlich in diese Datei loggen (wird rotiert)")
+
+    sv = sub.add_parser("service", help="Start mit dem Rechner einrichten (Windows-Autostart bzw. systemd)")
+    sv.add_argument("action", choices=["install", "uninstall", "status"])
+    sv.add_argument("--data", help=f"Datenordner (Standard: {DEFAULT_DATA})")
+    sv.add_argument("--port", type=int, help="Port der Oberfläche (Standard 8080)")
+    sv.add_argument("--no-start", action="store_true", help="nur einrichten, nicht gleich starten")
 
     d = sub.add_parser("discover", help="WLED-Geräte im Netz suchen")
     d.add_argument("--scan", metavar="NETZ", help="Subnetz scannen statt mDNS, z. B. 192.168.50.0/24")
@@ -126,6 +137,22 @@ def main(argv: list[str] | None = None) -> int:
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
     if not args.verbose:
         logging.getLogger("werkzeug").setLevel(logging.WARNING)
+    if getattr(args, "log_file", None):
+        Path(args.log_file).parent.mkdir(parents=True, exist_ok=True)
+        fh = logging.handlers.RotatingFileHandler(args.log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+        fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s"))
+        logging.getLogger().addHandler(fh)
+
+    if args.cmd == "service":
+        from . import service
+        data = _data_dir(args.data)
+        if args.action == "install":
+            print(service.install(data, args.port, start_now=not args.no_start))
+        elif args.action == "uninstall":
+            print(service.uninstall(data, args.port))
+        else:
+            print(service.status(args.port))
+        return 0
 
     if args.cmd == "discover":
         return cmd_discover(args)

@@ -1,57 +1,80 @@
 # Lichtsteuerung
 
-Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanzen, später Pixel-Vorhang) und für geliehene WLED-Geräte. Das Programm berechnet alle Effekte selbst und streamt sie per DDP (Distributed Display Protocol) an die ESPs. WLED ist dabei nur noch Empfänger.
+Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanzen, später Pixel-Vorhang) und für geliehene WLED-Geräte. Das Programm berechnet alle Effekte selbst, ruhig oder audioreaktiv, und streamt sie per DDP (Distributed Display Protocol) an die ESPs. WLED ist dabei nur noch Empfänger.
 
-Arbeitstitel, Name folgt. Der vollständige Plan steht in [`docs/projektplan.md`](docs/projektplan.md).
+Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/projektplan.md). Effekt-Format: [`docs/effekt-schema.md`](docs/effekt-schema.md).
 
-## Stand: Phase 1 – Pipeline
+**Stand:** Phasen 1–4 sind umgesetzt und gegen einen WLED-Simulator getestet (128 automatische Tests). **An echter Hardware ist es noch nicht getestet.**
 
-| Baustein | Stand |
+## Inhalt
+
+- [Was es kann](#was-es-kann)
+- [Installation](#installation)
+- [Starten](#starten)
+- [WLED-Geräte vorbereiten](#wled-geräte-vorbereiten)
+- [Latenz: so gering wie möglich](#latenz-so-gering-wie-möglich)
+- [Bedienung](#bedienung)
+- [Start mit dem Rechner](#start-mit-dem-rechner)
+- [Datenordner und Git](#datenordner-und-git)
+- [Ohne Hardware testen](#ohne-hardware-testen)
+- [Projektstruktur und Tests](#projektstruktur-und-tests)
+
+## Was es kann
+
+| Bereich | Umfang |
 |---|---|
-| Geräte finden per mDNS (Multicast DNS) oder Subnetz-Scan | ✅ |
-| Eigene Geräte über das optionale Namensschema `adegan-<Ziffer><Nr>`, fremde und geliehene WLED-Geräte mit Werten aus WLED selbst | ✅ |
-| Geräte-Config mit Netzteil-Gruppen, Raum-Position und Form (für Phase 2) | ✅ |
-| Render-Schleife im eigenen Thread, fester Takt (Standard 50 Bilder/s) | ✅ |
-| DDP-Sender (Port 4048, große Geräte automatisch auf mehrere Pakete verteilt) | ✅ |
-| Strombegrenzung pro Gerät und pro Netzteil | ✅ |
-| Helligkeitsgrenze pro Gerät bzw. Typ (z. B. Röhren gedeckelt, damit der Floor nicht überstrahlt) | ✅ |
-| Testeffekte: Aus, Einfarbig, Regenbogen, Lauflicht, Verlauf, Identifizieren (Blinken) | ✅ |
-| Datenordner mit Git-Versionierung | ✅ |
-| WLED-Status (erreichbar, empfängt Stream, WLAN-Signal, Pixelanzahl stimmt) | ✅ |
-| Setup-Seite im Browser mit Live-Vorschau | ✅ |
-| WLED-Simulator zum Testen ohne Hardware | ✅ |
+| **Geräte** | Suche per mDNS (Multicast DNS) oder Subnetz-Scan. Eigene Geräte über das optionale Namensschema `adegan-<Ziffer><Nr>`, fremde/geliehene WLED-Geräte mit Werten aus WLED selbst. Status: erreichbar, empfängt, WLAN-Signal, Pixelanzahl |
+| **Ausgabe** | Render-Schleife im eigenen Thread, 60 Bilder/s plus Zusatzbilder genau auf Beats, Drops und Bass-Einsätzen. Gammakorrektur, Farbabgleich pro Gerät/Typ |
+| **Sicherheit** | Strombegrenzung pro Gerät (Standard 4 A) und pro Netzteil (80 %), proportional statt abgeschnitten. Helligkeitsgrenze pro Gerät/Typ (Floor nicht überstrahlen) |
+| **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 10 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 16 Beispiel-Effekte |
+| **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
+| **Audio** | Live-Eingang (Windows: WASAPI/ASIO bevorzugt, optional exklusiv), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
+| **Raum** | Draufsicht zum Positionieren (ziehen, drehen), 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
+| **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“ |
+| **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
+| **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
 
-Noch nicht drin, laut Plan später: Effekt-Engine mit Ebenen und Raumansicht (Phase 2), Audio (3), Szenen und Ausfall-Fallback (4), Live-Oberfläche als App und PIN-Schutz (5).
+Noch nicht drin (laut Plan später): Live-Oberfläche als App mit Makros und PIN-Schutz (Phase 5), MIDI (6), Setlisten (7), KI per API und einfacher Editor (8).
 
 ## Installation
 
-Voraussetzung: **Python 3.11 oder neuer**. Ab 3.11 ist der Takt unter Windows genau genug.
+Voraussetzung: **Python 3.11 oder neuer**, Git für die Versionierung der Daten.
 
-- **Windows ohne Adminrechte:** Installer von python.org, „Install Now" (installiert nur für den eigenen Benutzer), Haken bei „Add python.exe to PATH". Alternativ: `winget install Python.Python.3.12 --scope user`
-- **macOS:** `brew install python@3.12` oder Installer von python.org
-- **Linux:** Python aus der Distribution
+### Windows (ohne Adminrechte)
 
-Git ist optional, wird aber für die Versionierung der Daten gebraucht.
+aubio (Beat-Erkennung) gibt es für Windows nur fertig über conda-forge, und zwar bis Python 3.11. Deshalb über Miniforge:
 
-```powershell
-# Windows (PowerShell)
+1. [Miniforge](https://github.com/conda-forge/miniforge) herunterladen und „Just Me“ installieren (kein Admin nötig)
+2. „Miniforge Prompt“ öffnen:
+
+```bat
 git clone https://github.com/Nepromukk/proberaum.git
 cd proberaum\lichtsteuerung
-py -3 -m venv .venv
-.venv\Scripts\Activate.ps1
+conda create -n licht -c conda-forge python=3.11 aubio
+conda activate licht
 pip install -r requirements.txt
 ```
+
+Ohne aubio läuft alles außer der automatischen Beat-Erkennung (Tap-Tempo und feste BPM gehen trotzdem).
+
+### Linux
 
 ```bash
-# macOS / Linux
+sudo apt install python3-venv python3-dev build-essential libportaudio2 git   # Debian/Ubuntu
 git clone https://github.com/Nepromukk/proberaum.git
 cd proberaum/lichtsteuerung
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt aubio
 ```
 
-Falls `Activate.ps1` wegen der Ausführungsrichtlinie blockiert wird: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (braucht kein Admin).
+### macOS
+
+```bash
+brew install python@3.12 portaudio
+git clone https://github.com/Nepromukk/proberaum.git && cd proberaum/lichtsteuerung
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt aubio
+```
 
 ## Starten
 
@@ -59,119 +82,127 @@ Falls `Activate.ps1` wegen der Ausführungsrichtlinie blockiert wird: `Set-Execu
 python -m lichtsteuerung
 ```
 
-Dann im Browser: <http://localhost:8080/editor>. Tablet oder Handy im selben Netz: `http://<IP des Rechners>:8080/editor` (die Adresse steht beim Start in der Konsole).
+Oberfläche: <http://localhost:8080/editor>. Tablet oder Handy im selben Netz: `http://<IP des Rechners>:8080/editor` (steht beim Start in der Konsole). Windows fragt beim ersten Start nach der Firewall: **private Netzwerke erlauben**.
 
-Windows fragt beim ersten Start nach der Firewall: **Private Netzwerke erlauben**, sonst erreichen Tablet und mDNS-Suche den Rechner nicht.
-
-Optionen: `--data <Ordner>` (Datenordner), `--port 8080`, `--no-git`, `-v` (ausführliche Ausgabe). Geräte nur suchen, ohne Server: `python -m lichtsteuerung discover` bzw. `python -m lichtsteuerung discover --scan 192.168.50.0/24`.
+Optionen: `--data <Ordner>`, `--port 8080`, `--log-file <Datei>`, `--no-git`, `-v`. Geräte nur suchen: `python -m lichtsteuerung discover [--scan 192.168.50.0/24]`.
 
 > ⚠️ Noch kein PIN-Schutz (kommt in Phase 5): Jeder im selben Netz kann die Oberfläche bedienen. Nur im eigenen bzw. Licht-WLAN betreiben.
 
-## Ohne Hardware testen: Simulator
+## WLED-Geräte vorbereiten
 
-Zweites Terminal (venv aktivieren), Server läuft schon:
+Im Tab **Geräte** gibt es pro Gerät **Einrichten** und oben **Alle eigenen einrichten …**. Das Programm liest die Konfiguration vom Gerät, zeigt jeden Punkt mit „aktuell → Ziel“ und schreibt nur, was du anhakst. Danach liest es erneut und prüft. Fremde/geliehene Geräte werden nie automatisch angefasst.
+
+| Punkt | Warum |
+|---|---|
+| Realtime-Empfang an (`if.live.en`) | ohne kommt kein DDP an |
+| Realtime: maximale Helligkeit (`if.live.maxbri`) | die Helligkeit regelt das Programm |
+| Realtime: Gamma in WLED aus (`if.live.no-gc`) | Gamma macht das Programm, sonst doppelt |
+| Realtime-Timeout (`if.live.timeout`) | danach zeigt WLED das Ausfall-Grundlicht |
+| WLAN-Schlafmodus aus (`wifi.sleep`) | **wichtig für die Latenz**, sonst 100 ms und mehr |
+| Ausfall-Grundlicht als Preset 250 + Boot-Preset (`def.ps`) | fällt der Rechner aus, wird der Raum nicht dunkel |
+
+Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht geraten, sondern als „von Hand prüfen“ angezeigt (mit dem Weg in der WLED-Oberfläche). Manche Punkte (z. B. WLAN-Schlafmodus) wirken erst nach einem Neustart, dafür gibt es im Dialog einen Haken.
+
+Von Hand bleiben: LED-Anzahl und Farbreihenfolge in WLED (*LED Preferences*), feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %).
+
+## Latenz: so gering wie möglich
+
+Der Weg vom Ton bis zum Licht, mit den Maßnahmen im Programm:
+
+| Abschnitt | Typisch | Was das Programm tut |
+|---|---|---|
+| Soundkarten-Treiber | Windows MME 50–100 ms, WASAPI ca. 10 ms, WASAPI exklusiv/ASIO 3–5 ms, Linux ALSA/PipeWire 3–10 ms | bevorzugt unter Windows ASIO/WASAPI statt MME, optional exklusiv |
+| Audioblock | 5,8 ms | 256 Samples pro Block |
+| Analyse | unter 0,2 ms | Bandfilter im Zeitbereich statt FFT-Fenster (Fast Fourier Transform, würde 20–50 ms verschmieren) |
+| Warten auf das nächste Bild | 0 ms | Drops und Bass-Einsätze lösen sofort ein Bild aus. Beats sagt die Taktuhr voraus, das Bild kommt genau zum Beat (plus Latenzausgleich, Standard 30 ms früher) |
+| Senden + WLAN + ESP | ca. 5–15 ms | nur mit WLAN-Schlafmodus aus. 144 LEDs übertragen dauert am ESP ca. 4,3 ms |
+
+Die Software-Strecke wird **gemessen** (Tab Audio → Analyse): Zeit vom Eintreffen eines Audioblocks bis das Bild gerechnet ist. Im Test mit Datei-Wiedergabe: Ø 3 ms. Live kommt die Treiberlatenz dazu.
+
+Was du für noch weniger tun kannst, absteigend nach Wirkung:
+
+1. **WLAN-Schlafmodus auf allen ESPs aus** (Einrichten-Dialog)
+2. **USB-Soundkarte am Pult** statt Klinke, unter Windows mit „Exklusiv-Modus“ (Tab Audio) oder ASIO-Treiber. Unter Linux ist der Treiber von Haus aus schnell
+3. **Eigener 2,4-GHz-Access-Point** nur fürs Licht, Rechner per LAN-Kabel daran
+4. **ESP32 statt D1 Mini (ESP8266)**, für die größte Wirkung mit LAN-Anschluss (z. B. WT32-ETH01, QuinLED-Boards). Damit fällt WLAN als größter Unsicherheitsfaktor weg
+5. Latenzausgleich (Tab Audio → Feineinstellung) so einstellen, dass Beat-Blitze genau mit dem Kick kommen
+
+## Bedienung
+
+| Tab | Wofür |
+|---|---|
+| **Raum** | Geräte positionieren (Draufsicht: ziehen = verschieben, Mausrad = drehen), 3D-Ansicht mit Live-Farben, Effekte zuweisen |
+| **Szenen** | Szene antippen = Überblendung dorthin. Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
+| **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
+| **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
+| **Geräte** | Suchen, Einrichten, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
+| **Einstellungen** | Bildrate, Gamma, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht |
+
+**Zu Hause vorbereiten:** Set-Mitschnitt im Tab Audio hochladen und öffnen. Die Vorab-Analyse zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot) auf der Zeitleiste. „Nächster Drop“ springt 4 Takte davor, Shift + Ziehen auf der Zeitleiste setzt eine Schleife. Beim Springen übernimmt die Live-Analyse die Vorgeschichte aus der Vorab-Analyse, Drops werden deshalb auch direkt nach dem Springen erkannt. Die Lichter reagieren genau wie live, auf echten Geräten oder nur in der Raumansicht (Schalter „Ausgabe“ oben).
+
+**Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
+
+**Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
+
+## Start mit dem Rechner
+
+```bash
+python -m lichtsteuerung service install      # einrichten und gleich starten
+python -m lichtsteuerung service status
+python -m lichtsteuerung service uninstall
+```
+
+- **Windows:** unsichtbares Skript im Autostart-Ordner des Benutzers (kein Admin nötig), startet bei der Anmeldung und nach einem Absturz neu. Für den Raum-PC: automatische Anmeldung einrichten
+- **Linux:** systemd-Benutzerdienst mit Neustart bei Absturz. Damit er schon vor der Anmeldung läuft: einmalig `sudo loginctl enable-linger <benutzer>`
+
+Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Eingang falls in Audio → Feineinstellung aktiviert). Log: `daten/logs/lichtsteuerung.log`.
+
+## Datenordner und Git
+
+Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `scenes/`.
+
+- Jede Änderung in der Oberfläche wird automatisch committet, und zwar **nur der Datenordner** (abschaltbar)
+- Nicht versioniert: `runtime.json` (letzter Zustand), `recordings/` (Audio), `logs/`
+- Die Dateien sind von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld
+
+Abgleich zwischen Zuhause und Proberaum:
+
+```bash
+git pull     # vorher: Änderungen vom anderen Rechner holen
+git push     # danach: eigene Änderungen hochladen
+```
+
+## Ohne Hardware testen
 
 ```bash
 python -m lichtsteuerung.sim --count 5 --register http://localhost:8080
 ```
 
-Das startet fünf simulierte Röhren `adegan-101` … `adegan-105`, legt sie im Server an und zeigt ihre Pixel farbig im Terminal. Kommt 2,5 s nichts an, zeigen sie wie echtes WLED das eigene Programm (hier dunkelblau).
+Fünf simulierte Röhren `adegan-101` … `adegan-105` mit farbiger Terminal-Anzeige. Sie beantworten auch Konfiguration und Presets wie WLED, die Einrichtung lässt sich also testen. Ein Leihgerät simulieren: `--prefix wled --type 9 --pixels 60 --wled-name "Bar links" --maxpwr 2500 --ddp-port 4060 --http-port 8090 --mdns`.
 
-Ein geliehenes Fremdgerät simulieren und per „Suchen (mDNS)" finden:
-
-```bash
-python -m lichtsteuerung.sim --count 1 --prefix wled --type 9 --pixels 60 \
-    --wled-name "Bar links" --maxpwr 2500 --ddp-port 4060 --http-port 8090 --mdns
-```
-
-## WLED-Geräte vorbereiten
-
-Bis Phase 4 das automatisch erledigt, einmal pro Gerät in der WLED-Oberfläche einstellen. Die Bezeichnungen stammen aus WLED 0.14/0.15 und können je nach Version leicht abweichen.
-
-**Config → WiFi Setup**
-- *mDNS address*: z. B. `adegan-101` (eigene Geräte nach Namensschema, fremde Geräte behalten ihren Namen)
-- *Disable WiFi sleep*: an (sonst ruckelt der Stream auf dem ESP8266)
-- Feste IP im Licht-WLAN (am besten per DHCP-Reservierung im Router)
-
-**Config → LED Preferences**
-- LED-Anzahl (Röhre: 144) und Farbreihenfolge (WS2812B: GRB) richtig setzen. Das Programm sendet immer RGB, WLED sortiert um.
-- *Automatic Brightness Limiter* ruhig eingeschaltet lassen, als zweite Sicherung. Er greift im Streaming-Betrieb nicht zuverlässig, deshalb begrenzt das Programm selbst.
-
-**Config → Sync Interfaces → Realtime**
-- *Receive UDP realtime*: an (nötig für DDP)
-- *Force max brightness*: an (die Helligkeit bestimmt das Programm)
-- *Disable realtime gamma correction*: an (Gammakorrektur macht ab Phase 2 das Programm)
-- *Timeout*: 2500 ms (Standard). Danach kehrt WLED zum eigenen Zustand zurück.
-
-**Ausfall-Grundlicht (bis Phase 4 von Hand):** Als normalen Zustand des Geräts ein ruhiges, dunkles Grundlicht einstellen, als Preset speichern und unter *Config → LED Preferences → Apply preset at boot* eintragen. Fällt der Rechner aus, ist der Raum dann nicht plötzlich dunkel. Das Preset sollte stromsparend sein, denn dabei greift keine Begrenzung durch das Programm.
-
-## Eigene und fremde Geräte
-
-- **Eigene Geräte** mit Hostname nach Namensschema (`adegan-101`) bekommen Typ, Form und Standardwerte automatisch. Die Ziffer verweist auf einen Gerätetyp (Einstellungen → Gerätetypen → `digit`).
-- **Fremde oder geliehene WLED-Geräte** werden genauso gefunden. Sie bekommen Name, Pixelanzahl, Matrix-Größe und die in WLED eingestellte Stromgrenze aus dem Gerät selbst und laufen „ohne Typ". Den Typ kann man in der Oberfläche jederzeit setzen.
-- Das Namensschema lässt sich in den Einstellungen abschalten oder ein anderes Präfix setzen.
-- Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen), z. B. ein Typ `pflanze` mit `digit: 5`.
-
-## Strombegrenzung
-
-Letzter Schritt vor dem Senden:
-
-1. **Schätzung pro Bild:** Ruhestrom (1 mA pro LED) + Summe aller Kanalwerte × 20 mA (bei Wert 255). Volles Weiß ≈ 60 mA pro LED.
-2. **Grenze pro Gerät:** Gerät > Typ > Standard (4 A). Röhren: 4 A, weil Hohlbuchsen 5,5×2,1 meist nur 3–5 A vertragen.
-3. **Grenze pro Netzteil:** Alle Geräte am selben Netzteil teilen sich das Budget (Standard 80 % der Nennleistung, Mean Well LRS-50-5 → 8 A) und werden mit demselben Faktor gedimmt.
-
-Die Helligkeit wird proportional gesenkt, Farben und Verläufe bleiben erhalten. Die Werte werden abgerundet, der echte Strom liegt also nie über der Schätzung. Die Oberfläche zeigt Strom pro Gerät und Netzteil und warnt, wenn ein Gerät häufig (über 20 % der Bilder) spürbar gedimmt wird.
-
-Die **Helligkeitsgrenze** („Helligkeit max.") ist davon unabhängig: Sie ist eine gestalterische Obergrenze pro Gerät oder Typ und gilt für alles, was das Gerät zeigt.
-
-## Datenordner und Git
-
-Standard: `lichtsteuerung/daten/` im proberaum-Repo. Dort liegen `devices.json`, `psus.json` und `settings.json`, später auch Effekte, Szenen und Sets.
-
-- Jede Änderung in der Oberfläche wird automatisch committet, und zwar **nur die Dateien im Datenordner**. Abschaltbar in den Einstellungen.
-- `runtime.json` (letzter Zustand: Master, aktiver Effekt) wird nicht versioniert.
-- Die Dateien sind von Hand bearbeitbar. Ungültige Werte meldet das Programm beim Start mit Datei und Feld.
-
-**Abgleich zwischen Zuhause und Proberaum:**
-
-```bash
-git pull     # vor dem Arbeiten: Änderungen vom anderen Rechner holen
-git push     # danach: eigene Änderungen (Code und Daten) hochladen
-```
-
-Wurde auf beiden Rechnern an denselben Daten gearbeitet, meldet `git pull` einen Konflikt. Dann im Zweifel fragen statt raten.
-
-## Projektstruktur
+## Projektstruktur und Tests
 
 ```
 lichtsteuerung/
   lichtsteuerung/
-    __main__.py     Start, Kommandozeile
+    __main__.py     Start, Kommandozeile (serve, discover, service, schema-doc)
     app.py          Web-Backend: REST-API, WebSocket, Oberfläche
-    core.py         gemeinsamer Kern: Konfiguration, Prüfung, Aktionen
-    actions.py      zentrale Aktionen (Browser jetzt, später MIDI und Sets)
+    core.py         gemeinsamer Kern: Konfiguration, Prüfung, Aktionen, Szenen, Einrichtung
     engine.py       Render-Schleife (eigener Thread)
-    power.py        Strombegrenzung
-    ddp.py          DDP-Sender
-    testeffects.py  Testeffekte (Phase 2: Effekt-Engine mit gleicher Schnittstelle)
-    models.py       Datenmodell (pydantic)
-    datastore.py    JSON-Dateien + Git
-    naming.py       Namensschema und Gerätevorschläge
-    discovery.py    Suche per mDNS und Subnetz-Scan
-    monitor.py      WLED-Status im Hintergrund
-    wled.py         WLED-JSON-API (immer ohne Proxy)
+    effects/        Effekt-Format, Generatoren, Modulation, Prüfung, KI-Prompt, Beispiele
+    audio/          Analyse, Taktuhr, Quellen, Vorab-Analyse
+    scenes.py       Szenen
+    wled_setup.py   Geräte-Einrichtung
+    service.py      Start mit dem Rechner
+    power.py, ddp.py, geometry.py, models.py, datastore.py, library.py, …
     sim.py          WLED-Simulator
-    static/         Setup-Seite (HTML/JS ohne Build-Schritt)
-  tests/            pytest
-  docs/             Projektplan
+    static/         Oberfläche (HTML/JS-Module ohne Build-Schritt)
+  tests/            pytest (128 Tests, inkl. Ende-zu-Ende gegen den Simulator)
+  docs/             Projektplan, Effekt-Format
   daten/            Datenordner (entsteht beim ersten Start)
 ```
-
-## Tests
 
 ```bash
 pip install pytest
 python -m pytest -q
 ```
-
-Die Integrationstests starten simulierte WLED-Geräte auf zufälligen Ports und prüfen den ganzen Weg: API → Render-Schleife → DDP → Simulator, inklusive Strombegrenzung, Blackout und Ausgabe aus.

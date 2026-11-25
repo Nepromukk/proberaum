@@ -57,7 +57,16 @@ class DeviceType(_Model):
     current_limit_a: float | None = Field(default=None, gt=0)
     # Standard-Helligkeitsgrenze (0–1); leer = keine
     max_brightness: float | None = Field(default=None, ge=0, le=1)
+    # Standard-Farbabgleich (Verstärkung R, G, B je 0–1); leer = keiner
+    color_gain: tuple[float, float, float] | None = None
     length_m: float | None = Field(default=None, gt=0)
+
+    @field_validator("color_gain")
+    @classmethod
+    def _gain_range(cls, v):
+        if v is not None and not all(0 <= x <= 1 for x in v):
+            raise ValueError("Farbabgleich: Werte zwischen 0 und 1")
+        return v
 
 
 def default_device_types() -> dict[str, DeviceType]:
@@ -130,6 +139,16 @@ class AudioSettings(_Model):
     noise_floor_db: float = Field(default=-60.0, ge=-120, le=0)
 
 
+class SetupSettings(_Model):
+    """Geräte-Einrichtung (Phase 4): was das Programm auf Knopfdruck in WLED einstellt."""
+
+    realtime_timeout_s: float = Field(default=2.5, ge=0.5, le=60)  # danach zeigt WLED das Ausfall-Grundlicht
+    fallback_preset: int = Field(default=250, ge=1, le=250)        # Preset-Platz auf dem Gerät
+    fallback_color: str = Field(default="#ff5010", pattern=r"^#[0-9a-fA-F]{6}$")
+    fallback_brightness: float = Field(default=0.15, ge=0.01, le=1)
+    fallback_effect: Literal["solid", "breathe"] = "solid"
+
+
 class GitSettings(_Model):
     auto_commit: bool = True
 
@@ -151,6 +170,7 @@ class Settings(_Model):
     color: ColorSettings = Field(default_factory=ColorSettings)
     room: Room = Field(default_factory=Room)
     audio: AudioSettings = Field(default_factory=AudioSettings)
+    setup: SetupSettings = Field(default_factory=SetupSettings)
     git: GitSettings = Field(default_factory=GitSettings)
     web: WebSettings = Field(default_factory=WebSettings)
     # Abstand der WLED-Statusabfragen in Sekunden
@@ -203,10 +223,19 @@ class Device(_Model):
     # Helligkeitsgrenze 0–1, z. B. damit die Röhren den Floor nicht überstrahlen.
     # Gilt für alles, was das Gerät zeigt. leer = Standard des Typs bzw. keine Grenze
     max_brightness: float | None = Field(default=None, ge=0, le=1)
-    # Farbabgleich pro Kanal (Phase 4)
-    color_gain: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    # Farbabgleich: Verstärkung R, G, B je 0–1, damit dasselbe Rot auf allen Geräten gleich aussieht.
+    # leer = Standard des Typs bzw. keiner
+    color_gain: tuple[float, float, float] | None = None
     geometry: Geometry = Field(default_factory=Geometry)
     mac: str | None = None
+
+
+    @field_validator("color_gain")
+    @classmethod
+    def _gain_range(cls, v):
+        if v is not None and not all(0 <= x <= 1 for x in v):
+            raise ValueError("Farbabgleich: Werte zwischen 0 und 1")
+        return v
 
 
 class DevicesFile(_Model):
@@ -261,3 +290,13 @@ def device_max_brightness(device: Device, settings: Settings) -> float:
     if t is not None and t.max_brightness is not None:
         return t.max_brightness
     return 1.0
+
+
+def device_color_gain(device: Device, settings: Settings) -> tuple[float, float, float]:
+    """Farbabgleich eines Geräts: Gerät > Typ > keiner."""
+    if device.color_gain is not None:
+        return device.color_gain
+    t = device_type(device, settings)
+    if t is not None and t.color_gain is not None:
+        return t.color_gain
+    return (1.0, 1.0, 1.0)

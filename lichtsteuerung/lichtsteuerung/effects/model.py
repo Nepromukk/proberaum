@@ -182,19 +182,87 @@ class TwinkleLayer(LayerBase):
                              json_schema_extra={"step": 0.1})
 
 
+# ---------- Nachbauten beliebter WLED-Effekte ----------
+
+
+class FireLayer(LayerBase):
+    """Feuer (WLED „Fire 2012“): Hitze steigt vom Anfang des Geräts auf, kühlt ab, Funken zünden nach."""
+
+    generator: Literal["fire"] = "fire"
+    colors: Palette = Field(["#000000", "#ff0000", "#ffa000", "#ffffc0"], title="Farben",
+                            description="Von kalt nach heiß")
+    cooling: float = Field(0.5, ge=0, le=1, title="Abkühlung", description="hoch = kurze Flammen",
+                           json_schema_extra={"step": 0.01})
+    sparking: float = Field(0.5, ge=0, le=1, title="Funken", description="hoch = lebhaftes Feuer",
+                            json_schema_extra={"step": 0.01})
+    speed: float = Field(1.0, ge=0.1, le=4, title="Tempo", json_schema_extra={"step": 0.05})
+
+
+class CandleLayer(LayerBase):
+    """Kerze (WLED „Candle“): ruhiges Flackern, wahlweise jedes Pixel einzeln."""
+
+    generator: Literal["candle"] = "candle"
+    color: Color = Field("#ff8a20", title="Farbe")
+    intensity: float = Field(0.5, ge=0, le=1, title="Flackerstärke", json_schema_extra={"step": 0.01})
+    speed: float = Field(1.0, ge=0.05, le=10, title="Tempo", json_schema_extra={"step": 0.05})
+    multi: bool = Field(False, title="Jedes Pixel einzeln", description="false = ganzes Gerät flackert gemeinsam")
+
+
+class TheaterLayer(LayerBase):
+    """Theater-Lauflicht (WLED „Theater“): jedes n-te Pixel leuchtet, das Muster rückt schrittweise weiter."""
+
+    generator: Literal["theater"] = "theater"
+    color: Color = Field("#ff3000", title="Farbe")
+    spacing: int = Field(3, ge=2, le=20, title="Abstand (Pixel)")
+    width: int = Field(1, ge=1, le=19, title="Breite (Pixel)")
+    speed: float = Field(10.0, ge=0, le=60, title="Tempo", description="Schritte pro Sekunde",
+                         json_schema_extra={"step": 0.5})
+
+
+class MeteorLayer(LayerBase):
+    """Meteor (WLED „Meteor“): heller Kopf, der Schweif verglimmt zufällig ungleichmäßig."""
+
+    generator: Literal["meteor"] = "meteor"
+    color: Color = Field("#ffd0a0", title="Farbe")
+    size: float = Field(0.05, ge=0.01, le=0.5, title="Kopfgröße", description="Anteil der Gerätelänge",
+                        json_schema_extra={"step": 0.01})
+    decay: float = Field(0.15, ge=0.01, le=1, title="Verglimmen", description="hoch = kurzer Schweif",
+                         json_schema_extra={"step": 0.01})
+    speed: float = Field(0.5, ge=0.05, le=5, title="Tempo", description="Durchläufe pro Sekunde",
+                         json_schema_extra={"step": 0.05})
+
+
+class LightningLayer(LayerBase):
+    """Gewitter (WLED „Lightning“): unregelmäßige Folgen kurzer Blitze, an zufälliger Stelle."""
+
+    generator: Literal["lightning"] = "lightning"
+    color: Color = Field("#e8f0ff", title="Farbe")
+    frequency: float = Field(0.3, ge=0, le=5, title="Häufigkeit", description="Blitzfolgen pro Sekunde (Mittel)",
+                             json_schema_extra={"step": 0.05})
+    full: bool = Field(False, title="Ganzes Gerät", description="false = Blitz trifft einen zufälligen Abschnitt")
+
+
 LAYER_TYPES: dict[str, type[LayerBase]] = {
     "gradient": GradientLayer,
     "wave": WaveLayer,
     "chase": ChaseLayer,
     "noise": NoiseLayer,
     "twinkle": TwinkleLayer,
+    "fire": FireLayer,
+    "candle": CandleLayer,
+    "theater": TheaterLayer,
+    "meteor": MeteorLayer,
+    "lightning": LightningLayer,
 }
 
 GENERATOR_LABELS = {"gradient": "Farbverlauf", "wave": "Welle", "chase": "Lauflicht",
-                    "noise": "Rauschen (Feuer/Nebel)", "twinkle": "Funkeln"}
+                    "noise": "Rauschen (Feuer/Nebel)", "twinkle": "Funkeln",
+                    "fire": "Feuer (WLED)", "candle": "Kerze (WLED)", "theater": "Theater (WLED)",
+                    "meteor": "Meteor (WLED)", "lightning": "Gewitter (WLED)"}
 
 Layer = Annotated[
-    Union[GradientLayer, WaveLayer, ChaseLayer, NoiseLayer, TwinkleLayer],
+    Union[GradientLayer, WaveLayer, ChaseLayer, NoiseLayer, TwinkleLayer,
+          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer],
     Field(discriminator="generator"),
 ]
 
