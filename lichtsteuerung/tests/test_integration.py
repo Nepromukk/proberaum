@@ -362,7 +362,10 @@ def test_asio_switch_tests_first(setup, monkeypatch):
     """ASIO wird nur gespeichert, wenn der Test in einem eigenen Prozess klappt."""
     from lichtsteuerung.audio import sources
     core, client, sims = setup
-    r = client.post("/api/audio/asio", json={"enable": True})          # Linux: gibt es nicht
+    import sys
+    with monkeypatch.context() as m:                                    # wie auf Linux/macOS
+        m.setattr(sys, "platform", "linux")
+        r = client.post("/api/audio/asio", json={"enable": True})
     assert r.status_code == 400 and "nur unter Windows" in r.json["error"]
     assert core.settings.audio.asio is False
     assert client.post("/api/audio/asio", json={"enable": "ja"}).status_code == 400

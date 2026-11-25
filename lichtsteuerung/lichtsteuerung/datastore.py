@@ -147,7 +147,7 @@ class DataStore:
     def _run_git(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
             [self._git, *args], cwd=self.path, env=self._git_env,
-            capture_output=True, text=True, timeout=15,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=15,
         )
 
     def _init_git(self) -> None:

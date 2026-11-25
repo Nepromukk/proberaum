@@ -50,12 +50,16 @@ aubio (Beat-Erkennung) gibt es für Windows nur fertig über conda-forge, und zw
 ```bat
 git clone https://github.com/Nepromukk/proberaum.git
 cd proberaum\lichtsteuerung
-conda create -n licht -c conda-forge python=3.11 aubio
+conda create -n licht -c conda-forge python=3.11 aubio "libblas=*=*openblas"
 conda activate licht
 pip install -r requirements.txt
 ```
 
 Ohne aubio läuft alles außer der automatischen Beat-Erkennung (Tap-Tempo und feste BPM gehen trotzdem).
+
+`libblas=*=*openblas` sorgt dafür, dass numpy mit OpenBLAS statt Intel MKL kommt. Mit MKL stürzte die Tempo-Rechnung auf einem Rechner mit Fehler `0xc06d007f` ab. Bei einer schon bestehenden Umgebung nachträglich: `conda install -n licht -c conda-forge "libblas=*=*openblas"`.
+
+Danach startet `start-windows.bat` im Ordner `lichtsteuerung` das Programm per Doppelklick (sucht Miniforge in den üblichen Ordnern).
 
 ### Linux
 
@@ -84,7 +88,7 @@ python -m lichtsteuerung
 
 Oberfläche: <http://localhost:8080/editor>. Tablet oder Handy im selben Netz: `http://<IP des Rechners>:8080/editor` (steht beim Start in der Konsole). Windows fragt beim ersten Start nach der Firewall: **private Netzwerke erlauben**.
 
-Optionen: `--data <Ordner>`, `--port 8080`, `--log-file <Datei>`, `--no-git`, `-v`. Geräte nur suchen: `python -m lichtsteuerung discover [--scan 192.168.50.0/24]`.
+Mit Optionen muss `serve` davor stehen: `python -m lichtsteuerung serve --port 8081`. Optionen: `--data <Ordner>`, `--port 8080`, `--log-file <Datei>`, `--no-git`. Ausführliche Ausgabe: `python -m lichtsteuerung -v serve`. Geräte nur suchen: `python -m lichtsteuerung discover [--scan 192.168.50.0/24]`.
 
 > ⚠️ Noch kein PIN-Schutz (kommt in Phase 5): Jeder im selben Netz kann die Oberfläche bedienen. Nur im eigenen bzw. Licht-WLAN betreiben.
 

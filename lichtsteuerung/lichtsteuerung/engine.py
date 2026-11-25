@@ -31,6 +31,7 @@ from .effects.modulation import ModContext
 from .effects.render import CompiledEffect
 from .geometry import local_layout
 from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
+from .wintime import precise_timing
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +44,8 @@ EventClock = Callable[[], "float | None"]   # Sekunden bis zum nächsten vorherg
 MIN_GAP = 0.016
 # Vorhergesagte Beats: so viele Bilder vorher den Takt leicht strecken, damit eins genau auf den Beat fällt
 ALIGN_FRAMES = 4
+# Letztes Stück vor einem Bild genau schlafen statt auf das Ereignis zu warten
+FINE_WAIT = 0.002
 
 # Ab dieser Absenkung zählt ein Bild für die Warnung "oft begrenzt" (1–2 % sieht man nicht)
 NOTICEABLE = 0.97
@@ -193,6 +196,7 @@ class Engine:
             return None if self._draft_preview is None else dict(self._draft_preview)
 
     def start(self) -> None:
+        precise_timing()
         self._update_snapshot()
         self._thread = threading.Thread(target=self._run, name="render", daemon=True)
         self._thread.start()
@@ -215,6 +219,7 @@ class Engine:
         self._fps_window = planned
         while not self._stop.is_set():
             t0 = time.perf_counter()
+            self._wake.clear()  # dieses Bild deckt alles ab, was bis jetzt angestoßen wurde
             try:
                 self._process_commands()
                 dt = min(t0 - last, 0.25)  # nach Hängern keine Riesensprünge
@@ -234,13 +239,18 @@ class Engine:
                 nxt = planned + span / n
             nxt = max(nxt, t0 + MIN_GAP)  # auch wenn dieses Bild etwas zu spät dran war
             planned = nxt
-            timeout = nxt - time.perf_counter()
+            # Grob warten (reagiert sofort auf wake), die letzten 2 ms genau schlafen: Event.wait ist
+            # unter Windows nur auf ca. 1 ms genau und wacht manchmal sogar knapp zu früh auf.
+            timeout = nxt - time.perf_counter() - FINE_WAIT
             if timeout > 0 and self._wake.wait(timeout):
-                self._wake.clear()
                 gap = t0 + MIN_GAP - time.perf_counter()
                 if gap > 0:
                     time.sleep(gap)
                 planned = time.perf_counter()
+                continue
+            rest = nxt - time.perf_counter()
+            if rest > 0:
+                time.sleep(rest)
 
     def _beat_at(self) -> float | None:
         """Zeitpunkt (perf_counter) des nächsten vorhergesagten Beats, Licht-Vorlauf schon eingerechnet."""
