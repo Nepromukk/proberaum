@@ -120,6 +120,46 @@
         "turns": null
       },
       "mac": null
+    },
+    {
+      "id": "adegan-105",
+      "name": "Licht 4",
+      "host": "adegan-105",
+      "ddp_port": 4048,
+      "http_port": 80,
+      "pixel_count": 144,
+      "type": "roehre",
+      "enabled": true,
+      "groups": [
+        "lange Wand",
+        "2"
+      ],
+      "psu": "nt-02",
+      "current_limit_a": null,
+      "max_brightness": null,
+      "color_gain": null,
+      "geometry": {
+        "shape": "line",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "length_m": null,
+        "width": null,
+        "height": null,
+        "serpentine": false,
+        "spacing_m": null,
+        "radius_m": null,
+        "height_m": null,
+        "turns": null
+      },
+      "mac": null
     }
   ]
 }
