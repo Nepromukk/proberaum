@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lichtsteuerung · Setup</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%23ff7a30'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dot" id="conn" title="Verbindung zum Server"></span>
+    <h1>Lichtsteuerung</h1>
+    <span class="muted small">Setup · Phase 1</span>
+  </div>
+  <div class="controls">
+    <span class="readout" id="fps" title="Bilder pro Sekunde (Ist / Soll)">– fps</span>
+    <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
+      <input type="checkbox" id="output"><span>Ausgabe</span>
+    </label>
+    <label class="fader" title="Master-Helligkeit">
+      <span>Master</span>
+      <input type="range" id="master" min="0" max="1" step="0.01">
+      <span class="readout" id="masterVal">–</span>
+    </label>
+    <button class="btn danger" id="blackout">Blackout</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="testCard">
+    <div class="card-head"><h2>Testeffekt</h2></div>
+    <div class="row wrap">
+      <label>Ziel <select id="testTarget"></select></label>
+      <label>Effekt <select id="testEffect"></select></label>
+      <div id="testParams" class="row wrap"></div>
+      <button class="btn primary" id="testApply">Anwenden</button>
+    </div>
+    <p class="muted small" id="assignments"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Geräte</h2>
+      <div class="row wrap">
+        <button class="btn" id="discoverMdns">Suchen (mDNS)</button>
+        <input id="scanCidr" class="cidr" placeholder="192.168.50.0/24" title="Subnetz für den Scan">
+        <button class="btn" id="discoverScan">Netz scannen</button>
+        <button class="btn primary" id="addDevice">+ Gerät</button>
+      </div>
+    </div>
+    <div id="discoverResult" class="discover hidden"></div>
+    <div id="devices"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Netzteile</h2>
+      <button class="btn primary" id="addPsu">+ Netzteil</button>
+    </div>
+    <div id="psus"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Einstellungen</h2></div>
+    <form id="settingsForm" class="grid-form"></form>
+    <p class="muted small" id="dataInfo"></p>
+  </section>
+</main>
+
+<dialog id="dialog">
+  <form method="dialog" id="dialogForm">
+    <h3 id="dialogTitle"></h3>
+    <div id="dialogBody" class="grid-form"></div>
+    <p class="error" id="dialogError"></p>
+    <div class="row end">
+      <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
+      <button class="btn primary" value="ok" id="dialogOk">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/editor.js"></script>
+</body>
+</html>
