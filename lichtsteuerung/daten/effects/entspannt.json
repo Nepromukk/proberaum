@@ -1,0 +1,27 @@
+{
+  "name": "Entspannt",
+  "description": "Warmes, ruhiges Arbeitslicht. Heller als die Dungeon-Effekte, aber nicht grell. Ein warmer Farbverlauf wandert sehr langsam, darüber dunkelt ein weiches Rauschen stellenweise leicht ab, damit das Licht lebendig bleibt, ohne zu flackern.",
+  "brightness": 0.75,
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#ffc080",
+        "#ffa860",
+        "#ffd0a0"
+      ],
+      "speed": 0.02,
+      "wrap": true
+    },
+    {
+      "generator": "noise",
+      "blend": "multiply",
+      "colors": [
+        "#c8c8c8",
+        "#ffffff"
+      ],
+      "scale": 2.0,
+      "speed": 0.1
+    }
+  ]
+}
