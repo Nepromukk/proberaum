@@ -1,4 +1,12 @@
 {
   "version": 1,
-  "psus": []
+  "psus": [
+    {
+      "id": "nt-01",
+      "name": "Mean Well LRS-50-5",
+      "voltage": 5.0,
+      "rated_current_a": 10.0,
+      "budget_factor": 0.9
+    }
+  ]
 }
