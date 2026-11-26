@@ -20,6 +20,7 @@ class SceneEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
     target: str = Field(min_length=1, description='"*" = alle, "group:<name>" oder Geräte-ID')
     effect: str = Field(min_length=1, description="Effekt-ID aus der Bibliothek")
+    preset: str | None = Field(None, min_length=1, max_length=63, description="Preset des Effekts, leer = Effekt wie gespeichert")
 
 
 class Scene(BaseModel):
@@ -68,9 +69,9 @@ class SceneLibrary(Library[Scene]):
     legacy_builtins = frozenset({"aus", "dungeon", "grundlicht", "party"})
 
     def __init__(self, store: DataStore):
-        super().__init__(store, _parse, lambda s: s.model_dump(mode="json"))
+        super().__init__(store, _parse, lambda s: s.model_dump(mode="json", exclude_none=True))
 
     def list(self) -> list[dict[str, Any]]:
         return [{"id": k, "name": s.name, "description": s.description, "fade_s": s.fade_s,
-                 "color": s.color, "entries": [e.model_dump() for e in s.entries], "faders": list(s.faders)}
+                 "color": s.color, "entries": [e.model_dump(exclude_none=True) for e in s.entries], "faders": list(s.faders)}
                 for k, s in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower())]

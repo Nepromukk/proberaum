@@ -2,12 +2,12 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, icon, on, store, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, store, targetOptions, toast } from "./core.js";
 import { RoomView } from "./room.js";
 
 let catalog = null;
 let list = [];
-let cur = null;          // {id, effect}
+let cur = null;          // {id, effect, preset}: preset = ID des bearbeiteten Presets, null = der Effekt selbst
 let savedJson = "";
 let target = "*";
 let liveEdit = false;
@@ -49,10 +49,18 @@ export async function initEffects() {
     if (!cur) return;
     setCurrent(null, { ...structuredClone(cur.effect), name: cur.effect.name + " (Kopie)" }, true);
   });
+  $("#fxPreset").addEventListener("change", (e) => {
+    const pid = e.target.value;
+    if (pid) openPreset(cur.id, pid); else openEffect(cur.id);
+  });
+  $("#fxPresetSave").addEventListener("click", savePreset);
+  $("#fxPresetDelete").addEventListener("click", deletePreset);
   $("#fxSave").addEventListener("click", () => save(false));
   $("#fxSaveNew").addEventListener("click", () => save(true));
   $("#fxDelete").addEventListener("click", remove);
-  $("#fxRevert").addEventListener("click", () => { if (cur && cur.id) openEffect(cur.id, true); });
+  $("#fxRevert").addEventListener("click", () => {
+    if (cur && cur.id) cur.preset ? openPreset(cur.id, cur.preset, true) : openEffect(cur.id, true);
+  });
   $("#fxLive").addEventListener("click", goLive);
   $("#fxLiveEdit").addEventListener("change", (e) => {
     liveEdit = e.target.checked;
@@ -81,6 +89,7 @@ async function refreshList() {
   const r = await api("GET", "/api/effects");
   list = r.effects;
   renderList();
+  renderPresetBar();
   const errs = Object.entries(r.errors || {});
   $("#fxErrors").innerHTML = errs.length
     ? `<p class="error">Fehlerhafte Effekt-Dateien: ${errs.map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v)}`).join("<br>")}</p>` : "";
@@ -99,7 +108,7 @@ function renderList() {
   $("#fxList").innerHTML = list
     .filter((x) => !q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q))
     .map((x) => `<button class="fx-item ${cur && cur.id === x.id ? "active" : ""}" data-fx="${esc(x.id)}" title="${esc(x.description)}">
-      <span>${esc(x.name)}</span>${x.audio ? `<span class="badge" title="reagiert auf Musik oder Takt" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</button>`)
+      <span>${esc(x.name)}</span>${x.presets && x.presets.length ? `<span class="fx-presets" title="${esc(x.presets.map((p) => p.name).join(", "))}">${x.presets.length} Preset${x.presets.length === 1 ? "" : "s"}</span>` : ""}${x.audio ? `<span class="badge" title="reagiert auf Musik oder Takt" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</button>`)
     .join("") || `<p class="muted small">Keine Treffer</p>`;
 }
 
@@ -108,19 +117,80 @@ function confirmDiscard() {
 }
 
 async function openEffect(id, force = false) {
-  if (!force && !confirmDiscard()) return;
+  if (!force && !confirmDiscard()) return renderPresetBar();
   try {
     const r = await api("GET", `/api/effects/${encodeURIComponent(id)}`);
     setCurrent(r.id, r.effect, false);
   } catch (e) { toast(e.message, true); }
 }
 
-function setCurrent(id, effect, dirty) {
-  cur = { id, effect };
+async function openPreset(id, pid, force = false) {
+  if (!force && !confirmDiscard()) return renderPresetBar();
+  try {
+    const r = await api("GET", `/api/effects/${encodeURIComponent(id)}/presets/${encodeURIComponent(pid)}`);
+    setCurrent(id, r.effect, false, r.id);
+  } catch (e) { toast(e.message, true); renderPresetBar(); }
+}
+
+function setCurrent(id, effect, dirty, preset = null) {
+  cur = { id, effect, preset };
   savedJson = dirty ? "" : JSON.stringify(effect);
   renderList();
   renderEditor();
+  renderPresetBar();
   changed(false);
+}
+
+// ---------- Presets ----------
+
+function presetsOf(id) {
+  return ((list.find((x) => x.id === id) || {}).presets) || [];
+}
+
+function renderPresetBar() {
+  if (!cur) return;
+  const ps = cur.id ? presetsOf(cur.id) : [];
+  const sel = $("#fxPreset");
+  sel.disabled = !cur.id || !ps.length;
+  sel.innerHTML = !cur.id ? `<option>erst den Effekt speichern</option>`
+    : `<option value="">${ps.length ? "Effekt selbst (ohne Preset)" : "noch keine Presets"}</option>` + ps.map((p) =>
+      `<option value="${esc(p.id)}" ${p.id === cur.preset ? "selected" : ""}>${esc(p.name)}${p.error ? " (passt nicht mehr)" : ""}</option>`).join("");
+  $("#fxPresetSave").disabled = !cur.id;
+  $("#fxPresetDelete").hidden = !cur.preset;
+  $("#fxAddLayer").disabled = !!cur.preset;
+  const p = ps.find((x) => x.id === cur.preset);
+  const hint = $("#fxPresetHint");
+  hint.classList.toggle("editing", !!p);
+  hint.textContent = p
+    ? `Du bearbeitest das Preset „${p.name}“. „Speichern“ merkt sich nur, was hier anders ist als im Effekt. Ebenen hinzufügen, entfernen oder ihre Art ändern geht nur im Effekt selbst.`
+    : cur.id ? "Presets sind Varianten dieses Effekts, z. B. ruhig und wild. In Szenen wählst du sie pro Eintrag aus." : "";
+}
+
+function savePreset() {
+  if (!cur || !cur.id) return;
+  const base = (list.find((x) => x.id === cur.id) || {}).name || cur.id;
+  openForm("Als Preset speichern", [
+    { name: "name", label: "Name des Presets", value: "", required: true, hint: "z. B. ruhig, wild, nur Glut" },
+    { type: "info", value: `Gespeichert wird nur, was jetzt anders ist als im gespeicherten Effekt „${base}“. Änderst du den Effekt später, ändert sich das Preset mit, außer bei diesen Werten.` },
+  ], async (v) => {
+    const r = await api("POST", `/api/effects/${encodeURIComponent(cur.id)}/presets`, { name: v.name.trim(), effect: cur.effect });
+    await refreshList();
+    setCurrent(cur.id, r.effect, false, r.id);
+    toast(`Preset „${r.name}“ gespeichert`);
+  });
+}
+
+async function deletePreset() {
+  if (!cur || !cur.preset) return;
+  const p = presetsOf(cur.id).find((x) => x.id === cur.preset);
+  if (!confirm(`Preset „${p ? p.name : cur.preset}“ löschen?`)) return;
+  try {
+    const r = await api("DELETE", `/api/effects/${encodeURIComponent(cur.id)}/presets/${encodeURIComponent(cur.preset)}`);
+    savedJson = JSON.stringify(cur.effect);
+    await refreshList();
+    await openEffect(cur.id, true);
+    toast(r.warnings.length ? r.warnings.join(" · ") : "Preset gelöscht", r.warnings.length > 0);
+  } catch (e) { toast(e.message, true); }
 }
 
 // ---------- Ändern ----------
@@ -158,17 +228,26 @@ function showWarnings(w) {
 
 async function save(asNew) {
   try {
+    if (cur.id && cur.preset && !asNew) {
+      const r = await api("PUT", `/api/effects/${encodeURIComponent(cur.id)}/presets/${encodeURIComponent(cur.preset)}`, { effect: cur.effect });
+      await refreshList();
+      setCurrent(cur.id, r.effect, false, r.id);
+      toast(`Preset „${r.name}“ gespeichert`);
+      return;
+    }
     const r = cur.id && !asNew
       ? await api("PUT", `/api/effects/${encodeURIComponent(cur.id)}`, { effect: cur.effect })
       : await api("POST", "/api/effects", { effect: cur.effect });
-    setCurrent(r.id, r.effect, false);
     await refreshList();
-    toast(`„${r.effect.name}" gespeichert`);
+    setCurrent(r.id, r.effect, false);
+    if (r.warnings && r.warnings.length) toast(r.warnings.join(" · "), true);
+    else toast(`„${r.effect.name}" gespeichert`);
   } catch (e) { toast(e.message, true); }
 }
 
 async function remove() {
-  if (!cur.id || !confirm(`Effekt „${cur.effect.name}" löschen?`)) return;
+  const n = presetsOf(cur.id).length;
+  if (!cur.id || !confirm(`Effekt „${cur.effect.name}" löschen?${n ? ` Seine ${n} Preset${n === 1 ? "" : "s"} gehen mit.` : ""}`)) return;
   try {
     await api("DELETE", `/api/effects/${encodeURIComponent(cur.id)}`);
     savedJson = JSON.stringify(cur.effect);
@@ -180,7 +259,7 @@ async function remove() {
 
 async function goLive() {
   try {
-    if (cur.id && !isDirty()) action("effect.assign", { target, effect: cur.id });
+    if (cur.id && !isDirty()) action("effect.assign", { target, effect: cur.id, preset: cur.preset || null });
     else { await api("POST", "/api/live", { target, effect: cur.effect }); toast("Ungespeicherter Stand ist live"); }
   } catch (e) { toast(e.message, true); }
 }

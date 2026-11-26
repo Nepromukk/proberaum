@@ -151,6 +151,12 @@
           </div>
         </div>
         <div class="card">
+          <div class="preset-bar">
+            <label>Preset<select id="fxPreset" aria-describedby="fxPresetHint"></select></label>
+            <button class="btn small" id="fxPresetSave" title="Aktuellen Stand als Variante dieses Effekts speichern, z. B. „ruhig“ oder „wild“"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Als Preset speichern …</button>
+            <button class="btn small danger" id="fxPresetDelete" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Preset löschen</button>
+          </div>
+          <p class="muted small preset-hint" id="fxPresetHint"></p>
           <div class="fields" id="fxEffectFields"></div>
           <div id="fxEffectMods"></div>
         </div>

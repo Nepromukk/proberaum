@@ -60,7 +60,7 @@ NOTICEABLE = 0.97
 
 @dataclass
 class Assignment:
-    spec: dict[str, Any]          # {"effect": id} oder {"inline": {...}}, so wird es gespeichert
+    spec: dict[str, Any]          # {"effect": id, "preset"?: id} oder {"inline": {...}}, so wird es gespeichert
     compiled: CompiledEffect
     effect_id: str | None
 
@@ -177,9 +177,12 @@ class Engine:
         """Alle Zuweisungen auf einmal ersetzen (Szene), optional mit Überblendung."""
         self._cmds.put(("assign_all", (assignments, fade_s)))
 
-    def update_effect(self, effect_id: str, effect: Effect) -> None:
-        """Bibliotheks-Effekt wurde gespeichert: laufende Zuweisungen übernehmen ihn ohne Sprung."""
-        self._cmds.put(("update_effect", (effect_id, effect)))
+    def update_effect(self, effect_id: str, variants: "Effect | dict[str | None, Effect]") -> None:
+        """Bibliotheks-Effekt oder eins seiner Presets wurde gespeichert: laufende Zuweisungen übernehmen
+        ihn ohne Sprung. variants: {None: Effekt, Preset-ID: Effekt mit Preset}; fehlt ein Preset, gilt der Effekt."""
+        if isinstance(variants, Effect):
+            variants = {None: variants}
+        self._cmds.put(("update_effect", (effect_id, variants)))
 
     def set_draft(self, target: str | None, effect: Effect | None) -> None:
         self._cmds.put(("draft", (target, effect)))
@@ -406,15 +409,17 @@ class Engine:
                     self._fade_from, self._fade_t, self._fade_len = self._assign, 0.0, fade_s
                 self._assign = new
             elif cmd == "update_effect":
-                effect_id, effect = arg
+                effect_id, variants = arg
                 rebuilt: dict[int, Assignment] = {}   # geteilte Zuweisungen (Segmente) bleiben geteilt
                 for target, a in list(self._assign.items()):
                     if a.effect_id == effect_id:
                         if id(a) not in rebuilt:
+                            effect = variants.get(a.spec.get("preset")) or variants[None]
                             rebuilt[id(a)] = Assignment(a.spec, CompiledEffect(effect, a.compiled), effect_id)
                         self._assign[target] = rebuilt[id(a)]
                 if self._strobe is not None and self._strobe.effect_id == effect_id:
-                    self._strobe = Assignment(self._strobe.spec, CompiledEffect(effect, self._strobe.compiled), effect_id)
+                    self._strobe = Assignment(self._strobe.spec, CompiledEffect(variants[None], self._strobe.compiled),
+                                              effect_id)
             elif cmd == "draft":
                 target, effect = arg
                 if effect is None:

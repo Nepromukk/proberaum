@@ -28,7 +28,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Geräte** | Suche per mDNS (Multicast DNS) oder Subnetz-Scan. Eigene Geräte über das optionale Namensschema `adegan-<Ziffer><Nr>`, fremde/geliehene WLED-Geräte mit Werten aus WLED selbst. Status: erreichbar, empfängt, WLAN-Signal, Pixelanzahl |
 | **Ausgabe** | Render-Schleife im eigenen Thread, 60 Bilder/s plus Zusatzbilder genau auf Beats, Drops und Bass-Einsätzen. Gammakorrektur, Farbabgleich pro Gerät/Typ |
 | **Sicherheit** | Strombegrenzung pro Gerät (Standard 4 A) und pro Netzteil (80 %), proportional statt abgeschnitten. Helligkeitsgrenze pro Gerät/Typ (Floor nicht überstrahlen) |
-| **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 11 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln, Strobo (Tempo, Blitzdauer, Streifenbreite, Anzahl, Unschärfe) sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 19 Beispiel-Effekte, neue Beispiele kommen bei Updates automatisch dazu |
+| **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 11 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln, Strobo (Tempo, Blitzdauer, Streifenbreite, Anzahl, Unschärfe) sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 19 Beispiel-Effekte, neue Beispiele kommen bei Updates automatisch dazu. Presets: Varianten eines Effekts (z. B. ruhig, wild), in Szenen pro Eintrag wählbar |
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
 | **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO) oder Ausgang mithören (was auf den Lautsprechern läuft), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
@@ -196,7 +196,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 |---|---|
 | **Raum** | Geräte positionieren (Montage, Draufsicht, Wandansicht), 3D-Ansicht mit Live-Farben, Effekte zuweisen, „Gruppen …“ |
 | **Szenen** | Szene antippen = Überblendung dorthin. Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
-| **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
+| **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync, Presets. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
 | **Geräte** | Suchen, Einrichten, Segmente, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
@@ -215,6 +215,8 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 **Zu Hause vorbereiten:** Set-Mitschnitt im Tab Audio hochladen und öffnen. Die Vorab-Analyse zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot) auf der Zeitleiste. „Nächster Drop“ springt 4 Takte davor, Shift + Ziehen auf der Zeitleiste setzt eine Schleife. Beim Springen übernimmt die Live-Analyse die Vorgeschichte aus der Vorab-Analyse, Drops werden deshalb auch direkt nach dem Springen erkannt. Die Lichter reagieren genau wie live, auf echten Geräten oder nur in der Raumansicht (Schalter „Ausgabe“ oben).
 
 **Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
+
+**Effekt-Presets:** Im Tab Effekte einen Effekt öffnen, Regler verstellen, **Als Preset speichern …** und einen Namen geben, z. B. „wild“. Gespeichert wird nur, was anders ist als im Effekt. Änderst du später den Effekt selbst, ändern sich alle Presets mit, außer bei den Werten, die sie selbst festlegen. Über das Feld **Preset** oben im Editor öffnest du ein Preset zum Bearbeiten, „Speichern“ ändert dann nur das Preset. Ebenen hinzufügen, entfernen oder ihre Art ändern geht nur im Effekt selbst. Passt ein Preset danach nicht mehr (z. B. weil seine Ebene fehlt), steht „passt nicht mehr“ daneben, und Szenen zeigen dort den Effekt ohne Preset. In Szenen gibt es pro Eintrag neben dem Effekt ein Feld für das Preset. Die Presets liegen in `daten/presets/<Effekt>.json`.
 
 **Segmente:** Im Tab Geräte beim Gerät auf **Segmente**. Dort Bereiche anlegen („von LED“, „bis LED“, gezählt ab 1 wie in WLED) oder mit **Aus WLED übernehmen** die Segmente lesen, die in der WLED-Oberfläche des Geräts eingestellt sind. Jedes Segment bekommt die ID `<Gerät>.<Nr>`, z. B. `adegan-101.1`, und taucht danach überall wie ein eigenes Gerät auf: Raumansicht, Gruppen, Ziele für Effekte und Szenen, Blinken. Ein neues Segment liegt im Raum genau dort, wo seine LEDs am Gerät waren.
 
@@ -346,7 +348,7 @@ lichtsteuerung/
     sim.py          WLED-Simulator
     static/         Oberfläche (HTML/JS-Module ohne Build-Schritt): editor.html, live.html,
                     Schrift und Symbole lokal (fonts/, icons.svg, siehe LICENSES.md)
-  tests/            pytest (192 Tests, inkl. Ende-zu-Ende gegen den Simulator)
+  tests/            pytest (194 Tests, inkl. Ende-zu-Ende gegen den Simulator)
   docs/             Projektplan, Effekt-Format
   design-system/    Farben, Schrift, Regeln der Oberfläche (MASTER.md, pages/live.md)
   daten/            Datenordner (entsteht beim ersten Start)
