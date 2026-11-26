@@ -364,14 +364,22 @@ function drawTimeline() {
   $("#tTime").textContent = `${fmtTime(p)} / ${fmtTime(dur)}`;
 }
 
+// Schleife setzen ohne Shift-Taste (Touch): Knopf an, dann auf der Zeitleiste ziehen
+let loopMode = false;
+function setLoopMode(on) {
+  loopMode = on;
+  $("#tLoopMode").classList.toggle("active", on);
+}
+
 function bindTimeline() {
+  $("#tLoopMode").addEventListener("click", () => setLoopMode(!loopMode));
   const cv = $("#timeline");
   new ResizeObserver(resizeTimeline).observe(cv);
   const tAt = (e) => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
   cv.addEventListener("pointerdown", (e) => {
     if (!audio || audio.source.kind !== "file") return;
     const x = e.clientX - cv.getBoundingClientRect().left;
-    tlDrag = { loop: e.shiftKey, x0: x, x1: x, f0: tAt(e) };
+    tlDrag = { loop: e.shiftKey || loopMode, x0: x, x1: x, f0: tAt(e) };
     cv.setPointerCapture(e.pointerId);
   });
   cv.addEventListener("pointermove", (e) => { if (tlDrag) tlDrag.x1 = e.clientX - cv.getBoundingClientRect().left; });
@@ -381,6 +389,9 @@ function bindTimeline() {
     const f1 = tAt(e);
     if (tlDrag.loop && Math.abs(f1 - tlDrag.f0) * dur > 0.3) {
       action("audio.loop", { start: Math.min(tlDrag.f0, f1) * dur, end: Math.max(tlDrag.f0, f1) * dur });
+      setLoopMode(false);
+    } else if (tlDrag.loop && loopMode) {
+      // nur angetippt: im Schleifen-Modus nicht springen, Modus bleibt an
     } else {
       action("audio.seek", { t: f1 * dur });
     }

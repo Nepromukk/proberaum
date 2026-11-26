@@ -30,9 +30,15 @@ export async function initEffects() {
   });
   $("#fxTarget").addEventListener("change", (e) => { target = e.target.value; pushDraft(); });
   $("#fxSearch").addEventListener("input", renderList);
+  $("#fxToggle").addEventListener("click", () => setListCollapsed(!$(".fx-list").classList.contains("collapsed")));
+  setListCollapsed(NARROW.matches);
+  NARROW.addEventListener("change", (m) => setListCollapsed(m.matches));
   $("#fxList").addEventListener("click", (e) => {
     const item = e.target.closest("[data-fx]");
-    if (item) openEffect(item.dataset.fx);
+    if (item) {
+      openEffect(item.dataset.fx);
+      if (NARROW.matches) setListCollapsed(true);
+    }
   });
   $("#fxNew").addEventListener("click", () => {
     if (!confirmDiscard()) return;
@@ -78,6 +84,14 @@ async function refreshList() {
   const errs = Object.entries(r.errors || {});
   $("#fxErrors").innerHTML = errs.length
     ? `<p class="error">Fehlerhafte Effekt-Dateien: ${errs.map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v)}`).join("<br>")}</p>` : "";
+}
+
+// Tablet hochkant und Handy: Liste nach der Auswahl einklappen, damit der Editor sofort sichtbar ist
+const NARROW = window.matchMedia("(max-width: 1000px)");
+
+function setListCollapsed(on) {
+  $(".fx-list").classList.toggle("collapsed", on);
+  $("#fxToggle").textContent = on ? "Liste zeigen" : "Liste ausblenden";
 }
 
 function renderList() {
