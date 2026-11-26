@@ -242,6 +242,27 @@ class LightningLayer(LayerBase):
     full: bool = Field(False, title="Ganzes Gerät", description="false = Blitz trifft einen zufälligen Abschnitt")
 
 
+class StrobeLayer(LayerBase):
+    """Stroboskop: kurze Blitze, wahlweise als Streifen. Ein Streifen über das ganze Gerät = klassischer Strobo."""
+
+    generator: Literal["strobe"] = "strobe"
+    colors: Palette = Field(["#ffffff"], title="Farben", description="Jeder Blitz nimmt die nächste Farbe")
+    speed: float = Field(10.0, ge=0.1, le=30, title="Tempo",
+                         description="Blitze pro Sekunde. Im Takt: Blitze pro Takt-Länge (gerundet)",
+                         json_schema_extra={"step": 0.1})
+    duration: float = Field(0.03, ge=0.005, le=0.5, title="Blitzdauer (s)",
+                            description="Wie lange ein Blitz leuchtet, höchstens die halbe Pause. "
+                                        "Mindestens ein Bild, auch wenn kürzer",
+                            json_schema_extra={"step": 0.005})
+    count: int = Field(1, ge=1, le=20, title="Anzahl Streifen")
+    width: float = Field(1.0, ge=0.01, le=1, title="Streifenbreite", description="Anteil der Gerätelänge, 1 = ganzes Gerät",
+                         json_schema_extra={"step": 0.01})
+    blur: float = Field(0.0, ge=0, le=1, title="Unschärfe", description="0 = harte Kanten, 1 = Streifen läuft ganz weich aus",
+                        json_schema_extra={"step": 0.01})
+    random: bool = Field(True, title="Zufällige Stelle",
+                         description="Streifen springen bei jedem Blitz woandershin, aus = gleichmäßig verteilt")
+
+
 LAYER_TYPES: dict[str, type[LayerBase]] = {
     "gradient": GradientLayer,
     "wave": WaveLayer,
@@ -253,16 +274,17 @@ LAYER_TYPES: dict[str, type[LayerBase]] = {
     "theater": TheaterLayer,
     "meteor": MeteorLayer,
     "lightning": LightningLayer,
+    "strobe": StrobeLayer,
 }
 
 GENERATOR_LABELS = {"gradient": "Farbverlauf", "wave": "Welle", "chase": "Lauflicht",
                     "noise": "Rauschen (Feuer/Nebel)", "twinkle": "Funkeln",
                     "fire": "Feuer (WLED)", "candle": "Kerze (WLED)", "theater": "Theater (WLED)",
-                    "meteor": "Meteor (WLED)", "lightning": "Gewitter (WLED)"}
+                    "meteor": "Meteor (WLED)", "lightning": "Gewitter (WLED)", "strobe": "Strobo"}
 
 Layer = Annotated[
     Union[GradientLayer, WaveLayer, ChaseLayer, NoiseLayer, TwinkleLayer,
-          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer],
+          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer, StrobeLayer],
     Field(discriminator="generator"),
 ]
 

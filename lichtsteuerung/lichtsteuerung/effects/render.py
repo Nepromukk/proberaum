@@ -354,9 +354,74 @@ class Lightning(Generator):
         return np.broadcast_to(self.col, (n, 3)), a
 
 
+class Strobe(Generator):
+    """Blitz bei jedem neuen Durchlauf der Phase. Frei: speed Blitze pro Sekunde, im Takt: round(speed)
+    Blitze pro Takt-Länge. Jeder Blitz leuchtet mindestens ein Bild, damit auch sehr kurze nicht
+    zwischen zwei Bildern verloren gehen."""
+
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+        self.flash: int | None = getattr(self, "flash", None)   # Nummer des aktuellen Blitzes
+        self.started = getattr(self, "started", -1.0)           # Echtzeit des Blitzbeginns
+        self.first = getattr(self, "first", False)              # erstes Bild dieses Blitzes
+        self.rclock = getattr(self, "rclock", 0.0)
+        self.period = getattr(self, "period", 0.1)
+
+    def take_state(self, other):
+        super().take_state(other)
+        for k in ("flash", "started", "first", "rclock", "period"):
+            if hasattr(other, k):
+                setattr(self, k, getattr(other, k))
+
+    def update(self, dt, ctx, tempo=1.0):
+        super().update(dt, ctx, tempo)
+        p = self.p
+        self.rclock += dt
+        if self.layer.sync != "free":
+            n = max(1, round(p.speed))
+            bars = SYNC_BARS[self.layer.sync]
+            self.phase = ctx.beat_pos / (4.0 * bars) * n
+            self.period = 60.0 / max(ctx.bpm, 1.0) * 4.0 * bars / n
+        else:
+            self.period = 1.0 / max(p.speed * tempo, 1e-6)
+        k = int(np.floor(self.phase))
+        self.first = k != self.flash
+        if self.first:
+            self.flash, self.started = k, self.rclock
+
+    def lit(self) -> bool:
+        if self.flash is None:
+            return False
+        return self.first or self.rclock - self.started < min(self.p.duration, 0.5 * self.period)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        rgb = np.broadcast_to(self.cols[self.flash % len(self.cols)] if self.flash is not None else self.cols[0], (n, 3))
+        if not self.lit():
+            return rgb, np.zeros(n, F)
+        count = int(min(20, max(1, round(p.count))))
+        width = float(min(1.0, max(0.01, p.width)))
+        half = width / 2
+        if p.random:
+            r = hash01(np.arange(count, dtype=np.int64), np.full(count, self.flash, np.int64), seed)
+            centers = half + r * (1.0 - width)
+        else:
+            centers = (np.arange(count) + 0.5) / count
+        core = half * (1.0 - float(min(1.0, max(0.0, p.blur))))
+        d = np.abs(u[:, None] - centers[None, :].astype(F))
+        if half - core < 1e-6:
+            a = (d <= half).astype(F)
+        else:
+            x = np.clip((half - d) / (half - core), 0.0, 1.0)
+            a = (x * x * (3 - 2 * x)).astype(F)   # weich auslaufen
+        return rgb, a.max(axis=1)
+
+
 GENERATORS: dict[str, type[Generator]] = {
     "gradient": Gradient, "wave": Wave, "chase": Chase, "noise": Noise, "twinkle": Twinkle,
     "fire": Fire, "candle": Candle, "theater": Theater, "meteor": Meteor, "lightning": Lightning,
+    "strobe": Strobe,
 }
 
 

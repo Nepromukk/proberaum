@@ -53,6 +53,7 @@ class SceneLibrary(Library[Scene]):
     folder = "scenes"
     label = "Szene"
     builtin_dir = Path(__file__).parent / "scenes_builtin"
+    legacy_builtins = frozenset({"aus", "dungeon", "grundlicht", "party"})
 
     def __init__(self, store: DataStore):
         super().__init__(store, _parse, lambda s: s.model_dump(mode="json"))

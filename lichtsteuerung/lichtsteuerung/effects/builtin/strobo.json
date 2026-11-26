@@ -1,0 +1,11 @@
+{
+  "name": "Strobo",
+  "description": "Klassischer weißer Strobo über das ganze Gerät. Tempo, Blitzdauer, Streifen und Unschärfe in der Ebene einstellbar.",
+  "layers": [
+    {
+      "generator": "strobe",
+      "speed": 10.0,
+      "duration": 0.03
+    }
+  ]
+}
