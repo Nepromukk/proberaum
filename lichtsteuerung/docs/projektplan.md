@@ -1,6 +1,6 @@
 # Projektplan: Zentrale Lichtsteuerung (WLED + Audio-Engine + Effektgenerator)
 
-*Arbeitstitel offen, Name wird festgelegt, wenn das Ganze Form annimmt · Stand: 25.11.2026*
+*Arbeitstitel offen, Name wird festgelegt, wenn das Ganze Form annimmt · Stand: 26.11.2026*
 
 ## Umsetzungsstand
 
