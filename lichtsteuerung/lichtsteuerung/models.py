@@ -192,6 +192,13 @@ class WebSettings(_Model):
     port: int = Field(default=8080, ge=1, le=65535)
 
 
+class LiveSettings(_Model):
+    """Live-Ansicht: was die Halten-Knöpfe tun."""
+
+    # Effekt aus der Bibliothek, der läuft, solange „Strobo“ gedrückt ist
+    strobe_effect: str = Field(default="strobo", min_length=1)
+
+
 class Settings(_Model):
     version: int = 1
     # Bildrate der Ausgabe an die Geräte
@@ -207,6 +214,7 @@ class Settings(_Model):
     setup: SetupSettings = Field(default_factory=SetupSettings)
     git: GitSettings = Field(default_factory=GitSettings)
     web: WebSettings = Field(default_factory=WebSettings)
+    live: LiveSettings = Field(default_factory=LiveSettings)
     # Abstand der WLED-Statusabfragen in Sekunden
     status_interval_s: float = Field(default=10.0, ge=2)
 

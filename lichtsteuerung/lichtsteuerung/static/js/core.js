@@ -5,6 +5,9 @@ export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmtA = (ma) => (ma / 1000).toFixed(2);
+/** SVG-Symbol aus static/icons.svg (Lucide). Neben Text dekorativ, sonst aria-label am Knopf setzen. */
+export const icon = (name, cls = "") =>
+  `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="/static/icons.svg#${name}"></use></svg>`;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // ---------- Ereignisse ----------
@@ -32,6 +35,7 @@ export async function api(method, url, body) {
   });
   if (r.status === 204) return null;
   const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && data.pin) emit("pin-required");
   if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
   return data;
 }
@@ -61,17 +65,23 @@ export function toast(msg, isError = false) {
 let ws = null;
 let wsSeq = 0;
 
-export function connect() {
+/** WebSocket öffnen. onOpen: was nach dem (Wieder-)Verbinden geladen wird (Standard: ganzer Zustand).
+ *  frames: false = keine Vorschaubilder schicken lassen (spart Funk, z. B. in der Live-Ansicht). */
+export function connect({ onOpen = loadState, frames = true } = {}) {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws`);
-  ws.onopen = () => { emit("connection", true); loadState(); };
-  ws.onclose = () => { emit("connection", false); setTimeout(connect, 1500); };
+  ws.onopen = () => {
+    if (!frames) ws.send(JSON.stringify({ t: "hello", frames: false }));
+    emit("connection", true);
+    onOpen();
+  };
+  ws.onclose = () => { emit("connection", false); setTimeout(() => connect({ onOpen, frames }), 1500); };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.t === "frames") { store.frames = decodeFrames(m.d); emit("frames", store.frames); }
     else if (m.t === "dframes") { store.dframes = decodeFrames(m.d); emit("dframes", store.dframes); }
     else if (m.t === "live") { store.live = m.d; emit("live", m.d); }
-    else if (m.t === "config") loadState();
+    else if (m.t === "config") onOpen();
     else if (m.t === "effects") emit("effects-changed");
     else if (m.t === "result" && !m.ok) toast(m.error, true);
     else emit("ws:" + m.t, m);
@@ -97,6 +107,19 @@ export function action(name, params = {}) {
     api("POST", `/api/action/${name}`, params).catch((e) => toast(e.message, true));
   }
 }
+
+// ---------- Bildschirm wach halten ----------
+// Tablet am Pult soll nicht ausgehen. Browser erlauben das nur über HTTPS oder auf localhost,
+// über die normale Adresse im WLAN also meist nicht. Dann einfach still weiter.
+let wakeLock = null;
+export async function keepAwake() {
+  if (!("wakeLock" in navigator) || document.visibilityState !== "visible" || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch { wakeLock = null; }
+}
+document.addEventListener("visibilitychange", keepAwake);
 
 // ---------- Hilfen für Anzeige ----------
 
@@ -151,8 +174,8 @@ export function fieldControl(name, spec, value, onChange) {
     const render = (cols) => {
       wrap.innerHTML = `${title}<div class="palette">${cols.map((c, i) =>
         `<span class="swatch"><input type="color" value="${esc(c)}" data-i="${i}">${cols.length > (spec.minItems || 1)
-          ? `<button type="button" class="x" data-del="${i}" title="Farbe entfernen">×</button>` : ""}</span>`).join("")}
-        ${cols.length < (spec.maxItems || 8) ? `<button type="button" class="btn small" data-add>+</button>` : ""}</div>`;
+          ? `<button type="button" class="x" data-del="${i}" title="Farbe entfernen" aria-label="Farbe entfernen">${icon("x")}</button>` : ""}</span>`).join("")}
+        ${cols.length < (spec.maxItems || 8) ? `<button type="button" class="btn small icon" data-add title="Farbe hinzufügen" aria-label="Farbe hinzufügen">${icon("plus")}</button>` : ""}</div>`;
     };
     let cols = [...value];
     render(cols);
@@ -160,9 +183,11 @@ export function fieldControl(name, spec, value, onChange) {
       if (e.target.dataset.i !== undefined) { cols[+e.target.dataset.i] = e.target.value; onChange([...cols]); }
     });
     wrap.addEventListener("click", (e) => {
-      if (e.target.dataset.del !== undefined) { cols.splice(+e.target.dataset.del, 1); render(cols); onChange([...cols]); }
-      if (e.target.dataset.add !== undefined) { cols.push(cols[cols.length - 1] || "#ffffff"); render(cols); onChange([...cols]); }
-      e.preventDefault();
+      const del = e.target.closest("[data-del]");
+      const add = e.target.closest("[data-add]");
+      if (del) { cols.splice(+del.dataset.del, 1); render(cols); onChange([...cols]); }
+      if (add) { cols.push(cols[cols.length - 1] || "#ffffff"); render(cols); onChange([...cols]); }
+      if (e.target.type !== "color") e.preventDefault();
     });
   } else if (spec.enum) {
     const labels = spec.labels || {};
@@ -215,7 +240,11 @@ export function openForm(title, fields, onSubmit, { okLabel = "Speichern" } = {}
     if (f.type === "textarea") {
       return `<label class="full">${esc(f.label)}<textarea name="${f.name}" rows="${f.rows || 6}">${esc(f.value)}</textarea>${hint}</label>`;
     }
-    if (f.type === "info") return `<p class="full muted small">${esc(f.value)}</p>`;
+    if (f.type === "info") {
+      const tone = { ok: "ok", warn: "warnings", bad: "error" }[f.tone] || "muted";
+      const ic = f.tone ? icon({ ok: "check", warn: "triangle-alert", bad: "x" }[f.tone]) : "";
+      return `<p class="full small note ${tone}">${ic}<span>${esc(f.value)}</span></p>`;
+    }
     const attrs = [f.min !== undefined ? `min="${f.min}"` : "", f.max !== undefined ? `max="${f.max}"` : "",
       f.step !== undefined ? `step="${f.step}"` : ""].join(" ");
     return `<label>${esc(f.label)}<input type="${f.type || "text"}" name="${f.name}" value="${esc(f.value)}" ${attrs} ${req}>${hint}</label>`;

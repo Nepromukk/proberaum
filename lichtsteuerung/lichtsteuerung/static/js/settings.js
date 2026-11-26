@@ -5,6 +5,42 @@ import { $, api, esc, on, store, toast } from "./core.js";
 export function initSettings() {
   on("state", render);
   $("#settingsForm").addEventListener("submit", submit);
+  initPin();
+}
+
+// ---------- Zugang (PIN) ----------
+
+async function pinStatus() {
+  try {
+    const r = await api("GET", "/api/pin");
+    $("#pinState").textContent = r.set ? "PIN aktiv" : "ohne PIN";
+    $("#pinState").className = "badge " + (r.set ? "ok" : "");
+    $("#pinClear").disabled = !r.set;
+    $("#pinLogout").hidden = !r.set || r.local;
+  } catch (e) { $("#pinError").textContent = e.message; }
+}
+
+function initPin() {
+  on("tab", (name) => { if (name === "einstellungen") pinStatus(); });
+  $("#pinForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("#pinError").textContent = "";
+    try {
+      await api("PUT", "/api/pin", { pin: $("#pinNew").value });
+      $("#pinNew").value = "";
+      toast("PIN gesetzt. Andere Geräte fragen beim nächsten Öffnen des Editors danach.");
+      pinStatus();
+    } catch (e) { $("#pinError").textContent = e.message; }
+  });
+  $("#pinClear").addEventListener("click", async () => {
+    if (!confirm("PIN entfernen? Dann kann jeder im WLAN den Editor öffnen.")) return;
+    try { await api("PUT", "/api/pin", { pin: null }); toast("PIN entfernt"); pinStatus(); }
+    catch (e) { $("#pinError").textContent = e.message; }
+  });
+  $("#pinLogout").addEventListener("click", async () => {
+    await api("POST", "/api/pin/logout", {}).catch(() => {});
+    location.reload();
+  });
 }
 
 function render() {
@@ -16,6 +52,11 @@ function render() {
     <label>Gamma<input type="number" name="gamma" min="1" max="3" step="0.1" value="${s.color.gamma}">
       <span class="hint">1 = aus. 2,2 = Helligkeitsstufen wirken gleichmäßig, dunkle Töne bleiben sauber</span></label>
     <label>Statusabfrage alle (s)<input type="number" name="status_interval_s" min="2" step="1" value="${s.status_interval_s}"></label>
+
+    <h3 class="full">Live-Ansicht</h3>
+    <label>Effekt für den Strobo-Knopf<select name="strobe_effect">${store.state.effects.map((e) =>
+      `<option value="${esc(e.id)}" ${e.id === s.live.strobe_effect ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>
+      <span class="hint">Läuft, solange „Strobo“ gedrückt ist, über allem</span></label>
 
     <h3 class="full">Raum</h3>
     <label>Breite x (m)<input type="number" name="room_w" min="0.5" step="0.1" value="${s.room.width_m}"></label>
@@ -77,6 +118,7 @@ async function submit(ev) {
       warn_ratio: num("warn_pct") / 100,
     },
     git: { auto_commit: f.get("auto_commit") === "on" },
+    live: { strobe_effect: f.get("strobe_effect") },
     setup: {
       realtime_timeout_s: num("rt_timeout"), fallback_color: f.get("fb_color"),
       fallback_brightness: num("fb_bri") / 100, fallback_effect: f.get("fb_fx"), fallback_preset: parseInt(f.get("fb_preset"), 10),

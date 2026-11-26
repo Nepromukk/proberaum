@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <!-- Eigene App auf dem Startbildschirm: Android Menü → „App installieren“, iOS Teilen → „Zum Home-Bildschirm“ -->
+  <link rel="manifest" href="/static/live-manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Licht Live">
+  <link rel="apple-touch-icon" href="/static/icons/icon-180.png">
+  <title>Licht · Live</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%23ff7a30'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/live.css">
+</head>
+<body class="live">
+<header class="live-top">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>Live</h1>
+  </div>
+  <div class="tempo" aria-label="Tempo">
+    <span class="bpm-num" id="bpm">–</span><span class="bpm-unit">BPM</span>
+    <div class="beat-cells" aria-hidden="true"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
+  </div>
+  <button class="btn live-tap" id="liveTap" title="Im Takt tippen, der erste Tap legt die Eins fest (Taste T)">
+    <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
+  <span class="spacer"></span>
+  <button class="btn icon" id="fullscreen" hidden title="Vollbild" aria-label="Vollbild">
+    <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#maximize"></use></svg></button>
+  <a class="btn icon" id="editorLink" href="/editor" title="Editor" aria-label="Editor öffnen">
+    <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg></a>
+</header>
+
+<div class="offline" id="offline" role="status" hidden>
+  <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#wifi-off"></use></svg>
+  Keine Verbindung zum Rechner. Das Licht läuft weiter, Knöpfe wirken erst wieder mit Verbindung.
+</div>
+
+<main class="live-main">
+  <section aria-labelledby="scenesTitle">
+    <h2 class="live-h" id="scenesTitle">Szenen <span class="muted small" id="sceneState"></span></h2>
+    <div class="live-scenes" id="scenes"></div>
+  </section>
+  <section id="faderBox" aria-labelledby="fadersTitle" hidden>
+    <h2 class="live-h" id="fadersTitle">Fader</h2>
+    <div class="live-faders" id="faders"></div>
+  </section>
+  <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+</main>
+
+<footer class="live-bar">
+  <label class="live-master">
+    <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun-dim"></use></svg>
+    <span class="lbl">Master</span>
+    <input type="range" id="liveMaster" min="0" max="1" step="0.01" class="big-range" aria-label="Master-Helligkeit">
+    <span class="readout" id="liveMasterVal">–</span>
+  </label>
+  <div class="live-buttons">
+    <button class="live-btn blackout" id="liveBlackout" aria-pressed="false">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span>Blackout</span></button>
+    <button class="live-btn freeze" id="liveFreeze" aria-pressed="false" title="Aktuelles Bild anhalten. Szenenwechsel hebt es auf">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#snowflake"></use></svg><span>Einfrieren</span></button>
+    <button class="live-btn hold flash" id="liveFlash" aria-pressed="false" title="Gedrückt halten: alles weiß">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg><span>Flash</span></button>
+    <button class="live-btn hold strobe" id="liveStrobe" aria-pressed="false" title="Gedrückt halten: Strobo über allem">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span>Strobo</span></button>
+  </div>
+</footer>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script type="module" src="/static/js/live.js"></script>
+</body>
+</html>

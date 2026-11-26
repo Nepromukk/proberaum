@@ -54,7 +54,7 @@ class EffectLibrary(Library[Effect]):
                         for holder in (e, *e.layers) for m in holder.mods) or \
                 any(layer.sync != "free" for layer in e.layers)
             out.append({"id": key, "name": e.name, "description": e.description,
-                        "layers": len(e.layers), "audio": audio})
+                        "layers": len(e.layers), "audio": audio, "faders": faders_used(e)})
         return out
 
     def save(self, effect: Effect, key: str | None = None) -> str:
@@ -64,4 +64,10 @@ class EffectLibrary(Library[Effect]):
             raise EffectError([str(e)]) from e
 
 
-__all__ = ["EffectLibrary", "EffectNotFound", "builtin_effects"]
+def faders_used(effect: Effect) -> list[int]:
+    """Welche Fader (1–4) der Effekt als Modulationsquelle nutzt."""
+    return sorted({int(m.source[-1]) for holder in (effect, *effect.layers) for m in holder.mods
+                   if m.source.startswith("fader")})
+
+
+__all__ = ["EffectLibrary", "EffectNotFound", "builtin_effects", "faders_used"]

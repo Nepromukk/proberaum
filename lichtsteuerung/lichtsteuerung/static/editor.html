@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0e0d10">
+  <meta name="theme-color" content="#0b0a0d">
   <!-- Als App auf den Startbildschirm legen (Android: Menü → „App installieren“, iOS: Teilen → „Zum Home-Bildschirm“) -->
   <link rel="manifest" href="/static/manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,36 +13,39 @@
   <link rel="apple-touch-icon" href="/static/icons/icon-180.png">
   <title>Lichtsteuerung</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%23ff7a30'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
-    <span class="dot" id="conn" title="Verbindung zum Server"></span>
+    <span class="brand-mark" aria-hidden="true"></span>
     <h1>Lichtsteuerung</h1>
+    <span class="dot" id="conn" title="Verbindung zum Server" role="img" aria-label="Verbindung zum Server"></span>
   </div>
-  <nav class="tabs">
-    <button data-tab="raum">Raum</button>
-    <button data-tab="szenen">Szenen</button>
-    <button data-tab="effekte">Effekte</button>
-    <button data-tab="audio">Audio</button>
-    <button data-tab="geraete">Geräte</button>
-    <button data-tab="einstellungen">Einstellungen</button>
+  <nav class="tabs" aria-label="Bereiche">
+    <button data-tab="raum"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg>Raum</button>
+    <button data-tab="szenen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg>Szenen</button>
+    <button data-tab="effekte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg>Effekte</button>
+    <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
+    <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
+    <button data-tab="einstellungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>Einstellungen</button>
+    <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
   </nav>
   <div class="controls">
-    <span class="beat-dot" id="beatDot" title="Beat"></span>
+    <span class="beat-dot" id="beatDot" title="Beat" aria-hidden="true"></span>
     <span class="readout bpm" id="bpmHead" title="Tempo">– BPM</span>
-    <button class="btn small" id="tapBtn" title="Tap-Tempo (Taste T)">Tap</button>
+    <button class="btn small" id="tapBtn" title="Tap-Tempo (Taste T)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
     <span class="readout" id="fps" title="Bilder pro Sekunde (Ist / Soll)">– fps</span>
     <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
       <input type="checkbox" id="output"><span>Ausgabe</span>
     </label>
     <label class="fader" title="Master-Helligkeit">
-      <span>Master</span>
-      <input type="range" id="master" min="0" max="1" step="0.01">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun-dim"></use></svg><span class="lbl">Master</span>
+      <input type="range" id="master" min="0" max="1" step="0.01" aria-label="Master-Helligkeit">
       <span class="readout" id="masterVal">–</span>
     </label>
-    <button class="btn danger" id="blackout">Blackout</button>
+    <button class="btn danger" id="blackout" aria-pressed="false" aria-label="Blackout"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span class="lbl">Blackout</span></button>
   </div>
 </header>
 
@@ -100,7 +103,7 @@
         <div class="row wrap">
           <select id="sceneEditList"></select>
           <button class="btn small" id="sceneCapture" title="Die aktuellen Zuweisungen als neue Szene übernehmen">Aus aktuellen Zuweisungen</button>
-          <button class="btn small primary" id="sceneNew">+ Neu</button>
+          <button class="btn small primary" id="sceneNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
         </div>
       </div>
       <div id="sceneEditor"></div>
@@ -113,7 +116,7 @@
       <aside class="card fx-list">
         <div class="card-head"><h2>Bibliothek</h2><span class="spacer"></span>
           <button class="btn small only-narrow" id="fxToggle">Liste ausblenden</button>
-          <button class="btn small primary" id="fxNew">+ Neu</button></div>
+          <button class="btn small primary" id="fxNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button></div>
         <input id="fxSearch" placeholder="Suchen …">
         <div id="fxList" class="fx-items"></div>
         <div id="fxErrors"></div>
@@ -139,7 +142,7 @@
               </div>
               <p class="muted small">Vorschau des Entwurfs. Geht erst mit „Live schalten“ auf die Lampen.</p>
               <label>Ziel<select id="fxTarget"></select></label>
-              <button class="btn primary" id="fxLive">Live schalten</button>
+              <button class="btn primary" id="fxLive"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg>Live schalten</button>
               <label class="check"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
               <div id="fxWarnings" class="warnings"></div>
             </div>
@@ -150,7 +153,7 @@
           <div id="fxEffectMods"></div>
         </div>
         <div id="fxLayers" class="layers"></div>
-        <button class="btn" id="fxAddLayer">+ Ebene</button>
+        <button class="btn" id="fxAddLayer"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Ebene</button>
         <div class="card">
           <div class="card-head"><h2>Mit KI bauen</h2></div>
           <p class="muted small">Wunsch beschreiben, Prompt kopieren und in einen beliebigen KI-Chat einfügen. Die Antwort hier einfügen, sie landet zuerst in der Vorschau.</p>
@@ -158,7 +161,7 @@
           <div class="row wrap">
             <label class="check"><input type="checkbox" id="fxSendCurrent" checked> aktuellen Effekt mitschicken (zum Nachbessern)</label>
             <span class="spacer"></span>
-            <button class="btn primary" id="fxPromptCopy">Prompt kopieren</button>
+            <button class="btn primary" id="fxPromptCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button>
           </div>
           <details id="fxPromptBox"><summary class="small muted">Prompt anzeigen</summary>
             <textarea id="fxPrompt" rows="8" class="mono" readonly></textarea></details>
@@ -202,7 +205,7 @@
           <div class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
         </div>
         <div class="row wrap">
-          <button class="btn primary tap-big" id="bigTap">TAP</button>
+          <button class="btn primary tap-big" id="bigTap"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>TAP</button>
           <button class="btn" id="tempoAuto">Automatisch</button>
           <label>BPM <input type="number" id="bpmSet" min="40" max="300" step="0.1" class="bpm-input"></label>
         </div>
@@ -225,25 +228,25 @@
 
       <div class="card">
         <div class="card-head"><h2>Aufnahme</h2></div>
-        <button class="btn" id="recBtn">Aufnahme starten</button>
+        <button class="btn" id="recBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Aufnahme starten</span></button>
         <p class="small muted" id="recInfo"></p>
         <p class="muted small">Nimmt den Live-Eingang als FLAC auf. Die Aufnahme erscheint unten bei den Dateien und lässt sich zu Hause abspielen.</p>
       </div>
 
       <div class="card wide">
         <div class="card-head"><h2>Dateien &amp; Zeitleiste</h2>
-          <label class="btn small primary upload">Datei hochladen<input type="file" id="fileUpload" accept="audio/*,.flac,.wav,.mp3,.ogg,.aiff" hidden></label>
+          <label class="btn small primary upload"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Datei hochladen<input type="file" id="fileUpload" accept="audio/*,.flac,.wav,.mp3,.ogg,.aiff" hidden></label>
         </div>
         <span class="small muted" id="uploadInfo"></span>
         <div id="fileList" class="file-list"></div>
         <div id="transport" hidden>
           <canvas id="timeline" class="timeline"></canvas>
           <div class="row wrap">
-            <button class="btn small" id="tBack">−10 s</button>
-            <button class="btn small primary" id="tPlay">▶ Abspielen</button>
-            <button class="btn small" id="tFwd">+10 s</button>
-            <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen">Nächster Drop</button>
-            <button class="btn small" id="tLoopMode" title="Danach auf der Zeitleiste ziehen = Schleife setzen (mit Maus auch Shift + Ziehen)">Schleife ziehen</button>
+            <button class="btn small" id="tBack"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rewind"></use></svg>10 s</button>
+            <button class="btn small primary" id="tPlay"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg><span>Abspielen</span></button>
+            <button class="btn small" id="tFwd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#fast-forward"></use></svg>10 s</button>
+            <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#skip-forward"></use></svg>Nächster Drop</button>
+            <button class="btn small" id="tLoopMode" title="Danach auf der Zeitleiste ziehen = Schleife setzen (mit Maus auch Shift + Ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#repeat"></use></svg>Schleife ziehen</button>
             <button class="btn small" id="tLoopOff">Schleife aus</button>
             <span class="readout" id="tTime"></span>
             <span class="spacer"></span>
@@ -255,7 +258,7 @@
 
       <div class="card">
         <div class="card-head"><h2>Fader</h2></div>
-        <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“). Später auch per MIDI.</p>
+        <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“). In der Live-Ansicht mit Namen pro Szene. Später auch per MIDI.</p>
         <div class="faders">
           <label>1<input type="range" data-fader="1" min="0" max="1" step="0.01"></label>
           <label>2<input type="range" data-fader="2" min="0" max="1" step="0.01"></label>
@@ -277,12 +280,12 @@
       <div class="card-head">
         <h2>Geräte</h2>
         <div class="row wrap">
-          <button class="btn" id="discoverMdns">Suchen (mDNS)</button>
+          <button class="btn" id="discoverMdns"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>Suchen (mDNS)</button>
           <input id="scanCidr" class="cidr" placeholder="192.168.50.0/24" title="Subnetz für den Scan">
           <button class="btn" id="discoverScan">Netz scannen</button>
           <button class="btn" id="setupAll" title="WLED-Einstellungen aller eigenen Geräte prüfen und einrichten">Alle eigenen einrichten …</button>
           <button class="btn" id="measureLatency" title="Wie schnell kommen die Lichtdaten per WLAN an? Schlägt den Licht-Vorlauf vor">Latenz messen</button>
-          <button class="btn primary" id="addDevice">+ Gerät</button>
+          <button class="btn primary" id="addDevice"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Gerät</button>
         </div>
       </div>
       <div id="discoverResult" class="discover hidden"></div>
@@ -307,7 +310,7 @@
     <div class="card">
       <div class="card-head">
         <h2>Netzteile</h2>
-        <button class="btn primary" id="addPsu">+ Netzteil</button>
+        <button class="btn primary" id="addPsu"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Netzteil</button>
       </div>
       <div id="psus"></div>
     </div>
@@ -318,6 +321,17 @@
     <div class="card">
       <form id="settingsForm" class="grid-form"></form>
       <p class="muted small" id="dataInfo"></p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
+      <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Szenen schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
+      <form id="pinForm" class="row wrap">
+        <label>Neue PIN <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="new-password" placeholder="4–12 Ziffern" class="bpm-input"></label>
+        <button class="btn primary" type="submit">PIN setzen</button>
+        <button class="btn danger" type="button" id="pinClear">PIN entfernen</button>
+        <button class="btn" type="button" id="pinLogout" hidden>Abmelden</button>
+      </form>
+      <p class="error" id="pinError"></p>
     </div>
   </section>
 </main>

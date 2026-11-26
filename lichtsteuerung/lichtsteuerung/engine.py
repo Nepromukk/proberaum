@@ -5,8 +5,8 @@ jedes Bildes. Klicks im Browser oder viele Clients bremsen das Licht dadurch nic
 
 Pipeline pro Bild (Werte 0..1):
   Audio/Takt-Kontext → Effekte weiterzählen → pro Gerät rendern (empfundene Helligkeit)
-  → Überblendung → Master × Helligkeitsgrenze → Identifizieren → Blackout
-  → Gamma (→ linear) → Farbabgleich → Strombegrenzung → 8 Bit → DDP
+  → Überblendung (oder eingefrorenes Bild) → Master × Helligkeitsgrenze → Identifizieren → Blackout
+  → Strobo/Flash (Live-Halten-Knöpfe) → Gamma (→ linear) → Farbabgleich → Strombegrenzung → 8 Bit → DDP
 Die Vorschau im Browser bekommt die gesendeten Werte zurückgerechnet in empfundene Helligkeit.
 
 Zusätzlich gibt es einen Entwurf (Effekt-Editor): wird mitgerechnet, aber nie gesendet.
@@ -46,6 +46,10 @@ MIN_GAP = 0.016
 ALIGN_FRAMES = 4
 # Letztes Stück vor einem Bild genau schlafen statt auf das Ereignis zu warten
 FINE_WAIT = 0.002
+
+# Halten-Knöpfe (Flash, Strobo): so lange wirkt ein "an", wenn der Browser nichts mehr schickt.
+# Der Browser wiederholt "an" alle 0,4 s. Reißt das WLAN ab, geht der Knopf von selbst aus.
+HOLD_TIMEOUT = 1.2
 
 # Ab dieser Absenkung zählt ein Bild für die Warnung "oft begrenzt" (1–2 % sieht man nicht)
 NOTICEABLE = 0.97
@@ -107,6 +111,12 @@ class Engine:
         self._fade_len = 0.0
         self._draft: tuple[str, CompiledEffect] | None = None
         self._identify: dict[str, float] = {}
+        # Live-Knöpfe: Flash/Strobo bis zu dieser Zeit (monotonic), Freeze hält das letzte Effektbild
+        self._flash_until = 0.0
+        self._strobe_until = 0.0
+        self._strobe: Assignment | None = None
+        self._frozen = False
+        self._freeze_frames: dict[str, np.ndarray] | None = None
         self._last_ctx = ModContext()
         self._snapshot_due = False
 
@@ -169,6 +179,23 @@ class Engine:
 
     def identify(self, device_id: str, seconds: float = 5.0) -> None:
         self._cmds.put(("identify", (device_id, float(seconds))))
+
+    def set_flash(self, on: bool) -> None:
+        """Halten-Knopf: alles weiß (bis zur Helligkeitsgrenze, auch über Blackout und Master)."""
+        self._cmds.put(("flash", bool(on)))
+        self._wake.set()
+
+    def set_strobe(self, on: bool, effect_id: str | None = None, effect: Effect | None = None) -> None:
+        """Halten-Knopf: Strobo-Effekt über allem. Beim ersten "an" mit Effekt."""
+        self._cmds.put(("strobe", (bool(on), effect_id, effect)))
+        self._wake.set()
+
+    def set_freeze(self, on: bool) -> None:
+        """Aktuelles Effektbild einfrieren. Master, Blackout und Halten-Knöpfe wirken weiter."""
+        self._cmds.put(("freeze", bool(on)))
+
+    def toggle_freeze(self) -> None:
+        self._cmds.put(("freeze_toggle", None))
 
     def sync(self, timeout: float = 0.5) -> bool:
         """Warten, bis die Render-Schleife alle bisher geschickten Befehle übernommen hat."""
@@ -319,6 +346,8 @@ class Engine:
                 for target, a in list(self._assign.items()):
                     if a.effect_id == effect_id:
                         self._assign[target] = Assignment(a.spec, CompiledEffect(effect, a.compiled), effect_id)
+                if self._strobe is not None and self._strobe.effect_id == effect_id:
+                    self._strobe = Assignment(self._strobe.spec, CompiledEffect(effect, self._strobe.compiled), effect_id)
             elif cmd == "draft":
                 target, effect = arg
                 if effect is None:
@@ -329,6 +358,26 @@ class Engine:
             elif cmd == "identify":
                 dev_id, seconds = arg
                 self._identify[dev_id] = time.monotonic() + seconds
+            elif cmd == "flash":
+                self._flash_until = time.monotonic() + HOLD_TIMEOUT if arg else 0.0
+            elif cmd == "strobe":
+                on, effect_id, effect = arg
+                if effect is not None and (self._strobe is None or self._strobe.effect_id != effect_id):
+                    self._strobe = Assignment({"effect": effect_id}, CompiledEffect(effect), effect_id)
+                if on and self._strobe is not None:
+                    if self._strobe_until <= time.monotonic():
+                        # Frisch gedrückt: Blitzfolge von vorn, damit der erste Blitz sofort kommt
+                        self._strobe = Assignment(self._strobe.spec, CompiledEffect(self._strobe.compiled.effect),
+                                                  self._strobe.effect_id)
+                    self._strobe_until = time.monotonic() + HOLD_TIMEOUT
+                else:
+                    self._strobe_until = 0.0
+            elif cmd == "freeze":
+                self._frozen = arg
+                self._freeze_frames = None
+            elif cmd == "freeze_toggle":
+                self._frozen = not self._frozen
+                self._freeze_frames = None
             elif cmd == "sync":
                 self._update_snapshot()
                 arg.set()
@@ -386,26 +435,39 @@ class Engine:
         ctx = self._context(dt)
         self._last_ctx = ctx
 
-        compiled = {id(a.compiled): a.compiled for a in self._assign.values()}
-        if self._fade_from:
-            compiled.update({id(a.compiled): a.compiled for a in self._fade_from.values()})
+        now = time.monotonic()
+        frozen = self._freeze_frames if self._frozen else None
+        strobe = self._strobe if self._strobe is not None and now < self._strobe_until else None
+
+        compiled: dict[int, CompiledEffect] = {}
+        if frozen is None:
+            compiled = {id(a.compiled): a.compiled for a in self._assign.values()}
+            if self._fade_from:
+                compiled.update({id(a.compiled): a.compiled for a in self._fade_from.values()})
         if self._draft:
             compiled[id(self._draft[1])] = self._draft[1]
+        if strobe is not None:
+            compiled[id(strobe.compiled)] = strobe.compiled
         for c in compiled.values():
             c.advance(dt, ctx)
 
         frames: dict[str, np.ndarray] = {}
         for d in devices:
+            if frozen is not None and d.id in frozen and len(frozen[d.id]) == d.pixel_count:
+                frames[d.id] = frozen[d.id].copy()
+                continue
             f = self._render_device(self._lookup(self._assign, d), d)
             if self._fade_from is not None:
                 old = self._render_device(self._lookup(self._fade_from, d), d)
                 k = min(1.0, self._fade_t / self._fade_len)
                 f = old * (1.0 - k) + f * k
             frames[d.id] = f
-        if self._fade_from is not None:
+        if self._fade_from is not None and frozen is None:
             self._fade_t += dt
             if self._fade_t >= self._fade_len:
                 self._fade_from = None
+        if self._frozen and frozen is None:
+            self._freeze_frames = {k: v.copy() for k, v in frames.items()}
 
         # Entwurf (Editor): wie live, aber ohne Master/Blackout und ohne Senden
         draft_frames = None
@@ -435,6 +497,16 @@ class Engine:
         if self._blackout:
             for f in frames.values():
                 f[:] = 0.0
+
+        # Live-Halten-Knöpfe: über allem, auch über Master und Blackout, aber nie über die Helligkeitsgrenze
+        flash = now < self._flash_until
+        if strobe is not None or flash:
+            for d in devices:
+                cap = device_max_brightness(d, self._settings)
+                if flash:
+                    frames[d.id][:] = cap
+                else:
+                    frames[d.id] = self._render_device(strobe, d) * cap
 
         out, preview, report = self._finish(frames)
         if self._output:
@@ -483,6 +555,9 @@ class Engine:
             "frames": self._frames,
             "send_errors": self._sender.errors,
             "fading": self._fade_from is not None,
+            "live": {"flash": time.monotonic() < self._flash_until,
+                     "strobe": self._strobe is not None and time.monotonic() < self._strobe_until,
+                     "frozen": self._frozen},
             "draft": self._draft[0] if self._draft else None,
             "runtime": {
                 "master": self._master,

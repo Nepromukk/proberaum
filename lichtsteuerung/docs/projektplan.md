@@ -10,9 +10,16 @@
 | 2 – Effekt-Engine | ✅ umgesetzt |
 | 3 – Audio | ✅ umgesetzt |
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
-| 5 – Live & App | teilweise: Oberfläche für Handy und Tablet optimiert, als App installierbar. Offen: eigene Live-Ansicht, Makros, Flash/Freeze, PIN |
+| 5 – Live & App | ✅ umgesetzt: Live-Ansicht `/live` als eigene App, PIN für den Editor, neues Design. Offen: Gruppen an/aus |
 
-Alles getestet gegen den WLED-Simulator (167 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
+Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
+
+**Entscheidungen aus Phase 5:**
+- **Makros = benannte Fader:** Effekte koppeln Parameter über die Modulation an Fader 1–4, jeweils mit eigenem Bereich. Die Szene gibt den Fadern Namen („Intensität“). Die Live-Ansicht zeigt nur Fader, die die aktive Szene nutzt oder benennt.
+- **Flash und Strobo nur solange gedrückt**, beide über Master und Blackout, aber nie über Helligkeits- und Stromgrenze. Der Browser wiederholt „an“ alle 0,4 s, ohne Nachricht schaltet der Server nach 1,2 s ab (WLAN-Abriss). Strobo-Effekt wählbar.
+- **Einfrieren** hält das Effektbild an, ein Szenenwechsel hebt es auf.
+- **PIN nur für den Editor**, Live bleibt frei, vom Rechner selbst immer ohne PIN. PIN gehasht in `secret.json`, nicht in Git. Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS).
+- **Design:** Designsystem mit dem Skill ui-ux-pro-max erzeugt und an das Dungeon-Thema angepasst, siehe `design-system/MASTER.md`. Schrift (Inter, Cinzel) und Symbole (Lucide) lokal, damit alles ohne Internet läuft.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.

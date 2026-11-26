@@ -30,6 +30,18 @@ class Scene(BaseModel):
     fade_s: float = Field(2.0, ge=0, le=60, description="Überblendzeit beim Aktivieren")
     color: str = Field("#ff7a30", pattern=r"^#[0-9a-fA-F]{6}$", description="Farbe des Knopfs in der Live-Ansicht")
     entries: list[SceneEntry] = Field(default_factory=list, max_length=128)
+    # Namen der Fader 1–4 in der Live-Ansicht, z. B. "Intensität". Leer = "Fader N"
+    faders: list[str] = Field(default_factory=list, max_length=4)
+
+    @field_validator("faders")
+    @classmethod
+    def _fader_names(cls, v: list[str]) -> list[str]:
+        v = [x.strip() for x in v]
+        if any(len(x) > 24 for x in v):
+            raise ValueError("Fadername höchstens 24 Zeichen")
+        while v and not v[-1]:
+            v.pop()
+        return v
 
     @field_validator("entries")
     @classmethod
@@ -60,5 +72,5 @@ class SceneLibrary(Library[Scene]):
 
     def list(self) -> list[dict[str, Any]]:
         return [{"id": k, "name": s.name, "description": s.description, "fade_s": s.fade_s,
-                 "color": s.color, "entries": [e.model_dump() for e in s.entries]}
+                 "color": s.color, "entries": [e.model_dump() for e in s.entries], "faders": list(s.faders)}
                 for k, s in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower())]

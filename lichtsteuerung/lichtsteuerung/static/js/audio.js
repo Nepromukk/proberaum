@@ -1,7 +1,7 @@
 // Tab „Audio": Quelle, Analyse (Pegel, BPM, Abschnitt), Tap-Tempo, Aufnahme, Dateien mit Zeitleiste,
 // Fader und Feineinstellung. Dazu BPM/Beat-Anzeige und Tap in der Kopfzeile.
 
-import { $, $$, action, api, debounce, esc, on, store, toast } from "./core.js";
+import { $, $$, action, api, debounce, esc, icon, on, store, toast } from "./core.js";
 
 const SECTION_LABELS = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", buildup: "Build-up", drop: "DROP" };
 let audio = null;          // letzter Audio-Status
@@ -180,7 +180,7 @@ function bar(el, v) { el.style.width = `${Math.round(Math.min(1, Math.max(0, v))
 function renderStatus() {
   const a = audio;
   renderAsio();
-  $("#bpmHead").textContent = `${a.bpm.toFixed(1)} BPM`;
+  $("#bpmHead").innerHTML = `${a.bpm.toFixed(1)}<span class="unit"> BPM</span>`;
   $("#bpmBig").textContent = a.bpm.toFixed(1);
   $("#tempoMode").textContent = a.manual ? "manuell (Tap)" : a.aubio ? `automatisch · Sicherheit ${a.confidence}` : "fest (aubio fehlt)";
   if (document.activeElement !== $("#bpmSet")) $("#bpmSet").value = a.bpm.toFixed(1);
@@ -210,17 +210,20 @@ function renderStatus() {
       : `Datei: Licht wird ${L.lookahead_ms} ms vor dem Ton gerechnet (Licht-Vorlauf), Takt, Pegel und Drops kommen also gleichzeitig mit dem Ton an.`
         + (L.lookahead_ok ? "" : " <b>Vorlauf größer als der Ausgabepuffer: Datei neu öffnen.</b>");
   const rec = a.recording;
-  $("#recBtn").textContent = rec ? "Aufnahme stoppen" : "Aufnahme starten";
+  $("#recBtn span").textContent = rec ? "Aufnahme stoppen" : "Aufnahme starten";
   $("#recBtn").classList.toggle("danger", !!rec);
   $("#recBtn").disabled = src.kind !== "live";
-  $("#recInfo").textContent = rec ? `● ${rec.file} · ${fmtTime(rec.seconds)}` : src.kind === "live" ? "" : "Nur mit Live-Eingang";
+  $("#recInfo").innerHTML = rec ? `${icon("circle-dot", "rec-dot")} ${esc(rec.file)} · ${fmtTime(rec.seconds)}` : src.kind === "live" ? "" : "Nur mit Live-Eingang";
   for (const el of $$("[data-fader]")) {
     if (document.activeElement !== el) el.value = a.faders[+el.dataset.fader - 1];
   }
   const fileOpen = src.kind === "file";
   $("#transport").hidden = !fileOpen;
   if (fileOpen) {
-    $("#tPlay").textContent = src.playing ? "⏸ Pause" : "▶ Abspielen";
+    if ($("#tPlay").dataset.playing !== String(src.playing)) {
+      $("#tPlay").dataset.playing = String(src.playing);
+      $("#tPlay").innerHTML = src.playing ? `${icon("pause")}<span>Pause</span>` : `${icon("play")}<span>Abspielen</span>`;
+    }
     const an = a.analysis || {};
     $("#analysisInfo").textContent = an.state === "running" ? `Analysiere … ${Math.round(an.progress * 100)} %`
       : an.state === "error" ? `Analyse fehlgeschlagen: ${an.error}` : "";
@@ -259,7 +262,7 @@ async function loadFiles() {
         <span class="muted small">${fmtTime(f.duration)}${f.bpm ? ` · ${f.bpm} BPM` : ""}${f.drops != null ? ` · ${f.drops} Drops` : ""} · ${(f.size / 1e6).toFixed(1)} MB</span>
         <span class="spacer"></span>
         <button class="btn small ${f.open ? "active" : ""}" data-file="${esc(f.name)}" data-act="open">${f.open ? "Geöffnet" : "Öffnen"}</button>
-        <button class="btn small danger" data-file="${esc(f.name)}" data-act="delete">✕</button>
+        <button class="btn small icon danger" data-file="${esc(f.name)}" data-act="delete" title="Datei löschen" aria-label="${esc(f.name)} löschen">${icon("trash-2")}</button>
       </div>`).join("") : `<p class="muted small">Noch keine Dateien. Set-Mitschnitt hochladen oder im Proberaum aufnehmen.</p>`;
   } catch (e) { toast(e.message, true); }
 }
