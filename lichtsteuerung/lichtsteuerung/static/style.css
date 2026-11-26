@@ -340,6 +340,35 @@ label.upload { cursor: pointer; }
 .cal-ch.c-R { color: #ff7b7b; } .cal-ch.c-G { color: #63d471; } .cal-ch.c-B { color: #82a9ff; }
 
 /* ---------- Gruppen-Dialog ---------- */
+/* Segmente */
+.item.segment { margin-left: 28px; position: relative; background: var(--card); border-style: dashed; }
+.item.segment::before { content: ""; position: absolute; left: -18px; top: -9px; bottom: 50%; width: 12px;
+  border-left: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); border-bottom-left-radius: 6px; }
+.seg-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: var(--s3); }
+.seg-bar { position: relative; height: 22px; border-radius: 6px; background: repeating-linear-gradient(90deg, #000 0 6px, #111014 6px 8px);
+  border: 1px solid var(--line); overflow: hidden; margin: 4px 0 0; }
+.seg-bar span { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; color: var(--on-accent); font-size: 12px;
+  font-weight: 700; border-right: 1px solid var(--bg); overflow: hidden; }
+.seg-free { min-height: 1.2em; margin: 4px 0 var(--s2); }
+.seg-list { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+.seg-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 92px 92px auto; gap: var(--s2); align-items: end;
+  background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--s2) var(--s3); }
+.seg-row label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.seg-row input { width: 100%; min-width: 0; }
+.seg-swatch { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--on-accent);
+  font-size: 12px; font-weight: 700; align-self: center; }
+.seg-meta { grid-column: 2 / -1; }
+@media (max-width: 560px) {
+  .item.segment { margin-left: 14px; }
+  .item.segment::before { left: -10px; width: 6px; }
+  .seg-row { grid-template-columns: 26px 1fr 1fr auto; }
+  .seg-name { grid-column: 2 / -1; }
+  .seg-row > label:not(.seg-name) { grid-row: 2; }
+  .seg-row > label:nth-of-type(2) { grid-column: 2; }
+  .seg-row > label:nth-of-type(3) { grid-column: 3; }
+  .seg-row > [data-del] { grid-row: 2; grid-column: 4; }
+}
+
 .group-list { display: grid; gap: var(--s3); margin: var(--s3) 0; }
 .group-card { background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--s3); display: grid; gap: var(--s2); }
 .group-card p { margin: 0; }

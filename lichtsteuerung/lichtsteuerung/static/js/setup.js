@@ -68,7 +68,7 @@ async function showPlan(devId) {
 }
 
 async function setupAll() {
-  const devs = store.state.devices.filter((d) => d.type !== null && d.enabled);
+  const devs = store.state.devices.filter((d) => d.type !== null && d.enabled && !d.controller);
   if (!devs.length) return toast("Keine eigenen Geräte (mit Typ) vorhanden", true);
   const plans = [];
   for (const d of devs) {
@@ -140,7 +140,8 @@ async function measureLatency() {
 
 function renderCalibration() {
   const box = $("#calDevices");
-  box.innerHTML = store.state.devices.map((d) => {
+  // Segmente erben den Farbabgleich ihres Geräts (gleiche LEDs)
+  box.innerHTML = store.state.devices.filter((d) => !d.controller).map((d) => {
     const g = d.color_gain || d.gain;
     return `<div class="cal-row" data-cal="${esc(d.id)}">
       <span class="cal-name">${esc(d.id)}${d.color_gain ? "" : ' <span class="muted small">(Standard)</span>'}</span>

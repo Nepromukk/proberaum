@@ -224,6 +224,14 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         core.delete_device(dev_id)
         return "", 204
 
+    @app.put("/api/devices/<dev_id>/segments")
+    def api_segments(dev_id: str):
+        return jsonify(core.set_segments(dev_id, body().get("segments")))
+
+    @app.get("/api/devices/<dev_id>/wled-segments")
+    def api_wled_segments(dev_id: str):
+        return jsonify(segments=core.wled_segments(dev_id))
+
     @app.get("/api/devices/<dev_id>/setup")
     def api_setup_plan(dev_id: str):
         return jsonify(core.setup_plan(dev_id))

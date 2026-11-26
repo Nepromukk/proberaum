@@ -5,7 +5,7 @@ Bei Überschreitung wird die Helligkeit proportional gesenkt (nicht abgeschnitte
 Farben und Verläufe bleiben dadurch erhalten.
 
 Reihenfolge:
-1. Grenze pro Gerät
+1. Grenze pro Gerät (Segmente eines Controllers teilen sich seine Grenze)
 2. Grenze pro Netzteil-Gruppe: alle Geräte am selben Netzteil teilen sich das Budget
    und werden mit demselben Faktor gedimmt
 """
@@ -36,32 +36,44 @@ def estimate_ma(frame: np.ndarray, ma_per_channel: float, idle_ma_per_led: float
 
 
 def apply_limits(frames: dict[str, np.ndarray], devices: list[Device], psus: list[Psu],
-                 settings: Settings) -> PowerReport:
-    """Begrenzt die Bilder in-place. frames: Geräte-ID → float-Array (n, 3), Werte 0..1."""
+                 settings: Settings, owner: dict[str, str] | None = None) -> PowerReport:
+    """Begrenzt die Bilder in-place. frames: Geräte-/Segment-ID → float-Array (n, 3), Werte 0..1.
+
+    owner: Segment-ID → Controller-ID. Segmente eines Controllers teilen sich dessen Stromgrenze und
+    Netzteil. Für aufgeteilte Controller steht die Summe zusätzlich unter ihrer eigenen ID im Bericht."""
     p = settings.power
+    owner = owner or {}
+    by_id = {d.id: d for d in devices}
     rep = PowerReport()
     idle_ma: dict[str, float] = {}
     color_ma: dict[str, float] = {}
+    members: dict[str, list[str]] = {}
+    for uid in frames:
+        members.setdefault(owner.get(uid, uid), []).append(uid)
 
-    for d in devices:
-        f = frames.get(d.id)
-        if f is None:
+    for cid, ids in members.items():
+        ctrl = by_id.get(cid)
+        if ctrl is None:
             continue
-        idle, color = estimate_ma(f, p.ma_per_channel, p.idle_ma_per_led)
-        rep.device_raw_ma[d.id] = idle + color
-        limit_ma = device_limit_a(d, settings) * 1000.0
+        for uid in ids:
+            idle_ma[uid], color_ma[uid] = estimate_ma(frames[uid], p.ma_per_channel, p.idle_ma_per_led)
+            rep.device_raw_ma[uid] = idle_ma[uid] + color_ma[uid]
+        idle = sum(idle_ma[u] for u in ids)
+        color = sum(color_ma[u] for u in ids)
+        limit_ma = device_limit_a(ctrl, settings) * 1000.0
         factor = 1.0
         if idle + color > limit_ma and color > 0:
             factor = max(0.0, (limit_ma - idle) / color)
-        idle_ma[d.id] = idle
-        color_ma[d.id] = color * factor
-        rep.device_factor[d.id] = factor
+        for uid in ids:
+            color_ma[uid] *= factor
+            rep.device_factor[uid] = factor
 
     psu_by_id = {x.id: x for x in psus}
     groups: dict[str, list[str]] = {}
-    for d in devices:
-        if d.id in color_ma and d.psu in psu_by_id:
-            groups.setdefault(d.psu, []).append(d.id)
+    for cid, ids in members.items():
+        ctrl = by_id.get(cid)
+        if ctrl is not None and ctrl.psu in psu_by_id:
+            groups.setdefault(ctrl.psu, []).extend(u for u in ids if u in color_ma)
 
     for psu_id, ids in groups.items():
         budget_ma = psu_by_id[psu_id].budget_a * 1000.0
@@ -80,4 +92,12 @@ def apply_limits(frames: dict[str, np.ndarray], devices: list[Device], psus: lis
         if factor < 1.0:
             frames[dev_id] *= factor
         rep.device_ma[dev_id] = idle_ma[dev_id] + color_ma[dev_id]
+
+    # Aufgeteilte Controller: Summe ihrer Segmente, für Anzeige und Warnung
+    for cid, ids in members.items():
+        if cid in frames or cid not in by_id:
+            continue
+        rep.device_raw_ma[cid] = sum(rep.device_raw_ma[u] for u in ids)
+        rep.device_ma[cid] = sum(rep.device_ma[u] for u in ids)
+        rep.device_factor[cid] = min(rep.device_factor[u] for u in ids)
     return rep

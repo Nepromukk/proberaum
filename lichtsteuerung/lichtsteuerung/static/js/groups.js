@@ -1,12 +1,12 @@
 // Gruppen verwalten: Geräte per Antippen zu Gruppen zusammenfassen, Gruppen anlegen, umbenennen, löschen.
 // Geöffnet über jeden Knopf mit data-groups="<id einer Ziel-Auswahl>". Eine neu angelegte Gruppe wird dort gleich gewählt.
 
-import { $, api, esc, icon, loadState, store, toast } from "./core.js";
+import { $, api, esc, icon, loadState, orderedDevices, store, toast } from "./core.js";
 
 let model = [];          // [{name, orig, members: Set}] – orig = Name beim Öffnen (für Umbenennen), null = neu
 let returnTo = null;     // Ziel-Auswahl, aus der geöffnet wurde
 
-const devLabel = (d) => d.name ? `${d.id} · ${d.name}` : d.id;
+const devLabel = (d) => (d.name ? `${d.id} · ${d.name}` : d.id) + ((d.segments || []).length ? " (alle Segmente)" : "");
 
 /** In welchen Szenen wird die Gruppe genutzt? */
 function usedIn(name) {
@@ -25,7 +25,7 @@ function open(selectId) {
 }
 
 function render() {
-  const devices = store.state.devices;
+  const devices = orderedDevices();
   $("#groupsList").innerHTML = model.length ? model.map((g, i) => {
     const used = g.orig ? usedIn(g.orig) : [];
     return `<div class="group-card" data-i="${i}">

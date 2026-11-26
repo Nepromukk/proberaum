@@ -34,6 +34,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
 | **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Szenen, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
+| **Segmente** | LEDs an einem WLED-Gerät in Teile aufteilen (z. B. ein Streifen über zwei Wände), jedes Teil wie ein eigenes Gerät: eigene Lage, Gruppen, Effekte. Bereiche auch aus WLED übernehmbar |
 | **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
@@ -197,7 +198,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Szenen** | Szene antippen = Überblendung dorthin. Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
-| **Geräte** | Suchen, Einrichten, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
+| **Geräte** | Suchen, Einrichten, Segmente, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
 
@@ -215,7 +216,18 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 
 **Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
 
-**Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
+**Segmente:** Im Tab Geräte beim Gerät auf **Segmente**. Dort Bereiche anlegen („von LED“, „bis LED“, gezählt ab 1 wie in WLED) oder mit **Aus WLED übernehmen** die Segmente lesen, die in der WLED-Oberfläche des Geräts eingestellt sind. Jedes Segment bekommt die ID `<Gerät>.<Nr>`, z. B. `adegan-101.1`, und taucht danach überall wie ein eigenes Gerät auf: Raumansicht, Gruppen, Ziele für Effekte und Szenen, Blinken. Ein neues Segment liegt im Raum genau dort, wo seine LEDs am Gerät waren.
+
+| Was | Wo es hingehört |
+|---|---|
+| IP, Ports, Netzteil, Stromgrenze, WLED-Einrichtung, Status | beim Gerät. Die Stromgrenze gilt für alle Segmente zusammen |
+| Lage im Raum, Name, Typ, Gruppen, Helligkeitsgrenze, Effekt | beim Segment. Gruppen, Helligkeitsgrenze und Farbabgleich des Geräts gelten mit, solange das Segment keine eigenen hat |
+| Effekt auf dem Gerät | gilt für alle seine Segmente, bestehende Szenen laufen also weiter. Ein Effekt auf einem Segment geht vor |
+| LEDs ohne Segment | bleiben dunkel |
+
+Gesendet wird weiter ein Bild pro WLED-Gerät, die Segmente werden vorher zusammengesetzt. Das kostet keine Latenz. Segmente, die in WLED eingestellt sind, spielen für die Ausgabe keine Rolle, das Programm schickt immer den ganzen Streifen. Gerät löschen löscht seine Segmente mit, alle Segmente entfernen hebt die Aufteilung auf.
+
+**Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A, Segmente teilen sich die Grenze ihres Geräts), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
 
 ## Live-Ansicht
 
@@ -327,13 +339,14 @@ lichtsteuerung/
     effects/        Effekt-Format, Generatoren, Modulation, Prüfung, KI-Prompt, Beispiele
     audio/          Analyse, Taktuhr, Quellen, Vorab-Analyse
     scenes.py       Szenen
+    segments.py     Segmente: Teile eines WLED-Geräts als eigene Geräte
     wled_setup.py   Geräte-Einrichtung
     service.py      Start mit dem Rechner
     power.py, ddp.py, geometry.py, models.py, datastore.py, library.py, …
     sim.py          WLED-Simulator
     static/         Oberfläche (HTML/JS-Module ohne Build-Schritt): editor.html, live.html,
                     Schrift und Symbole lokal (fonts/, icons.svg, siehe LICENSES.md)
-  tests/            pytest (174 Tests, inkl. Ende-zu-Ende gegen den Simulator)
+  tests/            pytest (192 Tests, inkl. Ende-zu-Ende gegen den Simulator)
   docs/             Projektplan, Effekt-Format
   design-system/    Farben, Schrift, Regeln der Oberfläche (MASTER.md, pages/live.md)
   daten/            Datenordner (entsteht beim ersten Start)

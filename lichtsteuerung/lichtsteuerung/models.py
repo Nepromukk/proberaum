@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ShapeKind = Literal["line", "point", "matrix", "cylinder"]
 
@@ -250,9 +250,9 @@ class Psu(_Model):
 
 
 class Device(_Model):
-    id: str = Field(pattern=ID_PATTERN)  # in der Regel der Hostname, z. B. adegan-101
+    id: str = Field(pattern=ID_PATTERN)  # in der Regel der Hostname, z. B. adegan-101, Segmente adegan-101.1
     name: str = ""
-    host: str = Field(min_length=1)       # IP-Adresse oder Hostname
+    host: str = ""                        # IP-Adresse oder Hostname, bei Segmenten leer
     ddp_port: int = Field(default=4048, ge=1, le=65535)
     http_port: int = Field(default=80, ge=1, le=65535)
     pixel_count: int = Field(gt=0, le=10000)
@@ -270,7 +270,18 @@ class Device(_Model):
     color_gain: tuple[float, float, float] | None = None
     geometry: Geometry = Field(default_factory=Geometry)
     mac: str | None = None
+    # Segment: Teil der LEDs eines anderen Geräts (Controller), wird wie ein eigenes Gerät behandelt.
+    # IP, Ports, Netzteil, Stromgrenze und WLED-Einrichtung kommen dann vom Controller (siehe segments.py).
+    controller: str | None = Field(default=None, pattern=ID_PATTERN)
+    start: int = Field(default=0, ge=0, le=9999)   # erste LED des Segments am Controller, ab 0
 
+    @model_validator(mode="after")
+    def _host_or_controller(self):
+        if self.controller is None and not self.host.strip():
+            raise ValueError("IP-Adresse oder Hostname fehlt")
+        if self.controller == self.id:
+            raise ValueError("Ein Gerät kann nicht sein eigenes Segment sein")
+        return self
 
     @field_validator("color_gain")
     @classmethod
@@ -278,6 +289,30 @@ class Device(_Model):
         if v is not None and not all(0 <= x <= 1 for x in v):
             raise ValueError("Farbabgleich: Werte zwischen 0 und 1")
         return v
+
+
+def check_segments(devices: list[Device]) -> None:
+    """Segmente prüfen: Controller vorhanden, Bereich passt, keine Überschneidung. ValueError sonst."""
+    by_id = {d.id: d for d in devices}
+    ranges: dict[str, list[tuple[int, int, str]]] = {}
+    for d in devices:
+        if d.controller is None:
+            continue
+        c = by_id.get(d.controller)
+        if c is None:
+            raise ValueError(f"Segment {d.id}: Gerät '{d.controller}' gibt es nicht")
+        if c.controller is not None:
+            raise ValueError(f"Segment {d.id}: {c.id} ist selbst ein Segment")
+        end = d.start + d.pixel_count
+        if end > c.pixel_count:
+            raise ValueError(f"Segment {d.id}: LED {d.start + 1}–{end} liegt hinter dem Ende von {c.id} "
+                             f"({c.pixel_count} LEDs)")
+        ranges.setdefault(c.id, []).append((d.start, end, d.id))
+    for rs in ranges.values():
+        rs.sort()
+        for (a0, a1, ai), (b0, b1, bi) in zip(rs, rs[1:]):
+            if b0 < a1:
+                raise ValueError(f"Segmente {ai} und {bi} überschneiden sich (LED {b0 + 1}–{min(a1, b1)})")
 
 
 class DevicesFile(_Model):
@@ -292,6 +327,7 @@ class DevicesFile(_Model):
             if d.id in seen:
                 raise ValueError(f"Geräte-ID doppelt: {d.id}")
             seen.add(d.id)
+        check_segments(v)
         return v
 
 

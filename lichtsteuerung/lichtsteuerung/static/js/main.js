@@ -5,6 +5,7 @@ import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
 import { initGroups } from "./groups.js";
+import { initSegments } from "./segments.js";
 import { RoomView } from "./room.js";
 import { WALLS, onWall, wallFrame } from "./mount.js";
 import { initScenes } from "./scenes.js";
@@ -321,6 +322,7 @@ async function saveGeometry() {
 on("pin-required", () => location.reload());
 initDialog();
 initGroups();
+initSegments();
 initHeader();
 initRoom();
 initDevices();

@@ -9,6 +9,9 @@ Pipeline pro Bild (Werte 0..1):
   → Blackout → Strobo/Flash (Live-Halten-Knöpfe, optional nur auf bestimmte Gruppen) → Gamma (→ linear) → Farbabgleich → Strombegrenzung → 8 Bit → DDP
 Die Vorschau im Browser bekommt die gesendeten Werte zurückgerechnet in empfundene Helligkeit.
 
+Gerendert wird pro Einheit: Segment oder ungeteiltes Gerät (segments.py). Ein aufgeteilter Controller
+bekommt ein zusammengesetztes Bild aus seinen Segmenten, also weiter ein DDP-Bild pro WLED-Gerät.
+
 Zusätzlich gibt es einen Entwurf (Effekt-Editor): wird mitgerechnet, aber nie gesendet.
 """
 
@@ -24,7 +27,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import power
+from . import power, segments
 from .ddp import DdpSender
 from .effects.model import Effect
 from .effects.modulation import ModContext
@@ -97,15 +100,16 @@ class Engine:
         self._draft_preview: dict[str, bytes] | None = None
         self._render_errors: set[str] = set()
         self._layout: dict[str, tuple[np.ndarray, int]] = {}
+        self._rig = segments.Rig()
+        self._units: list[Device] = []
+        self._unit_by_id: dict[str, Device] = {}
         self._rebuild_layout()
 
         rt = runtime or {}
         self._master = float(np.clip(rt.get("master", 1.0), 0.0, 1.0))
         self._blackout = bool(rt.get("blackout", False))
         self._output = bool(rt.get("output", True))
-        self._assign: dict[str, Assignment] = {}
-        for target, (spec, effect) in (assignments or {}).items():
-            self._assign[target] = Assignment(spec, CompiledEffect(effect), spec.get("effect"))
+        self._assign: dict[str, Assignment] = self._expanded(assignments or {}, {})
         self._fade_from: dict[str, Assignment] | None = None  # Überblendung (Phase 4)
         self._fade_t = 0.0
         self._fade_len = 0.0
@@ -310,10 +314,46 @@ class Engine:
         return time.perf_counter() + ev + 0.0005  # knapp danach, damit der Beat im Bild schon zählt
 
     def _rebuild_layout(self) -> None:
+        self._rig = segments.build(self._devices, self._settings)
+        self._units = self._rig.units
+        self._unit_by_id = {d.id: d for d in self._units}
         self._layout = {}
-        for d in self._devices:
+        for d in self._units:
             _, u = local_layout(d, self._settings)
             self._layout[d.id] = (u, zlib.crc32(d.id.encode()) & 0xFFFF)
+
+    def _expand(self, target: str) -> list[str]:
+        """Zuweisungs-Schlüssel für ein Ziel: aufgeteilter Controller → seine Segmente."""
+        if target == "*" or target.startswith("group:"):
+            return [target]
+        return self._rig.covers(target)
+
+    def _expanded(self, assignments: dict[str, tuple[dict, Effect]],
+                  previous: dict[str, Assignment]) -> dict[str, Assignment]:
+        """Zuweisungen kompilieren. Ein Effekt auf einem aufgeteilten Controller gilt für jedes Segment,
+        das in derselben Zuweisung keinen eigenen hat (geteiltes Objekt: wird einmal pro Bild weitergezählt)."""
+        new: dict[str, Assignment] = {}
+        for t, (spec, effect) in assignments.items():
+            keys = self._expand(t)
+            a = self._compile(spec, effect, previous.get(keys[0]))
+            for k in keys:
+                if k == t or k not in assignments:
+                    new[k] = a
+        return new
+
+    def _regroup(self, old_owner: dict[str, str]) -> None:
+        """Nach Geräteänderung: Effekte frisch aufgeteilter Controller auf die Segmente, Effekte
+        entfernter Segmente zurück auf ihren (wieder ungeteilten) Controller."""
+        for key in [k for k in self._assign if k in self._rig.parts]:
+            a = self._assign.pop(key)
+            for seg in self._rig.covers(key):
+                self._assign.setdefault(seg, a)
+        ids = {d.id for d in self._devices}
+        for key in [k for k in self._assign if k in old_owner and k not in ids]:
+            a = self._assign.pop(key)
+            ctrl = old_owner[key]
+            if ctrl in ids and ctrl not in self._rig.parts:
+                self._assign.setdefault(ctrl, a)
 
     def _compile(self, spec: dict, effect: Effect, previous: Assignment | None) -> Assignment:
         prev = previous.compiled if previous and previous.effect_id == spec.get("effect") else None
@@ -327,10 +367,12 @@ class Engine:
                 return
             self._snapshot_due = True  # Zustand sofort sichtbar machen, nicht erst im nächsten Intervall
             if cmd == "config":
+                old_owner = self._rig.owner
                 self._settings, self._devices, self._psus = arg
                 ids = {d.id for d in self._devices}
                 self._limited_ratio = {k: v for k, v in self._limited_ratio.items() if k in ids}
                 self._rebuild_layout()
+                self._regroup(old_owner)
             elif cmd == "context":
                 self._context = arg
             elif cmd == "master":
@@ -347,23 +389,30 @@ class Engine:
                     self._assign.clear()
                 elif target.startswith("group:"):
                     group = target[len("group:"):]
-                    for d in self._devices:
+                    for d in self._units:
                         if group in d.groups:
                             self._assign.pop(d.id, None)
-                self._assign[target] = self._compile(spec, effect, self._assign.get(target))
+                keys = self._expand(target)
+                a = self._compile(spec, effect, self._assign.get(keys[0]))
+                for k in keys:
+                    self._assign[k] = a
             elif cmd == "unassign":
-                self._assign.pop(arg, None)
+                for k in self._expand(arg):
+                    self._assign.pop(k, None)
             elif cmd == "assign_all":
                 assignments, fade_s = arg
-                new = {t: self._compile(spec, e, self._assign.get(t)) for t, (spec, e) in assignments.items()}
+                new = self._expanded(assignments, self._assign)
                 if fade_s > 0:
                     self._fade_from, self._fade_t, self._fade_len = self._assign, 0.0, fade_s
                 self._assign = new
             elif cmd == "update_effect":
                 effect_id, effect = arg
+                rebuilt: dict[int, Assignment] = {}   # geteilte Zuweisungen (Segmente) bleiben geteilt
                 for target, a in list(self._assign.items()):
                     if a.effect_id == effect_id:
-                        self._assign[target] = Assignment(a.spec, CompiledEffect(effect, a.compiled), effect_id)
+                        if id(a) not in rebuilt:
+                            rebuilt[id(a)] = Assignment(a.spec, CompiledEffect(effect, a.compiled), effect_id)
+                        self._assign[target] = rebuilt[id(a)]
                 if self._strobe is not None and self._strobe.effect_id == effect_id:
                     self._strobe = Assignment(self._strobe.spec, CompiledEffect(effect, self._strobe.compiled), effect_id)
             elif cmd == "draft":
@@ -419,10 +468,12 @@ class Engine:
                 self._update_snapshot()
                 arg.set()
 
-    @staticmethod
-    def _lookup(assign: dict[str, Assignment], d: Device) -> Assignment | None:
+    def _lookup(self, assign: dict[str, Assignment], d: Device) -> Assignment | None:
         if d.id in assign:
             return assign[d.id]
+        ctrl = self._rig.owner.get(d.id)   # z. B. während einer Überblendung von vor dem Aufteilen
+        if ctrl is not None and ctrl in assign:
+            return assign[ctrl]
         for g in d.groups:
             if (a := assign.get(f"group:{g}")) is not None:
                 return a
@@ -448,7 +499,7 @@ class Engine:
 
     def _finish(self, frames: dict[str, np.ndarray]) -> tuple[dict[str, bytes], dict[str, bytes], power.PowerReport]:
         """Gamma, Farbabgleich, Strombegrenzung. Liefert (zu senden, Vorschau, Bericht)."""
-        devices = self._devices
+        devices = self._units
         gamma = self._settings.color.gamma
         for d in devices:
             f = frames[d.id]
@@ -457,7 +508,7 @@ class Engine:
             gain = device_color_gain(d, self._settings)
             if gain != (1.0, 1.0, 1.0):
                 f *= np.array(gain, np.float32)
-        report = power.apply_limits(frames, devices, self._psus, self._settings)
+        report = power.apply_limits(frames, self._devices, self._psus, self._settings, self._rig.owner)
         out, preview = {}, {}
         for d in devices:
             lin = frames[d.id]
@@ -468,7 +519,7 @@ class Engine:
         return out, preview, report
 
     def _tick(self, dt: float) -> None:
-        devices = self._devices
+        devices = self._units
         ctx = self._context(dt)
         self._last_ctx = ctx
 
@@ -512,7 +563,8 @@ class Engine:
             target, c = self._draft
             draft_frames = {}
             for d in devices:
-                in_target = target == "*" or target == d.id or (target.startswith("group:") and target[6:] in d.groups)
+                in_target = (target == "*" or target == d.id or self._rig.owner.get(d.id) == target
+                             or (target.startswith("group:") and target[6:] in d.groups))
                 f = self._render_device(c, d) if in_target else frames[d.id].copy()
                 draft_frames[d.id] = f * device_max_brightness(d, self._settings)
 
@@ -534,8 +586,10 @@ class Engine:
             for dev_id, until in list(self._identify.items()):
                 if now > until:
                     del self._identify[dev_id]
-                elif dev_id in frames:
-                    frames[dev_id][:] = 0.6 if blink_on else 0.0
+                    continue
+                for uid in self._rig.covers(dev_id):   # aufgeteilter Controller: alle Segmente
+                    if uid in frames:
+                        frames[uid][:] = 0.6 if blink_on else 0.0
 
         if self._blackout:
             for f in frames.values():
@@ -555,9 +609,19 @@ class Engine:
 
         out, preview, report = self._finish(frames)
         if self._output:
-            for d in devices:
-                if d.enabled and (addr := self._resolve(d)) is not None:
-                    self._sender.send(addr, out[d.id])
+            for c in self._rig.controllers:
+                if not c.enabled or (addr := self._resolve(c)) is None:
+                    continue
+                parts = self._rig.parts.get(c.id)
+                if parts is None:
+                    self._sender.send(addr, out[c.id])
+                    continue
+                buf = bytearray(c.pixel_count * 3)   # LEDs ohne Segment bleiben dunkel
+                for uid, start in parts:
+                    if self._unit_by_id[uid].enabled:
+                        b = out[uid]
+                        buf[start * 3:start * 3 + len(b)] = b
+                self._sender.send(addr, bytes(buf))
 
         draft_preview = self._finish(draft_frames)[1] if draft_frames is not None else None
         self._last_report = report
