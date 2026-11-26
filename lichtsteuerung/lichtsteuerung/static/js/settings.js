@@ -21,6 +21,9 @@ function render() {
     <label>Breite x (m)<input type="number" name="room_w" min="0.5" step="0.1" value="${s.room.width_m}"></label>
     <label>Tiefe y (m)<input type="number" name="room_d" min="0.5" step="0.1" value="${s.room.depth_m}"></label>
     <label>Höhe z (m)<input type="number" name="room_h" min="0.5" step="0.1" value="${s.room.height_m}"></label>
+    <p class="muted small full">Wandnamen, so wie sie in der Draufsicht liegen. Geräte an einer Wand bleiben dort, wenn sich die Raummaße ändern.</p>
+    ${["oben", "rechts", "unten", "links"].map((pos, i) =>
+      `<label>Wand ${pos}<input type="text" name="wall_${i}" maxlength="40" value="${esc(s.room.wall_names[i])}"></label>`).join("")}
 
     <h3 class="full">Strom</h3>
     <label>Strom pro Kanal bei 255 (mA)<input type="number" name="ma_per_channel" step="0.5" value="${s.power.ma_per_channel}"></label>
@@ -62,7 +65,8 @@ async function submit(ev) {
     preview_fps: parseInt(f.get("preview_fps"), 10),
     status_interval_s: num("status_interval_s"),
     color: { gamma: num("gamma") },
-    room: { width_m: num("room_w"), depth_m: num("room_d"), height_m: num("room_h") },
+    room: { width_m: num("room_w"), depth_m: num("room_d"), height_m: num("room_h"),
+      wall_names: [0, 1, 2, 3].map((i) => f.get(`wall_${i}`)) },
     naming: { enabled: f.get("naming_enabled") === "on", prefix: f.get("naming_prefix").trim() },
     device_types: types,
     power: {

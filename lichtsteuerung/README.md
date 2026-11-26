@@ -29,7 +29,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 10 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 16 Beispiel-Effekte |
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
 | **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
-| **Raum** | Draufsicht zum Positionieren (ziehen, drehen), 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
+| **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“ |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
@@ -179,12 +179,22 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 
 | Tab | Wofür |
 |---|---|
-| **Raum** | Geräte positionieren (Draufsicht: ziehen = verschieben, Mausrad = drehen), 3D-Ansicht mit Live-Farben, Effekte zuweisen |
+| **Raum** | Geräte positionieren (Montage, Draufsicht, Wandansicht), 3D-Ansicht mit Live-Farben, Effekte zuweisen |
 | **Szenen** | Szene antippen = Überblendung dorthin. Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
 | **Geräte** | Suchen, Einrichten, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
 | **Einstellungen** | Bildrate, Gamma, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht |
+
+**Geräte positionieren:** Gerät anklicken, rechts unter „Montage“ wählen, wo es hängt:
+
+| Montage | Was man einstellt |
+|---|---|
+| Wand | Abstand vom linken Wandende und Höhe der Mitte (von innen gesehen), Winkel (Knöpfe für waagerecht/senkrecht), welches Ende Pixel 1 ist, Abstand zur Wand |
+| Decke / Boden | Lage in der Draufsicht und Drehung, Abstand zur Decke bzw. zum Boden (z. B. für hängende Töpfe) |
+| Frei | Position und alle drei Drehwinkel als Zahlen |
+
+In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand herum, das Mausrad ändert den Winkel, ein Ring markiert Pixel 1. In der Draufsicht rutschen Wandgeräte beim Ziehen an ihrer Wand entlang. Die Wände heißen in der Draufsicht im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links), eigene Namen gibt es unter Einstellungen → Raum. Ändern sich die Raummaße, bleiben montierte Geräte an ihrer Wand bzw. unter der Decke.
 
 **Zu Hause vorbereiten:** Set-Mitschnitt im Tab Audio hochladen und öffnen. Die Vorab-Analyse zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot) auf der Zeitleiste. „Nächster Drop“ springt 4 Takte davor, Shift + Ziehen auf der Zeitleiste setzt eine Schleife. Beim Springen übernimmt die Live-Analyse die Vorgeschichte aus der Vorab-Analyse, Drops werden deshalb auch direkt nach dem Springen erkannt. Die Lichter reagieren genau wie live, auf echten Geräten oder nur in der Raumansicht (Schalter „Ausgabe“ oben).
 

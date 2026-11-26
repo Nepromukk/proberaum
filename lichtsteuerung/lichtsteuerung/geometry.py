@@ -7,6 +7,10 @@ damit das Positionieren flüssig ist. Drehung: R = Rz · Ry · Rx (Grad), Welt =
 
 u (0..1) ist die Position entlang des Geräts, mit der die Effekte rechnen:
 Linie/Punkt: Pixelreihenfolge, Zylinder: von oben nach unten, Fläche: Zeile von oben nach unten.
+
+Montage (models.Mount): Hängt ein Gerät an einer Wand, an der Decke oder am Boden, berechnet
+mount_pose() Position und Drehung daraus. Ändern sich die Raummaße, bleibt es so an seiner Fläche.
+static/js/mount.js rechnet dasselbe für die Vorschau beim Ziehen und muss dazu passen.
 """
 
 from __future__ import annotations
@@ -15,7 +19,7 @@ import math
 
 import numpy as np
 
-from .models import Device, Geometry, Settings, device_type
+from .models import Device, Geometry, Room, Settings, device_type
 
 LEDS_PER_M_DEFAULT = 60.0
 
@@ -80,3 +84,56 @@ def world_positions(device: Device, settings: Settings | None = None) -> np.ndar
     local, _ = local_layout(device, settings)
     R = rotation_matrix(device.geometry.rotation)
     return local @ R.T + np.array(device.geometry.position)
+
+
+WALLS = ("wall1", "wall2", "wall3", "wall4")
+
+
+def wall_frame(surface: str, room: Room) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """(linkes Ende von innen gesehen, Richtung nach rechts, Normale in den Raum, Länge) einer Wand.
+    Wände in der Draufsicht im Uhrzeigersinn: 1 oben (y = Tiefe), 2 rechts, 3 unten, 4 links."""
+    W, D = room.width_m, room.depth_m
+    start, along, normal, length = {
+        "wall1": ((0, D), (1, 0), (0, -1), W),
+        "wall2": ((W, D), (0, -1), (-1, 0), D),
+        "wall3": ((W, 0), (-1, 0), (0, 1), W),
+        "wall4": ((0, 0), (0, 1), (1, 0), D),
+    }[surface]
+    return (np.array([*start, 0.0], dtype=float), np.array([*along, 0.0], dtype=float),
+            np.array([*normal, 0.0], dtype=float), float(length))
+
+
+def mount_pose(device: Device, settings: Settings) -> tuple[tuple[float, float, float], tuple[float, float, float]] | None:
+    """Position und Drehung aus der Montage, None bei freier Lage."""
+    g = device.geometry
+    m = g.mount
+    if m is None or m.surface == "free":
+        return None
+    room = settings.room
+    local, _ = local_layout(device, settings)
+    if m.surface in WALLS:
+        start, along, normal, _ = wall_frame(m.surface, room)
+        tilt = m.angle + (180.0 if m.flip else 0.0)
+        rot = (0.0, -tilt, math.degrees(math.atan2(along[1], along[0])))
+        pts = local @ rotation_matrix(rot).T
+        back = max(0.0, float(-(pts @ normal).min())) if len(pts) else 0.0   # Tiefe hinter der Mitte (Zylinder)
+        pos = start + along * m.along_m + normal * (m.offset_m + back) + np.array([0.0, 0.0, m.height_m])
+    else:
+        rot = (0.0, 0.0, float(g.rotation[2]))
+        pts = local @ rotation_matrix(rot).T
+        if m.surface == "ceiling":
+            z = room.height_m - m.offset_m - (float(pts[:, 2].max()) if len(pts) else 0.0)
+        else:
+            z = m.offset_m - (float(pts[:, 2].min()) if len(pts) else 0.0)
+        pos = np.array([g.position[0], g.position[1], z])
+    r4 = lambda v: round(float(v), 4) + 0.0   # + 0.0 macht aus -0.0 eine 0.0
+    return (r4(pos[0]), r4(pos[1]), r4(pos[2])), (r4(rot[0]), r4(rot[1]), r4(rot[2]))
+
+
+def place(device: Device, settings: Settings) -> Device:
+    """Gerät mit Position/Drehung aus seiner Montage (unverändert, wenn frei oder schon passend)."""
+    pose = mount_pose(device, settings)
+    if pose is None or (tuple(device.geometry.position), tuple(device.geometry.rotation)) == pose:
+        return device
+    g = device.geometry.model_copy(update={"position": pose[0], "rotation": pose[1]})
+    return device.model_copy(update={"geometry": g})

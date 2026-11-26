@@ -56,7 +56,8 @@ class Core:
     def __init__(self, data_dir: Path, use_git: bool = True):
         self.store = DataStore(data_dir, use_git=use_git)
         self.settings: Settings = self.store.load_settings()
-        self.devices: list[Device] = self.store.load_devices()
+        # Montierte Geräte an ihre Fläche setzen, falls Raummaße von Hand geändert wurden
+        self.devices: list[Device] = [geometry.place(d, self.settings) for d in self.store.load_devices()]
         self.psus: list[Psu] = self.store.load_psus()
         self._lock = threading.RLock()
         self._listeners: list[Callable[[str], None]] = []
@@ -186,7 +187,7 @@ class Core:
                     data = {**data, "type": type_key}
                     if "geometry" not in data:
                         data["geometry"] = {"shape": dtype.shape, "length_m": dtype.length_m}
-            dev = self._validate_device(data)
+            dev = geometry.place(self._validate_device(data), self.settings)
             self.devices = [*self.devices, dev]
             self._apply(f"Gerät {dev.id} hinzugefügt", "devices")
             return dev
@@ -195,6 +196,7 @@ class Core:
         with self._lock:
             old = self.get_device(dev_id)
             dev = self._validate_device({**old.model_dump(mode="json"), **changes}, replacing=dev_id)
+            dev = geometry.place(dev, self.settings)   # Länge/Pixel geändert → Lage an der Fläche neu
             self.devices = [dev if d.id == dev_id else d for d in self.devices]
             msg = f"Gerät {dev_id} geändert" if dev.id == dev_id else f"Gerät {dev_id} → {dev.id}"
             self._apply(msg, "devices")
@@ -311,6 +313,11 @@ class Core:
             if in_use:
                 raise ConfigError(f"Gerätetyp {', '.join(in_use)} wird noch von Geräten verwendet")
             self.settings = new
+            placed = self._placed(self.devices)
+            if placed != self.devices:   # Raummaße/Typlängen geändert: montierte Geräte wandern mit
+                self.devices = placed
+                self.store.save_devices(self.devices, "Positionen an neue Raummaße angepasst")
+                self.monitor.set_devices(self.devices)
             self._apply("Einstellungen geändert", "settings")
             return self.settings
 
@@ -554,8 +561,13 @@ class Core:
             unknown = set(changes) - {d.id for d in self.devices}
             if unknown:
                 raise NotFound(f"Gerät {', '.join(sorted(unknown))} gibt es nicht")
-            self.devices = new
+            self.devices = self._placed(new)
             self._apply(f"Positionen geändert ({', '.join(sorted(changes))})", "devices")
+
+    def _placed(self, devices: list[Device], settings: Settings | None = None) -> list[Device]:
+        """Montierte Geräte an ihre Fläche setzen (Position/Drehung aus Wand, Decke, Boden)."""
+        s = settings or self.settings
+        return [geometry.place(d, s) for d in devices]
 
     # ---------- Zustand für die Oberfläche ----------
 

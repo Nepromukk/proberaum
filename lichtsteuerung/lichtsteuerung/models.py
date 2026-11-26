@@ -21,6 +21,26 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+SurfaceKind = Literal["free", "ceiling", "floor", "wall1", "wall2", "wall3", "wall4"]
+
+
+class Mount(_Model):
+    """Wo ein Gerät hängt. Daraus berechnet das Programm Position und Drehung (geometry.mount_pose).
+
+    Wände in der Draufsicht im Uhrzeigersinn: 1 oben, 2 rechts, 3 unten, 4 links. Auf einer Wand
+    zählt alles so, wie man sie von innen sieht: along_m ab dem linken Ende, angle gegen den
+    Uhrzeigersinn (0 = waagerecht, Pixel 1 links; 90 = senkrecht, Pixel 1 unten).
+    Decke/Boden: x/y und Drehung kommen aus position/rotation (Draufsicht), die Höhe ergibt sich.
+    """
+
+    surface: SurfaceKind = "free"
+    along_m: float = Field(default=1.0, ge=-50, le=150)   # Wand: Mitte ab dem linken Wandende
+    height_m: float = Field(default=1.5, ge=-10, le=30)   # Wand: Höhe der Mitte über dem Boden
+    angle: float = Field(default=0.0, ge=-360, le=360)    # Wand: Winkel in Grad
+    flip: bool = False                                    # Pixel 1 am anderen Ende
+    offset_m: float = Field(default=0.03, ge=0, le=10)    # Abstand zur Fläche (Wand, Decke, Boden)
+
+
 class Geometry(_Model):
     """Form und Lage eines Geräts im Raum (Meter bzw. Grad)."""
 
@@ -29,6 +49,8 @@ class Geometry(_Model):
     position: tuple[float, float, float] = (0.0, 0.0, 0.0)
     # Drehung um x/y/z in Grad
     rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # Montage an Wand/Decke/Boden. Ohne (oder "free") gelten position/rotation wie eingegeben.
+    mount: Mount | None = None
     # line
     length_m: float | None = Field(default=None, gt=0)
     # matrix: Pixel pro Zeile, Zeilen, Zickzack-Verkabelung
@@ -105,6 +127,16 @@ class Room(_Model):
     width_m: float = Field(default=6.0, gt=0, le=100)
     depth_m: float = Field(default=4.0, gt=0, le=100)
     height_m: float = Field(default=2.6, gt=0, le=20)
+    # Namen der Wände in der Draufsicht im Uhrzeigersinn: oben, rechts, unten, links
+    wall_names: tuple[str, str, str, str] = ("Wand 1", "Wand 2", "Wand 3", "Wand 4")
+
+    @field_validator("wall_names")
+    @classmethod
+    def _names(cls, v: tuple[str, str, str, str]) -> tuple[str, str, str, str]:
+        out = tuple(x.strip() for x in v)
+        if any(not x or len(x) > 40 for x in out):
+            raise ValueError("Wandnamen dürfen nicht leer und höchstens 40 Zeichen lang sein")
+        return out  # type: ignore[return-value]
 
 
 class ColorSettings(_Model):
