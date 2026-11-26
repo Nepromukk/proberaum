@@ -5,3 +5,4 @@ runtime.json
 recordings/
 # Logs des Dienstes
 logs/
+secret.json
