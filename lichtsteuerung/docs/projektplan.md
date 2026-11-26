@@ -285,7 +285,7 @@ Ziel: ein komplettes DJ-Set mit vorbereitetem Lichtablauf abdecken.
 | **2 – Effekt-Engine** ✅ | Ebenensystem, 3–4 Generatoren, Positionen erfassen, grobe Raumansicht, Gammakorrektur, JSON-Schema dokumentieren, „Prompt kopieren"-Button | Effekte bauen und so sehen, wie sie im Raum wirken. KI per Copy & Paste nutzbar |
 | **3 – Audio** ✅ | Audio-Eingang (USB/Aux), Pegelanpassung, Datei-Import, Aufnahme, Wiedergabe mit Zeitleiste, Analyse, Modulation, Drop-Erkennung, Tempo-Sync (optional), Latenzmessung | **Erstes brauchbares Werkzeug, auch zu Hause vorbereitbar** |
 | **4 – Szenen & Betrieb** ✅ | Szenen, Gruppen, Überblendungen, WLED-Nachbauten, automatische Geräte-Einrichtung, Ausfall-Fallback, Farbabgleich pro Gerät, Start als Dienst | Grundlicht und Effekte nativ aus einem Programm, stabil im Dauerbetrieb |
-| **5 – Live & App** | `/live`-Oberfläche als PWA, Makros, Tap-Tempo, Blackout/Flash/Freeze, PIN-Schutz | Bedienbar per Tablet/Handy, während Musik läuft |
+| **5 – Live & App** ✅ | `/live`-Oberfläche als PWA, Makros, Tap-Tempo, Blackout/Flash/Freeze, PIN-Schutz, neues Design | Bedienbar per Tablet/Handy, während Musik läuft |
 | | **→ Version 1 fertig. Danach neu priorisieren.** | |
 | **6 – MIDI** | MIDI-Eingang, MIDI-Learn, Pad-Verhalten, LED-Rückmeldung | Bedienung mit echten Pads und Fadern |
 | **7 – Sets Stufe 1** | Setlisten, Weiterschalten, Grundstimmung pro Set | Ganze Sets vorbereitet abfahren |
