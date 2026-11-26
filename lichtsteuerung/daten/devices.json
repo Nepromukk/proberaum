@@ -21,13 +21,13 @@
       "geometry": {
         "shape": "line",
         "position": [
-          1.75,
-          2.4,
+          3.05,
+          3.95,
           0.0
         ],
         "rotation": [
           0.0,
-          0.0,
+          90.0,
           270.0
         ],
         "length_m": null,
@@ -61,13 +61,13 @@
       "geometry": {
         "shape": "line",
         "position": [
-          4.45,
-          2.5,
+          6.0,
+          2.7,
           0.0
         ],
         "rotation": [
           0.0,
-          0.0,
+          90.0,
           270.0
         ],
         "length_m": null,
@@ -101,13 +101,13 @@
       "geometry": {
         "shape": "line",
         "position": [
-          3.1,
-          2.4,
+          4.35,
+          3.95,
           0.0
         ],
         "rotation": [
           0.0,
-          0.0,
+          90.0,
           270.0
         ],
         "length_m": null,
@@ -141,13 +141,13 @@
       "geometry": {
         "shape": "line",
         "position": [
-          5.25,
-          2.5,
-          0.0
+          6.0,
+          1.25,
+          1.4
         ],
         "rotation": [
           0.0,
-          0.0,
+          90.0,
           270.0
         ],
         "length_m": null,
@@ -181,13 +181,13 @@
       "geometry": {
         "shape": "line",
         "position": [
-          0.45,
-          2.35,
-          0.0
+          1.0,
+          3.95,
+          1.4
         ],
         "rotation": [
           0.0,
-          0.0,
+          90.0,
           270.0
         ],
         "length_m": null,
