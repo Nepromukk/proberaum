@@ -1,0 +1,161 @@
+{
+  "name": "Strobo reaktiv",
+  "description": "Strobo-Baukasten: Beat-Blitz, Takt-Akzent, Bass-Strobo, freier Strobo mit Frequenz, Deckkraft und Pulsbreite auf Fadern, Strobo im Takt, zufällige Segment-Blitze, Drop-Blinder und Dauerlicht auf Fader 4. Einzelne Modi über enabled an- und ausschalten.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.0,
+      "colors": [
+        "#ffffff"
+      ]
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "beat",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.06
+        }
+      ],
+      "colors": [
+        "#ffffff"
+      ]
+    },
+    {
+      "generator": "gradient",
+      "enabled": false,
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bar",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#ffffff"
+      ]
+    },
+    {
+      "generator": "gradient",
+      "enabled": false,
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.08
+        }
+      ],
+      "colors": [
+        "#ffffff"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "fader1",
+          "amount": 0.4,
+          "attack": 0.05,
+          "release": 0.05
+        },
+        {
+          "param": "opacity",
+          "source": "fader2",
+          "amount": 1.0,
+          "attack": 0.05,
+          "release": 0.1
+        },
+        {
+          "param": "width",
+          "source": "fader3",
+          "amount": 0.6,
+          "attack": 0.05,
+          "release": 0.05
+        },
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.3,
+          "attack": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.8,
+          "attack": 1.0
+        }
+      ],
+      "color": "#ffffff",
+      "waves": 0.0,
+      "speed": 2.0,
+      "width": 0.1,
+      "softness": 0.0
+    },
+    {
+      "generator": "wave",
+      "enabled": false,
+      "blend": "add",
+      "sync": "1/4",
+      "color": "#ffffff",
+      "waves": 0.0,
+      "speed": 1.0,
+      "width": 0.15,
+      "softness": 0.0
+    },
+    {
+      "generator": "lightning",
+      "enabled": false,
+      "blend": "add",
+      "mods": [
+        {
+          "param": "frequency",
+          "source": "high",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "color": "#ffffff",
+      "frequency": 0.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 1.5
+        },
+        {
+          "param": "opacity",
+          "source": "fader4",
+          "amount": 1.0,
+          "attack": 0.05,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#ffffff"
+      ]
+    }
+  ]
+}
