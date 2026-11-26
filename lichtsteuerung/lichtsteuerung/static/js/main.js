@@ -17,6 +17,8 @@ function showTab(name) {
   if (!tabs.includes(name)) name = tabs[0];
   for (const t of tabs) $(`#tab-${t}`).hidden = t !== name;
   $$("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  const btn = $(`[data-tab="${name}"]`);
+  if (btn && btn.scrollIntoView) btn.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   emit("tab", name);
 }
@@ -85,7 +87,12 @@ function initRoom() {
   loadEffectOptions();
 }
 
-const ROOM_HINTS = {
+const TOUCH = window.matchMedia("(pointer: coarse)").matches;
+const ROOM_HINTS = TOUCH ? {
+  top: "Gerät antippen und ziehen = verschieben (Raster 5 cm), drehen mit ⟲ ⟳ rechts. Geräte an einer Wand rutschen an ihr entlang.",
+  wall: "Wand von innen gesehen. Gerät ziehen = verschieben, Winkel mit ⟲ ⟳ rechts. Der Ring markiert Pixel 1.",
+  "3d": "",
+} : {
   top: "Gerät anklicken und ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = drehen. Geräte an einer Wand rutschen an ihr entlang.",
   wall: "Wand von innen gesehen. Gerät ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = Winkel. Der Ring markiert Pixel 1.",
   "3d": "",
@@ -150,6 +157,9 @@ const SHAPE_FIELDS = {
 };
 
 const SURFACE_LABELS = { free: "Frei (Zahlen)", ceiling: "Decke", floor: "Boden" };
+// Drehen ohne Mausrad (Touch): gegen bzw. mit dem Uhrzeigersinn
+const TURN_BUTTONS = `<button class="btn small" data-turn="15" title="15° gegen den Uhrzeigersinn">⟲ 15°</button>
+  <button class="btn small" data-turn="-15" title="15° im Uhrzeigersinn">⟳ 15°</button>`;
 
 function renderInspector() {
   const box = $("#inspector");
@@ -177,16 +187,18 @@ function renderInspector() {
       ${mnum("height_m", "Höhe Mitte (m)", m.height_m, 0.05)}
       ${mnum("angle", "Winkel (°)", m.angle, 5)}
       <div class="row wrap full"><button class="btn small" data-angle="0">waagerecht</button>
-        <button class="btn small" data-angle="90">senkrecht</button></div>
+        <button class="btn small" data-angle="90">senkrecht</button>${TURN_BUTTONS}</div>
       <label class="check"><input type="checkbox" data-mount="flip" ${m.flip ? "checked" : ""}> Pixel 1 am anderen Ende</label>
       ${mnum("offset_m", "Abstand zur Wand (m)", m.offset_m, 0.01)}`;
   } else if (m.surface === "ceiling" || m.surface === "floor") {
     fields = `${num("x", "x (m)", g.position[0], 0.05)}${num("y", "y (m)", g.position[1], 0.05)}
       ${num("rz", "Drehung (°)", g.rotation[2], 5)}
-      ${mnum("offset_m", m.surface === "ceiling" ? "Abstand zur Decke (m)" : "Abstand zum Boden (m)", m.offset_m, 0.01)}`;
+      ${mnum("offset_m", m.surface === "ceiling" ? "Abstand zur Decke (m)" : "Abstand zum Boden (m)", m.offset_m, 0.01)}
+      <div class="row wrap full">${TURN_BUTTONS}</div>`;
   } else {
     fields = `${num("x", "x (m)", g.position[0], 0.05)}${num("y", "y (m)", g.position[1], 0.05)}${num("z", "Höhe z (m)", g.position[2], 0.05)}
-      ${num("rz", "Drehung (°)", g.rotation[2], 5)}${num("ry", "Neigung (°)", g.rotation[1], 5)}${num("rx", "Rollen (°)", g.rotation[0], 5)}`;
+      ${num("rz", "Drehung (°)", g.rotation[2], 5)}${num("ry", "Neigung (°)", g.rotation[1], 5)}${num("rx", "Rollen (°)", g.rotation[0], 5)}
+      <div class="row wrap full">${TURN_BUTTONS}</div>`;
   }
   box.innerHTML = `
     <div class="row wrap"><b>${esc(d.id)}</b><span class="muted small">${esc(d.name || "")}</span>
@@ -208,6 +220,10 @@ function renderInspector() {
     if (el.type !== "checkbox" && Number.isNaN(v)) return;
     room.setMount(d, { [k]: v });
     updatePendingButtons();
+  }));
+  box.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", () => {
+    room.turn(d, +b.dataset.turn);
+    renderInspector();
   }));
   box.querySelectorAll("[data-angle]").forEach((b) => b.addEventListener("click", () => {
     room.setMount(d, { angle: +b.dataset.angle });
@@ -286,6 +302,19 @@ async function saveGeometry() {
   } catch (e) { toast(e.message, true); }
 }
 
+// ---------- Bildschirm wach halten ----------
+// Tablet am Pult soll nicht ausgehen. Browser erlauben das nur über HTTPS oder auf localhost,
+// über die normale Adresse im WLAN also meist nicht. Dann einfach still weiter.
+let wakeLock = null;
+async function keepAwake() {
+  if (!("wakeLock" in navigator) || document.visibilityState !== "visible" || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch { wakeLock = null; }
+}
+document.addEventListener("visibilitychange", keepAwake);
+
 // ---------- Start ----------
 
 initDialog();
@@ -301,3 +330,4 @@ window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 connect();
 initEffects().catch((e) => toast("Effekte nicht geladen: " + e.message, true));
 showTab(location.hash.slice(1) || "raum");
+keepAwake();

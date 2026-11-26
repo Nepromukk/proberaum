@@ -221,6 +221,8 @@ export function openForm(title, fields, onSubmit, { okLabel = "Speichern" } = {}
     return `<label>${esc(f.label)}<input type="${f.type || "text"}" name="${f.name}" value="${esc(f.value)}" ${attrs} ${req}>${hint}</label>`;
   }).join("");
   dialogSubmit = onSubmit;
+  // Auf Touch-Geräten nicht gleich ins erste Feld springen, sonst klappt sofort die Tastatur auf
+  $("#dialogTitle").toggleAttribute("autofocus", window.matchMedia("(pointer: coarse)").matches);
   $("#dialog").showModal();
 }
 

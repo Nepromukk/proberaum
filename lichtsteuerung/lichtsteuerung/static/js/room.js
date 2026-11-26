@@ -5,6 +5,11 @@
 import { store, on } from "./core.js";
 import { WALLS, apply, mountPose, onWall, rotMatrix, wallFrame } from "./mount.js";
 
+// Zeiger festhalten, damit Ziehen auch außerhalb der Fläche weiterläuft (kann bei Touch scheitern)
+function capture(el, e) {
+  try { el.setPointerCapture(e.pointerId); } catch { /* egal, Ziehen geht trotzdem */ }
+}
+
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -22,6 +27,8 @@ export class RoomView {
     this.overrides = {};   // id → {position, rotation, local, shape, mount}
     this.selected = null;
     this.wall = "wall1";   // Wandansicht: welche Wand
+    this.pointers = new Map();   // aktive Finger/Zeiger für Zwei-Finger-Zoom
+    this.touch = window.matchMedia("(pointer: coarse)").matches;
     this.cam = { yaw: -2.2, pitch: 0.5, zoom: 1 };
     this.drag = null;
     this.pending = false;
@@ -175,7 +182,7 @@ export class RoomView {
     const names = r.wall_names || ["Wand 1", "Wand 2", "Wand 3", "Wand 4"];
     c.fillStyle = "#8f879a";
     c.textAlign = "center";
-    c.fillText(names[0], (x0 + x1) / 2, y1 - 8);
+    c.fillText(names[0], (x0 + x1) / 2, y1 - 10);
     c.textAlign = "right";
     c.fillText(names[2], x1, y0 + 16);
     c.textAlign = "center";
@@ -197,7 +204,8 @@ export class RoomView {
       const [cx, cy] = toScreen(g.position[0], g.position[1]);
       if (d.id === this.selected) this.selectionBox(pts.map((p) => toScreen(p[0], p[1])));
       c.fillStyle = d.id === this.selected ? "#ffb07a" : "#9a93a3";
-      c.fillText(`${d.id} · ${g.position[2].toFixed(1)} m`, cx + 8, cy - 8);
+      // Geräte an der oberen Wand: Beschriftung nach innen, sonst liegt sie auf dem Wandnamen
+      c.fillText(`${d.id} · ${g.position[2].toFixed(1)} m`, cx + 8, cy - y1 < 16 ? cy + 16 : cy - 8);
     }
   }
 
@@ -339,7 +347,7 @@ export class RoomView {
     c.globalCompositeOperation = "source-over";
     c.fillStyle = "#6b6474";
     c.font = "11px system-ui";
-    c.fillText("Ziehen = drehen, Mausrad = zoomen", 10, this.h - 10);
+    c.fillText(this.touch ? "Wischen = drehen, zwei Finger = zoomen" : "Ziehen = drehen, Mausrad = zoomen", 10, this.h - 10);
   }
 
   // ---------- Bedienung ----------
@@ -349,7 +357,7 @@ export class RoomView {
     const project = this.mode === "wall"
       ? ((t) => (p) => { const [a, z] = onWall(this.wall, r, p); return t(a, z); })(this.wallTransform().toScreen)
       : ((t) => (p) => t(p[0], p[1]))(this.topTransform().toScreen);
-    let best = null, bestD = 14;
+    let best = null, bestD = this.touch ? 26 : 14;   // Finger treffen ungenauer
     for (const d of store.state.devices) {
       if (this.mode === "wall" && this.wallOf(d) !== this.wall) continue;
       for (const p of this.world(d)) {
@@ -383,6 +391,15 @@ export class RoomView {
   bind() {
     const cv = this.canvas;
     cv.addEventListener("pointerdown", (e) => {
+      this.touch = e.pointerType === "touch" || (e.pointerType !== "mouse" && this.touch);
+      this.pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (this.pointers.size === 2 && this.mode === "3d") {   // zweiter Finger: zoomen statt drehen
+        const [a, b] = [...this.pointers.values()];
+        this.drag = { kind: "pinch", dist: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, zoom: this.cam.zoom };
+        capture(cv, e);
+        return;
+      }
+      if (this.pointers.size > 1) return;
       const rect = cv.getBoundingClientRect();
       const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
       if (this.mode === "top" || this.mode === "wall") {
@@ -395,15 +412,24 @@ export class RoomView {
           const g = this.geometry(d);
           const start = this.mode === "wall" ? this.wallTransform().toWall(sx, sy) : this.topTransform().toWorld(sx, sy);
           this.drag = { kind: this.mode, id, start, pos: [...g.position], mount: g.mount ? { ...g.mount } : null };
-          cv.setPointerCapture(e.pointerId);
+          capture(cv, e);
         }
       } else {
         this.drag = { kind: "orbit", x: e.clientX, y: e.clientY, yaw: this.cam.yaw, pitch: this.cam.pitch };
-        cv.setPointerCapture(e.pointerId);
+        capture(cv, e);
       }
     });
     cv.addEventListener("pointermove", (e) => {
+      if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, [e.clientX, e.clientY]);
       if (!this.drag) return;
+      if (this.drag.kind === "pinch") {
+        if (this.pointers.size < 2) return;
+        const [a, b] = [...this.pointers.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        this.cam.zoom = Math.max(0.4, Math.min(4, this.drag.zoom * d / this.drag.dist));
+        this.request();
+        return;
+      }
       if (this.drag.kind === "orbit") {
         this.cam.yaw = this.drag.yaw - (e.clientX - this.drag.x) * 0.008;
         this.cam.pitch = Math.max(0.05, Math.min(1.45, this.drag.pitch + (e.clientY - this.drag.y) * 0.006));
@@ -433,7 +459,7 @@ export class RoomView {
       }
       if (this.onChange) this.onChange(dr.id);
     });
-    const end = () => { this.drag = null; };
+    const end = (e) => { this.pointers.delete(e.pointerId); this.drag = null; };
     cv.addEventListener("pointerup", end);
     cv.addEventListener("pointercancel", end);
     cv.addEventListener("wheel", (e) => {

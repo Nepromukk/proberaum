@@ -202,6 +202,32 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 
 **Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
 
+## Auf Handy und Tablet
+
+Im selben WLAN `http://<IP des Rechners>:8080/editor` öffnen. Die Adresse steht beim Start in der Konsole. Beim ersten Start fragt die Windows-Firewall nach: private Netzwerke erlauben.
+
+**Als App auf den Startbildschirm:**
+- iPhone/iPad: Safari → Teilen → „Zum Home-Bildschirm“
+- Android: Chrome → Menü → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“
+
+Danach startet sie im Vollbild ohne Browserleiste.
+
+Die Oberfläche passt sich an:
+- **Handy:** Oben Tempo, Tap, Master und Blackout, darunter die Tabs zum Wischen.
+- **Tablet hochkant:** Raumansicht und Bedienfelder untereinander.
+- **Tablet quer:** wie am Rechner.
+
+**Bedienung mit dem Finger:**
+
+| Wo | Geste |
+|---|---|
+| Raum: Draufsicht/Wand | Gerät antippen und ziehen = verschieben, drehen mit ⟲ ⟳ unter „Position“ |
+| Raum und Effekte: 3D | Wischen = drehen, zwei Finger = zoomen |
+| Effekte | „Liste zeigen“ klappt die Bibliothek auf, nach der Auswahl klappt sie wieder zu |
+| Audio: Zeitleiste | Tippen = springen; „Schleife ziehen“ und dann über die Stelle ziehen = Schleife |
+
+Dass der Bildschirm von selbst anbleibt, erlauben Browser nur über HTTPS. Über die normale WLAN-Adresse geht das nicht. Am Tablet am Pult deshalb die automatische Sperre in den Geräteeinstellungen abschalten oder verlängern.
+
 ## Start mit dem Rechner
 
 ```bash

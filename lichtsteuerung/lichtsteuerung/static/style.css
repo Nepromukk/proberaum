@@ -93,7 +93,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .discover .found { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .discover .found:last-child { border-bottom: 0; }
 
-.grid-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.grid-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .grid-form label { flex-direction: column; align-items: stretch; gap: 4px; }
 .grid-form label.check { flex-direction: row; align-items: center; }
 .grid-form .full { grid-column: 1 / -1; }
@@ -106,7 +106,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .toast.err { border-color: var(--danger); color: #ffb3b5; }
 
 @media (max-width: 860px) {
-  .item-main, .item-psu { grid-template-columns: 1fr 1fr; }
+  .item-main, .item-psu { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .item-main > .dot { display: none; }
   .item .actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
@@ -186,7 +186,7 @@ label.block { display: flex; flex-direction: column; align-items: stretch; gap: 
 /* ---------- Audio (Phase 3) ---------- */
 .beat-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: .25; box-shadow: 0 0 10px var(--accent); }
 .readout.bpm { color: var(--text); min-width: 5.5em; }
-.audio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; align-items: start; }
+.audio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 16px; align-items: start; }
 .audio-grid .wide { grid-column: 1 / -1; }
 .grid-form.compact2 { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .range { display: flex; gap: 8px; align-items: center; }
@@ -233,3 +233,94 @@ label.upload { cursor: pointer; }
 .cal-ch input { min-width: 60px; flex: 1; }
 .cal-ch.c-R { color: #ff6b6b; } .cal-ch.c-G { color: #63d471; } .cal-ch.c-B { color: #6b9dff; }
 #dialogBody p.full { margin: 0; }
+
+/* ---------- Handy & Tablet ---------- */
+/* Kein Doppeltipp-Zoom, keine Verzögerung beim Antippen */
+button, .btn, input, select, label, .tabs button { touch-action: manipulation; }
+.tabs { scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.only-narrow { display: none; }
+.toast { bottom: calc(18px + env(safe-area-inset-bottom)); }
+.topbar { padding-top: max(10px, env(safe-area-inset-top)); padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+main { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+dialog { max-height: 92dvh; overflow: auto; }
+
+/* Fingerbedienung: größere Ziele, 16 px in Feldern (sonst zoomt iOS beim Antippen hinein) */
+@media (pointer: coarse) {
+  .btn, input, select { min-height: 44px; }
+  .btn.small { min-height: 38px; padding: 6px 12px; }
+  input, select, textarea { font-size: 16px; }
+  input[type=checkbox] { width: 22px; height: 22px; }
+  input[type=range] { height: 32px; }
+  input[type=color] { width: 52px; min-height: 44px; }
+  .tabs button { padding: 10px 14px; }
+  .fx-item { padding: 11px 10px; }
+  .swatch .x { width: 22px; height: 22px; line-height: 22px; top: -9px; right: -9px; }
+}
+
+#dialogTitle:focus { outline: none; }
+
+/* Tablet hochkant und kleiner */
+@media (max-width: 1000px) {
+  .only-narrow { display: inline-flex; }
+  .room-layout .side .pos-card { order: -1; }   /* nach dem Antippen eines Geräts gleich darunter */
+  .fx-list.collapsed #fxSearch, .fx-list.collapsed #fxList, .fx-list.collapsed #fxErrors { display: none; }
+  .fx-list.collapsed .card-head { margin-bottom: 0; }
+}
+
+/* Handy */
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  main { padding: 10px; gap: 12px; }
+  .card { padding: 12px; }
+  .tab { gap: 12px; }
+
+  /* Kopfzeile: oben Tempo, Master, Blackout; darunter die Tabs zum Wischen und der Ausgabe-Schalter */
+  .topbar {
+    display: grid; gap: 6px 8px; padding: max(6px, env(safe-area-inset-top)) 10px 6px;
+    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand beat bpm tap master black" "tabs tabs tabs tabs tabs out";
+  }
+  .topbar .controls { display: contents; }
+  .brand { grid-area: brand; gap: 6px; }
+  .brand h1 { display: none; }
+  #beatDot { grid-area: beat; width: 10px; height: 10px; }
+  #bpmHead { grid-area: bpm; min-width: 0; }
+  #tapBtn { grid-area: tap; }
+  #fps { display: none; }
+  .topbar label.fader { grid-area: master; min-width: 0; }
+  .topbar label.fader > span:first-child { display: none; }
+  .topbar label.fader input[type=range] { min-width: 0; flex: 1; }
+  .topbar label.fader .readout { min-width: 2.8em; }
+  #blackout { grid-area: black; padding: 7px 10px; }
+  .topbar label.switch { grid-area: out; justify-self: end; font-size: 13px; }
+  .tabs { grid-area: tabs; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; }
+  .tabs button { flex: none; }
+
+  .room-canvas { height: min(320px, 55vh); }
+  .room-canvas.small { height: min(260px, 45vh); }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .palette-field { grid-column: 1 / -1; }
+  .field .range input[type=number] { width: 72px; }
+  .mod-row .field { flex: 1 1 100%; }
+  .audio-grid { grid-template-columns: minmax(0, 1fr); }
+  .faders { grid-template-columns: repeat(2, 1fr); }
+  .tempo-row { flex-wrap: wrap; gap: 12px; }
+  .bpm-big { font-size: 38px; }
+  .scene-buttons { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .entry-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .entry-row > .muted { display: none; }
+  .entry-row select[data-effect] { grid-column: 1; }
+  .entry-row > .btn { grid-row: 1 / span 2; grid-column: 2; }
+  .cal-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cal-row .cal-ch { grid-column: 1 / -1; }
+  .file-name { max-width: 55%; }
+  .grid-form { grid-template-columns: minmax(0, 1fr); }
+  .grid-form.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-form.compact2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+  /* Speichern/Abbrechen bleiben unten stehen, auch bei langen Formularen */
+  .dialog-actions { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); margin: 0 -14px calc(-14px - env(safe-area-inset-bottom));
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  input.cidr { width: 100%; }
+}

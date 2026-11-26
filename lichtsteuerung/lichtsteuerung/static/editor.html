@@ -2,7 +2,15 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0d10">
+  <!-- Als App auf den Startbildschirm legen (Android: Menü → „App installieren“, iOS: Teilen → „Zum Home-Bildschirm“) -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Licht">
+  <link rel="apple-touch-icon" href="/static/icons/icon-180.png">
   <title>Lichtsteuerung</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%23ff7a30'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css">
@@ -67,7 +75,7 @@
           <div class="row end"><button class="btn primary" id="assignBtn">Zuweisen</button></div>
           <div id="assignList" class="assign-list"></div>
         </div>
-        <div class="card">
+        <div class="card pos-card">
           <div class="card-head"><h2>Position</h2></div>
           <div id="inspector"></div>
           <div class="row end">
@@ -103,7 +111,9 @@
   <section id="tab-effekte" class="tab" hidden>
     <div class="fx-layout">
       <aside class="card fx-list">
-        <div class="card-head"><h2>Bibliothek</h2><button class="btn small primary" id="fxNew">+ Neu</button></div>
+        <div class="card-head"><h2>Bibliothek</h2><span class="spacer"></span>
+          <button class="btn small only-narrow" id="fxToggle">Liste ausblenden</button>
+          <button class="btn small primary" id="fxNew">+ Neu</button></div>
         <input id="fxSearch" placeholder="Suchen …">
         <div id="fxList" class="fx-items"></div>
         <div id="fxErrors"></div>
@@ -233,12 +243,13 @@
             <button class="btn small primary" id="tPlay">▶ Abspielen</button>
             <button class="btn small" id="tFwd">+10 s</button>
             <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen">Nächster Drop</button>
+            <button class="btn small" id="tLoopMode" title="Danach auf der Zeitleiste ziehen = Schleife setzen (mit Maus auch Shift + Ziehen)">Schleife ziehen</button>
             <button class="btn small" id="tLoopOff">Schleife aus</button>
             <span class="readout" id="tTime"></span>
             <span class="spacer"></span>
             <span class="small muted" id="analysisInfo"></span>
           </div>
-          <p class="muted small">Klick = springen, Shift + Ziehen = Schleife (z. B. einen Drop immer wieder). Blau = Breakdown, Gelb = Build-up, Rot = Drop.</p>
+          <p class="muted small">Tippen/Klicken = springen. Schleife (z. B. einen Drop immer wieder): „Schleife ziehen“ und dann über die Stelle ziehen, mit Maus auch Shift + Ziehen. Blau = Breakdown, Gelb = Build-up, Rot = Drop.</p>
         </div>
       </div>
 
@@ -313,10 +324,10 @@
 
 <dialog id="dialog">
   <form method="dialog" id="dialogForm">
-    <h3 id="dialogTitle"></h3>
+    <h3 id="dialogTitle" tabindex="-1"></h3>
     <div id="dialogBody" class="grid-form"></div>
     <p class="error" id="dialogError"></p>
-    <div class="row end">
+    <div class="row end dialog-actions">
       <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
       <button class="btn primary" value="ok" id="dialogOk">Speichern</button>
     </div>

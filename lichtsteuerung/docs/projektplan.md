@@ -10,7 +10,7 @@
 | 2 – Effekt-Engine | ✅ umgesetzt |
 | 3 – Audio | ✅ umgesetzt |
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
-| 5 – Live & App | als Nächstes |
+| 5 – Live & App | teilweise: Oberfläche für Handy und Tablet optimiert, als App installierbar. Offen: eigene Live-Ansicht, Makros, Flash/Freeze, PIN |
 
 Alles getestet gegen den WLED-Simulator (154 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
