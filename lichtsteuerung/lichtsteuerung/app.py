@@ -29,7 +29,8 @@ STATIC = Path(__file__).parent / "static"
 LIVE_ACTIONS = frozenset({
     "master.set", "blackout.set", "blackout.toggle", "scene.activate",
     "tempo.tap", "tempo.auto", "tempo.set", "fader.set",
-    "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle",
+    "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle", "live.hold_groups",
+    "group.set", "group.toggle",
 })
 OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/ws"})
 
@@ -373,6 +374,11 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.post("/api/layout/<dev_id>")
     def api_layout(dev_id: str):
         return jsonify(core.preview_layout(dev_id, body()))
+
+    @app.put("/api/groups")
+    def api_groups():
+        data = body()
+        return jsonify(warnings=core.set_groups(data.get("groups"), data.get("renames")), groups=core.groups())
 
     @app.put("/api/geometry")
     def api_geometry():

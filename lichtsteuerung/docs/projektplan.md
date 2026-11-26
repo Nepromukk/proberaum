@@ -10,7 +10,7 @@
 | 2 – Effekt-Engine | ✅ umgesetzt |
 | 3 – Audio | ✅ umgesetzt |
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
-| 5 – Live & App | ✅ umgesetzt: Live-Ansicht `/live` als eigene App, PIN für den Editor, neues Design. Offen: Gruppen an/aus |
+| 5 – Live & App | ✅ umgesetzt: Live-Ansicht `/live` als eigene App mit Pad-Ansicht, Gruppen an/aus, PIN für den Editor, neues Design |
 
 Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
@@ -19,6 +19,7 @@ Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-E
 - **Flash und Strobo nur solange gedrückt**, beide über Master und Blackout, aber nie über Helligkeits- und Stromgrenze. Der Browser wiederholt „an“ alle 0,4 s, ohne Nachricht schaltet der Server nach 1,2 s ab (WLAN-Abriss). Strobo-Effekt wählbar.
 - **Einfrieren** hält das Effektbild an, ein Szenenwechsel hebt es auf.
 - **Pad-Ansicht** (Wunsch Jan) als zweite Darstellung der Live-Ansicht: Raster wie ein MIDI-Controller, Szenen und Funktionen als Pads, Auslösen beim Drücken. Die Pads ordnen sich vorerst automatisch (Szenen alphabetisch). Eigene Anordnung später zusammen mit MIDI (Phase 6), dann mit demselben Raster wie der echte Controller.
+- **Gruppen** (Wunsch Jan): Verwaltung im Editor („Gruppen …“ neben dem Ziel). Live: an/aus (Gerät in mehreren Gruppen: aus gewinnt, bleibt nach Neustart aus) und Ziel für Flash/Strobo (nichts gewählt = alle). Flash/Strobo gehen über ausgeschaltete Gruppen wie über Blackout. Umbenennen zieht Szenen und Zuweisungen mit, Löschen warnt bei genutzten Gruppen.
 - **PIN nur für den Editor**, Live bleibt frei, vom Rechner selbst immer ohne PIN. PIN gehasht in `secret.json`, nicht in Git. Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS).
 - **Design:** Designsystem mit dem Skill ui-ux-pro-max erzeugt und an das Dungeon-Thema angepasst, siehe `design-system/MASTER.md`. Schrift (Inter, Cinzel) und Symbole (Lucide) lokal, damit alles ohne Internet läuft.
 

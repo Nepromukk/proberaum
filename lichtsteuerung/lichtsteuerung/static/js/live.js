@@ -16,6 +16,7 @@ async function loadPanel() {
   try {
     panel = await api("GET", "/api/live/panel");
     renderScenes();
+    renderGroups();
     renderPads();
     renderFaders(true);
   } catch (e) { toast("Szenen nicht geladen: " + e.message, true); }
@@ -64,6 +65,56 @@ let mode = "live";
 let padKey = "";             // welches Raster gerade aufgebaut ist
 let padCols = 8;
 let padRows = 2;
+let groupRows = 0;
+
+// ---------- Gruppen: an/aus und Ziel für Flash/Strobo ----------
+
+let groupsOff = new Set();   // Stand vom Server, beim Antippen sofort vorweggenommen
+let holdGroups = new Set();
+let groupsKey = "";
+let groupsLocalAt = 0;       // eben selbst geschaltet: kurz keinen älteren Server-Stand drüberschreiben
+
+function renderGroups() {
+  const groups = panel.groups || [];
+  const key = groups.join("|");
+  if (key === groupsKey) return paintGroups();
+  groupsKey = key;
+  $("#groupBox").hidden = !groups.length;
+  $("#liveGroups").innerHTML = groups.map((g) => `<button class="chip grp" data-grp="${esc(g)}" aria-pressed="true"></button>`).join("");
+  $("#liveHold").innerHTML = groups.map((g) => `<button class="chip" data-hold="${esc(g)}" aria-pressed="false">${icon("zap")}${esc(g)}</button>`).join("");
+  paintGroups();
+}
+
+function paintGroups() {
+  for (const el of $$("[data-grp]")) {
+    const on = !groupsOff.has(el.dataset.grp);
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+    const html = el.classList.contains("pad")
+      ? `<span class="lbl">${esc(el.dataset.grp)}</span><span class="state">${on ? "an" : "aus"}</span>`
+      : `${icon(on ? "lightbulb" : "lightbulb-off")}${esc(el.dataset.grp)}${on ? "" : " · aus"}`;
+    if (el._html !== html) { el._html = html; el.innerHTML = html; }
+  }
+  for (const el of $$("[data-hold]")) {
+    const on = holdGroups.has(el.dataset.hold);
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+  }
+}
+
+function toggleGroup(g) {
+  groupsLocalAt = performance.now();
+  groupsOff.has(g) ? groupsOff.delete(g) : groupsOff.add(g);
+  paintGroups();
+  action("group.set", { group: g, on: !groupsOff.has(g) });
+}
+
+function toggleHold(g) {
+  groupsLocalAt = performance.now();
+  holdGroups.has(g) ? holdGroups.delete(g) : holdGroups.add(g);
+  paintGroups();
+  action("live.hold_groups", { groups: [...holdGroups] });
+}
 
 /** Textfarbe auf einem leuchtenden Pad: dunkel oder weiß, je nachdem was mehr Kontrast hat */
 function onColor(hex) {
@@ -79,7 +130,7 @@ function renderPads() {
   padCols = view.clientWidth < 600 ? 5 : 8;        // Handy hochkant 5, sonst 8 wie ein APC Mini
   const n = panel.scenes.length;
   padRows = Math.max(2, Math.ceil(n / padCols));
-  const key = padCols + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join();
+  const key = padCols + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join() + "|" + (panel.groups || []).join("|");
   if (key !== padKey) {
     padKey = key;
     const free = padRows * padCols - n;
@@ -90,6 +141,14 @@ function renderPads() {
       </button>`).join("") + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
     $$("#padFn .pad.empty").forEach((el) => el.remove());
     $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(Math.max(0, padCols - 5)));
+    const groups = panel.groups || [];
+    groupRows = Math.ceil(groups.length / padCols);
+    const fill = '<div class="pad empty" aria-hidden="true"></div>'.repeat(groupRows * padCols - groups.length);
+    $("#padGroupBox").hidden = !groups.length;
+    $("#padGroups").innerHTML = groups.map((g) => `<button class="pad grp" data-grp="${esc(g)}" aria-pressed="true"></button>`).join("") + fill;
+    $("#padHold").innerHTML = groups.map((g) => `<button class="pad tgt" data-hold="${esc(g)}" aria-pressed="false" title="Flash und Strobo nur auf ${esc(g)}">${icon("zap")}<span class="lbl">${esc(g)}</span></button>`).join("") + fill;
+    groupsKey = "";   // Live-Ansicht ggf. auch neu
+    renderGroups();
   }
   updatePads();
   fitPads();
@@ -105,7 +164,15 @@ function fitPads() {
   const gap = W < 600 ? 8 : 12;
   const section = gap * 2;
   const byW = (W - gap * (padCols - 1)) / padCols;
-  const byH = (H - section - gap * (padRows - 1)) / (padRows + 1);
+  // Feste Höhen: Abstände zwischen den Blöcken, in den Rastern, Überschriften der Gruppenreihen
+  let fixed = section + gap * (padRows - 1);
+  let rows = padRows + 1;
+  if (groupRows) {
+    const caps = $$(".pad-cap", view).reduce((h, el) => h + el.offsetHeight, 0);
+    fixed += section + caps + gap * 3 + 2 * gap * (groupRows - 1);
+    rows += 2 * groupRows;
+  }
+  const byH = (H - fixed) / rows;
   // Quadratisch, solange es passt. Ist nach oben Platz (Handy hochkant), dürfen Pads höher werden: größere Ziele
   const w = Math.floor(Math.max(56, Math.min(byW, byH, 150)));
   const h = Math.floor(Math.max(56, Math.min(byH, w * 1.35, 150)));
@@ -153,6 +220,18 @@ function initPads() {
     if (b && e.detail === 0) { hit(b); activate(b.dataset.scene); }
   });
   grid.addEventListener("contextmenu", (e) => e.preventDefault());
+  for (const box of ["#padGroups", "#padHold", "#liveGroups", "#liveHold"]) {
+    const el = $(box);
+    const run = (b) => { if (b.dataset.grp) toggleGroup(b.dataset.grp); else toggleHold(b.dataset.hold); };
+    const pick = (e) => e.target.closest("[data-grp], [data-hold]");
+    if (box.startsWith("#pad")) {
+      el.addEventListener("pointerdown", (e) => { const b = pick(e); if (b) { e.preventDefault(); hit(b); run(b); } });
+      el.addEventListener("click", (e) => { const b = pick(e); if (b && e.detail === 0) { hit(b); run(b); } });
+      el.addEventListener("contextmenu", (e) => e.preventDefault());
+    } else {
+      el.addEventListener("click", (e) => { const b = pick(e); if (b) run(b); });
+    }
+  }
   pressPad($("#padBlackout"), () => action("blackout.toggle"));
   pressPad($("#padFreeze"), () => action("live.freeze_toggle"));
   pressPad($("#padTap"), () => action("tempo.tap"));
@@ -353,6 +432,14 @@ function onLive(l) {
   for (const [el, on] of [[$("#padBlackout"), !!rt.blackout], [$("#padFreeze"), !!st.frozen]]) {
     el.classList.toggle("on", on);
     el.setAttribute("aria-pressed", String(on));
+  }
+  const off = (st.groups_off || []).join("|");
+  const hold = (st.hold_groups || []).join("|");
+  if (performance.now() - groupsLocalAt > 700
+      && (off !== [...groupsOff].sort().join("|") || hold !== [...holdGroups].sort().join("|"))) {
+    groupsOff = new Set(st.groups_off || []);
+    holdGroups = new Set(st.hold_groups || []);
+    paintGroups();
   }
   serverHold["live.flash"] = !!st.flash;
   serverHold["live.strobe"] = !!st.strobe;

@@ -92,7 +92,8 @@ function renderEditor() {
           <button class="btn small icon danger" data-del="${i}" title="Zuweisung entfernen" aria-label="Zuweisung entfernen">${icon("x")}</button>
         </div>`).join("")}
       <div class="row wrap"><button class="btn small" id="entryAdd">${icon("plus")}Zuweisung</button>
-        <input id="entryGroup" placeholder="oder Gruppe eintippen, z. B. fackeln" class="cidr" aria-label="Gruppe"><button class="btn small" id="entryAddGroup">${icon("plus")}Gruppe</button></div>
+        <input id="entryGroup" placeholder="oder Gruppe eintippen, z. B. fackeln" class="cidr" aria-label="Gruppe"><button class="btn small" id="entryAddGroup">${icon("plus")}Gruppe</button>
+        <button class="btn small" data-groups title="Geräte zu Gruppen zusammenfassen">${icon("group")}Gruppen …</button></div>
       <p class="muted small">Reihenfolge egal: Gerät schlägt Gruppe, Gruppe schlägt „Alle Geräte“.</p>
     </div>
     <div class="fader-names">

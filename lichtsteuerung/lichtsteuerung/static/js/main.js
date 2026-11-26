@@ -4,6 +4,7 @@ import { $, $$, action, api, connect, emit, esc, icon, initDialog, keepAwake, on
 import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
+import { initGroups } from "./groups.js";
 import { RoomView } from "./room.js";
 import { WALLS, onWall, wallFrame } from "./mount.js";
 import { initScenes } from "./scenes.js";
@@ -50,6 +51,17 @@ function initHeader() {
     if (rt.output !== undefined) $("#output").checked = rt.output;
     $("#blackout").classList.toggle("active", !!rt.blackout);
     $("#blackout").setAttribute("aria-pressed", String(!!rt.blackout));
+    // In der Live-Ansicht ausgeschaltete Gruppen: sonst wundert man sich hier über dunkle Geräte
+    const off = (eng.live && eng.live.groups_off) || [];
+    const box = $("#groupsOffInfo");
+    const key = off.join("|");
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      box.hidden = !off.length;
+      box.innerHTML = off.length ? `${icon("triangle-alert")}<span>In der Live-Ansicht aus: ${off.map(esc).join(", ")}</span>
+        <button class="btn small" id="groupsAllOn">Alle an</button>` : "";
+      if (off.length) $("#groupsAllOn").addEventListener("click", () => off.forEach((g) => action("group.set", { group: g, on: true })));
+    }
   });
 }
 
@@ -308,6 +320,7 @@ async function saveGeometry() {
 // PIN gesetzt und Sitzung abgelaufen: Seite neu laden, der Server zeigt dann die PIN-Abfrage
 on("pin-required", () => location.reload());
 initDialog();
+initGroups();
 initHeader();
 initRoom();
 initDevices();

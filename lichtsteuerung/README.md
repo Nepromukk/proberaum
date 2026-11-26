@@ -33,6 +33,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO) oder Ausgang mithören (was auf den Lautsprechern läuft), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
+| **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Szenen, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
 | **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
@@ -192,7 +193,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 
 | Tab | Wofür |
 |---|---|
-| **Raum** | Geräte positionieren (Montage, Draufsicht, Wandansicht), 3D-Ansicht mit Live-Farben, Effekte zuweisen |
+| **Raum** | Geräte positionieren (Montage, Draufsicht, Wandansicht), 3D-Ansicht mit Live-Farben, Effekte zuweisen, „Gruppen …“ |
 | **Szenen** | Szene antippen = Überblendung dorthin. Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
@@ -227,6 +228,8 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 | Blackout | alles aus, nochmal drücken = wieder an |
 | Einfrieren | hält das aktuelle Bild an. Master, Blackout, Flash und Strobo wirken weiter |
 | Flash (halten) | alles weiß, solange der Finger drauf ist |
+| Gruppen an/aus | Gruppe dunkel schalten bzw. wieder an, z. B. Fackeln aus. Ist ein Gerät in mehreren Gruppen, gewinnt „aus“ |
+| Flash & Strobo nur auf | Gruppen antippen, auf die Flash und Strobo wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
 | Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Einstellungen → Live-Ansicht |
 | Tap | Tempo antippen, der erste Tap legt die Eins fest |
 | Fader | erscheinen, wenn ein Effekt der Szene „Fader 1–4“ nutzt oder die Szene dem Fader einen Namen gibt (Szenen → bearbeiten → „Fader in der Live-Ansicht“) |
@@ -238,6 +241,8 @@ Am Rechner mit Tastatur: **1–9** Szene, **T** Tap, **B** Blackout, **E** Einfr
 **Pad-Ansicht:** Oben rechts von „Live“ auf „Pad“ umschalten. Dann sieht alles aus wie ein MIDI-Controller: Szenen als leuchtende Pads (aktive Szene voll beleuchtet), darunter eine Reihe mit Blackout, Freeze (Einfrieren), Flash, Strobo und Tap, ganz unten der Master. Pads lösen schon beim Antippen aus, nicht erst beim Loslassen. Das Tap-Pad blinkt im Takt, die Eins weiß. Handy hochkant: 5 Pads pro Reihe, sonst 8. Die Pads werden so groß, dass alles ohne Scrollen passt. Die gewählte Ansicht merkt sich jedes Gerät, `/live#pad` öffnet direkt die Pads. Fader der Szene gibt es nur in der Live-Ansicht.
 
 Als eigene App installieren wie unten bei Handy und Tablet, dann heißt sie „Licht Live“ und startet direkt in der Live-Ansicht.
+
+**Gruppen anlegen:** Im Editor neben „Ziel“ (Tab Raum, Effekte, Szenen) auf **Gruppen …**. Dort Gruppen anlegen, umbenennen, löschen und Geräte per Antippen zuordnen. Ein Gerät darf in mehreren Gruppen sein. Beim Umbenennen ziehen Szenen und laufende Zuweisungen mit. Ist eine Gruppe in der Live-Ansicht aus, zeigt der Tab Raum das an, mit Knopf „Alle an“. Flash und Strobo gehen auch über ausgeschaltete Gruppen hinweg, wie über Blackout.
 
 **PIN für den Editor:** Einstellungen → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
 
