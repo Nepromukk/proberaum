@@ -19,5 +19,11 @@
     "strobo-streifen",
     "test-verlauf",
     "test-weiss"
+  ],
+  "scenes": [
+    "aus",
+    "dungeon",
+    "grundlicht",
+    "party"
   ]
 }
