@@ -33,6 +33,10 @@ class EffectLibrary(Library[Effect]):
     folder = "effects"
     label = "Effekt"
     builtin_dir = BUILTIN
+    legacy_builtins = frozenset({
+        "aus", "bass-puls", "beat-lauflicht", "dungeon-atmen", "fackelfeuer", "feuer", "gewitter",
+        "glut", "glut-drop-blitz", "kerzen", "kristallfunkeln", "lauflicht-rot", "nebel", "regenbogen",
+        "test-verlauf", "test-weiss"})
 
     def __init__(self, store: DataStore):
         super().__init__(store, _parse, compact)

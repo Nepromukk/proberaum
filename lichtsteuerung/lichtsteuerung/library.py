@@ -2,6 +2,8 @@
 
 Beim ersten Start werden mitgelieferte Beispiele hineinkopiert. Danach gehören sie dir:
 ändern, löschen, umbenennen, alles normal versioniert. Gelöschte Beispiele kommen nicht wieder.
+Kommen mit einer neuen Programmversion Beispiele dazu, werden nur diese nachgeliefert. Welche
+schon angeboten wurden, steht in beispiele.json im Datenordner.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from .naming import slugify
 log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
+OFFERED_FILE = "beispiele.json"
 KEY_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,62}")
 
 
@@ -32,6 +35,8 @@ class Library(Generic[T]):
     folder: str = ""
     label: str = "Eintrag"           # für Meldungen, z. B. "Effekt"
     builtin_dir: Path | None = None
+    # Beispiele, die es schon gab, bevor beispiele.json mitgeführt wurde: gelten als angeboten
+    legacy_builtins: frozenset[str] = frozenset()
 
     def __init__(self, store: DataStore, parse: Callable[[Any], T], dump: Callable[[T], dict]):
         self.store = store
@@ -39,15 +44,41 @@ class Library(Generic[T]):
         self._dump = dump
         self._cache: dict[str, T] = {}
         self.errors: dict[str, str] = {}
-        target = store.path / self.folder
-        if not target.exists() and self.builtin_dir is not None:
-            target.mkdir(parents=True, exist_ok=True)
-            for p in sorted(self.builtin_dir.glob("*.json")):
-                item = parse(json.loads(p.read_text(encoding="utf-8")))
-                (target / p.name).write_text(json.dumps(dump(item), ensure_ascii=False, indent=2) + "\n",
-                                             encoding="utf-8")
-            store.commit(f"Beispiele angelegt ({self.folder})")
+        if self.builtin_dir is not None:
+            self._offer_builtins()
         self.reload()
+
+    def _offer_builtins(self) -> None:
+        """Beispiele kopieren, die diesem Datenordner noch nie angeboten wurden."""
+        target = self.store.path / self.folder
+        first = not target.exists()
+        try:
+            offered_all = self.store.read_json(OFFERED_FILE)
+            if not isinstance(offered_all, dict):
+                offered_all = {}
+        except (FileNotFoundError, DataError):
+            offered_all = {}
+        before = offered_all.get(self.folder)
+        offered = set(before if isinstance(before, list) else ([] if first else self.legacy_builtins))
+        target.mkdir(parents=True, exist_ok=True)
+        new = []
+        for p in sorted(self.builtin_dir.glob("*.json")):
+            if p.stem in offered:
+                continue
+            offered.add(p.stem)
+            if (target / p.name).exists():
+                continue   # gleichnamiger eigener Eintrag bleibt, wie er ist
+            item = self._parse(json.loads(p.read_text(encoding="utf-8")))
+            (target / p.name).write_text(json.dumps(self._dump(item), ensure_ascii=False, indent=2) + "\n",
+                                         encoding="utf-8")
+            new.append(p.stem)
+        if before != sorted(offered):
+            offered_all[self.folder] = sorted(offered)
+            (self.store.path / OFFERED_FILE).write_text(json.dumps(offered_all, ensure_ascii=False, indent=2) + "\n",
+                                                        encoding="utf-8")
+            self.store.commit(f"Beispiele angelegt ({self.folder})" if first
+                              else f"Neue Beispiele ({self.folder}): {', '.join(new)}" if new
+                              else f"Liste der Beispiele angelegt ({self.folder})")
 
     def reload(self) -> None:
         self._cache.clear()

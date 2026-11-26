@@ -12,7 +12,7 @@
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
 | 5 – Live & App | als Nächstes |
 
-Alles getestet gegen den WLED-Simulator (154 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
+Alles getestet gegen den WLED-Simulator (167 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.
@@ -29,6 +29,7 @@ Alles getestet gegen den WLED-Simulator (154 automatische Tests, inkl. Ende-zu-E
 - **Ausfall-Grundlicht** als WLED-Preset 250 (Standard: einfarbig #ff5010, 15 %) und Boot-Preset. Standardmäßig dunkel, weil dabei nur WLED selbst begrenzt.
 - **Start als Dienst für Windows und Linux** (Entscheidung Jan): Windows über ein unsichtbares Skript im Autostart-Ordner (ohne Adminrechte, Neustart bei Absturz), Linux als systemd-Benutzerdienst.
 - **WLED-Nachbauten:** Feuer (Fire 2012), Kerze, Theater, Meteor, Gewitter. Atmen, Lauflicht, Scanner, Funkeln und Regenbogen decken die vorhandenen Generatoren ab.
+- **Strobo** als eigener Generator (Wunsch Jan): Tempo frei oder im Takt, Blitzdauer, Anzahl und Breite der Streifen, Unschärfe, zufällige oder gleichmäßige Stellen. Jeder Blitz leuchtet mindestens ein Bild. Neue mitgelieferte Beispiele werden bestehenden Datenordnern nachgeliefert (Liste in `beispiele.json`), gelöschte kommen nicht wieder.
 
 **Latenz über WLAN (nach den ersten Hardware-Tests):**
 - **Licht-Vorlauf:** Was vorhersehbar ist, wird um die Laufzeit Rechner → LEDs früher gerechnet. Live: die Taktuhr (Beats, Takte, taktsynchrone Ebenen). Dateien: alles, die Analyse läuft vor dem Hören. Live-Pegel und Drops lassen sich nicht vorziehen.

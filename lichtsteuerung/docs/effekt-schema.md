@@ -171,6 +171,19 @@ Gewitter (WLED „Lightning“): unregelmäßige Folgen kurzer Blitze, an zufäl
 | `frequency` | Zahl | 0 … 5 | `0.3` | Häufigkeit: Blitzfolgen pro Sekunde (Mittel) |
 | `full` | `true`/`false` |  | `false` | Ganzes Gerät: false = Blitz trifft einen zufälligen Abschnitt |
 
+## Generator `strobe`: Strobo
+Stroboskop: kurze Blitze, wahlweise als Streifen. Ein Streifen über das ganze Gerät = klassischer Strobo.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ffffff"]` | Farben: Jeder Blitz nimmt die nächste Farbe |
+| `speed` | Zahl | 0.1 … 30 | `10.0` | Tempo: Blitze pro Sekunde. Im Takt: Blitze pro Takt-Länge (gerundet) |
+| `duration` | Zahl | 0.005 … 0.5 | `0.03` | Blitzdauer (s): Wie lange ein Blitz leuchtet, höchstens die halbe Pause. Mindestens ein Bild, auch wenn kürzer |
+| `count` | Ganzzahl | 1 … 20 | `1` | Anzahl Streifen |
+| `width` | Zahl | 0.01 … 1 | `1.0` | Streifenbreite: Anteil der Gerätelänge, 1 = ganzes Gerät |
+| `blur` | Zahl | 0 … 1 | `0.0` | Unschärfe: 0 = harte Kanten, 1 = Streifen läuft ganz weich aus |
+| `random` | `true`/`false` |  | `true` | Zufällige Stelle: Streifen springen bei jedem Blitz woandershin, aus = gleichmäßig verteilt |
+
 ## Beispiele
 
 ### Glut mit Drop-Blitz
