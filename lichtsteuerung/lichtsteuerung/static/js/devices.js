@@ -1,8 +1,10 @@
 // Tab „Geräte": Geräte, Suche, Netzteile, Live-Status und Strom.
 
-import { $, $$, api, esc, fmtA, icon, on, openForm, store, toast, typeName, action } from "./core.js";
+import { $, $$, api, esc, fmtA, icon, isSplit, ledRange, on, openForm, orderedDevices, store, toast, typeName, action } from "./core.js";
+import { openSegments } from "./segments.js";
 
 const strips = new Map(); // Geräte-ID → {ctx, img}
+const segAt = new Map();  // Segment-ID → {ctrl, start}: Segmente malen zusätzlich in den Streifen ihres Geräts
 let lastFound = [];
 
 export function initDevices() {
@@ -17,7 +19,10 @@ export function initDevices() {
     const dev = store.state.devices.find((d) => d.id === id);
     if (btn.dataset.act === "identify") action("device.identify", { device: id, seconds: 5 });
     if (btn.dataset.act === "edit") deviceForm(dev, false);
-    if (btn.dataset.act === "delete" && confirm(`Gerät ${id} entfernen?`)) {
+    const segs = (dev.segments || []).length;
+    if (btn.dataset.act === "segments") openSegments(id);
+    if (btn.dataset.act === "delete" && confirm(dev.controller ? `Segment ${id} entfernen? Seine LEDs bleiben dann dunkel.`
+      : segs ? `Gerät ${id} samt ${segs} Segmenten entfernen?` : `Gerät ${id} entfernen?`)) {
       try { await api("DELETE", `/api/devices/${encodeURIComponent(id)}`); toast(`${id} entfernt`); }
       catch (e) { toast(e.message, true); }
     }
@@ -59,45 +64,81 @@ function renderDevices() {
     return;
   }
   const psuName = (id) => { const p = st.psus.find((x) => x.id === id); return p ? (p.name || p.id) : null; };
-  box.innerHTML = `<div class="list">${st.devices.map((d) => `
+  const capBadge = (d) => d.brightness_cap < 1 ? ` <span class="badge" title="Helligkeitsgrenze">max. ${Math.round(d.brightness_cap * 100)} %</span>` : "";
+  const groups = (d) => d.groups.length ? " · " + d.groups.map(esc).join(", ") : "";
+  const device = (d) => `
     <div class="item ${d.enabled ? "" : "disabled"}" data-dev="${esc(d.id)}">
       <div class="item-main">
         <span class="dot off" data-st></span>
-        <div><div class="title">${esc(d.id)}</div><div class="sub">${esc(d.name || typeName(d.type))}${d.enabled ? "" : " · deaktiviert"}${d.groups.length ? " · " + d.groups.map(esc).join(", ") : ""}</div></div>
+        <div><div class="title">${esc(d.id)}</div><div class="sub">${esc(d.name || typeName(d.type))}${d.enabled ? "" : " · deaktiviert"}${groups(d)}</div></div>
         <div><div>${esc(d.host)}</div><div class="sub" data-info>–</div></div>
-        <div><div>${d.pixel_count} px${d.brightness_cap < 1 ? ` <span class="badge" title="Helligkeitsgrenze">max. ${Math.round(d.brightness_cap * 100)} %</span>` : ""}</div><div class="sub">${esc(psuName(d.psu) || "kein Netzteil")}</div></div>
+        <div><div>${d.pixel_count} px${capBadge(d)}</div><div class="sub">${isSplit(d) ? `${d.segments.length} Segmente · ` : ""}${esc(psuName(d.psu) || "kein Netzteil")}</div></div>
         <div>
           <div class="sub"><span data-ma>–</span> / ${d.limit_a} A <span data-badges></span></div>
           <div class="meter" data-meter><i></i></div>
         </div>
         <div class="actions">
           <button class="btn small" data-act="identify" title="Gerät 5 s weiß blinken lassen">Blinken</button>
+          <button class="btn small" data-act="segments" title="LEDs in Teile aufteilen, die wie eigene Geräte funktionieren">Segmente</button>
           <button class="btn small" data-act="setup" title="WLED-Einstellungen prüfen und einrichten">Einrichten</button>
           <button class="btn small" data-act="edit">Bearbeiten</button>
           <button class="btn small icon danger" data-act="delete" title="Entfernen" aria-label="Entfernen">${icon("trash-2")}</button>
         </div>
       </div>
       <canvas class="strip" width="${d.pixel_count}" height="1" data-strip></canvas>
-    </div>`).join("")}</div>`;
-  for (const d of st.devices) {
+    </div>`;
+  const segment = (d) => `
+    <div class="item segment ${d.enabled ? "" : "disabled"}" data-dev="${esc(d.id)}">
+      <div class="item-main">
+        <span class="dot off" data-st></span>
+        <div><div class="title">${esc(d.id)}</div><div class="sub">${esc(d.name || "Segment")}${d.enabled ? "" : " · deaktiviert"}${groups(d)}</div></div>
+        <div><div>${ledRange(d)}</div><div class="sub" data-info>–</div></div>
+        <div><div>${d.pixel_count} px${capBadge(d)}</div><div class="sub">${esc(typeName(d.type))}</div></div>
+        <div>
+          <div class="sub"><span data-ma>–</span> A <span data-badges></span></div>
+          <div class="meter" data-meter><i></i></div>
+        </div>
+        <div class="actions">
+          <button class="btn small" data-act="identify" title="Segment 5 s weiß blinken lassen">Blinken</button>
+          <button class="btn small" data-act="edit">Bearbeiten</button>
+          <button class="btn small icon danger" data-act="delete" title="Segment entfernen" aria-label="Segment ${esc(d.id)} entfernen">${icon("trash-2")}</button>
+        </div>
+      </div>
+      <canvas class="strip" width="${d.pixel_count}" height="1" data-strip></canvas>
+    </div>`;
+  const list = orderedDevices();
+  box.innerHTML = `<div class="list">${list.map((d) => d.controller ? segment(d) : device(d)).join("")}</div>`;
+  segAt.clear();
+  for (const d of list) {
     const canvas = $(`[data-dev="${CSS.escape(d.id)}"] [data-strip]`);
     const ctx = canvas.getContext("2d");
     strips.set(d.id, { ctx, img: ctx.createImageData(d.pixel_count, 1) });
+    if (d.controller) segAt.set(d.id, { ctrl: d.controller, start: d.start });
+  }
+}
+
+function paint(s, data, offset) {
+  const px = s.img.data;
+  const n = Math.min(data.length / 3, s.img.width - offset);
+  for (let i = 0; i < n; i++) {
+    const o = (offset + i) * 4;
+    px[o] = data[i * 3]; px[o + 1] = data[i * 3 + 1]; px[o + 2] = data[i * 3 + 2]; px[o + 3] = 255;
   }
 }
 
 function drawStrips(frames) {
   if ($("#tab-geraete").hidden) return;
+  const parents = new Set();
   for (const [id, data] of Object.entries(frames)) {
     const s = strips.get(id);
     if (!s) continue;
-    const px = s.img.data;
-    const n = Math.min(data.length / 3, s.img.width);
-    for (let i = 0; i < n; i++) {
-      px[i * 4] = data[i * 3]; px[i * 4 + 1] = data[i * 3 + 1]; px[i * 4 + 2] = data[i * 3 + 2]; px[i * 4 + 3] = 255;
-    }
+    paint(s, data, 0);
     s.ctx.putImageData(s.img, 0, 0);
+    const at = segAt.get(id);
+    const p = at && strips.get(at.ctrl);
+    if (p) { paint(p, data, at.start); parents.add(p); }
   }
+  for (const p of parents) p.ctx.putImageData(p.img, 0, 0);
 }
 
 function applyLive(l) {
@@ -107,11 +148,14 @@ function applyLive(l) {
   for (const d of st.devices) {
     const el = $(`[data-dev="${CSS.escape(d.id)}"]`);
     if (!el) continue;
-    const s = (l.devices || {})[d.id];
+    const s = (l.devices || {})[d.controller || d.id];
     const dot = $("[data-st]", el);
     const info = $("[data-info]", el);
     const badges = [];
-    if (!s) {
+    if (d.controller) {   // Segment: Verbindung läuft über das Gerät
+      dot.className = !s ? "dot off" : s.online ? "dot on" : "dot";
+      info.textContent = `an ${d.controller}` + (s && !s.online ? " · offline" : "");
+    } else if (!s) {
       dot.className = "dot off"; info.textContent = "noch nicht geprüft";
     } else if (s.online) {
       dot.className = s.pixel_mismatch ? "dot warn" : "dot on";
@@ -152,7 +196,33 @@ function applyLive(l) {
 
 // ---------- Formulare ----------
 
+function segmentForm(d) {
+  const st = store.state;
+  const ctrl = st.devices.find((x) => x.id === d.controller) || {};
+  const typeOpts = [["", "ohne Typ"], ...Object.entries(st.settings.device_types).map(([k, t]) => [k, t.name])];
+  openForm(`Segment ${d.id} bearbeiten`, [
+    { type: "info", value: `Teil von ${d.controller}, ${ledRange(d)}. Den Bereich änderst du über „Segmente“ beim Gerät. IP, Netzteil und Stromgrenze gelten vom Gerät.` },
+    { name: "name", label: "Anzeigename", value: d.name, hint: "z. B. Links" },
+    { name: "type", label: "Typ", type: "select", options: typeOpts, value: d.type ?? "" },
+    { name: "max_brightness_pct", label: "Helligkeit max. (%)", type: "number", step: 1, min: 0, max: 100,
+      value: d.max_brightness == null ? "" : Math.round(d.max_brightness * 100),
+      hint: `leer = wie ${d.controller} (${Math.round((ctrl.brightness_cap ?? 1) * 100)} %)` },
+    { name: "groups", label: "Gruppen", value: (d.groups || []).join(", "),
+      hint: (ctrl.groups || []).length ? `kommagetrennt, zusätzlich zu denen von ${d.controller}: ${ctrl.groups.join(", ")}` : "kommagetrennt, z. B. decke, links" },
+    { name: "enabled", label: "Aktiv (vom Programm angesteuert)", type: "checkbox", value: d.enabled },
+    { type: "info", value: "Position und Form im Raum stellst du im Tab „Raum“ ein." },
+  ], async (v) => {
+    await api("PUT", `/api/devices/${encodeURIComponent(d.id)}`, {
+      name: v.name.trim(), type: v.type === "" ? null : v.type,
+      max_brightness: v.max_brightness_pct === "" ? null : parseFloat(v.max_brightness_pct) / 100,
+      groups: v.groups.split(",").map((x) => x.trim()).filter(Boolean), enabled: v.enabled,
+    });
+    toast(`${d.id} gespeichert`);
+  });
+}
+
 export function deviceForm(dev, isNew, onSaved = null) {
+  if (dev && dev.controller && !isNew) return segmentForm(dev);
   const st = store.state;
   const d = dev || { id: "", name: "", host: "", pixel_count: 60, type: null, psu: null, current_limit_a: null,
     max_brightness: null, groups: [], enabled: true, ddp_port: 4048, http_port: 80 };

@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from . import discovery, geometry, netcheck, wled, wled_setup
+from . import discovery, geometry, netcheck, segments, wled, wled_setup
 from .access import Access
 from .actions import ActionError, ActionRegistry
 from .audio.engine import AudioEngine, AudioError
@@ -24,7 +24,7 @@ from .effects.model import Effect, compact
 from .effects.prompt import build_prompt
 from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
-from .models import (Device, Geometry, Psu, Settings, device_color_gain, device_limit_a,
+from .models import (Device, Geometry, Psu, Settings, check_segments, device_color_gain, device_limit_a,
                      device_max_brightness)
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
@@ -67,7 +67,7 @@ class Core:
         self.effects = EffectLibrary(self.store)
         self.scenes = SceneLibrary(self.store)
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
-        self.monitor.set_devices(self.devices)
+        self.monitor.set_devices(segments.controllers(self.devices))
         runtime = self.store.load_runtime()
         self.active_scene: str | None = runtime.get("scene")
         self.calibration: dict[str, Any] | None = None   # Farbabgleich läuft: Testfarbe + gesicherte Zuweisungen
@@ -149,7 +149,7 @@ class Core:
         """Nach jeder Konfigurationsänderung: speichern, weiterreichen, melden."""
         if what == "devices":
             self.store.save_devices(self.devices, message)
-            self.monitor.set_devices(self.devices)
+            self.monitor.set_devices(segments.controllers(self.devices))
         elif what == "psus":
             self.store.save_psus(self.psus, message)
         elif what == "settings":
@@ -167,11 +167,25 @@ class Core:
                 return d
         raise NotFound(f"Gerät '{dev_id}' gibt es nicht")
 
+    def _controller(self, dev_id: str) -> Device:
+        """Das WLED-Gerät hinter einer ID: bei Segmenten der Controller."""
+        dev = self.get_device(dev_id)
+        return self.get_device(dev.controller) if dev.controller else dev
+
+    @staticmethod
+    def _check_segments(devices: list[Device]) -> None:
+        try:
+            check_segments(devices)
+        except ValueError as e:
+            raise ConfigError(str(e)) from e
+
     def _validate_device(self, data: dict[str, Any], replacing: str | None = None) -> Device:
         try:
             dev = Device.model_validate(data)
         except ValidationError as e:
             raise ConfigError(_validation_message(e)) from e
+        if dev.controller is not None:   # Netzwerk, Netzteil und Stromgrenze hat der Controller
+            dev = dev.model_copy(update={"host": "", "mac": None, "psu": None, "current_limit_a": None})
         if dev.id != replacing and any(d.id == dev.id for d in self.devices):
             raise ConfigError(f"Gerät '{dev.id}' gibt es schon")
         if dev.psu is not None and not any(p.id == dev.psu for p in self.psus):
@@ -192,6 +206,7 @@ class Core:
                     if "geometry" not in data:
                         data["geometry"] = {"shape": dtype.shape, "length_m": dtype.length_m}
             dev = geometry.place(self._validate_device(data), self.settings)
+            self._check_segments([*self.devices, dev])
             self.devices = [*self.devices, dev]
             self._apply(f"Gerät {dev.id} hinzugefügt", "devices")
             return dev
@@ -201,16 +216,94 @@ class Core:
             old = self.get_device(dev_id)
             dev = self._validate_device({**old.model_dump(mode="json"), **changes}, replacing=dev_id)
             dev = geometry.place(dev, self.settings)   # Länge/Pixel geändert → Lage an der Fläche neu
-            self.devices = [dev if d.id == dev_id else d for d in self.devices]
+            new = [dev if d.id == dev_id else d for d in self.devices]
+            if dev.id != dev_id:   # umbenannt: Segmente hängen weiter dran
+                new = [d.model_copy(update={"controller": dev.id}) if d.controller == dev_id else d for d in new]
+            self._check_segments(new)
+            self.devices = new
             msg = f"Gerät {dev_id} geändert" if dev.id == dev_id else f"Gerät {dev_id} → {dev.id}"
             self._apply(msg, "devices")
             return dev
 
     def delete_device(self, dev_id: str) -> None:
+        """Gerät entfernen, ein Controller samt seinen Segmenten."""
         with self._lock:
             self.get_device(dev_id)
-            self.devices = [d for d in self.devices if d.id != dev_id]
-            self._apply(f"Gerät {dev_id} entfernt", "devices")
+            segs = [d.id for d in self.devices if d.controller == dev_id]
+            self.devices = [d for d in self.devices if d.id != dev_id and d.controller != dev_id]
+            self._apply(f"Gerät {dev_id} entfernt" + (f" (mit {len(segs)} Segmenten)" if segs else ""), "devices")
+
+    # ---------- Segmente ----------
+
+    def set_segments(self, ctrl_id: str, items: list[dict[str, Any]]) -> dict[str, Any]:
+        """Alle Segmente eines Geräts auf einmal setzen: [{id?, name, start, count}], start ab 0.
+        Bekannte IDs behalten Lage, Gruppen usw., fehlende werden gelöscht. Leere Liste = nicht mehr aufgeteilt."""
+        if not isinstance(items, list) or len(items) > 64:
+            raise ConfigError("segments: Liste erwartet (höchstens 64 Segmente)")
+        with self._lock:
+            ctrl = self.get_device(ctrl_id)
+            if ctrl.controller is not None:
+                raise ConfigError(f"{ctrl_id} ist selbst ein Segment")
+            old = {d.id: d for d in self.devices if d.controller == ctrl_id}
+            taken = {d.id for d in self.devices}
+            segs: list[Device] = []
+            for i, it in enumerate(items, 1):
+                if not isinstance(it, dict):
+                    raise ConfigError(f"Segment {i}: Objekt erwartet")
+                try:
+                    start, count = int(it.get("start")), int(it.get("count"))
+                except (TypeError, ValueError):
+                    raise ConfigError(f"Segment {i}: Start und Anzahl als Zahl angeben") from None
+                if count < 1 or start < 0:
+                    raise ConfigError(f"Segment {i}: mindestens eine LED, Start ab LED 1")
+                name = str(it.get("name") or "").strip()[:60]
+                prev = old.get(it.get("id"))
+                if prev is not None:
+                    seg = prev.model_copy(update={"name": name, "start": start, "pixel_count": count})
+                    if (start, count) != (prev.start, prev.pixel_count) and self._default_place(ctrl, prev) == prev.geometry:
+                        # noch nicht verschoben: Lage folgt dem neuen Bereich
+                        seg = seg.model_copy(update={"geometry": segments.default_geometry(ctrl, start, count, self.settings)})
+                else:
+                    sid = segments.next_id(ctrl_id, taken)
+                    taken.add(sid)
+                    try:
+                        seg = Device(id=sid, name=name, controller=ctrl_id, start=start, pixel_count=count,
+                                     geometry=segments.default_geometry(ctrl, start, count, self.settings))
+                    except ValidationError as e:
+                        raise ConfigError(f"Segment {i}: {_validation_message(e)}") from e
+                segs.append(geometry.place(seg, self.settings))
+            new: list[Device] = []
+            for d in self.devices:
+                if d.controller == ctrl_id:
+                    continue
+                new.append(d)
+                if d.id == ctrl_id:
+                    new.extend(segs)
+            self._check_segments(new)
+            self.devices = new
+            gone = sorted(set(old) - {s.id for s in segs})
+            msg = (f"{ctrl_id} nicht mehr aufgeteilt" if not segs
+                   else f"{ctrl_id} in {len(segs)} Segmente aufgeteilt" if not old else f"Segmente von {ctrl_id} geändert")
+            self._apply(msg, "devices")
+        warnings = []
+        for s in self.scenes.list():
+            used = sorted({e["target"] for e in s["entries"]} & set(gone))
+            if used:
+                warnings.append(f"Szene „{s['name']}“ nutzt noch {', '.join(used)}")
+        return {"segments": [s.id for s in segs], "warnings": warnings}
+
+    def _default_place(self, ctrl: Device, seg: Device) -> Geometry:
+        g = segments.default_geometry(ctrl, seg.start, seg.pixel_count, self.settings)
+        return geometry.place(seg.model_copy(update={"geometry": g}), self.settings).geometry
+
+    def wled_segments(self, dev_id: str) -> list[dict[str, Any]]:
+        """Segmente, wie sie in WLED eingestellt sind (zum Übernehmen): [{name, start, count}]."""
+        ctrl = self._controller(dev_id)
+        try:
+            state = wled.get_json(ctrl.host, "/json/state", ctrl.http_port, timeout=3.0)
+        except wled.WledError as e:
+            raise ConfigError(f"{ctrl.id} nicht erreichbar: {e}") from e
+        return segments.from_wled(state if isinstance(state, dict) else {})
 
     # ---------- Gruppen ----------
 
@@ -265,21 +358,21 @@ class Core:
     # ---------- Einrichtung (nur auf Knopfdruck) ----------
 
     def setup_plan(self, dev_id: str) -> dict[str, Any]:
-        dev = self.get_device(dev_id)
+        dev = self._controller(dev_id)
         try:
             return wled_setup.plan(dev, self.settings)
         except wled.WledError as e:
             raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
 
     def setup_apply(self, dev_id: str, keys: list[str], reboot: bool | None = None) -> dict[str, Any]:
-        dev = self.get_device(dev_id)
+        dev = self._controller(dev_id)
         try:
             return wled_setup.apply(dev, self.settings, list(keys), reboot)
         except wled.WledError as e:
             raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
 
     def reboot_device(self, dev_id: str) -> None:
-        dev = self.get_device(dev_id)
+        dev = self._controller(dev_id)
         try:
             wled.post_json(dev.host, "/json/state", {"rb": True}, dev.http_port, timeout=2.0)
         except wled.WledError as e:
@@ -287,7 +380,8 @@ class Core:
 
     def measure_latency(self, ids: list[str] | None = None) -> dict[str, Any]:
         """Funkstrecke zu den Geräten messen und einen Startwert für den Licht-Vorlauf vorschlagen."""
-        devs = [self.get_device(i) for i in ids] if ids else [d for d in self.devices if d.enabled]
+        devs = (list({c.id: c for c in (self._controller(i) for i in ids)}.values()) if ids
+                else [d for d in segments.controllers(self.devices) if d.enabled])
         targets = {}
         for d in devs:
             a = self.monitor.addr(d)
@@ -345,7 +439,7 @@ class Core:
                 self.devices = [d.model_copy(update={"psu": None}) if d.psu == psu_id else d
                                 for d in self.devices]
                 self.store.save_devices(self.devices, f"Netzteil {psu_id} von Geräten gelöst")
-                self.monitor.set_devices(self.devices)
+                self.monitor.set_devices(segments.controllers(self.devices))
             self._apply(f"Netzteil {psu_id} entfernt", "psus")
 
     # ---------- Einstellungen ----------
@@ -371,7 +465,7 @@ class Core:
             if placed != self.devices:   # Raummaße/Typlängen geändert: montierte Geräte wandern mit
                 self.devices = placed
                 self.store.save_devices(self.devices, "Positionen an neue Raummaße angepasst")
-                self.monitor.set_devices(self.devices)
+                self.monitor.set_devices(segments.controllers(self.devices))
             self._apply("Einstellungen geändert", "settings")
             return self.settings
 
@@ -501,7 +595,7 @@ class Core:
                     if self.effects.exists(k)]
         if not examples:
             examples = [e for e in (self.effects.get(x["id"]) for x in self.effects.list()[:2])]
-        return build_prompt(wish, cur, examples, self.devices, self.settings)
+        return build_prompt(wish, cur, examples, segments.build(self.devices, self.settings).units, self.settings)
 
     def effect_schema(self) -> dict[str, Any]:
         return {"json_schema": Effect.model_json_schema(), "catalog": effect_docs.catalog()}
@@ -628,16 +722,22 @@ class Core:
 
     def state(self) -> dict[str, Any]:
         with self._lock:
+            rig = segments.build(self.devices, self.settings)
+            units = {u.id: u for u in rig.units}
+            by_id = {d.id: d for d in self.devices}
+
+            def entry(d: Device) -> dict[str, Any]:
+                eff = units.get(d.id, d)
+                ctrl = by_id.get(d.controller or "", d)
+                return {**d.model_dump(mode="json"),
+                        "limit_a": device_limit_a(ctrl, self.settings),
+                        "brightness_cap": device_max_brightness(eff, self.settings),
+                        "gain": device_color_gain(eff, self.settings),
+                        "segments": rig.covers(d.id) if d.id in rig.parts else [],
+                        "layout": self.layout(d)}
             return {
                 "settings": self.settings.model_dump(mode="json"),
-                "devices": [
-                    {**d.model_dump(mode="json"),
-                     "limit_a": device_limit_a(d, self.settings),
-                     "brightness_cap": device_max_brightness(d, self.settings),
-                     "gain": device_color_gain(d, self.settings),
-                     "layout": self.layout(d)}
-                    for d in self.devices
-                ],
+                "devices": [entry(d) for d in self.devices],
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
                 "effects": self.effects.list(),
                 "scenes": self.scenes.list(),

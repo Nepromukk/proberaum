@@ -2,7 +2,7 @@
 // Pixel kommen als lokale Koordinaten vom Server, Verschieben/Drehen rechnet die Ansicht selbst
 // (gleiche Konvention wie geometry.py: R = Rz · Ry · Rx, Welt = R · lokal + Position).
 
-import { store, on } from "./core.js";
+import { roomDevices, store, on } from "./core.js";
 import { WALLS, apply, mountPose, onWall, rotMatrix, wallFrame } from "./mount.js";
 
 // Zeiger festhalten, damit Ziehen auch außerhalb der Fläche weiterläuft (kann bei Touch scheitern)
@@ -192,7 +192,7 @@ export class RoomView {
     c.textAlign = "left";
 
     const dot = Math.max(1.5, Math.min(4, s * 0.012));
-    for (const d of store.state.devices) {
+    for (const d of roomDevices()) {
       const pts = this.world(d);
       const f = this.frameOf(d.id);
       for (let i = 0; i < pts.length; i++) {
@@ -253,7 +253,7 @@ export class RoomView {
 
     const dot = Math.max(1.5, Math.min(4, s * 0.012));
     let any = false;
-    for (const d of store.state.devices) {
+    for (const d of roomDevices()) {
       if (this.wallOf(d) !== this.wall) continue;
       any = true;
       const pts = this.world(d).map((p) => { const [a, z] = onWall(this.wall, r, p); return toScreen(a, z); });
@@ -321,7 +321,7 @@ export class RoomView {
     }
 
     const pts = [];
-    for (const d of store.state.devices) {
+    for (const d of roomDevices()) {
       const f = this.frameOf(d.id);
       const world = this.world(d);
       for (let i = 0; i < world.length; i++) {
@@ -358,7 +358,7 @@ export class RoomView {
       ? ((t) => (p) => { const [a, z] = onWall(this.wall, r, p); return t(a, z); })(this.wallTransform().toScreen)
       : ((t) => (p) => t(p[0], p[1]))(this.topTransform().toScreen);
     let best = null, bestD = this.touch ? 26 : 14;   // Finger treffen ungenauer
-    for (const d of store.state.devices) {
+    for (const d of roomDevices()) {
       if (this.mode === "wall" && this.wallOf(d) !== this.wall) continue;
       for (const p of this.world(d)) {
         const [x, y] = project(p);

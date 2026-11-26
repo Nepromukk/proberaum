@@ -129,6 +129,36 @@ export function typeName(t) {
   return dt ? dt.name : t;
 }
 
+// ---------- Segmente ----------
+
+/** Aufgeteilt in Segmente? Dann rendert das Gerät nicht selbst, sondern seine Segmente. */
+export const isSplit = (d) => (d.segments || []).length > 0;
+export const ledRange = (d) => `LED ${d.start + 1}–${d.start + d.pixel_count}`;
+
+/** Geräte in Anzeige-Reihenfolge: jedes Gerät, direkt danach seine Segmente (nach LED sortiert). */
+export function orderedDevices() {
+  const devs = store.state.devices;
+  const ids = new Set(devs.map((d) => d.id));
+  const segs = new Map();
+  for (const d of devs) {
+    if (d.controller && ids.has(d.controller)) {
+      if (!segs.has(d.controller)) segs.set(d.controller, []);
+      segs.get(d.controller).push(d);
+    }
+  }
+  const out = [];
+  for (const d of devs) {
+    if (d.controller && ids.has(d.controller)) continue;
+    out.push(d, ...(segs.get(d.id) || []).sort((a, b) => a.start - b.start));
+  }
+  return out;
+}
+
+/** Was im Raum zu sehen ist: alles außer aufgeteilten Geräten (an ihrer Stelle stehen die Segmente). */
+export function roomDevices() {
+  return store.state.devices.filter((d) => !isSplit(d));
+}
+
 export function targetLabel(target) {
   if (target === "*") return "Alle Geräte";
   if (target.startsWith("group:")) return "Gruppe " + target.slice(6);
@@ -142,7 +172,9 @@ export function targetOptions(selected, { all = true } = {}) {
   const opts = [];
   if (all) opts.push(["*", "Alle Geräte"]);
   for (const g of groups) opts.push([`group:${g}`, `Gruppe: ${g}`]);
-  for (const d of st.devices) opts.push([d.id, d.id + (d.name ? ` · ${d.name}` : "")]);
+  for (const d of orderedDevices()) {
+    opts.push([d.id, (d.controller ? "↳ " : "") + d.id + (d.name ? ` · ${d.name}` : "") + (isSplit(d) ? " (alle Segmente)" : "")]);
+  }
   return opts.map(([v, l]) => `<option value="${esc(v)}" ${v === selected ? "selected" : ""}>${esc(l)}</option>`).join("");
 }
 
