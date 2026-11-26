@@ -29,7 +29,7 @@ from ..effects.modulation import ModContext
 from ..models import AudioSettings
 from . import offline, sources
 from .analysis import HOP, Analyzer, Snapshot, mono, aubio
-from .sources import FilePlayer, LiveInput, Recorder, list_devices
+from .sources import FilePlayer, LiveInput, Recorder, list_devices, open_input
 from .tempo import TempoTracker
 
 log = logging.getLogger(__name__)
@@ -113,8 +113,8 @@ class AudioEngine:
         with self._lock:
             self.stop_source()
             try:
-                src = LiveInput(device if device is not None else self.s.input_device, self._on_block,
-                                exclusive=self.s.wasapi_exclusive)
+                src = open_input(device if device is not None else self.s.input_device, self._on_block,
+                                 exclusive=self.s.wasapi_exclusive)
             except Exception as e:
                 self.error = str(e)
                 raise AudioError(str(e)) from e
@@ -236,7 +236,7 @@ class AudioEngine:
 
     def start_recording(self) -> str:
         with self._lock:
-            if not isinstance(self.source, LiveInput):
+            if getattr(self.source, "kind", None) != "live":
                 raise AudioError("Aufnehmen geht nur vom Live-Eingang")
             if self.recorder is not None:
                 return self.recorder.path.name

@@ -30,7 +30,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Sicherheit** | Strombegrenzung pro Gerät (Standard 4 A) und pro Netzteil (80 %), proportional statt abgeschnitten. Helligkeitsgrenze pro Gerät/Typ (Floor nicht überstrahlen) |
 | **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 11 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln, Strobo (Tempo, Blitzdauer, Streifenbreite, Anzahl, Unschärfe) sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 19 Beispiel-Effekte, neue Beispiele kommen bei Updates automatisch dazu |
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
-| **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
+| **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO) oder Ausgang mithören (was auf den Lautsprechern läuft), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
 | **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
@@ -167,6 +167,16 @@ Gut zu wissen:
 - ASIO sperrt die Soundkarte für andere Programme. Die Ausgabe für Dateien läuft deshalb weiter über WASAPI, dort gleicht der Licht-Vorlauf die Verzögerung aus.
 - Auch bei jedem Start wird ASIO erst getestet. Fällt der Test aus (z. B. nach Installation eines anderen Treibers), läuft das Programm ohne ASIO weiter und zeigt den Grund im Audio-Tab.
 - Ohne ASIO ist der „Exklusiv-Modus“ (WASAPI) fast genauso schnell.
+
+### Ausgänge mithören (Musik vom selben Rechner)
+
+Statt eines Eingangs lässt sich ein **Ausgang** wählen, z. B. die Lautsprecher: Tab Audio → Eingang → Gruppe „Ausgänge mithören“. Das Licht reagiert dann auf alles, was der Rechner abspielt (Spotify, YouTube, DJ-Software). Praktisch zu Hause. Im Proberaum nur, wenn die Musik über den Laptop läuft. Kommt sie vom Pult, bleibt die Soundkarte am Pult der Weg.
+
+- **Windows:** über das Paket PyAudioWPatch, kommt mit `pip install -r requirements.txt`. Nach einem Update, das es neu braucht, diesen Befehl einmal in der Umgebung `licht` ausführen. Der Exklusiv-Modus geht beim Mithören nicht.
+- **Linux:** über die Monitor-Quellen von PulseAudio bzw. PipeWire. Braucht `pactl` und `parec` (Paket `pulseaudio-utils`, bei PipeWire meist schon installiert).
+- **macOS:** kann das nicht von selbst. Mit dem kostenlosen Treiber BlackHole erscheint der Ausgang als normaler Eingang.
+
+Läuft gerade nichts, liefert Windows beim Mithören gar keine Daten. Das Programm füllt dann mit Stille auf, damit Pegel abklingen und der Takt weiterläuft. Aufnehmen geht auch beim Mithören.
 
 ### Vorrang im WLAN (WMM)
 

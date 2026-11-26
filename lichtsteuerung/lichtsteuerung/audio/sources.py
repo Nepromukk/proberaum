@@ -22,6 +22,7 @@ from typing import Callable
 import numpy as np
 import soundfile as sf
 
+from . import loopback
 from .analysis import HOP
 
 log = logging.getLogger(__name__)
@@ -157,14 +158,16 @@ def _preferred_apis(sd, kind: str = "input") -> list[int]:
 
 
 def list_devices() -> dict:
+    """Eingänge (inkl. Ausgänge zum Mithören, kind "loopback") und Ausgänge."""
+    lb, lb_note = loopback.list_loopback()
     try:
         sd = sounddevice()
         devs = sd.query_devices()
         apis = sd.query_hostapis()
         preferred = _preferred_apis(sd)
     except RuntimeError as e:
-        return {"inputs": [], "outputs": [], "error": str(e)}
-    out = {"inputs": [], "outputs": [], "error": None,
+        return {"inputs": lb, "outputs": [], "error": str(e), "loopback_note": lb_note}
+    out = {"inputs": [], "outputs": [], "error": None, "loopback_note": lb_note,
            "note": "Nur Treiber mit geringer Latenz (WASAPI/ASIO) angezeigt" if preferred else None}
     defaults = {(apis[a]["default_input_device"], apis[a]["default_output_device"]) for a in preferred} \
         or {tuple(sd.default.device)}
@@ -181,6 +184,7 @@ def list_devices() -> dict:
         if d["max_output_channels"] > 0:
             out["outputs"].append({**entry, "channels": d["max_output_channels"], "default": i in dout,
                                    "latency_ms": round(d["default_low_output_latency"] * 1000, 1)})
+    out["inputs"] += lb
     return out
 
 
@@ -287,6 +291,13 @@ class LiveInput:
         return {"kind": "live", "device": self.device_name, "hostapi": self.hostapi, "exclusive": self.exclusive,
                 "samplerate": self.sr, "channels": self.channels, "note": self.note,
                 "latency_ms": round(self.latency * 1000, 1), "dropped": self._worker.dropped}
+
+
+def open_input(spec: str | None, handler: BlockHandler, exclusive: bool = False):
+    """Live-Eingang öffnen: Soundkarten-Eingang oder Ausgang zum Mithören ("loopback:…")."""
+    if loopback.is_loopback(spec):
+        return loopback.LoopbackInput(spec, handler, exclusive=exclusive)
+    return LiveInput(spec, handler, exclusive=exclusive)
 
 
 class FilePlayer:
