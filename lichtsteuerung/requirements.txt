@@ -7,4 +7,6 @@ zeroconf>=0.130
 scipy>=1.11
 sounddevice>=0.4.6
 soundfile>=0.12
+# Windows: Ausgänge (Lautsprecher) als Eingang mithören, WASAPI-Loopback
+PyAudioWPatch>=0.2.12; sys_platform == "win32"
 # Beat-Erkennung: aubio separat installieren (siehe README, unter Windows über conda-forge)

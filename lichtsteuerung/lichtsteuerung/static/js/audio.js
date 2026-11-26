@@ -165,11 +165,19 @@ async function loadDevices() {
   try {
     const d = await api("GET", "/api/audio/devices");
     const a = store.state.settings.audio;
-    const opts = (list, sel) => `<option value="">Standard</option>` + list.map((x) =>
-      `<option value="${esc(x.name)}" ${x.name === sel ? "selected" : ""}>${esc(x.name)} · ${esc(x.hostapi)} · ${x.latency_ms} ms${x.default ? " (Standard)" : ""}</option>`).join("");
-    $("#inDevice").innerHTML = opts(d.inputs, a.input_device);
+    const opt = (x, sel) => {
+      const v = x.value ?? x.name;
+      return `<option value="${esc(v)}" ${v === sel ? "selected" : ""}>${esc(x.name)} · ${esc(x.hostapi)} · ${x.latency_ms} ms${x.default ? " (Standard)" : ""}</option>`;
+    };
+    const opts = (list, sel) => `<option value="">Standard</option>` + list.map((x) => opt(x, sel)).join("");
+    // Eingänge: erst Soundkarten-Eingänge, dann Ausgänge zum Mithören (was auf die Lautsprecher geht)
+    const mics = d.inputs.filter((x) => x.kind !== "loopback");
+    const loops = d.inputs.filter((x) => x.kind === "loopback");
+    $("#inDevice").innerHTML = `<option value="">Standard</option>`
+      + (mics.length ? `<optgroup label="Eingänge">${mics.map((x) => opt(x, a.input_device)).join("")}</optgroup>` : "")
+      + (loops.length ? `<optgroup label="Ausgänge mithören (was auf den Lautsprechern läuft)">${loops.map((x) => opt(x, a.input_device)).join("")}</optgroup>` : "");
     $("#outDevice").innerHTML = opts(d.outputs, a.output_device);
-    $("#deviceError").textContent = d.error || d.note || "";
+    $("#deviceError").textContent = [d.error || d.note, d.loopback_note].filter(Boolean).join(" · ");
   } catch (e) { toast(e.message, true); }
 }
 
@@ -188,7 +196,7 @@ function renderStatus() {
   $("#srcOff").classList.toggle("active", src.kind === "off");
   $("#srcLive").classList.toggle("active", src.kind === "live");
   let info = "Keine Quelle: Pegel sind 0, die Taktuhr läuft mit dem eingestellten Tempo.";
-  if (src.kind === "live") info = `Live: ${src.device} · ${src.hostapi}${src.exclusive ? " exklusiv" : ""} · ${src.samplerate} Hz · Treiberlatenz ${src.latency_ms} ms${src.note ? ` · ${src.note}` : ""}`;
+  if (src.kind === "live") info = `${src.loopback ? "Mithören" : "Live"}: ${src.device} · ${src.hostapi}${src.exclusive ? " exklusiv" : ""} · ${src.samplerate} Hz · Treiberlatenz ${src.latency_ms} ms${src.note ? ` · ${src.note}` : ""}`;
   if (src.kind === "file") info = `Datei: ${src.file} · ${src.audible ? "hörbar" : "stumm"}${src.output_error ? ` (${src.output_error})` : ""}`;
   $("#srcInfo").textContent = info;
   $("#audioError").textContent = a.error || "";
