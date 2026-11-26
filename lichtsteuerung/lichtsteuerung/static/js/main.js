@@ -5,6 +5,7 @@ import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
 import { RoomView } from "./room.js";
+import { WALLS, onWall, wallFrame } from "./mount.js";
 import { initScenes } from "./scenes.js";
 import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
@@ -60,16 +61,13 @@ function initRoom() {
     onSelect: (id) => { selected = id; renderInspector(); },
     onChange: () => { renderInspector(); updatePendingButtons(); },
   });
-  $$("[data-roomview]").forEach((b) => b.addEventListener("click", () => {
-    room.setMode(b.dataset.roomview);
-    $$("[data-roomview]").forEach((x) => x.classList.toggle("active", x === b));
-    $("#roomHint").textContent = b.dataset.roomview === "top"
-      ? "Gerät anklicken und ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = drehen"
-      : "";
-  }));
+  $$("[data-roomview]").forEach((b) => b.addEventListener("click", () => setRoomView(b.dataset.roomview)));
+  $("#wallPick").addEventListener("change", (e) => room.setWall(e.target.value));
+  setRoomView("top");
   on("tab", (name) => { if (name === "raum") room.resize(); });
   on("state", () => {
     $("#assignTarget").innerHTML = targetOptions($("#assignTarget").value || "*");
+    renderWallPick();
     renderInspector();
   });
   on("live", renderAssignments);
@@ -85,6 +83,33 @@ function initRoom() {
   $("#geoDiscard").addEventListener("click", () => { room.clearPending(); renderInspector(); updatePendingButtons(); });
   on("effects-changed", loadEffectOptions);
   loadEffectOptions();
+}
+
+const ROOM_HINTS = {
+  top: "Gerät anklicken und ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = drehen. Geräte an einer Wand rutschen an ihr entlang.",
+  wall: "Wand von innen gesehen. Gerät ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = Winkel. Der Ring markiert Pixel 1.",
+  "3d": "",
+};
+
+function wallNames() { return store.state ? store.state.settings.room.wall_names : ["Wand 1", "Wand 2", "Wand 3", "Wand 4"]; }
+
+function renderWallPick() {
+  const names = wallNames();
+  const html = WALLS.map((w, i) => `<option value="${w}" ${w === room.wall ? "selected" : ""}>${esc(names[i])}</option>`).join("");
+  if ($("#wallPick").innerHTML !== html) $("#wallPick").innerHTML = html;
+}
+
+function setRoomView(mode) {
+  if (mode === "wall") {   // Wand des gewählten Geräts zeigen, falls es an einer hängt
+    const d = store.state && store.state.devices.find((x) => x.id === selected);
+    const w = d && room.wallOf(d);
+    if (w) room.setWall(w);
+    renderWallPick();
+  }
+  room.setMode(mode);
+  $$("[data-roomview]").forEach((x) => x.classList.toggle("active", x.dataset.roomview === mode));
+  $("#wallPick").hidden = mode !== "wall";
+  $("#roomHint").textContent = ROOM_HINTS[mode] || "";
 }
 
 async function loadEffectOptions() {
@@ -124,32 +149,111 @@ const SHAPE_FIELDS = {
   point: [],
 };
 
+const SURFACE_LABELS = { free: "Frei (Zahlen)", ceiling: "Decke", floor: "Boden" };
+
 function renderInspector() {
   const box = $("#inspector");
   const d = store.state && store.state.devices.find((x) => x.id === selected);
   if (!d) {
-    box.innerHTML = `<p class="muted small">Gerät in der Draufsicht anklicken, um es zu positionieren.</p>`;
+    box.innerHTML = `<p class="muted small">Gerät in der Ansicht anklicken, um es zu positionieren.</p>`;
     updatePendingButtons();
     return;
   }
   const g = room.geometry(d);
   const o = room.overrides[d.id] || {};
   const shapeVals = { ...d.geometry, ...(o.shape || {}) };
-  const num = (name, label, value, step) =>
-    `<label>${esc(label)}<input type="number" step="${step}" data-geo="${name}" value="${value ?? ""}"></label>`;
+  const m = g.mount || { surface: "free" };
+  const r = store.state.settings.room;
+  const names = wallNames();
+  const num = (name, label, value, step, attr = "data-geo") =>
+    `<label>${esc(label)}<input type="number" step="${step}" ${attr}="${name}" value="${value ?? ""}"></label>`;
+  const mnum = (name, label, value, step) => num(name, label, value, step, "data-mount");
+  const surfaces = [["free", SURFACE_LABELS.free], ["ceiling", SURFACE_LABELS.ceiling], ["floor", SURFACE_LABELS.floor],
+    ...WALLS.map((w, i) => [w, `Wand: ${names[i]}`])];
+  let fields;
+  if (WALLS.includes(m.surface)) {
+    const L = wallFrame(m.surface, r).length;
+    fields = `${mnum("along_m", `Ab linkem Ende (m, Wand ${L.toFixed(1)} m)`, m.along_m, 0.05)}
+      ${mnum("height_m", "Höhe Mitte (m)", m.height_m, 0.05)}
+      ${mnum("angle", "Winkel (°)", m.angle, 5)}
+      <div class="row wrap full"><button class="btn small" data-angle="0">waagerecht</button>
+        <button class="btn small" data-angle="90">senkrecht</button></div>
+      <label class="check"><input type="checkbox" data-mount="flip" ${m.flip ? "checked" : ""}> Pixel 1 am anderen Ende</label>
+      ${mnum("offset_m", "Abstand zur Wand (m)", m.offset_m, 0.01)}`;
+  } else if (m.surface === "ceiling" || m.surface === "floor") {
+    fields = `${num("x", "x (m)", g.position[0], 0.05)}${num("y", "y (m)", g.position[1], 0.05)}
+      ${num("rz", "Drehung (°)", g.rotation[2], 5)}
+      ${mnum("offset_m", m.surface === "ceiling" ? "Abstand zur Decke (m)" : "Abstand zum Boden (m)", m.offset_m, 0.01)}`;
+  } else {
+    fields = `${num("x", "x (m)", g.position[0], 0.05)}${num("y", "y (m)", g.position[1], 0.05)}${num("z", "Höhe z (m)", g.position[2], 0.05)}
+      ${num("rz", "Drehung (°)", g.rotation[2], 5)}${num("ry", "Neigung (°)", g.rotation[1], 5)}${num("rx", "Rollen (°)", g.rotation[0], 5)}`;
+  }
   box.innerHTML = `
     <div class="row wrap"><b>${esc(d.id)}</b><span class="muted small">${esc(d.name || "")}</span>
       <button class="btn small" id="inspIdentify">Blinken</button></div>
     <div class="grid-form compact">
-      ${num("x", "x (m)", g.position[0], 0.05)}${num("y", "y (m)", g.position[1], 0.05)}${num("z", "Höhe z (m)", g.position[2], 0.05)}
-      ${num("rz", "Drehung (°)", g.rotation[2], 5)}${num("ry", "Neigung (°)", g.rotation[1], 5)}${num("rx", "Rollen (°)", g.rotation[0], 5)}
+      <label class="full">Montage<select id="inspSurface">${surfaces.map(([v, l]) =>
+        `<option value="${v}" ${v === m.surface ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      ${fields}
       <label>Form<select data-geo="shape">${SHAPES.map(([v, l]) => `<option value="${v}" ${v === shapeVals.shape ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${(SHAPE_FIELDS[shapeVals.shape] || []).map(([k, l, s]) => num(k, l, shapeVals[k], s)).join("")}
       ${shapeVals.shape === "matrix" ? `<label class="check"><input type="checkbox" data-geo="serpentine" ${shapeVals.serpentine ? "checked" : ""}> Zickzack verkabelt</label>` : ""}
     </div>`;
   $("#inspIdentify").addEventListener("click", () => action("device.identify", { device: d.id, seconds: 5 }));
+  $("#inspSurface").addEventListener("change", (e) => setSurface(d, e.target.value));
   box.querySelectorAll("[data-geo]").forEach((el) => el.addEventListener("change", () => onGeoInput(d, el)));
+  box.querySelectorAll("[data-mount]").forEach((el) => el.addEventListener("change", () => {
+    const k = el.dataset.mount;
+    const v = el.type === "checkbox" ? el.checked : parseFloat(el.value);
+    if (el.type !== "checkbox" && Number.isNaN(v)) return;
+    room.setMount(d, { [k]: v });
+    updatePendingButtons();
+  }));
+  box.querySelectorAll("[data-angle]").forEach((b) => b.addEventListener("click", () => {
+    room.setMount(d, { angle: +b.dataset.angle });
+    fitOnWall(d);
+    renderInspector();
+  }));
   updatePendingButtons();
+}
+
+// Montage wechseln: Das Gerät bleibt möglichst da, wo es gerade ist
+function setSurface(d, surface) {
+  const g = room.geometry(d);
+  const r = store.state.settings.room;
+  const prev = g.mount || {};
+  if (surface === "free") {
+    room.setOverride(d.id, { mount: null, position: g.position, rotation: g.rotation });
+  } else if (surface === "ceiling" || surface === "floor") {
+    room.setOverride(d.id, { position: g.position, rotation: [0, 0, WALLS.includes(prev.surface) ? 0 : g.rotation[2]] });
+    room.setMount(d, { surface, offset_m: 0.03 });
+  } else {
+    const [a, z] = onWall(surface, r, g.position);
+    const L = wallFrame(surface, r).length;
+    const snap = (v) => +(Math.round(v / 0.05) * 0.05).toFixed(2);
+    room.setMount(d, { surface, along_m: Math.max(0, Math.min(L, snap(a))),
+      height_m: z > 0.05 && z < r.height_m ? snap(z) : Math.min(1.5, snap(r.height_m / 2)),
+      angle: WALLS.includes(prev.surface) ? prev.angle : 0, offset_m: 0.03 });
+    fitOnWall(d);
+  }
+  if (room.mode === "wall" && WALLS.includes(surface)) { room.setWall(surface); renderWallPick(); }
+  renderInspector();
+}
+
+// Gerät ganz auf die Wand rücken, falls es über eine Ecke, den Boden oder die Decke hinausragt
+function fitOnWall(d) {
+  const m = room.geometry(d).mount;
+  if (!m || !WALLS.includes(m.surface)) return;
+  const r = store.state.settings.room;
+  const L = wallFrame(m.surface, r).length;
+  const pts = room.world(d).map((p) => onWall(m.surface, r, p));
+  if (!pts.length) return;
+  const shift = (lo, hi, max) => (hi - lo > max ? 0 : lo < 0 ? -lo : hi > max ? max - hi : 0);
+  const as = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+  const da = shift(Math.min(...as), Math.max(...as), L);
+  const dz = shift(Math.min(...zs), Math.max(...zs), r.height_m);
+  const r2 = (v) => +(Math.round(v * 100) / 100).toFixed(2);
+  if (da || dz) room.setMount(d, { along_m: r2(m.along_m + da), height_m: r2(m.height_m + dz) });
 }
 
 async function onGeoInput(d, el) {

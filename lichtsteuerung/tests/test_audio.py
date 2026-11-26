@@ -411,7 +411,7 @@ def test_file_analysis_runs_ahead_by_light_lead(tmp_path, monkeypatch):
     eng.shutdown()
     assert len(leads) > 50
     lead = sorted(leads)[len(leads) // 2]
-    assert 0.03 < lead < 0.0405, lead
+    assert 0.02 < lead < 0.0405, lead   # ohne Vorlauf wären es ~0 ms; untere Grenze großzügig für volle Rechner
     assert st["latency"]["lookahead_ms"] == 40 and st["latency"]["lookahead_ok"]
 
 

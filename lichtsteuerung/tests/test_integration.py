@@ -377,3 +377,24 @@ def test_asio_switch_tests_first(setup, monkeypatch):
     r = client.post("/api/audio/asio", json={"enable": False})
     assert r.status_code == 200 and core.settings.audio.asio is False
     sources.configure_asio(False)
+
+
+def test_mounted_devices_follow_room_size(setup):
+    """Gerät an der rechten Wand bleibt dort, wenn der Raum breiter wird."""
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    mount = {"surface": "wall2", "along_m": 1.0, "height_m": 1.8, "angle": 90, "flip": False, "offset_m": 0.03}
+    r = client.put("/api/geometry", json={"adegan-101": {"mount": mount}})
+    assert r.status_code == 200, r.json
+    g = core.get_device("adegan-101").geometry
+    assert g.position[0] == pytest.approx(6 - 0.03) and g.rotation == (0.0, -90.0, -90.0)
+    assert client.put("/api/settings", json={"room": {"width_m": 8.5}}).status_code == 200
+    g = core.get_device("adegan-101").geometry
+    assert g.position[0] == pytest.approx(8.5 - 0.03) and g.mount.surface == "wall2"
+    assert core.store.load_devices()[0].geometry.position[0] == pytest.approx(8.5 - 0.03)   # gespeichert
+    # Ungültige Montage wird abgelehnt
+    r = client.put("/api/geometry", json={"adegan-101": {"mount": {"surface": "wand5"}}})
+    assert r.status_code == 400
+    # Zurück auf frei: Position bleibt, wie sie war
+    r = client.put("/api/geometry", json={"adegan-101": {"mount": None, "position": [1, 2, 0.5]}})
+    assert core.get_device("adegan-101").geometry.position == (1.0, 2.0, 0.5)

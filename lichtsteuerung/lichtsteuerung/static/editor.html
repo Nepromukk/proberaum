@@ -45,13 +45,17 @@
       <div class="card room-card">
         <div class="card-head">
           <h2>Raum</h2>
-          <div class="seg">
-            <button class="btn small active" data-roomview="top">Draufsicht</button>
-            <button class="btn small" data-roomview="3d">3D</button>
+          <div class="row">
+            <select id="wallPick" class="small" hidden title="Welche Wand"></select>
+            <div class="seg">
+              <button class="btn small active" data-roomview="top">Draufsicht</button>
+              <button class="btn small" data-roomview="wall">Wand</button>
+              <button class="btn small" data-roomview="3d">3D</button>
+            </div>
           </div>
         </div>
         <canvas id="roomCanvas" class="room-canvas"></canvas>
-        <p class="muted small" id="roomHint">Gerät anklicken und ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = drehen</p>
+        <p class="muted small" id="roomHint"></p>
       </div>
       <div class="side">
         <div class="card">

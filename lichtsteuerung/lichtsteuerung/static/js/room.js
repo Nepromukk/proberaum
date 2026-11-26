@@ -1,21 +1,9 @@
-// Raumansicht: Draufsicht (zum Positionieren) und einfache 3D-Ansicht mit Live- oder Entwurfsfarben.
+// Raumansicht: Draufsicht und Wandansicht (zum Positionieren) und einfache 3D-Ansicht mit Live- oder Entwurfsfarben.
 // Pixel kommen als lokale Koordinaten vom Server, Verschieben/Drehen rechnet die Ansicht selbst
 // (gleiche Konvention wie geometry.py: R = Rz · Ry · Rx, Welt = R · lokal + Position).
 
 import { store, on } from "./core.js";
-
-const DEG = Math.PI / 180;
-
-function rotMatrix([rx, ry, rz]) {
-  const [cx, sx, cy, sy, cz, sz] = [Math.cos(rx * DEG), Math.sin(rx * DEG), Math.cos(ry * DEG),
-    Math.sin(ry * DEG), Math.cos(rz * DEG), Math.sin(rz * DEG)];
-  // Rz · Ry · Rx ausmultipliziert
-  return [
-    [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
-    [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
-    [-sy, cy * sx, cy * cx],
-  ];
-}
+import { WALLS, apply, mountPose, onWall, rotMatrix, wallFrame } from "./mount.js";
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -31,8 +19,9 @@ export class RoomView {
     this.editable = editable;
     this.onSelect = onSelect;
     this.onChange = onChange;
-    this.overrides = {};   // id → {position, rotation, local}
+    this.overrides = {};   // id → {position, rotation, local, shape, mount}
     this.selected = null;
+    this.wall = "wall1";   // Wandansicht: welche Wand
     this.cam = { yaw: -2.2, pitch: 0.5, zoom: 1 };
     this.drag = null;
     this.pending = false;
@@ -46,6 +35,7 @@ export class RoomView {
   }
 
   setMode(m) { this.mode = m; this.request(); }
+  setWall(w) { this.wall = w; this.request(); }
   setSource(s) { this.source = s; this.request(); }
 
   resize() {
@@ -67,12 +57,25 @@ export class RoomView {
 
   // ---------- Daten ----------
 
-  room() { return store.state ? store.state.settings.room : { width_m: 6, depth_m: 4, height_m: 2.6 }; }
+  room() {
+    return store.state ? store.state.settings.room
+      : { width_m: 6, depth_m: 4, height_m: 2.6, wall_names: ["Wand 1", "Wand 2", "Wand 3", "Wand 4"] };
+  }
 
+  // Lage inklusive noch nicht gespeicherter Änderungen; montierte Geräte rechnen ihre Lage selbst
   geometry(d) {
     const o = this.overrides[d.id] || {};
-    return { position: o.position || d.geometry.position, rotation: o.rotation || d.geometry.rotation,
-      local: o.local || d.layout.local };
+    const mount = "mount" in o ? o.mount : d.geometry.mount;
+    let position = o.position || d.geometry.position, rotation = o.rotation || d.geometry.rotation;
+    const local = o.local || d.layout.local;
+    const pose = mountPose(mount, local, this.room(), position, rotation);
+    if (pose) ({ position, rotation } = pose);
+    return { position, rotation, local, mount: mount || null };
+  }
+
+  wallOf(d) {
+    const m = this.geometry(d).mount;
+    return m && WALLS.includes(m.surface) ? m.surface : null;
   }
 
   world(d) {
@@ -82,11 +85,7 @@ export class RoomView {
     if (hit && hit.key === key && hit.local === g.local) return hit.pts;
     const R = rotMatrix(g.rotation);
     const [px, py, pz] = g.position;
-    const pts = g.local.map(([x, y, z]) => [
-      R[0][0] * x + R[0][1] * y + R[0][2] * z + px,
-      R[1][0] * x + R[1][1] * y + R[1][2] * z + py,
-      R[2][0] * x + R[2][1] * y + R[2][2] * z + pz,
-    ]);
+    const pts = g.local.map((p) => { const q = apply(R, p); return [q[0] + px, q[1] + py, q[2] + pz]; });
     this._cache.set(d.id, { key, local: g.local, pts });
     return pts;
   }
@@ -108,6 +107,7 @@ export class RoomView {
       if (o.position) g.position = o.position;
       if (o.rotation) g.rotation = o.rotation;
       if (o.shape) Object.assign(g, o.shape);
+      if ("mount" in o) g.mount = o.mount;
       if (Object.keys(g).length) out[id] = g;
     }
     return out;
@@ -123,7 +123,23 @@ export class RoomView {
     c.clearRect(0, 0, this.w, this.h);
     c.fillStyle = "#050406";
     c.fillRect(0, 0, this.w, this.h);
-    if (this.mode === "top") this.drawTop(); else this.draw3d();
+    if (this.mode === "top") this.drawTop();
+    else if (this.mode === "wall") this.drawWall();
+    else this.draw3d();
+  }
+
+  pixelColor(f, i) {
+    const lit = f && (f[i * 3] | f[i * 3 + 1] | f[i * 3 + 2]);
+    return lit ? `rgb(${f[i * 3]},${f[i * 3 + 1]},${f[i * 3 + 2]})` : "#2e2935";
+  }
+
+  selectionBox(xs) {
+    const c = this.ctx;
+    c.strokeStyle = "#ff7a30"; c.setLineDash([4, 3]);
+    const minx = Math.min(...xs.map((p) => p[0])), maxx = Math.max(...xs.map((p) => p[0]));
+    const miny = Math.min(...xs.map((p) => p[1])), maxy = Math.max(...xs.map((p) => p[1]));
+    c.strokeRect(minx - 8, miny - 8, maxx - minx + 16, maxy - miny + 16);
+    c.setLineDash([]);
   }
 
   topTransform() {
@@ -154,7 +170,19 @@ export class RoomView {
     c.strokeRect(x0, y1, x1 - x0, y0 - y1);
     c.fillStyle = "#6b6474";
     c.font = "11px system-ui";
-    c.fillText(`${r.width_m.toFixed(1)} × ${r.depth_m.toFixed(1)} m (Draufsicht, 1 Kästchen = 0,5 m)`, x0, y1 - 8);
+    c.fillText(`${r.width_m.toFixed(1)} × ${r.depth_m.toFixed(1)} m (1 Kästchen = 0,5 m)`, x0, y0 + 16);
+    // Wandnamen an den Seiten (im Uhrzeigersinn: oben, rechts, unten, links)
+    const names = r.wall_names || ["Wand 1", "Wand 2", "Wand 3", "Wand 4"];
+    c.fillStyle = "#8f879a";
+    c.textAlign = "center";
+    c.fillText(names[0], (x0 + x1) / 2, y1 - 8);
+    c.textAlign = "right";
+    c.fillText(names[2], x1, y0 + 16);
+    c.textAlign = "center";
+    for (const [name, x, ang] of [[names[1], x1 + 14, Math.PI / 2], [names[3], x0 - 14, -Math.PI / 2]]) {
+      c.save(); c.translate(x, (y0 + y1) / 2); c.rotate(ang); c.fillText(name, 0, 4); c.restore();
+    }
+    c.textAlign = "left";
 
     const dot = Math.max(1.5, Math.min(4, s * 0.012));
     for (const d of store.state.devices) {
@@ -162,22 +190,87 @@ export class RoomView {
       const f = this.frameOf(d.id);
       for (let i = 0; i < pts.length; i++) {
         const [sx, sy] = toScreen(pts[i][0], pts[i][1]);
-        const lit = f && (f[i * 3] | f[i * 3 + 1] | f[i * 3 + 2]);
-        c.fillStyle = lit ? `rgb(${f[i * 3]},${f[i * 3 + 1]},${f[i * 3 + 2]})` : "#2e2935";
+        c.fillStyle = this.pixelColor(f, i);
         c.beginPath(); c.arc(sx, sy, dot, 0, 2 * Math.PI); c.fill();
       }
       const g = this.geometry(d);
       const [cx, cy] = toScreen(g.position[0], g.position[1]);
-      if (d.id === this.selected) {
-        c.strokeStyle = "#ff7a30"; c.setLineDash([4, 3]);
-        const xs = pts.map((p) => toScreen(p[0], p[1]));
-        const minx = Math.min(...xs.map((p) => p[0])), maxx = Math.max(...xs.map((p) => p[0]));
-        const miny = Math.min(...xs.map((p) => p[1])), maxy = Math.max(...xs.map((p) => p[1]));
-        c.strokeRect(minx - 8, miny - 8, maxx - minx + 16, maxy - miny + 16);
-        c.setLineDash([]);
-      }
+      if (d.id === this.selected) this.selectionBox(pts.map((p) => toScreen(p[0], p[1])));
       c.fillStyle = d.id === this.selected ? "#ffb07a" : "#9a93a3";
       c.fillText(`${d.id} · ${g.position[2].toFixed(1)} m`, cx + 8, cy - 8);
+    }
+  }
+
+  // ---------- Wandansicht ----------
+
+  wallTransform() {
+    const r = this.room(), f = wallFrame(this.wall, r);
+    const pad = 34;
+    const s = Math.min((this.w - 2 * pad) / f.length, (this.h - 2 * pad - 10) / r.height_m);
+    const ox = (this.w - f.length * s) / 2, oy = (this.h + r.height_m * s) / 2 + 6;
+    return { s, f, toScreen: (a, z) => [ox + a * s, oy - z * s], toWall: (sx, sy) => [(sx - ox) / s, (oy - sy) / s] };
+  }
+
+  drawWall() {
+    const c = this.ctx, r = this.room();
+    const { s, f, toScreen } = this.wallTransform();
+    const L = f.length, H = r.height_m;
+    const [x0, y0] = toScreen(0, 0), [x1, y1] = toScreen(L, H);
+    c.fillStyle = "#121015";
+    c.fillRect(x0, y1, x1 - x0, y0 - y1);
+    for (let a = 0; a <= L + 1e-6; a += 0.5) {
+      const [sx] = toScreen(a, 0);
+      c.strokeStyle = Math.abs(a % 1) < 1e-6 ? "#2c2733" : "#1c1921";
+      c.beginPath(); c.moveTo(sx, y1); c.lineTo(sx, y0); c.stroke();
+    }
+    for (let z = 0; z <= H + 1e-6; z += 0.5) {
+      const [, sy] = toScreen(0, z);
+      c.strokeStyle = Math.abs(z % 1) < 1e-6 ? "#2c2733" : "#1c1921";
+      c.beginPath(); c.moveTo(x0, sy); c.lineTo(x1, sy); c.stroke();
+    }
+    c.strokeStyle = "#4a4452";
+    c.strokeRect(x0, y1, x1 - x0, y0 - y1);
+    c.strokeStyle = "#6b6474";
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();   // Boden
+    const names = r.wall_names || ["Wand 1", "Wand 2", "Wand 3", "Wand 4"];
+    const i = WALLS.indexOf(this.wall);
+    c.font = "11px system-ui";
+    c.fillStyle = "#8f879a";
+    c.fillText(`${names[i]} von innen · ${L.toFixed(1)} × ${H.toFixed(1)} m (1 Kästchen = 0,5 m)`, x0, y1 - 10);
+    c.fillStyle = "#6b6474";
+    c.fillText(`← ${names[(i + 3) % 4]}`, x0, y0 + 16);
+    c.textAlign = "right";
+    c.fillText(`${names[(i + 1) % 4]} →`, x1, y0 + 16);
+    c.textAlign = "left";
+
+    const dot = Math.max(1.5, Math.min(4, s * 0.012));
+    let any = false;
+    for (const d of store.state.devices) {
+      if (this.wallOf(d) !== this.wall) continue;
+      any = true;
+      const pts = this.world(d).map((p) => { const [a, z] = onWall(this.wall, r, p); return toScreen(a, z); });
+      const f2 = this.frameOf(d.id);
+      for (let k = 0; k < pts.length; k++) {
+        c.fillStyle = this.pixelColor(f2, k);
+        c.beginPath(); c.arc(pts[k][0], pts[k][1], dot, 0, 2 * Math.PI); c.fill();
+      }
+      if (pts.length) {   // Pixel 1 markieren, damit man die Richtung sieht
+        c.strokeStyle = "#9a93a3";
+        c.beginPath(); c.arc(pts[0][0], pts[0][1], dot + 3, 0, 2 * Math.PI); c.stroke();
+      }
+      if (d.id === this.selected && pts.length) this.selectionBox(pts);
+      const g = this.geometry(d);
+      const [a, z] = onWall(this.wall, r, g.position);
+      const [cx, cy] = toScreen(a, z);
+      c.fillStyle = d.id === this.selected ? "#ffb07a" : "#9a93a3";
+      c.fillText(d.id, cx + 10, cy - 10);
+    }
+    if (!any) {
+      c.fillStyle = "#6b6474";
+      c.textAlign = "center";
+      c.fillText("Noch kein Gerät an dieser Wand. Gerät auswählen und rechts unter „Montage“ die Wand wählen.",
+        (x0 + x1) / 2, (y0 + y1) / 2);
+      c.textAlign = "left";
     }
   }
 
@@ -252,11 +345,15 @@ export class RoomView {
   // ---------- Bedienung ----------
 
   hitTest(sx, sy) {
-    const { toScreen } = this.topTransform();
+    const r = this.room();
+    const project = this.mode === "wall"
+      ? ((t) => (p) => { const [a, z] = onWall(this.wall, r, p); return t(a, z); })(this.wallTransform().toScreen)
+      : ((t) => (p) => t(p[0], p[1]))(this.topTransform().toScreen);
     let best = null, bestD = 14;
     for (const d of store.state.devices) {
+      if (this.mode === "wall" && this.wallOf(d) !== this.wall) continue;
       for (const p of this.world(d)) {
-        const [x, y] = toScreen(p[0], p[1]);
+        const [x, y] = project(p);
         const dist = Math.hypot(x - sx, y - sy);
         if (dist < bestD) { bestD = dist; best = d.id; }
       }
@@ -264,19 +361,40 @@ export class RoomView {
     return best;
   }
 
+  // Montage eines Geräts ändern (mit allen Feldern, damit der Server nichts ergänzen muss)
+  setMount(d, patch) {
+    const m = this.geometry(d).mount || {};
+    this.setOverride(d.id, { mount: { along_m: 1, height_m: 1.5, angle: 0, flip: false, offset_m: 0.03, ...m, ...patch } });
+  }
+
+  turn(d, step) {
+    const wall = this.wallOf(d);
+    if (wall) {
+      const a = (this.geometry(d).mount.angle || 0) + step;
+      this.setMount(d, { angle: ((((a + 180) % 360) + 360) % 360) - 180 });
+    } else {
+      const rot = [...this.geometry(d).rotation];
+      rot[2] = (((rot[2] + step) % 360) + 360) % 360;
+      this.setOverride(d.id, { rotation: rot });
+    }
+    if (this.onChange) this.onChange(d.id);
+  }
+
   bind() {
     const cv = this.canvas;
     cv.addEventListener("pointerdown", (e) => {
       const rect = cv.getBoundingClientRect();
       const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-      if (this.mode === "top") {
+      if (this.mode === "top" || this.mode === "wall") {
         const id = this.hitTest(sx, sy);
         this.selected = id;
         if (this.onSelect) this.onSelect(id);
         this.request();
         if (id && this.editable) {
           const d = store.state.devices.find((x) => x.id === id);
-          this.drag = { kind: "move", id, start: this.topTransform().toWorld(sx, sy), pos: [...this.geometry(d).position] };
+          const g = this.geometry(d);
+          const start = this.mode === "wall" ? this.wallTransform().toWall(sx, sy) : this.topTransform().toWorld(sx, sy);
+          this.drag = { kind: this.mode, id, start, pos: [...g.position], mount: g.mount ? { ...g.mount } : null };
           cv.setPointerCapture(e.pointerId);
         }
       } else {
@@ -293,12 +411,27 @@ export class RoomView {
         return;
       }
       const rect = cv.getBoundingClientRect();
-      const [wx, wy] = this.topTransform().toWorld(e.clientX - rect.left, e.clientY - rect.top);
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
       const snap = e.shiftKey ? 0.01 : 0.05;
-      const round = (v) => Math.round(v / snap) * snap;
-      const pos = [round(this.drag.pos[0] + wx - this.drag.start[0]), round(this.drag.pos[1] + wy - this.drag.start[1]), this.drag.pos[2]];
-      this.setOverride(this.drag.id, { position: pos.map((v) => +v.toFixed(3)) });
-      if (this.onChange) this.onChange(this.drag.id);
+      const round = (v) => +(Math.round(v / snap) * snap).toFixed(3);
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const dr = this.drag, d = store.state.devices.find((x) => x.id === dr.id);
+      const r = this.room();
+      const wall = dr.mount && WALLS.includes(dr.mount.surface) ? dr.mount.surface : null;
+      if (dr.kind === "wall" && wall) {
+        const [a, z] = this.wallTransform().toWall(sx, sy);
+        this.setMount(d, { along_m: clamp(round(dr.mount.along_m + a - dr.start[0]), 0, wallFrame(wall, r).length),
+          height_m: clamp(round(dr.mount.height_m + z - dr.start[1]), 0, r.height_m) });
+      } else if (wall) {
+        // Draufsicht: Wandgeräte rutschen nur an ihrer Wand entlang
+        const [wx, wy] = this.topTransform().toWorld(sx, sy);
+        const delta = onWall(wall, r, [wx, wy, 0])[0] - onWall(wall, r, [...dr.start, 0])[0];
+        this.setMount(d, { along_m: clamp(round(dr.mount.along_m + delta), 0, wallFrame(wall, r).length) });
+      } else if (dr.kind === "top") {
+        const [wx, wy] = this.topTransform().toWorld(sx, sy);
+        this.setOverride(dr.id, { position: [round(dr.pos[0] + wx - dr.start[0]), round(dr.pos[1] + wy - dr.start[1]), dr.pos[2]] });
+      }
+      if (this.onChange) this.onChange(dr.id);
     });
     const end = () => { this.drag = null; };
     cv.addEventListener("pointerup", end);
@@ -310,10 +443,7 @@ export class RoomView {
         e.preventDefault();
       } else if (this.editable && this.selected) {
         const d = store.state.devices.find((x) => x.id === this.selected);
-        const rot = [...this.geometry(d).rotation];
-        rot[2] = (((rot[2] + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 5 : 15)) % 360) + 360) % 360;
-        this.setOverride(d.id, { rotation: rot });
-        if (this.onChange) this.onChange(d.id);
+        if (d) this.turn(d, (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 5 : 15));
         e.preventDefault();
       }
     }, { passive: false });

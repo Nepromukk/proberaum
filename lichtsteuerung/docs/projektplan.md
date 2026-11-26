@@ -12,7 +12,7 @@
 | 4 – Szenen & Betrieb | ✅ umgesetzt |
 | 5 – Live & App | als Nächstes |
 
-Alles getestet gegen den WLED-Simulator (141 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
+Alles getestet gegen den WLED-Simulator (154 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.
@@ -36,6 +36,7 @@ Alles getestet gegen den WLED-Simulator (141 automatische Tests, inkl. Ende-zu-E
 - **Einrichtung:** Den WLAN-Schlafmodus übernimmt WLED erst beim Neustart. Beim D1 Mini (ESP8266) ist er ab Werk an. Die Einrichtung startet das Gerät deshalb danach neu und warnt bei schwachem Signal und ungünstigem LED-Pin.
 - **Latenz messen** pro Gerät (Funkstrecke, Ausreißer) mit Vorschlag für den Licht-Vorlauf. Pakete mit WLAN-Vorrang markiert (DSCP CS6 → WMM-Sprach-Warteschlange).
 - **Grenze:** Gegen unregelmäßige Verzögerung (Jitter) hilft nur ein besseres Funknetz oder eine eigene ESP-Firmware mit Zeitstempeln. Das kann WLED nicht.
+- **Montage an Wand, Decke oder Boden** (Wunsch Jan): Pro Gerät wird gespeichert, wo es hängt (Wand mit Abstand/Höhe/Winkel, Decke, Boden oder frei), Position und Drehung berechnet das Programm daraus. Wandansicht zum Verschieben, Wandnamen frei wählbar. Ändern sich die Raummaße, bleiben die Geräte an ihren Flächen.
 - **ASIO unter Windows** als Einstellung (Entscheidung Jan). Die Audio-Bibliothek lädt ASIO nur auf Anfrage, ein fehlerhafter ASIO-Treiber kann dabei den Prozess abstürzen lassen. Deshalb wird ASIO vorher in einem eigenen Prozess getestet, beim Einschalten und bei jedem Start. Die Datei-Ausgabe bleibt bei WASAPI.
 
 ---
@@ -186,6 +187,7 @@ Ziel: ein Set vorab zu Hause durchspielen und die Effekte einstellen, ohne PA un
 
 ### 7. Raum-Zuordnung
 - Jedes Gerät hat eine Position und Form: Linie (Röhre), Punkt/Gruppe (Fackel), 2D-Fläche (Vorhang), Zylinder (Pflanzentopf)
+- Montage an Wand, Decke oder Boden mit Wandansicht (umgesetzt), Position und Drehung ergeben sich daraus
 - **Ab Phase 2:** Positionen erfassen und für die grobe Raumansicht nutzen
 - **Später:** Effekte werden im Raum gerechnet und auf die Geräte verteilt, z. B. läuft eine Welle einmal durch alle Röhren
 - Von Anfang an im Datenmodell vorgesehen (umgesetzt in Phase 1)
