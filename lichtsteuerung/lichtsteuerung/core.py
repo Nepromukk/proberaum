@@ -21,6 +21,9 @@ from .datastore import DataStore
 from .effects import docs as effect_docs
 from .effects.library import EffectLibrary, EffectNotFound, faders_used
 from .effects.model import Effect, compact
+from .effects.presets import Preset, PresetError, PresetNotFound, PresetStore
+from .effects.presets import apply as apply_preset
+from .effects.presets import diff as preset_diff
 from .effects.prompt import build_prompt
 from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
@@ -65,6 +68,7 @@ class Core:
         self._listeners: list[Callable[[str], None]] = []
 
         self.effects = EffectLibrary(self.store)
+        self.presets = PresetStore(self.store)
         self.scenes = SceneLibrary(self.store)
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
         self.monitor.set_devices(segments.controllers(self.devices))
@@ -509,9 +513,9 @@ class Core:
     # ---------- Effekte ----------
 
     def resolve_spec(self, spec: dict[str, Any]) -> Effect:
-        """{"effect": id} oder {"inline": {...}} → Effekt."""
+        """{"effect": id, "preset"?: id} oder {"inline": {...}} → Effekt."""
         if isinstance(spec.get("effect"), str):
-            return self.effects.get(spec["effect"])
+            return self.effect_variant(spec["effect"], spec.get("preset"))
         if isinstance(spec.get("inline"), dict):
             return validate_effect(spec["inline"])[0]
         raise ConfigError("Zuweisung braucht 'effect' (ID) oder 'inline' (Effekt)")
@@ -522,7 +526,7 @@ class Core:
         for target, spec in specs.items():
             try:
                 out[target] = (spec, self.resolve_spec(spec))
-            except (ConfigError, EffectError, EffectNotFound, TypeError, AttributeError) as e:
+            except (ConfigError, EffectError, EffectNotFound, NotFound, TypeError, AttributeError) as e:
                 log.warning("Gespeicherte Zuweisung für %s ignoriert: %s", target, e)
         if not out and "*" not in specs:
             try:
@@ -536,9 +540,102 @@ class Core:
             return
         self.get_device(target)
 
-    def assign_effect(self, target: str, effect_id: str) -> None:
+    def assign_effect(self, target: str, effect_id: str, preset: str | None = None) -> None:
         self._check_target(target)
-        self.engine.assign(target, {"effect": effect_id}, self.effects.get(effect_id))
+        spec = {"effect": effect_id, **({"preset": preset} if preset else {})}
+        self.engine.assign(target, spec, self.effect_variant(effect_id, preset))
+
+    # ---------- Presets ----------
+
+    def effect_variant(self, effect_id: str, preset_id: str | None) -> Effect:
+        """Effekt aus der Bibliothek, mit Preset angewendet. ConfigError, wenn das Preset nicht passt."""
+        base = self.effects.get(effect_id)
+        if not preset_id:
+            return base
+        try:
+            p = self.presets.get(effect_id, preset_id)
+        except PresetNotFound as e:
+            raise NotFound(str(e)) from None
+        try:
+            return apply_preset(base, p.changes, p.name)
+        except PresetError as e:
+            raise ConfigError(f"Preset „{p.name}“ von {base.name} passt nicht mehr: {e}") from e
+
+    def _variants(self, effect_id: str) -> dict[str | None, Effect]:
+        base = self.effects.get(effect_id)
+        out: dict[str | None, Effect] = {None: base}
+        for pid, p in self.presets.of(effect_id).items():
+            try:
+                out[pid] = apply_preset(base, p.changes, p.name)
+            except PresetError:
+                pass   # passt nicht mehr: läuft wie der Effekt, Hinweis in der Liste
+        return out
+
+    def preset_list(self, effect_id: str) -> list[dict[str, Any]]:
+        base = self.effects.get(effect_id) if self.effects.exists(effect_id) else None
+        out = []
+        for pid, p in sorted(self.presets.of(effect_id).items(), key=lambda kv: kv[1].name.lower()):
+            error = None
+            if base is not None:
+                try:
+                    apply_preset(base, p.changes)
+                except PresetError as e:
+                    error = str(e)
+            out.append({"id": pid, "name": p.name, "error": error})
+        return out
+
+    def effect_list(self) -> list[dict[str, Any]]:
+        """Bibliothek für die Oberfläche, mit Presets je Effekt."""
+        return [{**e, "presets": self.preset_list(e["id"])} for e in self.effects.list()]
+
+    def preset_conflicts(self, effect_id: str) -> list[str]:
+        return [f"Preset „{p['name']}“ passt nicht mehr: {p['error']}" for p in self.preset_list(effect_id) if p["error"]]
+
+    def get_preset(self, effect_id: str, preset_id: str) -> dict[str, Any]:
+        p = self.presets.get(effect_id, preset_id) if self.presets.exists(effect_id, preset_id) else None
+        if p is None:
+            raise NotFound(f"Preset '{preset_id}' für Effekt '{effect_id}' gibt es nicht")
+        effect = self.effect_variant(effect_id, preset_id)
+        return {"id": preset_id, "name": p.name, "changes": p.changes, "effect": effect.model_dump(mode="json")}
+
+    def save_preset(self, effect_id: str, data: dict[str, Any], preset_id: str | None = None) -> dict[str, Any]:
+        """Preset aus einem bearbeiteten Effekt: gespeichert werden nur die Abweichungen vom Effekt.
+        Ohne preset_id neu (Name nötig), sonst überschreiben (Name optional)."""
+        base = self.effects.get(effect_id)
+        old = None
+        if preset_id is not None:
+            if not self.presets.exists(effect_id, preset_id):
+                raise NotFound(f"Preset '{preset_id}' für Effekt '{effect_id}' gibt es nicht")
+            old = self.presets.get(effect_id, preset_id)
+        name = str(data.get("name") or (old.name if old else "")).strip()
+        if not name or len(name) > 40:
+            raise ConfigError("Name des Presets: 1–40 Zeichen")
+        if preset_id is None and any(p.name.lower() == name.lower() for p in self.presets.of(effect_id).values()):
+            raise ConfigError(f"Preset „{name}“ gibt es schon")
+        variant, _ = self.parse_effect(data.get("effect"), lenient=False)
+        try:
+            changes = preset_diff(base, variant)
+        except PresetError as e:
+            raise ConfigError(str(e)) from e
+        if not changes:
+            raise ConfigError("Das Preset ist genau wie der Effekt. Erst etwas ändern, dann speichern")
+        with self._lock:
+            pid = self.presets.save(effect_id, Preset(name=name, changes=changes), preset_id)
+        self.engine.update_effect(effect_id, self._variants(effect_id))
+        self._notify("effects")
+        return self.get_preset(effect_id, pid)
+
+    def delete_preset(self, effect_id: str, preset_id: str) -> list[str]:
+        if not self.presets.exists(effect_id, preset_id):
+            raise NotFound(f"Preset '{preset_id}' für Effekt '{effect_id}' gibt es nicht")
+        name = self.presets.get(effect_id, preset_id).name
+        with self._lock:
+            self.presets.delete(effect_id, preset_id)
+        self.engine.update_effect(effect_id, self._variants(effect_id))
+        self._notify("effects")
+        return [f"Szene „{s['name']}“ nutzt das Preset „{name}“ noch, sie zeigt dort jetzt den Effekt ohne Preset"
+                for s in self.scenes.list()
+                if any(e["effect"] == effect_id and e.get("preset") == preset_id for e in s["entries"])]
 
     def assign_inline(self, target: str, data: dict[str, Any]) -> Effect:
         self._check_target(target)
@@ -570,13 +667,14 @@ class Core:
             self.effects.get(effect_id)  # muss existieren
         with self._lock:
             key = self.effects.save(effect, effect_id)
-        self.engine.update_effect(key, effect)
+        self.engine.update_effect(key, self._variants(key))
         self._notify("effects")
         return key, effect
 
     def delete_effect(self, effect_id: str) -> None:
         with self._lock:
             self.effects.delete(effect_id)
+            self.presets.delete_effect(effect_id)
         self._notify("effects")
 
     def set_draft(self, target: str | None, data: dict[str, Any] | None) -> list[str]:
@@ -621,7 +719,7 @@ class Core:
         for target, spec in backup.items():
             try:
                 restored[target] = (spec, self.resolve_spec(spec))
-            except (ConfigError, EffectError, EffectNotFound):
+            except (ConfigError, EffectError, EffectNotFound, NotFound):
                 pass
         self.engine.set_assignments(restored, 0.5)
 
@@ -634,9 +732,16 @@ class Core:
         warnings: list[str] = []
         for e in scene.entries:
             try:
-                assignments[e.target] = ({"effect": e.effect}, self.effects.get(e.effect))
+                base = self.effects.get(e.effect)
             except EffectNotFound:
                 warnings.append(f"Effekt '{e.effect}' für {e.target} fehlt")
+                continue
+            try:
+                spec = {"effect": e.effect, **({"preset": e.preset} if e.preset else {})}
+                assignments[e.target] = (spec, self.effect_variant(e.effect, e.preset))
+            except (ConfigError, NotFound) as err:
+                warnings.append(f"{e.target}: {err}, läuft ohne Preset")
+                assignments[e.target] = ({"effect": e.effect}, base)
         self.engine.set_assignments(assignments, scene.fade_s if fade_s is None else max(0.0, float(fade_s)))
         self.engine.set_freeze(False)   # sonst bliebe die neue Szene unsichtbar
         self.active_scene, self.scene_modified = scene_id, False
@@ -654,6 +759,9 @@ class Core:
         missing = [e.effect for e in scene.entries if not self.effects.exists(e.effect)]
         if missing:
             raise ConfigError(f"Effekt {', '.join(missing)} gibt es nicht")
+        bad = [f"{e.preset} ({e.effect})" for e in scene.entries if e.preset and not self.presets.exists(e.effect, e.preset)]
+        if bad:
+            raise ConfigError(f"Preset {', '.join(bad)} gibt es nicht")
         if scene_id is not None:
             self.scenes.get(scene_id)
         with self._lock:
@@ -676,7 +784,8 @@ class Core:
         self.engine.sync()
         for target, spec in (self.engine.runtime_state().get("assignments") or {}).items():
             if isinstance(spec.get("effect"), str):
-                entries.append(SceneEntry(target=target, effect=spec["effect"]).model_dump())
+                entries.append(SceneEntry(target=target, effect=spec["effect"], preset=spec.get("preset"))
+                               .model_dump(exclude_none=True))
             else:
                 warnings.append(f"{target}: ungespeicherter Effekt aus dem Editor, erst in der Bibliothek speichern")
         return {"name": "Neue Szene", "fade_s": 2.0, "entries": entries}, warnings
@@ -739,7 +848,7 @@ class Core:
                 "settings": self.settings.model_dump(mode="json"),
                 "devices": [entry(d) for d in self.devices],
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
-                "effects": self.effects.list(),
+                "effects": self.effect_list(),
                 "scenes": self.scenes.list(),
                 "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),
@@ -752,9 +861,17 @@ class Core:
     def live_panel(self) -> dict[str, Any]:
         """Was die Live-Ansicht zum Aufbauen braucht: Szenen mit Farbe und Fadern, sonst nichts Internes."""
         used: dict[str, list[int]] = {e["id"]: e["faders"] for e in self.effects.list()}
+
+        def faders(entry: dict[str, Any]) -> list[int]:
+            if entry.get("preset"):   # ein Preset kann Fader-Modulationen ändern
+                try:
+                    return faders_used(self.effect_variant(entry["effect"], entry["preset"]))
+                except (ConfigError, NotFound, EffectNotFound):
+                    pass
+            return used.get(entry["effect"], [])
         scenes = []
         for s in self.scenes.list():
-            idx = sorted({i for e in s["entries"] for i in used.get(e["effect"], [])}
+            idx = sorted({i for e in s["entries"] for i in faders(e)}
                          | {i + 1 for i, name in enumerate(s["faders"]) if name})
             scenes.append({"id": s["id"], "name": s["name"], "description": s["description"], "color": s["color"],
                            "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
@@ -803,9 +920,10 @@ class Core:
         @reg.register("effect.assign", "Effekt zuweisen", "command", {
             "target": {"type": "str", "default": "*"},
             "effect": {"type": "str"},
+            "preset": {"type": "str", "default": None},
         })
-        def _assign(target: str, effect: str):
-            self.assign_effect(target, effect)
+        def _assign(target: str, effect: str, preset: str | None):
+            self.assign_effect(target, effect, preset)
 
         @reg.register("effect.unassign", "Zuweisung entfernen", "command", {"target": {"type": "str"}})
         def _unassign(target: str):

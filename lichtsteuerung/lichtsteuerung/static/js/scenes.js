@@ -74,6 +74,18 @@ function renderEditor() {
   const effOpts = (sel) => effects.map((e) => `<option value="${esc(e.id)}" ${e.id === sel ? "selected" : ""}>${esc(e.name)}</option>`).join("")
     + (effects.some((e) => e.id === sel) ? "" : `<option value="${esc(sel)}" selected>${esc(sel)} (fehlt!)</option>`);
   const used = new Set(s.entries.flatMap((e) => (effects.find((x) => x.id === e.effect) || {}).faders || []));
+  const presetSelect = (e, i) => {
+    const ps = (effects.find((x) => x.id === e.effect) || {}).presets || [];
+    const known = !e.preset || ps.some((p) => p.id === e.preset);
+    if (!ps.length && known) {
+      return `<select data-preset="${i}" disabled title="Dieser Effekt hat noch keine Presets. Anlegen im Tab Effekte mit „Als Preset speichern“"><option>kein Preset</option></select>`;
+    }
+    return `<select data-preset="${i}" aria-label="Preset" title="Gespeicherte Variante des Effekts">
+      <option value="">ohne Preset</option>
+      ${ps.map((p) => `<option value="${esc(p.id)}" ${p.id === e.preset ? "selected" : ""}>${esc(p.name)}${p.error ? " (passt nicht mehr)" : ""}</option>`).join("")}
+      ${known ? "" : `<option value="${esc(e.preset)}" selected>${esc(e.preset)} (fehlt!)</option>`}
+    </select>`;
+  };
   const knownTargets = new Set(["*", ...store.state.devices.map((d) => d.id),
     ...store.state.devices.flatMap((d) => d.groups.map((g) => "group:" + g))]);
   box.innerHTML = `
@@ -89,6 +101,7 @@ function renderEditor() {
           <select data-target="${i}">${targetOptions(e.target)}${knownTargets.has(e.target) ? "" : `<option value="${esc(e.target)}" selected>${esc(targetLabel(e.target))} (unbekannt)</option>`}</select>
           <span class="muted arrow">${icon("arrow-right")}</span>
           <select data-effect="${i}">${effOpts(e.effect)}</select>
+          ${presetSelect(e, i)}
           <button class="btn small icon danger" data-del="${i}" title="Zuweisung entfernen" aria-label="Zuweisung entfernen">${icon("x")}</button>
         </div>`).join("")}
       <div class="row wrap"><button class="btn small" id="entryAdd">${icon("plus")}Zuweisung</button>
@@ -119,7 +132,16 @@ function renderEditor() {
     s.faders = f;
   }));
   box.querySelectorAll("[data-target]").forEach((el) => el.addEventListener("change", () => { s.entries[+el.dataset.target].target = el.value; }));
-  box.querySelectorAll("[data-effect]").forEach((el) => el.addEventListener("change", () => { s.entries[+el.dataset.effect].effect = el.value; }));
+  box.querySelectorAll("[data-effect]").forEach((el) => el.addEventListener("change", () => {
+    const e = s.entries[+el.dataset.effect];
+    e.effect = el.value;
+    delete e.preset;   // Presets gehören zum Effekt
+    renderEditor();
+  }));
+  box.querySelectorAll("[data-preset]").forEach((el) => el.addEventListener("change", () => {
+    const e = s.entries[+el.dataset.preset];
+    if (el.value) e.preset = el.value; else delete e.preset;
+  }));
   box.querySelectorAll("[data-del]").forEach((el) => el.addEventListener("click", () => { s.entries.splice(+el.dataset.del, 1); renderEditor(); }));
   $("#entryAdd").addEventListener("click", () => {
     const used = new Set(s.entries.map((e) => e.target));
@@ -136,7 +158,7 @@ function renderEditor() {
   $("#sceneSave").addEventListener("click", save);
   $("#sceneTry").addEventListener("click", async () => {
     // Ungespeichert ausprobieren: Zuweisungen direkt setzen
-    for (const e of s.entries) action("effect.assign", { target: e.target, effect: e.effect });
+    for (const e of s.entries) action("effect.assign", { target: e.target, effect: e.effect, preset: e.preset || null });
     toast("Zuweisungen gesetzt (ohne Überblendung). Speichern nicht vergessen.");
   });
   if (cur.id) $("#sceneDelete").addEventListener("click", async () => {

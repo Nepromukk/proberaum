@@ -299,7 +299,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.get("/api/effects")
     def api_effects():
-        return jsonify(effects=core.effects.list(), errors=core.effects.errors)
+        return jsonify(effects=core.effect_list(), errors=core.effects.errors)
 
     @app.get("/api/effects/schema")
     def api_effect_schema():
@@ -317,7 +317,23 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.put("/api/effects/<key>")
     def api_effect_save(key: str):
         key, effect = core.save_effect(body().get("effect"), key)
-        return jsonify(effect_json(key, effect))
+        return jsonify({**effect_json(key, effect), "warnings": core.preset_conflicts(key)})
+
+    @app.get("/api/effects/<key>/presets/<pid>")
+    def api_preset_get(key: str, pid: str):
+        return jsonify(core.get_preset(key, pid))
+
+    @app.post("/api/effects/<key>/presets")
+    def api_preset_create(key: str):
+        return jsonify(core.save_preset(key, body())), 201
+
+    @app.put("/api/effects/<key>/presets/<pid>")
+    def api_preset_save(key: str, pid: str):
+        return jsonify(core.save_preset(key, body(), pid))
+
+    @app.delete("/api/effects/<key>/presets/<pid>")
+    def api_preset_delete(key: str, pid: str):
+        return jsonify(warnings=core.delete_preset(key, pid))
 
     @app.delete("/api/effects/<key>")
     def api_effect_delete(key: str):
