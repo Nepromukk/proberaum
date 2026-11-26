@@ -1,6 +1,8 @@
 {
   "name": "Glut",
   "description": "Dunkelrotes Glimmen wie Glut, vereinzelt glühen Funken auf.",
+  "brightness": 0.28,
+  "speed": 1.82,
   "layers": [
     {
       "generator": "noise",
