@@ -240,6 +240,44 @@
         "turns": null
       },
       "mac": null
+    },
+    {
+      "id": "wled-test",
+      "name": "",
+      "host": "192.168.178.91",
+      "ddp_port": 4048,
+      "http_port": 80,
+      "pixel_count": 50,
+      "type": null,
+      "enabled": true,
+      "groups": [],
+      "psu": null,
+      "current_limit_a": 2.05,
+      "max_brightness": null,
+      "color_gain": null,
+      "geometry": {
+        "shape": "line",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mount": null,
+        "length_m": null,
+        "width": null,
+        "height": null,
+        "serpentine": false,
+        "spacing_m": null,
+        "radius_m": null,
+        "height_m": null,
+        "turns": null
+      },
+      "mac": null
     }
   ]
 }
