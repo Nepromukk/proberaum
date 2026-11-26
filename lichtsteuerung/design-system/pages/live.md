@@ -25,3 +25,15 @@ Erzeugt mit `search.py … --page live --density 4`, dann angepasst. Alles ander
 - Zustände doppelt anzeigen: Blackout an = rote Füllung plus Text „Blackout an“, aktive Szene = Füllung plus Haken.
 - Beat-Anzeige: 4 Felder, die Eins weiß. Unter reduzierter Bewegung kein Glühen, nur Wechsel.
 - Keine Live-Regionen für Zahlen (BPM ändert sich ständig).
+
+## Pad-Ansicht (`/live#pad`)
+
+Umschalter „Live | Pad“ oben rechts. Sieht aus wie ein MIDI-Controller (Vorbild Akai APC Mini):
+
+- **Pad:** Gummi-Optik (dunkler Verlauf, innerer Schatten, Kante oben), Ecken ca. 12 %. Gedimmter LED-Ring in der Farbe der Szene bzw. Funktion (`--c`).
+- **Leuchtet** (aktive Szene, Blackout/Freeze an, Flash/Strobo gedrückt): voll gefüllt in `--c` mit Glühen. Textfarbe pro Farbe nach besserem Kontrast (dunkel `#120e0a` oder weiß).
+- **Anschlag:** sofort kurz heller (`filter: brightness`), ohne Größe oder Lage zu ändern. Pads lösen beim Drücken aus (`pointerdown`), Tastatur über Enter/Leertaste.
+- **Leere Pads** ohne LED-Ring, füllen die Szenenreihen auf (mindestens zwei Reihen), aus dem Bedienbaum ausgeblendet.
+- **Raster:** Handy hochkant 5 Spalten, sonst 8. Pads werden per JavaScript so groß, dass alles ohne Scrollen passt (56–150 px, auf dem Handy bis 1,35-mal so hoch wie breit). Kein Scrollen, weil Pads beim Aufsetzen auslösen.
+- **Funktionsreihe** mit Abstand unter den Szenen: Blackout (rot), Freeze (Info-Blau), Flash (weiß), Strobo (Glut), Tap (Glut hell, blinkt im Takt, die Eins weiß). Freeze statt „Einfrieren“, damit es aufs Pad passt.
+- Master bleibt als Regler unten, auch auf breiten Bildschirmen (keine Seitenspalte).

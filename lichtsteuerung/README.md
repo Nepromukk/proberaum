@@ -33,7 +33,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
-| **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
+| **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
 
@@ -224,6 +224,8 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 Flash und Strobo gehen auch über Blackout und Master hinweg (gewollt: Blackout, dann Flash auf den Drop). Die Helligkeitsgrenze der Geräte und die Strombegrenzung gelten immer. Mehrere Finger gleichzeitig gehen. Reißt das WLAN beim Halten ab, schaltet das Programm Flash bzw. Strobo nach gut einer Sekunde selbst aus.
 
 Am Rechner mit Tastatur: **1–9** Szene, **T** Tap, **B** Blackout, **E** Einfrieren, **F** und **S** gedrückt halten für Flash und Strobo.
+
+**Pad-Ansicht:** Oben rechts von „Live“ auf „Pad“ umschalten. Dann sieht alles aus wie ein MIDI-Controller: Szenen als leuchtende Pads (aktive Szene voll beleuchtet), darunter eine Reihe mit Blackout, Freeze (Einfrieren), Flash, Strobo und Tap, ganz unten der Master. Pads lösen schon beim Antippen aus, nicht erst beim Loslassen. Das Tap-Pad blinkt im Takt, die Eins weiß. Handy hochkant: 5 Pads pro Reihe, sonst 8. Die Pads werden so groß, dass alles ohne Scrollen passt. Die gewählte Ansicht merkt sich jedes Gerät, `/live#pad` öffnet direkt die Pads. Fader der Szene gibt es nur in der Live-Ansicht.
 
 Als eigene App installieren wie unten bei Handy und Tablet, dann heißt sie „Licht Live“ und startet direkt in der Live-Ansicht.
 

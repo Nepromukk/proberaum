@@ -30,6 +30,10 @@
   <button class="btn live-tap" id="liveTap" title="Im Takt tippen, der erste Tap legt die Eins fest (Taste T)">
     <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
   <span class="spacer"></span>
+  <div class="seg mode-switch" role="group" aria-label="Ansicht">
+    <button class="btn small" data-mode="live" aria-pressed="true">Live</button>
+    <button class="btn small" data-mode="pad" aria-pressed="false">Pad</button>
+  </div>
   <button class="btn icon" id="fullscreen" hidden title="Vollbild" aria-label="Vollbild">
     <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#maximize"></use></svg></button>
   <a class="btn icon" id="editorLink" href="/editor" title="Editor" aria-label="Editor öffnen">
@@ -41,7 +45,7 @@
   Keine Verbindung zum Rechner. Das Licht läuft weiter, Knöpfe wirken erst wieder mit Verbindung.
 </div>
 
-<main class="live-main">
+<main class="live-main" id="liveView">
   <section aria-labelledby="scenesTitle">
     <h2 class="live-h" id="scenesTitle">Szenen <span class="muted small" id="sceneState"></span></h2>
     <div class="live-scenes" id="scenes"></div>
@@ -52,6 +56,20 @@
   </section>
   <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
 </main>
+
+<!-- Pad-Ansicht: Raster wie ein MIDI-Controller. Pads lösen beim Drücken aus, nicht erst beim Loslassen -->
+<section class="pad-view" id="padView" aria-label="Pads" hidden>
+  <div class="pad-wrap">
+    <div class="pad-grid" id="padScenes" aria-label="Szenen"></div>
+    <div class="pad-grid pad-fn" id="padFn" aria-label="Funktionen">
+      <button class="pad fn blackout" id="padBlackout" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span class="lbl">Blackout</span></button>
+      <button class="pad fn freeze" id="padFreeze" aria-pressed="false" title="Einfrieren: aktuelles Bild anhalten. Szenenwechsel hebt es auf"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#snowflake"></use></svg><span class="lbl">Freeze</span></button>
+      <button class="pad fn flash" id="padFlash" aria-pressed="false" title="Gedrückt halten: alles weiß"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg><span class="lbl">Flash</span></button>
+      <button class="pad fn strobe" id="padStrobe" aria-pressed="false" title="Gedrückt halten: Strobo über allem"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span class="lbl">Strobo</span></button>
+      <button class="pad fn tap" id="padTap" title="Im Takt tippen, der erste Tap legt die Eins fest"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg><span class="lbl">Tap</span></button>
+    </div>
+  </div>
+</section>
 
 <footer class="live-bar">
   <label class="live-master">
