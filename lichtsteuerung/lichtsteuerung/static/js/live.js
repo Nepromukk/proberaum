@@ -1,4 +1,5 @@
 // Live-Ansicht: Szenen, Master, Blackout, Einfrieren, Flash/Strobo zum Halten, Tap und Fader der Szene.
+// Zwei Darstellungen: "Live" (Kacheln, Knopfleiste) und "Pad" (Raster wie ein MIDI-Controller).
 // Läuft ohne PIN, nutzt nur die Live-Aktionen.
 
 import { $, $$, action, api, connect, esc, icon, keepAwake, on, toast } from "./core.js";
@@ -15,6 +16,7 @@ async function loadPanel() {
   try {
     panel = await api("GET", "/api/live/panel");
     renderScenes();
+    renderPads();
     renderFaders(true);
   } catch (e) { toast("Szenen nicht geladen: " + e.message, true); }
   try {
@@ -52,7 +54,129 @@ function activate(id) {
   action("scene.activate", { scene: id });
   activeScene = id;          // sofort zeigen, der Status bestätigt
   renderScenes();
+  updatePads();
   renderFaders(true);
+}
+
+// ---------- Pad-Ansicht ----------
+
+let mode = "live";
+let padKey = "";             // welches Raster gerade aufgebaut ist
+let padCols = 8;
+let padRows = 2;
+
+/** Textfarbe auf einem leuchtenden Pad: dunkel oder weiß, je nachdem was mehr Kontrast hat */
+function onColor(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  return (L + 0.05) / 0.0547 >= 1.05 / (L + 0.05) ? "#120e0a" : "#fff";   // 0.0547 = Leuchtdichte von #120e0a + 0.05
+}
+
+function renderPads() {
+  const view = $("#padView");
+  if (view.hidden) return;
+  padCols = view.clientWidth < 600 ? 5 : 8;        // Handy hochkant 5, sonst 8 wie ein APC Mini
+  const n = panel.scenes.length;
+  padRows = Math.max(2, Math.ceil(n / padCols));
+  const key = padCols + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join();
+  if (key !== padKey) {
+    padKey = key;
+    const free = padRows * padCols - n;
+    $("#padScenes").innerHTML = panel.scenes.map((s, i) => `
+      <button class="pad scene" data-scene="${esc(s.id)}" style="--c:${esc(s.color)};--on:${onColor(s.color)}"
+        aria-pressed="false" title="${esc(s.description || s.name)}">
+        ${i < 9 ? `<span class="key" aria-hidden="true">${i + 1}</span>` : ""}<span class="lbl">${esc(s.name)}</span>
+      </button>`).join("") + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
+    $$("#padFn .pad.empty").forEach((el) => el.remove());
+    $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(Math.max(0, padCols - 5)));
+  }
+  updatePads();
+  fitPads();
+}
+
+/** Pads so groß wie möglich, ohne dass man scrollen muss (Pads lösen beim Drücken aus, Wischen würde stören) */
+function fitPads() {
+  const view = $("#padView");
+  if (view.hidden) return;
+  const cs = getComputedStyle(view);
+  const W = view.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const gap = W < 600 ? 8 : 12;
+  const section = gap * 2;
+  const byW = (W - gap * (padCols - 1)) / padCols;
+  const byH = (H - section - gap * (padRows - 1)) / (padRows + 1);
+  // Quadratisch, solange es passt. Ist nach oben Platz (Handy hochkant), dürfen Pads höher werden: größere Ziele
+  const w = Math.floor(Math.max(56, Math.min(byW, byH, 150)));
+  const h = Math.floor(Math.max(56, Math.min(byH, w * 1.35, 150)));
+  view.style.setProperty("--pad", Math.min(w, h) + "px");
+  view.style.setProperty("--pad-w", w + "px");
+  view.style.setProperty("--pad-h", h + "px");
+  view.style.setProperty("--cols", padCols);
+  view.style.setProperty("--pad-gap", gap + "px");
+  view.style.setProperty("--pad-section", section + "px");
+}
+
+function updatePads() {
+  for (const el of $$("#padScenes [data-scene]")) {
+    const on = el.dataset.scene === activeScene;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+  }
+}
+
+/** Kurzes Aufblitzen beim Anschlag */
+function hit(el) {
+  el.classList.add("hit");
+  clearTimeout(el._hit);
+  el._hit = setTimeout(() => el.classList.remove("hit"), 90);
+}
+
+/** Pad, das beim Drücken auslöst (wie am Controller). Tastatur (Enter/Leertaste) über click ohne Zeiger. */
+function pressPad(el, fn) {
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); hit(el); fn(); });
+  el.addEventListener("click", (e) => { if (e.detail === 0) { hit(el); fn(); } });
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+function initPads() {
+  const grid = $("#padScenes");
+  grid.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest("[data-scene]");
+    if (!b) return;
+    e.preventDefault();
+    hit(b);
+    activate(b.dataset.scene);
+  });
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-scene]");
+    if (b && e.detail === 0) { hit(b); activate(b.dataset.scene); }
+  });
+  grid.addEventListener("contextmenu", (e) => e.preventDefault());
+  pressPad($("#padBlackout"), () => action("blackout.toggle"));
+  pressPad($("#padFreeze"), () => action("live.freeze_toggle"));
+  pressPad($("#padTap"), () => action("tempo.tap"));
+  holds.pad = { f: holdButton($("#padFlash"), "live.flash"), s: holdButton($("#padStrobe"), "live.strobe") };
+  new ResizeObserver(() => { if (mode === "pad") renderPads(); }).observe($("#padView"));
+  for (const b of $$("[data-mode]")) b.addEventListener("click", () => setMode(b.dataset.mode));
+}
+
+function setMode(m) {
+  mode = m === "pad" ? "pad" : "live";
+  document.body.classList.toggle("pad-mode", mode === "pad");
+  $("#liveView").hidden = mode === "pad";
+  $("#padView").hidden = mode !== "pad";
+  for (const b of $$("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+  try { localStorage.setItem("licht.liveMode", mode); } catch { /* privater Modus o. Ä. */ }
+  history.replaceState(null, "", mode === "pad" ? "#pad" : location.pathname);
+  for (const h of Object.values(holds)) { h.f.stop(); h.s.stop(); }
+  if (mode === "pad") renderPads();
+}
+
+function startMode() {
+  let m = location.hash === "#pad" ? "pad" : null;
+  if (!m) { try { m = localStorage.getItem("licht.liveMode"); } catch { /* egal */ } }
+  setMode(m || "live");
 }
 
 // ---------- Fader der aktiven Szene ----------
@@ -125,12 +249,22 @@ function initMaster() {
 
 /** Halten-Knopf: "an" beim Drücken und alle 0,4 s erneut, "aus" beim Loslassen.
  *  Bricht das WLAN ab, schaltet der Server nach 1,2 s ohne Nachricht selbst aus. */
+const serverHold = { "live.flash": false, "live.strobe": false };   // was der Server meldet (auch andere Geräte)
+const holdEls = [];
+function paintHold(el) {
+  const on = !!el._held || serverHold[el._hold];
+  el.classList.toggle("on", on);
+  el.setAttribute("aria-pressed", String(on));
+}
+
 function holdButton(el, name) {
   let timer = null;
+  el._hold = name;
+  holdEls.push(el);
   const start = () => {
     if (timer) return;
-    el.classList.add("on");
-    el.setAttribute("aria-pressed", "true");
+    el._held = true;
+    paintHold(el);
     action(name, { on: true });
     timer = setInterval(() => action(name, { on: true }), 400);
   };
@@ -138,13 +272,14 @@ function holdButton(el, name) {
     if (!timer) return;
     clearInterval(timer);
     timer = null;
-    el.classList.remove("on");
-    el.setAttribute("aria-pressed", "false");
+    el._held = false;
+    paintHold(el);
     action(name, { on: false });
   };
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     try { el.setPointerCapture(e.pointerId); } catch { /* synthetische Zeiger */ }
+    if (el.classList.contains("pad")) hit(el);
     start();
   });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, stop);
@@ -156,10 +291,9 @@ function holdButton(el, name) {
   return { start, stop };
 }
 
-const holds = {};
+const holds = {};   // je Ansicht: f = Flash, s = Strobo
 function initButtons() {
-  holds.f = holdButton($("#liveFlash"), "live.flash");
-  holds.s = holdButton($("#liveStrobe"), "live.strobe");
+  holds.live = { f: holdButton($("#liveFlash"), "live.flash"), s: holdButton($("#liveStrobe"), "live.strobe") };
   $("#liveBlackout").addEventListener("click", () => action("blackout.toggle"));
   $("#liveFreeze").addEventListener("click", () => action("live.freeze_toggle"));
   $("#liveTap").addEventListener("click", () => action("tempo.tap"));
@@ -185,8 +319,8 @@ function initKeys() {
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
     const k = e.key.toLowerCase();
-    if (k === "f" && !e.repeat) holds.f.start();
-    else if (k === "s" && !e.repeat) holds.s.start();
+    if (k === "f" && !e.repeat) holds[mode].f.start();
+    else if (k === "s" && !e.repeat) holds[mode].s.start();
     else if (e.repeat) return;
     else if (k === "t") action("tempo.tap");
     else if (k === "b") action("blackout.toggle");
@@ -195,8 +329,8 @@ function initKeys() {
   });
   document.addEventListener("keyup", (e) => {
     const k = e.key.toLowerCase();
-    if (k === "f") holds.f.stop();
-    if (k === "s") holds.s.stop();
+    if (k === "f") holds[mode].f.stop();
+    if (k === "s") holds[mode].s.stop();
   });
 }
 
@@ -216,6 +350,13 @@ function onLive(l) {
   }
   setToggle($("#liveBlackout"), !!rt.blackout, "Blackout an", "Blackout");
   setToggle($("#liveFreeze"), !!st.frozen, "Eingefroren", "Einfrieren");
+  for (const [el, on] of [[$("#padBlackout"), !!rt.blackout], [$("#padFreeze"), !!st.frozen]]) {
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+  }
+  serverHold["live.flash"] = !!st.flash;
+  serverHold["live.strobe"] = !!st.strobe;
+  holdEls.forEach(paintHold);
   const a = l.audio || {};
   $("#bpm").textContent = a.bpm ? Math.round(a.bpm) : "–";
   const scene = l.scene ? l.scene.active : null;
@@ -223,6 +364,7 @@ function onLive(l) {
     activeScene = scene;
     lastModified = l.scene && l.scene.modified;
     renderScenes();
+    updatePads();
   }
   renderFaders();
   updateFaders();
@@ -249,6 +391,11 @@ function animate() {
     el.classList.toggle("on", i === beat);
     el.style.opacity = i === beat ? 0.4 + 0.6 * flash : 1;
   });
+  if (mode === "pad") {
+    const tap = $("#padTap");
+    tap.style.setProperty("--beat", (0.25 + 0.75 * flash * flash).toFixed(3));
+    tap.classList.toggle("one", beat === 0);
+  }
 }
 
 // ---------- Start ----------
@@ -269,7 +416,9 @@ on("ws:scenes", loadPanel);
 on("effects-changed", loadPanel);
 initMaster();
 initButtons();
+initPads();
 initKeys();
+startMode();
 loadPanel();
 connect({ onOpen: loadPanel, frames: false });
 requestAnimationFrame(animate);
