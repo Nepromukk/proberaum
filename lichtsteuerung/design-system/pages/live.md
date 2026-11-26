@@ -37,3 +37,9 @@ Umschalter „Live | Pad“ oben rechts. Sieht aus wie ein MIDI-Controller (Vorb
 - **Raster:** Handy hochkant 5 Spalten, sonst 8. Pads werden per JavaScript so groß, dass alles ohne Scrollen passt (56–150 px, auf dem Handy bis 1,35-mal so hoch wie breit). Kein Scrollen, weil Pads beim Aufsetzen auslösen.
 - **Funktionsreihe** mit Abstand unter den Szenen: Blackout (rot), Freeze (Info-Blau), Flash (weiß), Strobo (Glut), Tap (Glut hell, blinkt im Takt, die Eins weiß). Freeze statt „Einfrieren“, damit es aufs Pad passt.
 - Master bleibt als Regler unten, auch auf breiten Bildschirmen (keine Seitenspalte).
+- **Gruppen** (wenn es welche gibt) zwischen Szenen und Funktionen, je eine Reihe mit kleiner Überschrift:
+  - „Gruppen an/aus“: LED grün (`--ok`) = an, dazu Text „an“/„aus“ im Pad (nicht nur Farbe).
+  - „Flash & Strobo nur auf“: Blitz-Symbol, leuchtet in Glut = Ziel. Nichts gewählt = alle.
+  - Überschriften gehen in die Größenberechnung ein, alles passt weiter ohne Scrollen.
+- Live-Ansicht (Kacheln): dieselben zwei Reihen als Chips unter den Fadern, Glühbirne an/aus als Symbol.
+- Kopfzeile auf dem Handy: kein Schriftzug, Tap ohne Symbol, damit „Live | Pad“ und der Editor-Knopf ab 360 px Breite voll passen.

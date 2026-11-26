@@ -75,8 +75,9 @@
             <label>Ziel<select id="assignTarget"></select></label>
             <label>Effekt<select id="assignEffect"></select></label>
           </div>
-          <div class="row end"><button class="btn primary" id="assignBtn">Zuweisen</button></div>
+          <div class="row end"><button class="btn small" data-groups="assignTarget" title="Geräte zu Gruppen zusammenfassen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#group"></use></svg>Gruppen …</button><button class="btn primary" id="assignBtn">Zuweisen</button></div>
           <div id="assignList" class="assign-list"></div>
+          <div class="warnings note" id="groupsOffInfo" hidden></div>
         </div>
         <div class="card pos-card">
           <div class="card-head"><h2>Position</h2></div>
@@ -142,6 +143,7 @@
               </div>
               <p class="muted small">Vorschau des Entwurfs. Geht erst mit „Live schalten“ auf die Lampen.</p>
               <label>Ziel<select id="fxTarget"></select></label>
+              <button class="btn small" data-groups="fxTarget" title="Geräte zu Gruppen zusammenfassen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#group"></use></svg>Gruppen …</button>
               <button class="btn primary" id="fxLive"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg>Live schalten</button>
               <label class="check"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
               <div id="fxWarnings" class="warnings"></div>
@@ -344,6 +346,23 @@
     <div class="row end dialog-actions">
       <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
       <button class="btn primary" value="ok" id="dialogOk">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="groupsDialog" aria-labelledby="groupsTitle">
+  <form method="dialog" id="groupsForm">
+    <h3 id="groupsTitle" tabindex="-1">Gruppen</h3>
+    <p class="muted small">Gerät antippen = in der Gruppe oder nicht. Ein Gerät darf in mehreren Gruppen sein. Gruppen sind Ziele für Effekte und Szenen und lassen sich in der Live-Ansicht an- und ausschalten.</p>
+    <div id="groupsList" class="group-list"></div>
+    <div class="row wrap group-new">
+      <label>Neue Gruppe <input id="groupNewName" maxlength="40" placeholder="z. B. decke"></label>
+      <button type="button" class="btn small" id="groupAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Anlegen</button>
+    </div>
+    <p class="error" id="groupsError" role="alert"></p>
+    <div class="row end dialog-actions">
+      <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
+      <button class="btn primary" value="ok" id="groupsOk">Speichern</button>
     </div>
   </form>
 </dialog>

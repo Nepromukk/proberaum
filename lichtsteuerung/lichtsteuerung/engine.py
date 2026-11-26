@@ -5,8 +5,8 @@ jedes Bildes. Klicks im Browser oder viele Clients bremsen das Licht dadurch nic
 
 Pipeline pro Bild (Werte 0..1):
   Audio/Takt-Kontext → Effekte weiterzählen → pro Gerät rendern (empfundene Helligkeit)
-  → Überblendung (oder eingefrorenes Bild) → Master × Helligkeitsgrenze → Identifizieren → Blackout
-  → Strobo/Flash (Live-Halten-Knöpfe) → Gamma (→ linear) → Farbabgleich → Strombegrenzung → 8 Bit → DDP
+  → Überblendung (oder eingefrorenes Bild) → Master × Helligkeitsgrenze → Gruppen aus → Identifizieren
+  → Blackout → Strobo/Flash (Live-Halten-Knöpfe, optional nur auf bestimmte Gruppen) → Gamma (→ linear) → Farbabgleich → Strombegrenzung → 8 Bit → DDP
 Die Vorschau im Browser bekommt die gesendeten Werte zurückgerechnet in empfundene Helligkeit.
 
 Zusätzlich gibt es einen Entwurf (Effekt-Editor): wird mitgerechnet, aber nie gesendet.
@@ -117,6 +117,9 @@ class Engine:
         self._strobe: Assignment | None = None
         self._frozen = False
         self._freeze_frames: dict[str, np.ndarray] | None = None
+        # Gruppen aus (Live): Geräte darin bleiben dunkel. Ziel für Flash/Strobo: leer = alle Geräte
+        self._groups_off: set[str] = {str(g) for g in rt.get("groups_off", []) if isinstance(g, str)}
+        self._hold_groups: set[str] = set()
         self._last_ctx = ModContext()
         self._snapshot_due = False
 
@@ -196,6 +199,21 @@ class Engine:
 
     def toggle_freeze(self) -> None:
         self._cmds.put(("freeze_toggle", None))
+
+    def set_group(self, group: str, on: bool) -> None:
+        """Gruppe an/aus. Aus = alle Geräte der Gruppe dunkel (Gerät in mehreren Gruppen: aus gewinnt)."""
+        self._cmds.put(("group", (group, bool(on))))
+
+    def toggle_group(self, group: str) -> None:
+        self._cmds.put(("group_toggle", group))
+
+    def set_hold_groups(self, groups: list[str]) -> None:
+        """Worauf Flash und Strobo wirken. Leere Liste = alle Geräte."""
+        self._cmds.put(("hold_groups", {str(g) for g in groups}))
+
+    def rename_group(self, old: str, new: str | None) -> None:
+        """Gruppe umbenannt (new) oder gelöscht (None): Zuweisungen und Live-Zustand mitziehen."""
+        self._cmds.put(("rename_group", (old, new)))
 
     def sync(self, timeout: float = 0.5) -> bool:
         """Warten, bis die Render-Schleife alle bisher geschickten Befehle übernommen hat."""
@@ -378,6 +396,25 @@ class Engine:
             elif cmd == "freeze_toggle":
                 self._frozen = not self._frozen
                 self._freeze_frames = None
+            elif cmd == "group":
+                group, on = arg
+                (self._groups_off.discard if on else self._groups_off.add)(group)
+            elif cmd == "group_toggle":
+                (self._groups_off.discard if arg in self._groups_off else self._groups_off.add)(arg)
+            elif cmd == "hold_groups":
+                self._hold_groups = arg
+            elif cmd == "rename_group":
+                old, new = arg
+                for sets in (self._groups_off, self._hold_groups):
+                    if old in sets:
+                        sets.discard(old)
+                        if new:
+                            sets.add(new)
+                if new:
+                    for assign in (self._assign, self._fade_from or {}):
+                        if f"group:{old}" in assign:
+                            a = assign.pop(f"group:{old}")
+                            assign[f"group:{new}"] = a
             elif cmd == "sync":
                 self._update_snapshot()
                 arg.set()
@@ -484,6 +521,12 @@ class Engine:
             if scale < 1.0:
                 frames[d.id] *= scale
 
+        # Gruppen aus (Live-Ansicht)
+        if self._groups_off:
+            for d in devices:
+                if self._groups_off.intersection(d.groups):
+                    frames[d.id][:] = 0.0
+
         # Identifizieren: Gerät blinkt weiß (2 Hz), sichtbar auch bei Master 0
         if self._identify:
             now = time.monotonic()
@@ -502,6 +545,8 @@ class Engine:
         flash = now < self._flash_until
         if strobe is not None or flash:
             for d in devices:
+                if self._hold_groups and not self._hold_groups.intersection(d.groups):
+                    continue   # nicht im Ziel: bleibt wie es ist
                 cap = device_max_brightness(d, self._settings)
                 if flash:
                     frames[d.id][:] = cap
@@ -557,12 +602,14 @@ class Engine:
             "fading": self._fade_from is not None,
             "live": {"flash": time.monotonic() < self._flash_until,
                      "strobe": self._strobe is not None and time.monotonic() < self._strobe_until,
-                     "frozen": self._frozen},
+                     "frozen": self._frozen, "groups_off": sorted(self._groups_off),
+                     "hold_groups": sorted(self._hold_groups)},
             "draft": self._draft[0] if self._draft else None,
             "runtime": {
                 "master": self._master,
                 "blackout": self._blackout,
                 "output": self._output,
+                "groups_off": sorted(self._groups_off),
                 "assignments": {k: a.spec for k, a in self._assign.items()},
             },
             "assignment_names": {k: a.name for k, a in self._assign.items()},

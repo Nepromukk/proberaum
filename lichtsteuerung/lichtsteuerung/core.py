@@ -212,6 +212,56 @@ class Core:
             self.devices = [d for d in self.devices if d.id != dev_id]
             self._apply(f"Gerät {dev_id} entfernt", "devices")
 
+    # ---------- Gruppen ----------
+
+    def groups(self) -> list[str]:
+        return sorted({g for d in self.devices for g in d.groups}, key=str.lower)
+
+    def set_groups(self, groups: dict[str, list[str]], renames: dict[str, str] | None = None) -> list[str]:
+        """Alle Gruppen auf einmal setzen: {Name: [Geräte-IDs]}. Fehlende Gruppen werden gelöscht.
+        renames {alt: neu} zieht Szenen und laufende Zuweisungen mit. Liefert Hinweise."""
+        if not isinstance(groups, dict):
+            raise ConfigError("groups: Objekt {Name: [Geräte]} erwartet")
+        renames = renames or {}
+        clean: dict[str, set[str]] = {}
+        ids = {d.id for d in self.devices}
+        for raw, members in groups.items():
+            name = str(raw).strip()
+            if not name or len(name) > 40 or "," in name or ":" in name:
+                raise ConfigError(f"Gruppenname '{raw}': 1–40 Zeichen, ohne Komma und Doppelpunkt")
+            if name.lower() in {n.lower() for n in clean}:
+                raise ConfigError(f"Gruppe '{name}' doppelt")
+            if not isinstance(members, list):
+                raise ConfigError(f"Gruppe '{name}': Liste von Geräten erwartet")
+            unknown = [m for m in members if m not in ids]
+            if unknown:
+                raise NotFound(f"Gerät {', '.join(map(str, unknown))} gibt es nicht")
+            clean[name] = set(members)
+        with self._lock:
+            before = set(self.groups())
+            self.devices = [d.model_copy(update={"groups": sorted((g for g, m in clean.items() if d.id in m),
+                                                                  key=str.lower)})
+                            for d in self.devices]
+            self._apply("Gruppen geändert", "devices")
+        renamed = {o: n for o, n in renames.items() if o in before and n in clean and o != n}
+        for old, new in renamed.items():
+            self.engine.rename_group(old, new)
+        for old in before - set(clean) - set(renamed):
+            self.engine.rename_group(old, None)
+        # Szenen mitziehen (umbenannt) bzw. warnen (gelöscht)
+        warnings = []
+        for s in self.scenes.list():
+            targets = [e["target"] for e in s["entries"]]
+            if any(t[6:] in renamed for t in targets if t.startswith("group:")):
+                scene = self.scenes.get(s["id"])
+                entries = [e.model_copy(update={"target": f"group:{renamed[e.target[6:]]}"})
+                           if e.target.startswith("group:") and e.target[6:] in renamed else e for e in scene.entries]
+                self.save_scene(scene.model_copy(update={"entries": entries}).model_dump(mode="json"), s["id"])
+            gone = sorted({t[6:] for t in targets if t.startswith("group:")} - set(clean) - set(renamed))
+            for g in gone:
+                warnings.append(f"Gruppe „{g}“ gibt es nicht mehr, Szene „{s['name']}“ nutzt sie noch")
+        return warnings
+
     # ---------- Einrichtung (nur auf Knopfdruck) ----------
 
     def setup_plan(self, dev_id: str) -> dict[str, Any]:
@@ -609,7 +659,7 @@ class Core:
             scenes.append({"id": s["id"], "name": s["name"], "description": s["description"], "color": s["color"],
                            "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
                                        or f"Fader {i}"} for i in idx]})
-        return {"scenes": scenes, "strobe_effect": self.settings.live.strobe_effect}
+        return {"scenes": scenes, "groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect}
 
     def _strobe_effect(self) -> tuple[str, Effect]:
         key = self.settings.live.strobe_effect
@@ -734,6 +784,20 @@ class Core:
         @reg.register("live.freeze_toggle", "Bild einfrieren umschalten", "button")
         def _freeze_toggle():
             eng.toggle_freeze()
+
+        @reg.register("group.set", "Gruppe an/aus", "toggle", {"group": {"type": "str"}, "on": {"type": "bool"}})
+        def _group(group: str, on: bool):
+            eng.set_group(str(group), bool(on))
+
+        @reg.register("group.toggle", "Gruppe umschalten", "button", {"group": {"type": "str"}})
+        def _group_toggle(group: str):
+            eng.toggle_group(str(group))
+
+        @reg.register("live.hold_groups", "Flash/Strobo nur auf Gruppen", "command", {"groups": {"type": "list", "default": []}})
+        def _hold_groups(groups):
+            if not isinstance(groups, list):
+                raise ValueError("groups: Liste erwartet")
+            eng.set_hold_groups([str(g) for g in groups])
 
         @reg.register("device.identify", "Gerät identifizieren (blinkt)", "command", {
             "device": {"type": "str"},
