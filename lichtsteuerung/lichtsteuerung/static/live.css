@@ -1,0 +1,145 @@
+/* Live-Ansicht: Abweichungen vom Master siehe design-system/pages/live.md
+   Reines Schwarz (OLED blendet nicht), weniger Weiß, große Ziele, Bedienleiste unten in Daumenreichweite. */
+
+body.live {
+  --bg: #000;
+  --card: #0e0c10;
+  --card-2: #17141a;
+  --card-3: #211d25;
+  --text: #d9d3dd;
+  --muted: #9b93a3;
+  background: #000;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "top" "offline" "main" "bar";
+  height: 100vh; height: 100dvh; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+
+/* ---------- Kopf ---------- */
+.live-top {
+  grid-area: top; display: flex; align-items: center; gap: var(--s3);
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+}
+.live-top h1 { font-size: 18px; }
+.tempo { display: flex; align-items: baseline; gap: 6px; }
+.bpm-num { font-size: 28px; font-weight: 750; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; color: var(--text); }
+.bpm-unit { font-size: 12px; color: var(--muted); letter-spacing: .08em; margin-right: var(--s2); }
+.tempo .beat-cells { align-self: center; gap: 5px; }
+.tempo .beat-cell { width: 14px; height: 14px; border-radius: 4px; }
+.live-tap { min-height: 48px; padding: 0 18px; font-size: 16px; }
+
+.offline {
+  grid-area: offline; display: flex; gap: var(--s2); align-items: center; padding: 10px 16px;
+  background: color-mix(in srgb, var(--danger) 18%, #000); color: #ffc2c4; font-size: 14px; border-bottom: 1px solid var(--danger-fill);
+}
+
+/* ---------- Mitte: Szenen und Fader ---------- */
+.live-main {
+  grid-area: main; margin: 0; max-width: none; width: 100%; overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--s5);
+  padding: var(--s4) max(16px, env(safe-area-inset-right)) var(--s4) max(16px, env(safe-area-inset-left));
+}
+.live-h { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; margin: 0 0 var(--s3); }
+.live-h .muted { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.live-scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s3); }
+.live-scene {
+  --c: var(--accent);
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px;
+  min-height: 96px; padding: 14px 14px 12px; border-radius: var(--radius); cursor: pointer; text-align: left;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 14%, var(--card-2)), var(--card-2) 70%);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); border-top: 4px solid var(--c);
+  color: var(--text); font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color var(--t), border-color var(--t), box-shadow var(--t);
+}
+.live-scene:hover { border-color: var(--c); }
+.live-scene:active { background: color-mix(in srgb, var(--c) 30%, var(--card-2)); transition-duration: var(--t-fast); }
+.live-scene.active {
+  background: color-mix(in srgb, var(--c) 34%, var(--card-2)); border-color: var(--c);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 0 1px var(--c);
+}
+.live-scene .name { font-size: 18px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.live-scene .key { position: absolute; top: 10px; left: 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.live-scene .check-mark { position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; }
+.live-scene .changed { font-size: 12px; color: var(--warn); }
+.live-empty { color: var(--muted); }
+
+.live-faders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--s3); }
+.live-fader { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s3); align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--text); font-size: 15px; }
+.live-fader .big-range { grid-column: 1 / -1; }
+.live-keys { margin: 0; }
+@media (pointer: coarse) { .live-keys { display: none; } }
+
+/* ---------- Unten: Master und Knöpfe ---------- */
+.live-bar {
+  grid-area: bar; display: grid; gap: var(--s3);
+  padding: var(--s3) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--card); border-top: 1px solid var(--line);
+}
+.live-master { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 3.4em; align-items: center; gap: var(--s3); color: var(--text); font-size: 15px; }
+.live-master .readout { color: var(--text); font-size: 15px; text-align: right; }
+.live-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
+.live-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 72px; padding: 8px 4px; border-radius: var(--radius); cursor: pointer;
+  background: var(--card-2); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 14px; font-weight: 650;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color var(--t), border-color var(--t), box-shadow var(--t), color var(--t);
+}
+.live-btn .ic { width: 24px; height: 24px; }
+.live-btn:hover { border-color: #48424f; }
+.live-btn:active { background: var(--card-3); transition-duration: var(--t-fast); }
+.live-btn.hold { touch-action: none; }   /* Finger darf beim Halten nicht scrollen */
+.live-btn.blackout { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); }
+.live-btn.blackout.on { background: var(--danger-fill); border-color: var(--danger-fill); color: #fff;
+  box-shadow: 0 0 20px color-mix(in srgb, var(--danger) 50%, transparent); }
+.live-btn.freeze.on { background: color-mix(in srgb, var(--info) 22%, var(--card-2)); border-color: var(--info); color: var(--info); }
+.live-btn.flash.on { background: #f3eee8; border-color: #fff; color: #120e0a; box-shadow: 0 0 28px rgb(255 255 255 / .45); }
+.live-btn.strobe.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
+
+/* Großer Regler mit dickem Griff (Master, Fader) */
+.big-range { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 48px; background: transparent; margin: 0; cursor: pointer; touch-action: pan-y; }
+.big-range::-webkit-slider-runnable-track { height: 10px; border-radius: 5px;
+  background: linear-gradient(to right, var(--accent) 0 var(--p, 50%), var(--card-3) var(--p, 50%) 100%); }
+.big-range::-moz-range-track { height: 10px; border-radius: 5px; background: var(--card-3); }
+.big-range::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--accent); }
+.big-range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%;
+  background: var(--text); border: 3px solid var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
+.big-range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); }
+.big-range:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 6px; }
+
+/* Handy */
+@media (max-width: 640px) {
+  .live-top { gap: var(--s2); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .live-top h1 { display: none; }
+  .bpm-num { font-size: 24px; }
+  .bpm-unit { display: none; }
+  .tempo .beat-cell { width: 12px; height: 12px; }
+  .live-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .live-scene { min-height: 88px; }
+  .live-scene .name { font-size: 17px; }
+  .live-main { padding: var(--s3) max(12px, env(safe-area-inset-right)) var(--s3) max(12px, env(safe-area-inset-left)); gap: var(--s4); }
+  .live-bar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .live-master .lbl { display: none; }
+  .live-master { grid-template-columns: auto minmax(0, 1fr) 3.2em; }
+  .live-btn { min-height: 68px; font-size: 13px; }
+}
+
+/* Tablet quer und Rechner: Bedienung rechts als Spalte, Szenen links */
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+  body.live { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "top top" "offline offline" "main bar"; }
+  .live-bar { border-top: 0; border-left: 1px solid var(--line); align-content: end; gap: var(--s4);
+    padding: var(--s4) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) var(--s4); }
+  .live-master { grid-template-columns: auto auto minmax(0, 1fr) 3.4em; }
+  .live-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-btn { min-height: 104px; font-size: 15px; }
+  .live-btn.hold { min-height: 150px; }
+  .live-btn .ic { width: 28px; height: 28px; }
+  .live-scenes { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .live-scene { min-height: 112px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-scene.active, .live-btn.on { box-shadow: none; }
+}

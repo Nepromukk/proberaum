@@ -1,6 +1,6 @@
 // Einstieg: Tabs, Kopfzeile, Tab „Raum" (Ansicht, Positionen, Zuweisungen).
 
-import { $, $$, action, api, connect, emit, esc, initDialog, on, store, targetLabel, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, connect, emit, esc, icon, initDialog, keepAwake, on, store, targetLabel, targetOptions, toast } from "./core.js";
 import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
@@ -49,6 +49,7 @@ function initHeader() {
     }
     if (rt.output !== undefined) $("#output").checked = rt.output;
     $("#blackout").classList.toggle("active", !!rt.blackout);
+    $("#blackout").setAttribute("aria-pressed", String(!!rt.blackout));
   });
 }
 
@@ -89,8 +90,8 @@ function initRoom() {
 
 const TOUCH = window.matchMedia("(pointer: coarse)").matches;
 const ROOM_HINTS = TOUCH ? {
-  top: "Gerät antippen und ziehen = verschieben (Raster 5 cm), drehen mit ⟲ ⟳ rechts. Geräte an einer Wand rutschen an ihr entlang.",
-  wall: "Wand von innen gesehen. Gerät ziehen = verschieben, Winkel mit ⟲ ⟳ rechts. Der Ring markiert Pixel 1.",
+  top: "Gerät antippen und ziehen = verschieben (Raster 5 cm), drehen mit den Dreh-Knöpfen bei „Position“. Geräte an einer Wand rutschen an ihr entlang.",
+  wall: "Wand von innen gesehen. Gerät ziehen = verschieben, Winkel mit den Dreh-Knöpfen bei „Position“. Der Ring markiert Pixel 1.",
   "3d": "",
 } : {
   top: "Gerät anklicken und ziehen = verschieben (Raster 5 cm, Shift = fein), Mausrad = drehen. Geräte an einer Wand rutschen an ihr entlang.",
@@ -124,7 +125,7 @@ async function loadEffectOptions() {
     const r = await api("GET", "/api/effects");
     const sel = $("#assignEffect");
     const prev = sel.value;
-    sel.innerHTML = r.effects.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.audio ? " ♪" : ""}</option>`).join("");
+    sel.innerHTML = r.effects.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.audio ? " (Musik)" : ""}</option>`).join("");
     if (prev) sel.value = prev;
   } catch (e) { toast(e.message, true); }
 }
@@ -136,7 +137,7 @@ function renderAssignments(l) {
   const entries = Object.keys(assign).sort((a, b) => (a === "*" ? -1 : b === "*" ? 1 : a.localeCompare(b)));
   const html = entries.length ? entries.map((t) => `<div class="assign-row"><span>${esc(targetLabel(t))}</span>
       <b>${esc(names[t] || "?")}</b>${assign[t].inline ? ' <span class="badge" title="nicht gespeicherter Stand aus dem Editor">ungespeichert</span>' : ""}
-      <button class="btn small" data-unassign="${esc(t)}" title="Zuweisung entfernen">✕</button></div>`).join("")
+      <button class="btn small icon" data-unassign="${esc(t)}" title="Zuweisung entfernen" aria-label="Zuweisung ${esc(targetLabel(t))} entfernen">${icon("x")}</button></div>`).join("")
     : `<p class="muted small">Nichts zugewiesen: alles schwarz.</p>`;
   if ($("#assignList").innerHTML !== html) $("#assignList").innerHTML = html;
 }
@@ -158,8 +159,8 @@ const SHAPE_FIELDS = {
 
 const SURFACE_LABELS = { free: "Frei (Zahlen)", ceiling: "Decke", floor: "Boden" };
 // Drehen ohne Mausrad (Touch): gegen bzw. mit dem Uhrzeigersinn
-const TURN_BUTTONS = `<button class="btn small" data-turn="15" title="15° gegen den Uhrzeigersinn">⟲ 15°</button>
-  <button class="btn small" data-turn="-15" title="15° im Uhrzeigersinn">⟳ 15°</button>`;
+const TURN_BUTTONS = `<button class="btn small" data-turn="15" title="15° gegen den Uhrzeigersinn">${icon("rotate-ccw")}15°</button>
+  <button class="btn small" data-turn="-15" title="15° im Uhrzeigersinn">${icon("rotate-cw")}15°</button>`;
 
 function renderInspector() {
   const box = $("#inspector");
@@ -302,21 +303,10 @@ async function saveGeometry() {
   } catch (e) { toast(e.message, true); }
 }
 
-// ---------- Bildschirm wach halten ----------
-// Tablet am Pult soll nicht ausgehen. Browser erlauben das nur über HTTPS oder auf localhost,
-// über die normale Adresse im WLAN also meist nicht. Dann einfach still weiter.
-let wakeLock = null;
-async function keepAwake() {
-  if (!("wakeLock" in navigator) || document.visibilityState !== "visible" || wakeLock) return;
-  try {
-    wakeLock = await navigator.wakeLock.request("screen");
-    wakeLock.addEventListener("release", () => { wakeLock = null; });
-  } catch { wakeLock = null; }
-}
-document.addEventListener("visibilitychange", keepAwake);
-
 // ---------- Start ----------
 
+// PIN gesetzt und Sitzung abgelaufen: Seite neu laden, der Server zeigt dann die PIN-Abfrage
+on("pin-required", () => location.reload());
 initDialog();
 initHeader();
 initRoom();

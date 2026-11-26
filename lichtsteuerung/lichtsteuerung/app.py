@@ -10,9 +10,12 @@ import time
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, redirect, request, send_from_directory
+from datetime import timedelta
+
+from flask import Flask, jsonify, redirect, request, send_from_directory, session
 from flask_sock import Sock
 
+from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
 from .core import ConfigError, Core, NotFound
@@ -21,6 +24,14 @@ from .library import NotInLibrary
 log = logging.getLogger(__name__)
 
 STATIC = Path(__file__).parent / "static"
+
+# Ohne PIN erlaubt: alles, was die Live-Ansicht braucht
+LIVE_ACTIONS = frozenset({
+    "master.set", "blackout.set", "blackout.toggle", "scene.activate",
+    "tempo.tap", "tempo.auto", "tempo.set", "fader.set",
+    "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle",
+})
+OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/ws"})
 
 
 class Hub:
@@ -31,6 +42,7 @@ class Hub:
     def __init__(self, core: Core):
         self.core = core
         self._clients: dict[Any, threading.Lock] = {}
+        self._no_frames: set[Any] = set()   # Clients ohne Vorschaubilder (Live-Ansicht)
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="ws-hub", daemon=True)
@@ -49,6 +61,11 @@ class Hub:
     def remove(self, ws) -> None:
         with self._lock:
             self._clients.pop(ws, None)
+            self._no_frames.discard(ws)
+
+    def want_frames(self, ws, on: bool) -> None:
+        with self._lock:
+            (self._no_frames.discard if on else self._no_frames.add)(ws)
 
     def send(self, ws, msg: dict[str, Any]) -> None:
         with self._lock:
@@ -61,9 +78,9 @@ class Hub:
         except Exception:
             self.remove(ws)
 
-    def broadcast(self, msg: dict[str, Any]) -> None:
+    def broadcast(self, msg: dict[str, Any], frames: bool = False) -> None:
         with self._lock:
-            clients = list(self._clients)
+            clients = [c for c in self._clients if not (frames and c in self._no_frames)]
         for ws in clients:
             self.send(ws, msg)
 
@@ -78,11 +95,11 @@ class Hub:
             if self._clients:
                 frames = {k: base64.b64encode(v).decode("ascii")
                           for k, v in self.core.engine.preview().items()}
-                self.broadcast({"t": "frames", "d": frames})
+                self.broadcast({"t": "frames", "d": frames}, frames=True)
                 draft = self.core.engine.draft_preview()
                 if draft is not None:
                     self.broadcast({"t": "dframes", "d": {k: base64.b64encode(v).decode("ascii")
-                                                          for k, v in draft.items()}})
+                                                          for k, v in draft.items()}}, frames=True)
                 now = time.monotonic()
                 if now - last_status >= self.STATUS_INTERVAL:
                     last_status = now
@@ -95,8 +112,30 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     app.json.ensure_ascii = False
     app.json.sort_keys = False
     app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 ** 3  # Set-Mitschnitte können groß sein
+    app.secret_key = core.access.session_key
+    app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_NAME="licht",
+                      PERMANENT_SESSION_LIFETIME=timedelta(days=60))
     sock = Sock(app)
     hub = Hub(core)
+    access = core.access
+
+    def authorized() -> bool:
+        return access.allowed(request.remote_addr, session.get("pin"))
+
+    @app.before_request
+    def _guard():
+        if authorized():
+            return None
+        path = request.path
+        if path.startswith("/static/") or path in OPEN_PATHS:
+            return None
+        if path.startswith("/api/action/") and path.rsplit("/", 1)[-1] in LIVE_ACTIONS:
+            return None
+        if path == "/":
+            return redirect("/live")
+        if path == "/editor":
+            return send_from_directory(STATIC, "pin.html")
+        return jsonify(error="PIN nötig", pin=True), 401
 
     def body() -> dict[str, Any]:
         data = request.get_json(silent=True)
@@ -122,6 +161,46 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.get("/editor")
     def editor():
         return send_from_directory(STATIC, "editor.html")
+
+    @app.get("/live")
+    def live_page():
+        return send_from_directory(STATIC, "live.html")
+
+    @app.get("/api/live/panel")
+    def api_live_panel():
+        return jsonify(core.live_panel())
+
+    # ---------- PIN ----------
+
+    @app.get("/api/pin")
+    def api_pin_status():
+        return jsonify(set=access.pin_set, ok=authorized(), local=request.remote_addr in LOCAL_ADDRS)
+
+    @app.post("/api/pin/login")
+    def api_pin_login():
+        pin = str(body().get("pin", ""))
+        if not access.check(pin):
+            time.sleep(1.0)   # Durchprobieren bremsen
+            return jsonify(error="PIN falsch"), 403
+        session.permanent = True
+        session["pin"] = access.token()
+        return jsonify(ok=True)
+
+    @app.post("/api/pin/logout")
+    def api_pin_logout():
+        session.pop("pin", None)
+        return jsonify(ok=True)
+
+    @app.put("/api/pin")
+    def api_pin_set():
+        try:
+            access.set_pin(body().get("pin") or None)
+        except PinError as e:
+            raise ConfigError(str(e)) from e
+        if access.pin_set:   # wer die PIN setzt, bleibt angemeldet
+            session.permanent = True
+            session["pin"] = access.token()
+        return jsonify(set=access.pin_set)
 
     @app.get("/api/state")
     def api_state():
@@ -372,13 +451,14 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         return jsonify(core.actions.catalog())
 
     @app.post("/api/action/<name>")
-    def api_action(name: str):
+    def api_action(name: str):  # ohne PIN nur Live-Aktionen, das prüft _guard
         data = request.get_json(silent=True) or {}
         core.actions.run(name, data)
         return jsonify(ok=True)
 
     @sock.route("/ws")
     def ws_route(ws):
+        full = authorized()   # ohne PIN nur Live-Aktionen
         hub.add(ws)
         try:
             while True:
@@ -389,11 +469,17 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
                     msg = json.loads(raw)
                 except (TypeError, ValueError):
                     continue
-                if msg.get("t") == "action":
+                if msg.get("t") == "hello":
+                    hub.want_frames(ws, bool(msg.get("frames", True)))
+                elif msg.get("t") == "action":
                     reply: dict[str, Any] = {"t": "result", "id": msg.get("id"), "ok": True}
+                    name = str(msg.get("name"))
+                    if not full and name not in LIVE_ACTIONS:
+                        hub.send(ws, {**reply, "ok": False, "error": "PIN nötig"})
+                        continue
                     try:
-                        core.actions.run(str(msg.get("name")), msg.get("params") or {})
-                    except (ActionError, KeyError) as e:
+                        core.actions.run(name, msg.get("params") or {})
+                    except (ActionError, KeyError, ConfigError, AudioError) as e:
                         reply.update(ok=False, error=str(e))
                     hub.send(ws, reply)
         finally:

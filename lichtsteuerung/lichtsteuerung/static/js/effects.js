@@ -2,7 +2,7 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, on, store, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, debounce, esc, fieldControl, icon, on, store, targetOptions, toast } from "./core.js";
 import { RoomView } from "./room.js";
 
 let catalog = null;
@@ -99,7 +99,7 @@ function renderList() {
   $("#fxList").innerHTML = list
     .filter((x) => !q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q))
     .map((x) => `<button class="fx-item ${cur && cur.id === x.id ? "active" : ""}" data-fx="${esc(x.id)}" title="${esc(x.description)}">
-      <span>${esc(x.name)}</span>${x.audio ? '<span class="badge" title="reagiert auf Musik oder Takt">♪</span>' : ""}</button>`)
+      <span>${esc(x.name)}</span>${x.audio ? `<span class="badge" title="reagiert auf Musik oder Takt" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</button>`)
     .join("") || `<p class="muted small">Keine Treffer</p>`;
 }
 
@@ -153,7 +153,7 @@ function changed(send = true) {
 }
 
 function showWarnings(w) {
-  $("#fxWarnings").innerHTML = w && w.length ? w.map((x) => `<div>⚠ ${esc(x)}</div>`).join("") : "";
+  $("#fxWarnings").innerHTML = w && w.length ? w.map((x) => `<div>${icon("triangle-alert")}<span>${esc(x)}</span></div>`).join("") : "";
 }
 
 async function save(asNew) {
@@ -235,10 +235,10 @@ function layerCard(layer, i) {
       <select data-gen title="${esc(catalog.generators[layer.generator].description)}">${gens}</select>
       <label class="check"><input type="checkbox" data-en ${layer.enabled ? "checked" : ""}> aktiv</label>
       <span class="spacer"></span>
-      <button class="btn small" data-up ${i === 0 ? "disabled" : ""} title="nach unten im Stapel">↓</button>
-      <button class="btn small" data-down ${i === e.layers.length - 1 ? "disabled" : ""} title="nach oben im Stapel">↑</button>
-      <button class="btn small" data-dup title="Ebene duplizieren">⧉</button>
-      <button class="btn small danger" data-del title="Ebene entfernen">✕</button>
+      <button class="btn small icon" data-up ${i === 0 ? "disabled" : ""} title="nach unten im Stapel" aria-label="Ebene nach unten">${icon("chevron-down")}</button>
+      <button class="btn small icon" data-down ${i === e.layers.length - 1 ? "disabled" : ""} title="nach oben im Stapel" aria-label="Ebene nach oben">${icon("chevron-up")}</button>
+      <button class="btn small icon" data-dup title="Ebene duplizieren" aria-label="Ebene duplizieren">${icon("copy")}</button>
+      <button class="btn small icon danger" data-del title="Ebene entfernen" aria-label="Ebene entfernen">${icon("trash-2")}</button>
     </div>
     <p class="muted small">${esc(catalog.generators[layer.generator].description)}</p>
     <div class="fields" data-common></div>
@@ -280,7 +280,7 @@ function modsBlock(holder, params, title) {
   box.className = "mods";
   const render = () => {
     box.innerHTML = `<div class="mods-head"><span class="small muted">${esc(title)}</span>
-      <button class="btn small" data-add ${holder.mods.length >= 8 ? "disabled" : ""}>+ Modulation</button></div>`;
+      <button class="btn small" data-add ${holder.mods.length >= 8 ? "disabled" : ""}>${icon("plus")}Modulation</button></div>`;
     holder.mods.forEach((m, j) => {
       const row = document.createElement("div");
       row.className = "mod-row";
@@ -299,9 +299,10 @@ function modsBlock(holder, params, title) {
         if (m.source === "lfo") row.append(fieldControl("shape", M.shape, m.shape, (v) => { m.shape = v; changed(); }));
       }
       const del = document.createElement("button");
-      del.className = "btn small danger";
-      del.textContent = "✕";
+      del.className = "btn small icon danger";
+      del.innerHTML = icon("x");
       del.title = "Modulation entfernen";
+      del.setAttribute("aria-label", "Modulation entfernen");
       del.addEventListener("click", () => { holder.mods.splice(j, 1); render(); changed(); });
       row.append(del);
       box.append(row);

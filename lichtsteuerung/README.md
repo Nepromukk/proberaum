@@ -4,7 +4,7 @@ Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanz
 
 Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/projektplan.md). Effekt-Format: [`docs/effekt-schema.md`](docs/effekt-schema.md).
 
-**Stand:** Phasen 1–4 sind umgesetzt und gegen einen WLED-Simulator getestet (128 automatische Tests). **An echter Hardware ist es noch nicht getestet.**
+**Stand:** Phasen 1–4 und die Live-Ansicht aus Phase 5 sind umgesetzt und gegen einen WLED-Simulator getestet (174 automatische Tests). **An echter Hardware ist es noch nicht getestet.**
 
 ## Inhalt
 
@@ -14,6 +14,8 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 - [WLED-Geräte vorbereiten](#wled-geräte-vorbereiten)
 - [Latenz: so gering wie möglich](#latenz-so-gering-wie-möglich)
 - [Bedienung](#bedienung)
+- [Live-Ansicht](#live-ansicht)
+- [Auf Handy und Tablet](#auf-handy-und-tablet)
 - [Start mit dem Rechner](#start-mit-dem-rechner)
 - [Datenordner und Git](#datenordner-und-git)
 - [Ohne Hardware testen](#ohne-hardware-testen)
@@ -30,11 +32,12 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
 | **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
-| **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“ |
+| **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
+| **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
 
-Noch nicht drin (laut Plan später): Live-Oberfläche als App mit Makros und PIN-Schutz (Phase 5), MIDI (6), Setlisten (7), KI per API und einfacher Editor (8).
+Noch nicht drin (laut Plan später): MIDI (6), Setlisten (7), KI per API und einfacher Editor (8).
 
 ## Installation
 
@@ -184,7 +187,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
 | **Geräte** | Suchen, Einrichten, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
-| **Einstellungen** | Bildrate, Gamma, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht |
+| **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
+| **Live** (oben rechts) | öffnet die Live-Ansicht |
 
 **Geräte positionieren:** Gerät anklicken, rechts unter „Montage“ wählen, wo es hängt:
 
@@ -201,6 +205,29 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 **Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
 
 **Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
+
+## Live-Ansicht
+
+`http://<IP des Rechners>:8080/live`, oder oben rechts im Editor auf **Live**. Gedacht für den DJ am Pult: dunkel, große Knöpfe, Bedienung unten in Daumenreichweite. Auf dem Tablet quer stehen die Knöpfe rechts.
+
+| Knopf | Was passiert |
+|---|---|
+| Szene | Überblendung dorthin, wie im Editor. Hebt Einfrieren auf |
+| Master | Gesamthelligkeit |
+| Blackout | alles aus, nochmal drücken = wieder an |
+| Einfrieren | hält das aktuelle Bild an. Master, Blackout, Flash und Strobo wirken weiter |
+| Flash (halten) | alles weiß, solange der Finger drauf ist |
+| Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Einstellungen → Live-Ansicht |
+| Tap | Tempo antippen, der erste Tap legt die Eins fest |
+| Fader | erscheinen, wenn ein Effekt der Szene „Fader 1–4“ nutzt oder die Szene dem Fader einen Namen gibt (Szenen → bearbeiten → „Fader in der Live-Ansicht“) |
+
+Flash und Strobo gehen auch über Blackout und Master hinweg (gewollt: Blackout, dann Flash auf den Drop). Die Helligkeitsgrenze der Geräte und die Strombegrenzung gelten immer. Mehrere Finger gleichzeitig gehen. Reißt das WLAN beim Halten ab, schaltet das Programm Flash bzw. Strobo nach gut einer Sekunde selbst aus.
+
+Am Rechner mit Tastatur: **1–9** Szene, **T** Tap, **B** Blackout, **E** Einfrieren, **F** und **S** gedrückt halten für Flash und Strobo.
+
+Als eigene App installieren wie unten bei Handy und Tablet, dann heißt sie „Licht Live“ und startet direkt in der Live-Ansicht.
+
+**PIN für den Editor:** Einstellungen → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
 
 ## Auf Handy und Tablet
 
@@ -221,7 +248,7 @@ Die Oberfläche passt sich an:
 
 | Wo | Geste |
 |---|---|
-| Raum: Draufsicht/Wand | Gerät antippen und ziehen = verschieben, drehen mit ⟲ ⟳ unter „Position“ |
+| Raum: Draufsicht/Wand | Gerät antippen und ziehen = verschieben, drehen mit den Dreh-Knöpfen unter „Position“ |
 | Raum und Effekte: 3D | Wischen = drehen, zwei Finger = zoomen |
 | Effekte | „Liste zeigen“ klappt die Bibliothek auf, nach der Auswahl klappt sie wieder zu |
 | Audio: Zeitleiste | Tippen = springen; „Schleife ziehen“ und dann über die Stelle ziehen = Schleife |
@@ -246,7 +273,7 @@ Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Ei
 Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `scenes/`.
 
 - Jede Änderung in der Oberfläche wird automatisch committet, und zwar **nur der Datenordner** (abschaltbar)
-- Nicht versioniert: `runtime.json` (letzter Zustand), `recordings/` (Audio), `logs/`
+- Nicht versioniert: `runtime.json` (letzter Zustand), `secret.json` (PIN), `recordings/` (Audio), `logs/`
 - Die Dateien sind von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld
 
 Einmalig pro Rechner, sonst bricht `git pull` ab, sobald das Programm eigene Daten-Commits gemacht hat und neuer Code dazukommt:
@@ -276,7 +303,8 @@ Fünf simulierte Röhren `adegan-101` … `adegan-105` mit farbiger Terminal-Anz
 lichtsteuerung/
   lichtsteuerung/
     __main__.py     Start, Kommandozeile (serve, discover, service, schema-doc)
-    app.py          Web-Backend: REST-API, WebSocket, Oberfläche
+    app.py          Web-Backend: REST-API, WebSocket, Oberfläche, PIN-Prüfung
+    access.py       PIN für den Editor
     core.py         gemeinsamer Kern: Konfiguration, Prüfung, Aktionen, Szenen, Einrichtung
     engine.py       Render-Schleife (eigener Thread)
     effects/        Effekt-Format, Generatoren, Modulation, Prüfung, KI-Prompt, Beispiele
@@ -286,9 +314,11 @@ lichtsteuerung/
     service.py      Start mit dem Rechner
     power.py, ddp.py, geometry.py, models.py, datastore.py, library.py, …
     sim.py          WLED-Simulator
-    static/         Oberfläche (HTML/JS-Module ohne Build-Schritt)
-  tests/            pytest (128 Tests, inkl. Ende-zu-Ende gegen den Simulator)
+    static/         Oberfläche (HTML/JS-Module ohne Build-Schritt): editor.html, live.html,
+                    Schrift und Symbole lokal (fonts/, icons.svg, siehe LICENSES.md)
+  tests/            pytest (174 Tests, inkl. Ende-zu-Ende gegen den Simulator)
   docs/             Projektplan, Effekt-Format
+  design-system/    Farben, Schrift, Regeln der Oberfläche (MASTER.md, pages/live.md)
   daten/            Datenordner (entsteht beim ersten Start)
 ```
 
@@ -296,3 +326,5 @@ lichtsteuerung/
 pip install pytest
 python -m pytest -q
 ```
+
+Oberfläche ändern: vorher `design-system/MASTER.md` lesen (Farbvariablen, Symbole aus `static/icons.svg`, Prüfliste). Für die Live-Ansicht gilt zusätzlich `design-system/pages/live.md`.

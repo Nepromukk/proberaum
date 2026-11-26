@@ -2,6 +2,7 @@
 
 - devices.json, psus.json, settings.json  → versioniert (Auto-Commit beim Speichern)
 - runtime.json                            → letzter Zustand (Master, Testeffekt …), nicht versioniert
+- secret.json                             → PIN und Sitzungsschlüssel, nicht versioniert
 Später kommen effects/, scenes/, sets/, midi/ dazu.
 """
 
@@ -25,6 +26,8 @@ log = logging.getLogger(__name__)
 GITIGNORE = """\
 # Laufzeit-Zustand, ändert sich ständig
 runtime.json
+# PIN und Sitzungsschlüssel, gehören nicht ins Repo
+secret.json
 *.tmp
 # Audio-Aufnahmen werden groß
 recordings/

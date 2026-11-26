@@ -1,6 +1,6 @@
 // Tab „Szenen": Szenen als große Knöpfe (mit Überblendung aktivieren) und Szenen-Editor.
 
-import { $, action, api, esc, on, store, targetLabel, targetOptions, toast } from "./core.js";
+import { $, action, api, esc, icon, on, store, targetLabel, targetOptions, toast } from "./core.js";
 
 let scenes = [];
 let effects = [];
@@ -29,11 +29,11 @@ export function initScenes() {
     const s = scenes.find((x) => x.id === id);
     if (s) edit(s.id, structuredClone(s));
   });
-  $("#sceneNew").addEventListener("click", () => edit(null, { name: "Neue Szene", description: "", fade_s: 2, color: "#ff7a30", entries: [{ target: "*", effect: effects[0] ? effects[0].id : "aus" }] }));
+  $("#sceneNew").addEventListener("click", () => edit(null, { name: "Neue Szene", description: "", fade_s: 2, color: "#ff7a30", faders: [], entries: [{ target: "*", effect: effects[0] ? effects[0].id : "aus" }] }));
   $("#sceneCapture").addEventListener("click", async () => {
     try {
       const r = await api("POST", "/api/scenes/capture", {});
-      edit(null, { description: "", color: "#ff7a30", ...r.scene });
+      edit(null, { description: "", color: "#ff7a30", faders: [], ...r.scene });
       if (r.warnings.length) toast(r.warnings.join(" · "), true);
     } catch (e) { toast(e.message, true); }
   });
@@ -54,7 +54,8 @@ async function refresh() {
 
 function renderButtons() {
   $("#sceneButtons").innerHTML = scenes.map((s) => `
-    <button class="scene-btn ${s.id === live.active ? "active" : ""}" data-scene="${esc(s.id)}" style="--c:${esc(s.color)}" title="${esc(s.description)}">
+    <button class="scene-btn ${s.id === live.active ? "active" : ""}" data-scene="${esc(s.id)}" style="--c:${esc(s.color)}" title="${esc(s.description)}" aria-pressed="${s.id === live.active}">
+      ${s.id === live.active ? icon("check", "check-mark") : ""}
       <span class="scene-name">${esc(s.name)}</span>
       <span class="scene-sub">${s.entries.length} Zuweisung${s.entries.length === 1 ? "" : "en"} · ${s.fade_s} s</span>
       ${s.id === live.active && live.modified ? '<span class="badge warn">geändert</span>' : ""}
@@ -72,6 +73,7 @@ function renderEditor() {
   const s = cur.scene;
   const effOpts = (sel) => effects.map((e) => `<option value="${esc(e.id)}" ${e.id === sel ? "selected" : ""}>${esc(e.name)}</option>`).join("")
     + (effects.some((e) => e.id === sel) ? "" : `<option value="${esc(sel)}" selected>${esc(sel)} (fehlt!)</option>`);
+  const used = new Set(s.entries.flatMap((e) => (effects.find((x) => x.id === e.effect) || {}).faders || []));
   const knownTargets = new Set(["*", ...store.state.devices.map((d) => d.id),
     ...store.state.devices.flatMap((d) => d.groups.map((g) => "group:" + g))]);
   box.innerHTML = `
@@ -85,13 +87,20 @@ function renderEditor() {
       ${s.entries.map((e, i) => `
         <div class="entry-row">
           <select data-target="${i}">${targetOptions(e.target)}${knownTargets.has(e.target) ? "" : `<option value="${esc(e.target)}" selected>${esc(targetLabel(e.target))} (unbekannt)</option>`}</select>
-          <span class="muted">→</span>
+          <span class="muted arrow">${icon("arrow-right")}</span>
           <select data-effect="${i}">${effOpts(e.effect)}</select>
-          <button class="btn small danger" data-del="${i}" title="Zuweisung entfernen">✕</button>
+          <button class="btn small icon danger" data-del="${i}" title="Zuweisung entfernen" aria-label="Zuweisung entfernen">${icon("x")}</button>
         </div>`).join("")}
-      <div class="row"><button class="btn small" id="entryAdd">+ Zuweisung</button>
-        <input id="entryGroup" placeholder="oder Gruppe eintippen, z. B. fackeln" class="cidr"><button class="btn small" id="entryAddGroup">+ Gruppe</button></div>
+      <div class="row wrap"><button class="btn small" id="entryAdd">${icon("plus")}Zuweisung</button>
+        <input id="entryGroup" placeholder="oder Gruppe eintippen, z. B. fackeln" class="cidr" aria-label="Gruppe"><button class="btn small" id="entryAddGroup">${icon("plus")}Gruppe</button></div>
       <p class="muted small">Reihenfolge egal: Gerät schlägt Gruppe, Gruppe schlägt „Alle Geräte“.</p>
+    </div>
+    <div class="fader-names">
+      <h3 class="small muted">Fader in der Live-Ansicht</h3>
+      <div class="grid-form compact2">
+        ${[0, 1, 2, 3].map((i) => `<label>Fader ${i + 1}<input data-fader-name="${i}" maxlength="24" value="${esc((s.faders || [])[i] || "")}" placeholder="${used.has(i + 1) ? "genutzt, ohne Namen" : "nicht genutzt"}"></label>`).join("")}
+      </div>
+      <p class="muted small">Name für den DJ, z. B. „Intensität“. In der Live-Ansicht erscheinen Fader, die ein Effekt der Szene nutzt oder die hier einen Namen haben.</p>
     </div>
     <div class="row end">
       ${cur.id ? '<button class="btn small danger" id="sceneDelete">Löschen</button>' : ""}
@@ -101,6 +110,12 @@ function renderEditor() {
   box.querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", () => {
     const k = el.dataset.f;
     s[k] = k === "fade_s" ? parseFloat(el.value) || 0 : el.value;
+  }));
+  box.querySelectorAll("[data-fader-name]").forEach((el) => el.addEventListener("input", () => {
+    const f = [...(s.faders || [])];
+    while (f.length < 4) f.push("");
+    f[+el.dataset.faderName] = el.value;
+    s.faders = f;
   }));
   box.querySelectorAll("[data-target]").forEach((el) => el.addEventListener("change", () => { s.entries[+el.dataset.target].target = el.value; }));
   box.querySelectorAll("[data-effect]").forEach((el) => el.addEventListener("change", () => { s.entries[+el.dataset.effect].effect = el.value; }));

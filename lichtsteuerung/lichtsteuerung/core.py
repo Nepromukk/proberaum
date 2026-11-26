@@ -14,11 +14,12 @@ from typing import Any, Callable
 from pydantic import ValidationError
 
 from . import discovery, geometry, netcheck, wled, wled_setup
-from .actions import ActionRegistry
+from .access import Access
+from .actions import ActionError, ActionRegistry
 from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
 from .effects import docs as effect_docs
-from .effects.library import EffectLibrary, EffectNotFound
+from .effects.library import EffectLibrary, EffectNotFound, faders_used
 from .effects.model import Effect, compact
 from .effects.prompt import build_prompt
 from .effects.validate import EffectError, extract_json, validate_effect
@@ -55,6 +56,7 @@ def _validation_message(e: ValidationError) -> str:
 class Core:
     def __init__(self, data_dir: Path, use_git: bool = True):
         self.store = DataStore(data_dir, use_git=use_git)
+        self.access = Access(self.store.path)
         self.settings: Settings = self.store.load_settings()
         # Montierte Geräte an ihre Fläche setzen, falls Raummaße von Hand geändert wurden
         self.devices: list[Device] = [geometry.place(d, self.settings) for d in self.store.load_devices()]
@@ -121,6 +123,8 @@ class Core:
         self._notify("runtime")
 
     def _after_action(self, name: str, params: dict[str, Any]) -> None:
+        if name.startswith("live."):   # Flash, Strobo, Freeze: nur für den Moment, nichts zu speichern
+            return
         if name in ("effect.assign", "effect.unassign") and self.active_scene:
             self.scene_modified = True
         self._runtime_changed()
@@ -490,6 +494,7 @@ class Core:
             except EffectNotFound:
                 warnings.append(f"Effekt '{e.effect}' für {e.target} fehlt")
         self.engine.set_assignments(assignments, scene.fade_s if fade_s is None else max(0.0, float(fade_s)))
+        self.engine.set_freeze(False)   # sonst bliebe die neue Szene unsichtbar
         self.active_scene, self.scene_modified = scene_id, False
         self._runtime_changed()
         return warnings
@@ -594,6 +599,28 @@ class Core:
                 "live": self.live(),
             }
 
+    def live_panel(self) -> dict[str, Any]:
+        """Was die Live-Ansicht zum Aufbauen braucht: Szenen mit Farbe und Fadern, sonst nichts Internes."""
+        used: dict[str, list[int]] = {e["id"]: e["faders"] for e in self.effects.list()}
+        scenes = []
+        for s in self.scenes.list():
+            idx = sorted({i for e in s["entries"] for i in used.get(e["effect"], [])}
+                         | {i + 1 for i, name in enumerate(s["faders"]) if name})
+            scenes.append({"id": s["id"], "name": s["name"], "description": s["description"], "color": s["color"],
+                           "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
+                                       or f"Fader {i}"} for i in idx]})
+        return {"scenes": scenes, "strobe_effect": self.settings.live.strobe_effect}
+
+    def _strobe_effect(self) -> tuple[str, Effect]:
+        key = self.settings.live.strobe_effect
+        try:
+            return key, self.effects.get(key)
+        except EffectNotFound:
+            try:
+                return "strobo", self.effects.get("strobo")
+            except EffectNotFound:
+                raise ActionError(f"Strobo-Effekt '{key}' gibt es nicht") from None
+
     def live(self) -> dict[str, Any]:
         return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status(),
                 "scene": {"active": self.active_scene, "modified": self.scene_modified},
@@ -687,6 +714,26 @@ class Core:
         @reg.register("audio.record", "Aufnahme an/aus", "toggle", {"on": {"type": "bool"}})
         def _record(on: bool):
             au.start_recording() if on else au.stop_recording()
+
+        @reg.register("live.flash", "Flash (halten)", "button", {"on": {"type": "bool", "default": True}})
+        def _flash(on: bool):
+            eng.set_flash(bool(on))
+
+        @reg.register("live.strobe", "Strobo (halten)", "button", {"on": {"type": "bool", "default": True}})
+        def _strobe(on: bool):
+            if on:
+                key, effect = self._strobe_effect()
+                eng.set_strobe(True, key, effect)
+            else:
+                eng.set_strobe(False)
+
+        @reg.register("live.freeze", "Bild einfrieren an/aus", "toggle", {"on": {"type": "bool"}})
+        def _freeze(on: bool):
+            eng.set_freeze(bool(on))
+
+        @reg.register("live.freeze_toggle", "Bild einfrieren umschalten", "button")
+        def _freeze_toggle():
+            eng.toggle_freeze()
 
         @reg.register("device.identify", "Gerät identifizieren (blinkt)", "command", {
             "device": {"type": "str"},

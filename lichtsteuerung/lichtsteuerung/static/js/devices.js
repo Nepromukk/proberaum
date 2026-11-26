@@ -1,6 +1,6 @@
 // Tab „Geräte": Geräte, Suche, Netzteile, Live-Status und Strom.
 
-import { $, $$, api, esc, fmtA, on, openForm, store, toast, typeName, action } from "./core.js";
+import { $, $$, api, esc, fmtA, icon, on, openForm, store, toast, typeName, action } from "./core.js";
 
 const strips = new Map(); // Geräte-ID → {ctx, img}
 let lastFound = [];
@@ -74,7 +74,7 @@ function renderDevices() {
           <button class="btn small" data-act="identify" title="Gerät 5 s weiß blinken lassen">Blinken</button>
           <button class="btn small" data-act="setup" title="WLED-Einstellungen prüfen und einrichten">Einrichten</button>
           <button class="btn small" data-act="edit">Bearbeiten</button>
-          <button class="btn small danger" data-act="delete" title="Entfernen">✕</button>
+          <button class="btn small icon danger" data-act="delete" title="Entfernen" aria-label="Entfernen">${icon("trash-2")}</button>
         </div>
       </div>
       <canvas class="strip" width="${d.pixel_count}" height="1" data-strip></canvas>
@@ -302,7 +302,7 @@ function renderPsus() {
           <div class="sub">${devs.map((d) => esc(d.id)).join(", ") || "–"}${devs.length ? ` (Grenzen Σ ${limitSum.toFixed(1)} A)` : ""}</div></div>
         <div class="actions">
           <button class="btn small" data-act="edit">Bearbeiten</button>
-          <button class="btn small danger" data-act="delete" title="Entfernen">✕</button>
+          <button class="btn small icon danger" data-act="delete" title="Entfernen" aria-label="Entfernen">${icon("trash-2")}</button>
         </div>
       </div>
     </div>`;
