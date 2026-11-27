@@ -77,6 +77,7 @@ if errorlevel 1 goto no_pip
 python -c "import flask, numpy, aubio"
 if errorlevel 1 goto no_pip
 git config --global pull.rebase true
+call :ensure_identity
 echo [5/5] Pakete: ok
 echo.
 echo === Installation fertig ===
@@ -120,6 +121,15 @@ set "GITDIR=%ProgramFiles%\Git\cmd"
 if not exist "%GITDIR%\git.exe" set "GITDIR=%LOCALAPPDATA%\Programs\Git\cmd"
 if not exist "%GITDIR%\git.exe" exit /b 1
 set "PATH=%GITDIR%;%PATH%"
+exit /b 0
+
+:ensure_identity
+rem git pull --rebase baut die Daten-Commits neu auf und braucht dafuer Name und E-Mail.
+rem Fehlen sie, gilt fuer dieses Repo ein Ersatz (wie bei den Auto-Commits des Programms).
+git config user.email >nul 2>nul
+if errorlevel 1 git config user.email "lichtsteuerung@localhost"
+git config user.name >nul 2>nul
+if errorlevel 1 git config user.name "Lichtsteuerung"
 exit /b 0
 
 :find_miniforge

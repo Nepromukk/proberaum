@@ -23,6 +23,8 @@ call "%MF%\Scripts\activate.bat" licht
 if errorlevel 1 goto no_install
 
 rem ---------- Gibt es etwas Neues? ----------
+call :ensure_identity
+call :abort_stuck_rebase
 git rev-parse --abbrev-ref @{u} >nul 2>nul
 if errorlevel 1 goto no_upstream
 echo Frage GitHub nach dem neuesten Stand ...
@@ -102,6 +104,24 @@ set "GITDIR=%ProgramFiles%\Git\cmd"
 if not exist "%GITDIR%\git.exe" set "GITDIR=%LOCALAPPDATA%\Programs\Git\cmd"
 if not exist "%GITDIR%\git.exe" exit /b 1
 set "PATH=%GITDIR%;%PATH%"
+exit /b 0
+
+:abort_stuck_rebase
+rem Ein frueher abgebrochenes git pull (Meldung "not currently on a branch") aufraeumen:
+rem stellt den Stand davor wieder her, deine Daten-Commits bleiben erhalten.
+git symbolic-ref -q HEAD >nul 2>nul
+if not errorlevel 1 exit /b 0
+echo Ein frueheres Update ist haengen geblieben, stelle den Stand davor wieder her ...
+git rebase --abort
+exit /b 0
+
+:ensure_identity
+rem git pull --rebase baut die Daten-Commits neu auf und braucht dafuer Name und E-Mail.
+rem Fehlen sie, gilt fuer dieses Repo ein Ersatz (wie bei den Auto-Commits des Programms).
+git config user.email >nul 2>nul
+if errorlevel 1 git config user.email "lichtsteuerung@localhost"
+git config user.name >nul 2>nul
+if errorlevel 1 git config user.name "Lichtsteuerung"
 exit /b 0
 
 :find_miniforge
