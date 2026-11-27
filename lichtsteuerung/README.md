@@ -45,7 +45,17 @@ Noch nicht drin (laut Plan später): MIDI (6), Setlisten (7), KI per API und ein
 
 Voraussetzung: **Python 3.11 oder neuer**, Git für die Versionierung der Daten.
 
-### Windows (ohne Adminrechte)
+### Windows mit Skript (empfohlen)
+
+**Installieren:** `install-windows.bat` per Doppelklick. Es holt, was fehlt: Git (per winget), Miniforge, das Repo, die Umgebung `licht` mit aubio und die Pakete. Mehrfach ausführen schadet nicht, es wird nur nachgeholt, was fehlt.
+
+- Auf einem neuen Rechner gibt es das Repo noch nicht. Dann die Datei einzeln herunterladen: auf GitHub [lichtsteuerung/install-windows.bat](https://github.com/Nepromukk/proberaum/blob/main/lichtsteuerung/install-windows.bat) öffnen, oben rechts „Download raw file“. Das Repo landet dann in `%USERPROFILE%\Documents\Lichtsteuerung\proberaum`, ein anderes Ziel geht als Argument (`install-windows.bat D:\Licht`).
+- Windows warnt bei heruntergeladenen Skripten („Der Computer wurde durch Windows geschützt“): „Weitere Informationen“ → „Trotzdem ausführen“.
+- Adminrechte braucht nur die Git-Installation, falls Git fehlt.
+
+**Aktualisieren:** `update-windows.bat` per Doppelklick. Es schaut auf GitHub nach einem neuen Stand und macht nur dann etwas: Programm kurz beenden (auch im Autostart), `git pull`, neue Pakete nachziehen, wieder so starten wie vorher. Danach im Browser Strg+F5. Klappt `git pull` nicht, stellt es den alten Stand wieder her und startet die alte Version.
+
+### Windows von Hand (ohne Adminrechte)
 
 aubio (Beat-Erkennung) gibt es für Windows nur fertig über conda-forge, und zwar bis Python 3.11. Deshalb über Miniforge:
 
@@ -97,7 +107,7 @@ Oberfläche: <http://localhost:8080/editor>. Tablet oder Handy im selben Netz: `
 
 Mit Optionen muss `serve` davor stehen: `python -m lichtsteuerung serve --port 8081`. Optionen: `--data <Ordner>`, `--port 8080`, `--log-file <Datei>`, `--no-git`. Ausführliche Ausgabe: `python -m lichtsteuerung -v serve`. Geräte nur suchen: `python -m lichtsteuerung discover [--scan 192.168.50.0/24]`.
 
-> ⚠️ Noch kein PIN-Schutz (kommt in Phase 5): Jeder im selben Netz kann die Oberfläche bedienen. Nur im eigenen bzw. Licht-WLAN betreiben.
+Den Editor schützt eine PIN (Einstellungen → Zugang), vom Rechner selbst geht er immer ohne. Die Live-Ansicht `/live` bleibt für alle im Netz frei. Das ist Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS), also nur im eigenen bzw. Licht-WLAN betreiben.
 
 ## WLED-Geräte vorbereiten
 

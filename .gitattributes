@@ -1,1 +1,4 @@
 *.bat text eol=crlf
+
+# Einzeln von GitHub heruntergeladen muss das Installationsskript schon CRLF haben
+lichtsteuerung/install-windows.bat -text
