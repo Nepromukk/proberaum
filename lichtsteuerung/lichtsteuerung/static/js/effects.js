@@ -2,7 +2,7 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, store, targetOptions, toast, unitSelect } from "./core.js";
+import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, store, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
 
 let catalog = null;
@@ -24,6 +24,7 @@ export async function initEffects() {
   }));
   on("state", () => { $("#fxTarget").innerHTML = targetOptions(target); });
   on("effects-changed", refreshList);
+  on("preview", () => pushDraft());
   on("tab", (name) => {
     active = name === "effekte";
     if (active) { room.resize(); pushDraft(); } else api("POST", "/api/draft", { effect: null }).catch(() => {});
@@ -198,7 +199,8 @@ async function deletePreset() {
 const pushDraft = debounce(async () => {
   if (!cur || !active) return;
   try {
-    const r = await api("POST", "/api/draft", { target, effect: cur.effect });
+    // Ohne 3D-Vorschau nur prüfen lassen (Hinweise), nicht rechnen
+    const r = await api("POST", "/api/draft", { target, effect: cur.effect, render: previewOn() });
     showWarnings(r.warnings);
   } catch (e) { showWarnings([e.message]); }
 }, 80);

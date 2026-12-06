@@ -1,6 +1,6 @@
 // Einstieg: Tabs, Kopfzeile, Tab „Raum" (Ansicht, Positionen, Zuweisungen).
 
-import { $, $$, action, api, connect, emit, esc, icon, initDialog, keepAwake, on, store, targetLabel, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, connect, emit, esc, icon, initDialog, keepAwake, on, previewOn, setPreview, store, targetLabel, targetOptions, toast } from "./core.js";
 import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
@@ -40,6 +40,8 @@ function initHeader() {
     timer = setTimeout(() => { timer = null; action("master.set", { value: parseFloat(master.value) }); }, 40);
   });
   $("#output").addEventListener("change", (e) => action("output.set", { on: e.target.checked }));
+  $("#previewToggle").checked = previewOn();
+  $("#previewToggle").addEventListener("change", (e) => setPreview(e.target.checked));
   $("#blackout").addEventListener("click", () => action("blackout.toggle"));
   on("live", (l) => {
     const eng = (l && l.engine) || {};

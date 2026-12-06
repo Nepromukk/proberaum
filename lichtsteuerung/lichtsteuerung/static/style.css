@@ -155,6 +155,7 @@ a.btn { text-decoration: none; }
 
 .switch { cursor: pointer; }
 .switch span { color: var(--text); }
+.switch .lbl-short { display: none; }
 .seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--card-2); border: 1px solid var(--line); border-radius: calc(var(--radius-sm) + 2px); }
 .seg .btn { border-color: transparent; background: transparent; }
 .seg .btn:hover { background: var(--card-3); }
@@ -457,8 +458,8 @@ dialog { max-height: 92dvh; overflow: auto; }
   /* Kopfzeile: oben Tempo, Master, Blackout; darunter die Tabs zum Wischen und der Ausgabe-Schalter */
   .topbar {
     display: grid; gap: 6px 8px; padding: max(6px, env(safe-area-inset-top)) 10px 6px;
-    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "brand beat bpm tap master black" "tabs tabs tabs tabs tabs out";
+    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "brand beat bpm tap master black black" "tabs tabs tabs tabs tabs prev out";
   }
   .topbar .controls { display: contents; }
   .topbar .brand { grid-area: brand; gap: 6px; }
@@ -476,6 +477,9 @@ dialog { max-height: 92dvh; overflow: auto; }
   .topbar label.fader .readout { min-width: 2.8em; }
   #blackout { grid-area: black; padding: 7px 10px; }
   .topbar label.switch { grid-area: out; justify-self: end; font-size: 13px; }
+  .topbar #previewSwitch { grid-area: prev; }
+  .switch .lbl-long { display: none; }
+  .switch .lbl-short { display: inline; }
   .tabs { grid-area: tabs; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; }
   .tabs button, .tabs a { flex: none; }
 
