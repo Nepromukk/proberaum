@@ -336,6 +336,27 @@ def test_scenes_activate_crossfade_capture(setup):
     assert client.post("/api/action/scene.activate", json={"scene": "aus", "fade": 0}).status_code == 200
 
 
+def test_scene_fade_in_bars_and_band_usage(setup):
+    """Überblendung in Takten wird mit dem aktuellen Tempo umgerechnet; Band-Nutzung für die Lösch-Warnung."""
+    core, client, sims = setup
+    r = client.post("/api/scenes", json={"scene": {"name": "Takt", "fade_s": 2, "fade_unit": "bars",
+                                                   "entries": [{"target": "*", "effect": "aus"}]}})
+    key = r.json["id"]
+    seen = []
+    orig = core.engine.set_assignments
+    core.engine.set_assignments = lambda a, fade_s=0.0: (seen.append(fade_s), orig(a, fade_s))
+    core.audio.tracker.set_bpm(120, 0, manual=True)
+    client.post(f"/api/scenes/{key}/activate", json={})
+    assert seen[-1] == pytest.approx(4.0)   # 2 Takte bei 120 BPM
+    assert client.get("/api/scenes").json["scenes"][0]["fade_unit"] in ("s", "bars")
+    usage = client.get("/api/audio/band-usage").json
+    assert "bass" in usage and usage["bass"]
+    # Effekt mit unbekannter Quelle: Hinweis statt Fehler
+    w = client.post("/api/draft", json={"effect": {"name": "x", "layers": [
+        {"generator": "wave", "mods": [{"param": "opacity", "source": "sub"}]}]}}).json
+    assert any("sub" in x for x in w.get("warnings", []))
+
+
 def test_color_calibration_and_gain(setup):
     core, client, sims = setup
     add_sims(client, sims[:2])

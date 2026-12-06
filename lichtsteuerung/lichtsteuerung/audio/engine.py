@@ -139,7 +139,7 @@ class AudioEngine:
             self._map = (time.monotonic(), 0.0)
             self.source = player
             self.error = None
-            self._timeline = offline.load_cached(path)
+            self._timeline = offline.load_cached(path, self.s)
             if self._timeline is None:
                 self._start_analysis(path)
             else:
@@ -269,11 +269,22 @@ class AudioEngine:
         self.faders[index - 1] = float(min(1.0, max(0.0, value)))
 
     def update_settings(self, s: AudioSettings) -> None:
+        changed = offline.settings_key(s) != offline.settings_key(self.s)
         self.s = s
         sources.configure_asio(s.asio)
         self.tracker.lo, self.tracker.hi = s.bpm_min, s.bpm_max
         if self.analyzer is not None:
             self.analyzer.s = s
+        # Zeitleiste (Breakdowns, Drops) passt nicht mehr zu den neuen Schwellen: neu analysieren
+        p = self.source
+        if changed and isinstance(p, FilePlayer):
+            cached = offline.load_cached(p.path, s)
+            if cached is not None:
+                self._analysis_cancel.set()
+                self._timeline = cached
+                self._analysis = {"state": "done", "progress": 1.0}
+            else:
+                self._start_analysis(p.path)
 
     # ---------- Für die Render-Schleife ----------
 
@@ -328,6 +339,11 @@ class AudioEngine:
             "confidence": round(self.tracker.confidence, 2),
             "beat_pos": round(self.tracker.bar_position(now) * 4.0, 4),
             "levels": snap.levels,
+            "level_mode": self.s.level_mode,
+            "db": snap.db,
+            "bass_slow_db": snap.bass_slow_db,
+            "bass_fast_db": snap.bass_fast_db,
+            "hm_db": snap.hm_db,
             "level_db": round(snap.level_db, 1),
             "clipping": snap.clipping,
             "section": snap.section,
@@ -365,7 +381,7 @@ class AudioEngine:
         out = []
         for p in sorted(self.files_dir.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
             if p.suffix.lower() in AUDIO_EXT and p.is_file():
-                cached = offline.load_cached(p)
+                cached = offline.load_cached(p, self.s)
                 out.append({"name": p.name, "size": p.stat().st_size,
                             "duration": cached["duration"] if cached else None,
                             "bpm": cached["bpm"] if cached else None,

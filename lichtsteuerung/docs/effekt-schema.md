@@ -25,7 +25,7 @@ Alle Positionen und Längen sind relativ zum Gerät (0 = Anfang, 1 = Ende), dami
 | `blend` | `normal` \| `add` \| `multiply` \| `mask` |  | `"normal"` | Mischmodus: Wie die Ebene mit den Ebenen darunter verrechnet wird. normal = überdecken (dunkle/transparente Stellen lassen durch), add = Licht addieren, multiply = einfärben/abdunkeln, mask = nur dort sichtbar lassen, wo diese Ebene hell ist |
 | `opacity` | Zahl | 0 … 1 | `1.0` | Deckkraft |
 | `direction` | `forward` \| `backward` \| `center_out` \| `center_in` |  | `"forward"` | Richtung: Laufrichtung bzw. Ausrichtung entlang des Geräts. center_out/center_in spiegeln an der Mitte |
-| `sync` | `free` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` |  | `"free"` | Takt-Sync: frei = Tempo in Hertz bzw. pro Sekunde. Sonst ein Durchlauf pro Takt-Länge, ausgerichtet am Beat (Vorzeichen von speed bestimmt die Richtung, 0 = Stillstand) |
+| `sync` | `free` \| `1/8` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` \| `16` |  | `"free"` | Takt-Sync: frei = Tempo in Hertz bzw. pro Sekunde. Sonst ein Durchlauf pro Takt-Länge, ausgerichtet am Beat (Vorzeichen von speed bestimmt die Richtung, 0 = Stillstand) |
 | `mods` | Liste von Modulationen (max. 8) |  | `[]` | Modulationen |
 
 Mischmodi im Detail:
@@ -40,18 +40,24 @@ Jede Ebene (und der Effekt selbst für `brightness`/`speed`) kann Zahlen-Paramet
 | Feld | Typ | Bereich | Standard | Bedeutung |
 |---|---|---|---|---|
 | `param` | Text |  | *Pflicht* | Parameter: Name eines Zahlen-Feldes der Ebene, z. B. opacity oder speed |
-| `source` | `bass` \| `mid` \| `high` \| `volume` \| `beat` \| `bar` \| `drop` \| `buildup` \| `lfo` \| `random` \| `fader1` \| `fader2` \| `fader3` \| `fader4` |  | *Pflicht* | Quelle |
+| `source` | Quelle, siehe unten |  | *Pflicht* | Quelle: ID eines Frequenzbands aus den Audio-Einstellungen (z. B. bass) oder eine feste Quelle |
 | `amount` | Zahl | -1 … 1 | `0.5` | Stärke: Anteil des Wertebereichs, um den die Quelle den Wert anhebt (negativ = absenken) |
-| `attack` | Zahl | 0 … 5 | `0.01` | Anstieg (s) |
-| `release` | Zahl | 0 … 10 | `0.3` | Abklingen (s) |
+| `attack` | Zahl | 0 … 16 | `0.01` | Anstieg: In der Einheit attack_unit |
+| `attack_unit` | `s` \| `beats` \| `bars` |  | `"s"` | Einheit Anstieg: Sekunden, Beats oder Takte |
+| `release` | Zahl | 0 … 32 | `0.3` | Abklingen: In der Einheit release_unit |
+| `release_unit` | `s` \| `beats` \| `bars` |  | `"s"` | Einheit Abklingen: Sekunden, Beats oder Takte |
 | `rate` | Zahl | 0.01 … 20 | `0.5` | Rate (Hz): Nur LFO/Zufall, wenn nicht im Takt |
-| `sync` | `free` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` |  | `"free"` | Im Takt: Nur LFO/Zufall: eine Periode pro Takt-Länge statt Rate |
+| `sync` | `free` \| `1/8` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` \| `16` |  | `"free"` | Im Takt: Nur LFO/Zufall: eine Periode pro Takt-Länge statt Rate |
 | `shape` | `sine` \| `triangle` \| `saw` \| `square` |  | `"sine"` | Form: Nur LFO |
 
-Quellen:
-- `bass`: Bass-Pegel
-- `mid`: Mitten-Pegel
-- `high`: Höhen-Pegel
+Quellen (`source`): die Frequenzbänder der Audio-Analyse über ihre ID, dazu feste Quellen.
+
+Frequenzbänder (in dieser Installation eingestellt):
+- `bass`: Pegel Bass (30 Hz–150 Hz)
+- `mid`: Pegel Mitten (150 Hz–2 kHz)
+- `high`: Pegel Höhen (2 kHz–10 kHz)
+
+Feste Quellen:
 - `volume`: Gesamtpegel
 - `beat`: Beat (Impuls)
 - `bar`: Taktanfang (Impuls)
@@ -64,7 +70,7 @@ Quellen:
 - `fader3`: Fader 3
 - `fader4`: Fader 4
 
-Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. Pegel (`bass`, `mid`, `high`, `volume`) sind automatisch normalisiert (0..1). `buildup` steigt während eines Build-ups von 0 auf 1. Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.
+Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. Pegel (Bänder und `volume`) liegen zwischen 0 und 1. `buildup` steigt während eines Build-ups von 0 auf 1. Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.
 
 ## Generator `gradient`: Farbverlauf
 Farbverlauf: Farben über das Gerät verteilt, optional wandernd. Eine Farbe = einfarbig.

@@ -1,6 +1,6 @@
 # Projektplan: Zentrale Lichtsteuerung (WLED + Audio-Engine + Effektgenerator)
 
-*Arbeitstitel offen, Name wird festgelegt, wenn das Ganze Form annimmt · Stand: 26.11.2026*
+*Arbeitstitel offen, Name wird festgelegt, wenn das Ganze Form annimmt · Stand: 06.12.2026*
 
 ## Umsetzungsstand
 
@@ -24,6 +24,14 @@ Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-E
 - **Effekt-Presets** (Wunsch Jan): Varianten eines Effekts, die nur die Abweichungen speichern (Werte des Effekts, geänderte Felder je Ebene). Änderungen am Effekt wirken auf alle Presets, außer bei Werten, die das Preset festlegt. Aufbau (Ebenen, ihre Art) ändert nur der Effekt; passt ein Preset nicht mehr, wird es markiert und Szenen fallen auf den Effekt zurück. Szenen-Eintrag: `{target, effect, preset?}`. Speicherort `daten/presets/<Effekt>.json`, damit das Effekt-Format für Editor und KI unverändert bleibt.
 - **PIN nur für den Editor**, Live bleibt frei, vom Rechner selbst immer ohne PIN. PIN gehasht in `secret.json`, nicht in Git. Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS).
 - **Design:** Designsystem mit dem Skill ui-ux-pro-max erzeugt und an das Dungeon-Thema angepasst, siehe `design-system/MASTER.md`. Schrift (Inter, Cinzel) und Symbole (Lucide) lokal, damit alles ohne Internet läuft.
+
+**Nach Version 1 (Dezember 2026, Wünsche Jan):**
+- **Fester Pegelmodus:** Schalter „Automatisch / Fest (dBFS)“. Fest = absolute Eingangspegel in dBFS, kein Einmessen (Entscheidung Jan). Pro Band ein Bereich für 0–100 %, feste Schwellen für ruhige Stelle (Bass Ø 1,5 s als Rechteckfenster), Build-up (Ø 1 s) und Drop (Bass kurz). Grund: Nach ruhigen Stellen hat die Automatik den Bezug abgesenkt, normale Lautstärke wirkte dann wie ein Drop. Die Automatik bleibt für unbekannte Quellen.
+- **Frei einstellbare Frequenzbänder** (Entscheidung Jan): 1–8 Bänder mit Bereich in Hz, Überlappung erlaubt. Effekte nutzen die Band-ID als Quelle, ein fehlendes Band liefert 0 (Warnung beim Löschen, Hinweis im Editor und beim KI-Import). Pro Band wählbar, ob es als „Bass“ (ruhige Stelle, Drop, Taktanfang) oder für den Build-up zählt. Ab Werk Bass/Mitten/Höhen wie bisher.
+- **Längen in Beats/Takten**, pro Feld umschaltbar (Entscheidung Jan): Überblendzeit der Szenen, Anstieg/Abklingen der Modulationen, Mindestdauer der ruhigen Stelle und Drop-Phase. Sehr kurze Zeiten (Blitzdauer, Pegel-Anstieg) bleiben in Millisekunden. Takt-Sync zusätzlich mit ½ Schlag und 16 Takten.
+- **BPM-Erkennung:** Unter lautem Dauer-Bass (Reese) lag aubios Sicherheit unter 1,0, alle Beats wurden verworfen, die Anzeige blieb bei 174. Die Beat-Erkennung hört jetzt nur oberhalb von 1 kHz (Snare, Hi-Hats). Filter und Mindest-Sicherheit sind einstellbar.
+- Die Vorab-Analyse einer Datei wird neu gerechnet, wenn sich analyserelevante Einstellungen ändern.
+- Weitere Wünsche (MIDI-Eingang fürs Liveboard und virtuelles MIDI-Gerät, Live-Tab, Daten-Sync, Effektbibliothek …) stehen in der Feature-Liste im Claude-Projekt.
 
 **Entscheidungen aus Phase 1:**
 - **Namensschema optional:** Eigene Geräte werden über `adegan-<Ziffer><Nr>` erkannt, fremde und geliehene WLED-Geräte genauso unterstützt. Sie bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED selbst. Gerätetypen sind frei definierbar, die Ziffer im Namensschema ist nur eine optionale Eigenschaft des Typs.

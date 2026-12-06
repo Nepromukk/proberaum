@@ -2,7 +2,7 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, store, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, store, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
 
 let catalog = null;
@@ -353,6 +353,32 @@ function layerCard(layer, i) {
   return card;
 }
 
+/** Quellen-Auswahl: Frequenzbänder aus den Audio-Einstellungen, dann die festen Quellen. */
+function sourceSpec(spec, current) {
+  const bands = store.state.settings.audio.bands || [];
+  const labels = { ...Object.fromEntries(bands.map((b) => [b.id, `Pegel ${b.name}`])), ...(spec.labels || {}) };
+  // Feste Quellen in sinnvoller Reihenfolge (der Server liefert sie alphabetisch)
+  const order = ["volume", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4"];
+  const fixed = Object.keys(spec.labels || {}).sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
+  const options = [...bands.map((b) => b.id), ...fixed];
+  if (current && !options.includes(current)) {
+    options.unshift(current);
+    labels[current] = `${current} (Band fehlt, liefert 0)`;
+  }
+  return { ...spec, enum: options, labels };
+}
+
+/** Einheit (Sekunden/Beats/Takte) direkt neben dem Zahlenfeld. */
+function withUnit(ctl, obj, key) {
+  const box = ctl.querySelector(".range") || ctl;
+  box.insertAdjacentHTML("beforeend", unitSelect("", obj[key]));
+  box.querySelector(".unit-select").addEventListener("change", (ev) => {
+    obj[key] = ev.target.value;
+    changed();
+  });
+  return ctl;
+}
+
 function modsBlock(holder, params, title) {
   holder.mods = holder.mods || [];
   const box = document.createElement("div");
@@ -367,10 +393,10 @@ function modsBlock(holder, params, title) {
       const paramSpec = { title: "Parameter", enum: params.map(([k]) => k), labels: Object.fromEntries(params) };
       row.append(
         fieldControl("param", paramSpec, m.param, (v) => { m.param = v; changed(); }),
-        fieldControl("source", M.source, m.source, (v) => { m.source = v; render(); changed(); }),
+        fieldControl("source", sourceSpec(M.source, m.source), m.source, (v) => { m.source = v; render(); changed(); }),
         fieldControl("amount", M.amount, m.amount, (v) => { m.amount = v; changed(); }),
-        fieldControl("attack", M.attack, m.attack, (v) => { m.attack = v; changed(); }),
-        fieldControl("release", M.release, m.release, (v) => { m.release = v; changed(); }),
+        withUnit(fieldControl("attack", M.attack, m.attack, (v) => { m.attack = v; changed(); }), m, "attack_unit"),
+        withUnit(fieldControl("release", M.release, m.release, (v) => { m.release = v; changed(); }), m, "release_unit"),
       );
       if (m.source === "lfo" || m.source === "random") {
         row.append(fieldControl("sync", M.sync, m.sync, (v) => { m.sync = v; render(); changed(); }));

@@ -456,6 +456,10 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         core.audio.delete_file(name)
         return "", 204
 
+    @app.get("/api/audio/band-usage")
+    def api_band_usage():
+        return jsonify(core.band_usage())
+
     @app.post("/api/audio/open")
     def api_audio_open():
         return jsonify(core.audio.open_file(str(body().get("name", ""))))

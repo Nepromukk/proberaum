@@ -192,6 +192,15 @@ export function stepOf(spec) {
   return range > 10 ? 0.1 : 0.01;
 }
 
+// Längen wahlweise in Sekunden, Beats oder Takten
+export const TIME_UNITS = { s: "Sekunden", beats: "Beats", bars: "Takte" };
+export const unitShort = (u) => ({ s: "s", beats: "Beats", bars: "Takte" }[u || "s"] || "s");
+/** Auswahl Sekunden/Beats/Takte als HTML (attrs z. B. 'data-f="fade_unit"'). */
+export function unitSelect(attrs, value) {
+  return `<select ${attrs} class="unit-select" aria-label="Einheit">${Object.entries(TIME_UNITS).map(([k, l]) =>
+    `<option value="${k}" ${k === (value || "s") ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+}
+
 /** Ein Regler für ein Feld (Zahl, Farbe, Palette, Auswahl, Schalter). onChange(wert). */
 export function fieldControl(name, spec, value, onChange) {
   const wrap = document.createElement("label");

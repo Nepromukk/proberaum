@@ -12,6 +12,8 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..timing import TIME_UNIT_LABELS, TimeUnit
+
 SCHEMA_VERSION = 1
 
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$", json_schema_extra={"format": "color"})]
@@ -20,15 +22,16 @@ Palette = Annotated[list[Color], Field(min_length=1, max_length=8, json_schema_e
 Blend = Literal["normal", "add", "multiply", "mask"]
 Direction = Literal["forward", "backward", "center_out", "center_in"]
 
-SyncPeriod = Literal["free", "1/4", "1/2", "1", "2", "4", "8"]
-SYNC_LABELS = {"free": "frei", "1/4": "1 Schlag", "1/2": "½ Takt", "1": "1 Takt",
-               "2": "2 Takte", "4": "4 Takte", "8": "8 Takte"}
-SYNC_BARS = {"1/4": 0.25, "1/2": 0.5, "1": 1.0, "2": 2.0, "4": 4.0, "8": 8.0}
+SyncPeriod = Literal["free", "1/8", "1/4", "1/2", "1", "2", "4", "8", "16"]
+SYNC_LABELS = {"free": "frei", "1/8": "½ Schlag", "1/4": "1 Schlag", "1/2": "½ Takt", "1": "1 Takt",
+               "2": "2 Takte", "4": "4 Takte", "8": "8 Takte", "16": "16 Takte"}
+SYNC_BARS = {"1/8": 0.125, "1/4": 0.25, "1/2": 0.5, "1": 1.0, "2": 2.0, "4": 4.0, "8": 8.0, "16": 16.0}
 
-ModSource = Literal["bass", "mid", "high", "volume", "beat", "bar", "drop", "buildup",
-                    "lfo", "random", "fader1", "fader2", "fader3", "fader4"]
+# Quellen: die Frequenzbänder aus den Audio-Einstellungen (ihre ID, z. B. "bass", "sub") und diese festen.
+# Ein Band, das es nicht (mehr) gibt, liefert 0.
+SOURCE_PATTERN = r"^[a-z][a-z0-9_]{0,15}$"
 MOD_SOURCE_LABELS = {
-    "bass": "Bass-Pegel", "mid": "Mitten-Pegel", "high": "Höhen-Pegel", "volume": "Gesamtpegel",
+    "volume": "Gesamtpegel",
     "beat": "Beat (Impuls)", "bar": "Taktanfang (Impuls)", "drop": "Drop (Impuls)",
     "buildup": "Build-up (steigt an)", "lfo": "LFO (Schwingung)", "random": "Zufall (weich)",
     "fader1": "Fader 1", "fader2": "Fader 2", "fader3": "Fader 3", "fader4": "Fader 4",
@@ -49,12 +52,21 @@ class Modulation(_Strict):
     """Koppelt einen Zahlen-Parameter an eine Quelle: Audio, Beat, LFO, Zufall oder Fader."""
 
     param: str = Field(title="Parameter", description="Name eines Zahlen-Feldes der Ebene, z. B. opacity oder speed")
-    source: ModSource = Field(title="Quelle", json_schema_extra={"labels": MOD_SOURCE_LABELS})
+    source: str = Field(title="Quelle", pattern=SOURCE_PATTERN,
+                        description="ID eines Frequenzbands aus den Audio-Einstellungen (z. B. bass) "
+                                    "oder eine feste Quelle",
+                        json_schema_extra={"labels": MOD_SOURCE_LABELS, "bands": True})
     amount: float = Field(0.5, ge=-1, le=1, title="Stärke",
                           description="Anteil des Wertebereichs, um den die Quelle den Wert anhebt "
                                       "(negativ = absenken)", json_schema_extra={"step": 0.01})
-    attack: float = Field(0.01, ge=0, le=5, title="Anstieg (s)", json_schema_extra={"step": 0.01})
-    release: float = Field(0.3, ge=0, le=10, title="Abklingen (s)", json_schema_extra={"step": 0.01})
+    attack: float = Field(0.01, ge=0, le=16, title="Anstieg", description="In der Einheit attack_unit",
+                          json_schema_extra={"step": 0.01})
+    attack_unit: TimeUnit = Field("s", title="Einheit Anstieg", description="Sekunden, Beats oder Takte",
+                                  json_schema_extra={"labels": TIME_UNIT_LABELS})
+    release: float = Field(0.3, ge=0, le=32, title="Abklingen", description="In der Einheit release_unit",
+                           json_schema_extra={"step": 0.01})
+    release_unit: TimeUnit = Field("s", title="Einheit Abklingen", description="Sekunden, Beats oder Takte",
+                                   json_schema_extra={"labels": TIME_UNIT_LABELS})
     rate: float = Field(0.5, ge=0.01, le=20, title="Rate (Hz)", description="Nur LFO/Zufall, wenn nicht im Takt",
                         json_schema_extra={"step": 0.01})
     sync: SyncPeriod = Field("free", title="Im Takt",

@@ -6,12 +6,23 @@ das 20–50 ms verschmiert), jeder Block wird sofort ausgewertet. Steigt ein Peg
 kommt ein Drop, meldet der Analyzer das (on_event), damit die Render-Schleife sofort ein Bild rechnet.
 
 Zeitbasis ist die Audio-Zeit: Sekunden seit Beginn des Stroms bzw. Position in der Datei.
+
+Zwei Pegelmodi (AudioSettings.level_mode):
+- "auto": Jedes Band misst sich an seinem eigenen Spitzenwert, der über ca. 20 s absinkt. Ruhige
+  Stellen, Build-up und Drop werden relativ zum gelernten „normalen“ Basspegel erkannt.
+- "fixed": Feste Eingangspegel in dBFS. Pro Band ein Bereich (0 % bis 100 %), dazu feste Schwellen
+  für ruhige Stelle, Build-up und Drop. Nichts passt sich an, gut für abgemischten Sound.
+
+Die Frequenzbänder kommen aus den Einstellungen (AudioSettings.bands, 1–8 Stück). Ihre IDs sind
+zugleich die Pegel-Quellen der Effekte. Welche Bänder als „Bass“ (ruhige Stelle, Drop, Taktanfang)
+und welche für den Build-up zählen, legen section_bands und buildup_bands fest.
 """
 
 from __future__ import annotations
 
 import math
 import threading
+from collections import deque
 from dataclasses import dataclass, field
 
 from typing import Callable
@@ -20,6 +31,7 @@ import numpy as np
 from scipy.signal import butter, sosfilt, sosfilt_zi
 
 from ..models import AudioSettings
+from ..timing import to_seconds
 from .tempo import TempoTracker
 
 try:  # aubio ist optional: ohne läuft alles außer der automatischen Beat-Erkennung
@@ -30,9 +42,9 @@ except ImportError:  # pragma: no cover - abhängig von der Installation
 HOP = 256
 TEMPO_HOP = 512    # aubio intern: Beat-Erkennung ist nicht latenzkritisch (die Taktuhr rechnet voraus),
                    # und aubios Konfidenzwerte sind auf diese Blockgröße abgestimmt
-BANDS = {"bass": (30.0, 150.0), "mid": (150.0, 2000.0), "high": (2000.0, 10000.0)}
 TRANSIENT = 0.12   # Pegelsprung pro Block, ab dem die Render-Schleife sofort geweckt wird
 SECTIONS = ("silence", "normal", "breakdown", "buildup", "drop")
+FLOOR_DB = -120.0
 
 
 @dataclass
@@ -44,6 +56,13 @@ class Event:
 @dataclass
 class Snapshot:
     levels: dict[str, float] = field(default_factory=lambda: {"bass": 0.0, "mid": 0.0, "high": 0.0, "volume": 0.0})
+    # Pegel je Band in dBFS (Hüllkurve mit Anstieg/Abklingen), Grundlage für den festen Modus
+    db: dict[str, float] = field(default_factory=lambda: {"bass": FLOOR_DB, "mid": FLOOR_DB, "high": FLOOR_DB, "volume": FLOOR_DB})
+    # Messwerte der Abschnitts-Erkennung in dBFS: Bass Ø 1,5 s (ruhige Stelle), Bass kurz (Drop),
+    # Mitten+Höhen Ø 1 s (Build-up)
+    bass_slow_db: float = -120.0
+    bass_fast_db: float = -120.0
+    hm_db: float = -120.0
     level_db: float = -120.0
     clipping: bool = False
     section: str = "silence"
@@ -56,22 +75,57 @@ def _ema_coef(dt: float, tau: float) -> float:
     return 1.0 if tau <= 0 else 1.0 - math.exp(-dt / tau)
 
 
+class _Window:
+    """Gleitender Mittelwert über die letzten window_s Sekunden (Rechteckfenster).
+
+    Anders als ein exponentieller Mittelwert ist eine laute Stelle nach window_s Sekunden komplett
+    draußen. „Ø der letzten 1,5 s unter -30 dB“ heißt damit genau das.
+    """
+
+    def __init__(self, window_s: float, block_s: float):
+        self._buf: deque[float] = deque(maxlen=max(1, round(window_s / block_s)))
+        self._sum = 0.0
+
+    def add(self, x: float) -> None:
+        if len(self._buf) == self._buf.maxlen:
+            self._sum -= self._buf[0]
+        self._buf.append(x)
+        self._sum += x
+
+    @property
+    def mean(self) -> float:
+        return max(0.0, self._sum / len(self._buf)) if self._buf else 0.0
+
+    def fill(self, x: float) -> None:
+        self._buf.clear()
+        self._buf.extend([x] * self._buf.maxlen)
+        self._sum = x * self._buf.maxlen
+
+
+def _db(energy: float) -> float:
+    """Mittlere Signalleistung → dBFS (wie der Eingangspegel: Sinus mit Vollaussteuerung ≈ -3 dB)."""
+    return max(FLOOR_DB, 10.0 * math.log10(max(energy, 1e-12)))
+
+
 class Analyzer:
     def __init__(self, samplerate: int, settings: AudioSettings, tracker: TempoTracker | None = None,
                  on_event: Callable[[str], None] | None = None):
         self.sr = samplerate
         self.on_event = on_event
-        self.s = settings
         self.dt = HOP / samplerate
         self.t = 0.0                      # Audio-Zeit am Ende des letzten Blocks
         self.tracker = tracker or TempoTracker(settings.default_bpm, settings.bpm_min, settings.bpm_max)
         self._lock = threading.Lock()
-        nyq = samplerate / 2
-        self._sos = {k: butter(2, [lo, min(hi, nyq * 0.9)], "bandpass", fs=samplerate, output="sos")
-                     for k, (lo, hi) in BANDS.items()}
-        self._zi = {k: sosfilt_zi(sos) * 0.0 for k, sos in self._sos.items()}
-        self._peak = {k: 1e-9 for k in (*BANDS, "volume")}
-        self._lvl = {k: 0.0 for k in (*BANDS, "volume")}
+        self._band_specs: tuple = ()
+        self._sos: dict[str, np.ndarray] = {}
+        self._zi: dict[str, np.ndarray] = {}
+        self._peak: dict[str, float] = {}
+        self._lvl: dict[str, float] = {}
+        self._env_db: dict[str, float] = {}
+        self._beat_hp: float | None = None
+        self._beat_sos: np.ndarray | None = None
+        self._beat_zi: np.ndarray | None = None
+        self.s = settings
         self._tempo = aubio.tempo("default", 1024, TEMPO_HOP, samplerate) if aubio else None
         self._tempo_t0 = 0.0
         self._tempo_buf = np.zeros(0, np.float32)
@@ -82,6 +136,8 @@ class Analyzer:
         self._bass_ref = 0.0
         self._hm_slow = 0.0
         self._hm_start = 0.0
+        self._bass_win = _Window(1.5, self.dt)   # fester Modus: ruhige Stelle
+        self._hm_win = _Window(1.0, self.dt)     # fester Modus: Build-up
         self._section = "silence"
         self._section_t = 0.0
         self._low_since: float | None = None
@@ -93,6 +149,52 @@ class Analyzer:
         self._beat_max = 0.0
         self._last_beat = None
         self._snap = Snapshot()
+
+    @property
+    def s(self) -> AudioSettings:
+        return self._s
+
+    @s.setter
+    def s(self, settings: AudioSettings) -> None:
+        """Neue Einstellungen übernehmen. Haben sich die Bänder geändert, werden die Filter neu gebaut."""
+        with self._lock:
+            self._s = settings
+            self._build_bands()
+            self._build_beat_filter()
+            self.tracker.MIN_CONFIDENCE = settings.beat_min_confidence
+
+    def _build_beat_filter(self) -> None:
+        hp = self._s.beat_hp_hz
+        if hp == self._beat_hp:
+            return
+        self._beat_hp = hp
+        if hp <= 0:
+            self._beat_sos = self._beat_zi = None
+            return
+        self._beat_sos = butter(2, min(hp, self.sr / 2 * 0.8), "highpass", fs=self.sr, output="sos")
+        self._beat_zi = sosfilt_zi(self._beat_sos) * 0.0
+
+    def _build_bands(self) -> None:
+        specs = tuple((b.id, b.lo_hz, b.hi_hz) for b in self._s.bands)
+        if specs == self._band_specs:
+            return
+        old = dict(zip((x[0] for x in self._band_specs), self._band_specs))
+        top = self.sr / 2 * 0.9
+        sos, zi = {}, {}
+        for bid, lo, hi in specs:
+            if old.get(bid) == (bid, lo, hi):   # unverändert: Filter samt Zustand behalten
+                sos[bid], zi[bid] = self._sos[bid], self._zi[bid]
+                continue
+            if hi >= top:                       # reicht bis ans Ende: Hochpass
+                sos[bid] = butter(2, min(lo, top * 0.9), "highpass", fs=self.sr, output="sos")
+            else:
+                sos[bid] = butter(2, [lo, hi], "bandpass", fs=self.sr, output="sos")
+            zi[bid] = sosfilt_zi(sos[bid]) * 0.0
+        self._sos, self._zi, self._band_specs = sos, zi, specs
+        keys = (*sos, "volume")
+        self._peak = {k: self._peak.get(k, 1e-9) for k in keys}
+        self._lvl = {k: self._lvl.get(k, 0.0) for k in keys}
+        self._env_db = {k: self._env_db.get(k, FLOOR_DB) for k in keys}
 
     @property
     def has_beat_detection(self) -> bool:
@@ -108,6 +210,8 @@ class Analyzer:
                 self._tempo_t0 = t
                 self._tempo_buf = np.zeros(0, np.float32)
             self._zi = {k: z * 0.0 for k, z in self._zi.items()}
+            if self._beat_zi is not None:
+                self._beat_zi = self._beat_zi * 0.0
             self.tracker.reset_phase(t)
             self._low_since = None
             self._last_beat = None
@@ -121,6 +225,7 @@ class Analyzer:
                 "t": round(self.t, 3), "peak": {k: float(v) for k, v in self._peak.items()},
                 "bass_fast": self._bass_fast, "bass_slow": self._bass_slow, "bass_ref": self._bass_ref,
                 "hm_slow": self._hm_slow, "hm_start": self._hm_start, "section": self._section,
+                "bass_win": self._bass_win.mean, "hm_win": self._hm_win.mean,
                 "section_age": self.t - self._section_t,
                 "low_age": None if self._low_since is None else self.t - self._low_since,
                 "buildup": self._buildup, "bins": [float(x) for x in self._beat_bins],
@@ -133,6 +238,8 @@ class Analyzer:
             self._peak = dict(st["peak"])
             self._bass_fast, self._bass_slow = st["bass_fast"], st["bass_slow"]
             self._bass_ref, self._hm_slow, self._hm_start = st["bass_ref"], st["hm_slow"], st["hm_start"]
+            self._bass_win.fill(st.get("bass_win", self._bass_slow))
+            self._hm_win.fill(st.get("hm_win", self._hm_slow))
             self._section = st["section"]
             self._section_t = t - st["section_age"]
             self._low_since = None if st["low_age"] is None else t - st["low_age"]
@@ -174,20 +281,38 @@ class Analyzer:
         energy["volume"] = rms * rms
         before = dict(self._lvl)
 
-        # Automatische Pegelanpassung: Spitzenwert je Band fällt langsam (ca. 20 s)
         decay = math.exp(-dt / 20.0)
         a_up = _ema_coef(dt, s.level_attack_ms / 1000.0)
         a_dn = _ema_coef(dt, s.level_release_ms / 1000.0)
+        fixed = s.level_mode == "fixed"
+        ranges = {b.id: b for b in s.bands}
+        ranges["volume"] = s.volume_range
         for k, e in energy.items():
+            # Hüllkurve in dBFS (Anzeige und fester Modus), mit denselben Anstiegs-/Abklingzeiten
+            e_db = _db(e)
+            env = self._env_db[k]
+            env += (e_db - env) * (a_up if e_db > env else a_dn)
+            self._env_db[k] = env
+            # Spitzenwert läuft immer mit, damit ein Wechsel zurück auf "auto" sofort passt
             self._peak[k] = max(e, self._peak[k] * decay, 1e-9)
-            target = 0.0 if silent else min(1.0, math.sqrt(e / self._peak[k]))
-            cur = self._lvl[k]
-            self._lvl[k] = cur + (target - cur) * (a_up if target > cur else a_dn)
-        jump = max(self._lvl[k] - before[k] for k in ("bass", "mid", "high"))
+            if fixed:
+                # Fest: Bereich in dBFS linear auf 0–1, die Hüllkurve ist schon geglättet
+                r = ranges[k]
+                self._lvl[k] = 0.0 if silent else min(1.0, max(0.0, (env - r.lo_db) / (r.hi_db - r.lo_db)))
+            else:
+                # Automatisch: Spitzenwert je Band fällt langsam (ca. 20 s)
+                target = 0.0 if silent else min(1.0, math.sqrt(e / self._peak[k]))
+                cur = self._lvl[k]
+                self._lvl[k] = cur + (target - cur) * (a_up if target > cur else a_dn)
+        jump = max(self._lvl[k] - before.get(k, 0.0) for k in self._sos)
 
         # Beat-Erkennung (aubio) → Taktuhr nachführen
         if self._tempo is not None:
-            self._tempo_buf = np.concatenate([self._tempo_buf, x])
+            xb = x
+            if self._beat_sos is not None:
+                xb, self._beat_zi = sosfilt(self._beat_sos, x, zi=self._beat_zi)
+                xb = xb.astype(np.float32)
+            self._tempo_buf = np.concatenate([self._tempo_buf, xb])
             is_beat = 0
             while len(self._tempo_buf) >= TEMPO_HOP:
                 is_beat = max(is_beat, self._tempo(self._tempo_buf[:TEMPO_HOP])[0])
@@ -199,8 +324,10 @@ class Analyzer:
                                      tempo_locked=self._section in ("breakdown", "buildup"))
 
         drops_before = self._drops
-        self._sections(energy, dt, silent)
-        self._downbeat(energy["bass"])
+        bass = sum(energy.get(k, 0.0) for k in s.section_bands)
+        hm = sum(energy.get(k, 0.0) for k in s.buildup_bands)
+        self._sections(bass, hm, dt, silent)
+        self._downbeat(bass)
         if self.on_event is not None:
             if self._drops > drops_before:
                 self.on_event("drop")
@@ -209,20 +336,27 @@ class Analyzer:
 
         self._snap = Snapshot(
             levels={k: round(v, 4) for k, v in self._lvl.items()},
+            db={k: round(v, 1) for k, v in self._env_db.items()},
+            bass_slow_db=round(_db(self._bass_win.mean), 1), bass_fast_db=round(_db(self._bass_fast), 1),
+            hm_db=round(_db(self._hm_win.mean), 1),
             level_db=level_db, clipping=peak_abs > 0.99,
             section=self._section, buildup=self._buildup, drops=self._drops, audio_t=self.t,
         )
 
-    def _sections(self, energy: dict[str, float], dt: float, silent: bool) -> None:
+    def _sections(self, bass: float, hm: float, dt: float, silent: bool) -> None:
+        """bass: Energie der Bänder für ruhige Stelle/Drop, hm: der Build-up-Bänder."""
         s = self.s
-        bass = energy["bass"]
-        hm = energy["mid"] + energy["high"]
         self._bass_fast += (bass - self._bass_fast) * _ema_coef(dt, 0.03)
         self._bass_slow += (bass - self._bass_slow) * _ema_coef(dt, 1.5)
         self._hm_slow += (hm - self._hm_slow) * _ema_coef(dt, 1.0)
+        self._bass_win.add(bass)
+        self._hm_win.add(hm)
 
         if silent and self._bass_slow < 1e-9:
             self._set_section("silence")
+            return
+        if s.level_mode == "fixed":
+            self._sections_fixed(dt)
             return
         # Bezugspegel: wie viel Bass "normal" ist. Nur außerhalb von Breakdowns lernen.
         if self._section in ("silence", "normal", "drop"):
@@ -237,11 +371,11 @@ class Analyzer:
         if self._section == "silence":
             self._set_section("normal")
         if self._section in ("normal", "drop"):
-            if self._section == "drop" and self.t - self._section_t > s.drop_hold_s:
+            if self._section == "drop" and self.t - self._section_t > self._len(s.drop_hold_s, s.drop_hold_unit):
                 self._set_section("normal")
             if r_slow < s.breakdown_ratio:
                 self._low_since = self._low_since if self._low_since is not None else self.t
-                if self.t - self._low_since >= s.min_breakdown_s:
+                if self.t - self._low_since >= self._len(s.min_breakdown_s, s.min_breakdown_unit):
                     self._set_section("breakdown", at=self._low_since)
                     self._hm_start = max(self._hm_slow, 1e-9)
                     self._buildup = 0.0
@@ -255,6 +389,39 @@ class Analyzer:
             if self._section == "breakdown" and self._buildup > 0.25:
                 self._set_section("buildup")
             if r_fast > s.drop_ratio:
+                self._drops += 1
+                self._buildup = 0.0
+                self._low_since = None
+                self._set_section("drop")
+
+    def _len(self, value: float, unit: str) -> float:
+        """Dauer in Sekunden; in Beats/Takten mit dem aktuellen Tempo der Taktuhr."""
+        return to_seconds(value, unit, self.tracker.bpm)
+
+    def _sections_fixed(self, dt: float) -> None:
+        """Abschnitte mit festen Schwellen in dBFS, ohne gelernten Bezugspegel."""
+        s = self.s
+        slow_db, fast_db, hm_db = _db(self._bass_win.mean), _db(self._bass_fast), _db(self._hm_win.mean)
+        if self._section == "silence":
+            self._set_section("normal")
+        if self._section in ("normal", "drop"):
+            if self._section == "drop" and self.t - self._section_t > self._len(s.drop_hold_s, s.drop_hold_unit):
+                self._set_section("normal")
+            if slow_db < s.quiet_db:
+                self._low_since = self._low_since if self._low_since is not None else self.t
+                if self.t - self._low_since >= self._len(s.min_breakdown_s, s.min_breakdown_unit):
+                    self._set_section("breakdown", at=self._low_since)
+                    self._buildup = 0.0
+            else:
+                self._low_since = None
+        elif self._section in ("breakdown", "buildup"):
+            # Build-up: Mitten+Höhen über der Schwelle (Snare-Rolls, Riser). 25 % genau an der Schwelle,
+            # voll bei 6 dB darüber
+            target = min(1.0, max(0.0, (hm_db - s.buildup_db + 2.0) / 8.0))
+            self._buildup += (target - self._buildup) * _ema_coef(dt, 0.5)
+            if self._section == "breakdown" and self._buildup > 0.25:
+                self._set_section("buildup")
+            if fast_db > s.drop_db:
                 self._drops += 1
                 self._buildup = 0.0
                 self._low_since = None

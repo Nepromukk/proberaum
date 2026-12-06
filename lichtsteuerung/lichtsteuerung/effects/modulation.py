@@ -8,10 +8,12 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from ..timing import to_seconds
 from .model import SYNC_BARS, Modulation
 
-LEVEL_SOURCES = ("bass", "mid", "high", "volume")
+LEVEL_SOURCES = ("bass", "mid", "high", "volume")   # Standard ohne Audio; Bänder sind frei einstellbar
 TRIGGER_SOURCES = ("beat", "bar", "drop")
+FADERS = ("fader1", "fader2", "fader3", "fader4")
 
 
 @dataclass
@@ -86,34 +88,37 @@ class ModState:
 
     def step(self, dt: float, ctx: ModContext) -> float:
         m = self.mod
+        # Anstieg/Abklingen wahlweise in Beats oder Takten: mit dem aktuellen Tempo in Sekunden
+        attack_s = to_seconds(m.attack, m.attack_unit, ctx.bpm)
+        release_s = to_seconds(m.release, m.release_unit, ctx.bpm)
         if m.source in TRIGGER_SOURCES:
             if m.source in ctx.triggers:
                 self.trig_t, self.trig_from = 0.0, self.env
             elif self.trig_t is not None:
                 self.trig_t += dt
             t = self.trig_t
-            attack = m.attack if m.attack > dt else 0.0  # kürzer als ein Bild = sofort
+            attack = attack_s if attack_s > dt else 0.0  # kürzer als ein Bild = sofort
             if t is None:
                 self.env = 0.0
             elif attack > 0 and t < attack:
                 self.env = self.trig_from + (1.0 - self.trig_from) * (t + dt) / attack
             else:
                 rest = max(0.0, t - attack)
-                self.env = 0.0 if m.release <= 0 and rest > 0 else math.exp(-3.0 * rest / max(m.release, 1e-6))
+                self.env = 0.0 if release_s <= 0 and rest > 0 else math.exp(-3.0 * rest / max(release_s, 1e-6))
                 if self.env < 1e-3:
                     self.env, self.trig_t = 0.0, None
             return self.env
 
-        if m.source in LEVEL_SOURCES:
-            target = ctx.levels.get(m.source, 0.0)
-        elif m.source == "buildup":
+        if m.source == "buildup":
             target = ctx.buildup
-        elif m.source.startswith("fader"):
+        elif m.source in FADERS:
             target = ctx.faders[int(m.source[-1]) - 1]
-        else:
+        elif m.source in ("lfo", "random"):
             target = self._periodic(dt, ctx)
+        else:  # Pegel eines Bands oder Gesamtpegel; Band, das es nicht gibt: 0
+            target = ctx.levels.get(m.source, 0.0)
         # Hüllkurve: Zeitkonstante = Anstieg bzw. Abklingen / 3 (nach der Zeit ca. 95 % erreicht)
-        tau = (m.attack if target > self.env else m.release) / 3.0
+        tau = (attack_s if target > self.env else release_s) / 3.0
         coef = 1.0 if tau <= 0 else 1.0 - math.exp(-dt / tau)
         self.env += (target - self.env) * coef
         return self.env

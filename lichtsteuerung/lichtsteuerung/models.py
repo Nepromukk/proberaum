@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .timing import TimeUnit
+
 ShapeKind = Literal["line", "point", "matrix", "cylinder"]
 
 ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$"
@@ -145,6 +147,53 @@ class ColorSettings(_Model):
     gamma: float = Field(default=2.2, ge=1.0, le=3.0)
 
 
+class BandRange(_Model):
+    """Fester Pegelmodus: Eingangspegel (dBFS), der 0 % bzw. 100 % für die Effekte ergibt."""
+
+    lo_db: float = Field(ge=-120, le=0)
+    hi_db: float = Field(ge=-120, le=0)
+
+    @model_validator(mode="after")
+    def _order(self) -> "BandRange":
+        if self.hi_db - self.lo_db < 1:
+            raise ValueError("100 % muss mindestens 1 dB über 0 % liegen")
+        return self
+
+
+BAND_ID_PATTERN = r"^[a-z][a-z0-9_]{0,15}$"
+# Diese Namen sind feste Modulationsquellen der Effekte und als Band-ID gesperrt
+RESERVED_SOURCES = ("volume", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4")
+MAX_BANDS = 8
+
+
+class AudioBand(BandRange):
+    """Frequenzband der Analyse. Effekte nutzen die ID als Modulationsquelle (z. B. "sub", "bass")."""
+
+    id: str = Field(pattern=BAND_ID_PATTERN)
+    name: str = Field(min_length=1, max_length=20)
+    lo_hz: float = Field(ge=10, le=20000)
+    hi_hz: float = Field(ge=20, le=24000)
+    lo_db: float = Field(default=-50.0, ge=-120, le=0)
+    hi_db: float = Field(default=-20.0, ge=-120, le=0)
+
+    @model_validator(mode="after")
+    def _band(self) -> "AudioBand":
+        if self.id in RESERVED_SOURCES:
+            raise ValueError(f"„{self.id}“ ist als Band-ID nicht möglich (feste Quelle der Effekte)")
+        if self.hi_hz < self.lo_hz * 1.1:
+            raise ValueError(f"Band „{self.name}“: „bis“ muss deutlich über „von“ liegen")
+        return self
+
+
+def default_bands() -> list[AudioBand]:
+    # Wie bisher fest im Code, damit bestehende Effekte gleich weiterlaufen
+    return [
+        AudioBand(id="bass", name="Bass", lo_hz=30, hi_hz=150, lo_db=-45, hi_db=-15),
+        AudioBand(id="mid", name="Mitten", lo_hz=150, hi_hz=2000, lo_db=-50, hi_db=-20),
+        AudioBand(id="high", name="Höhen", lo_hz=2000, hi_hz=10000, lo_db=-55, hi_db=-25),
+    ]
+
+
 class AudioSettings(_Model):
     """Audio-Eingang und Analyse (Phase 3)."""
 
@@ -157,6 +206,11 @@ class AudioSettings(_Model):
     wasapi_exclusive: bool = False
     # Windows: ASIO-Treiber der Soundkarte nutzen (schnellster Weg). Wirkt nach einem Neustart des Programms
     asio: bool = False
+    # Beat-Erkennung (aubio) hört nur oberhalb dieser Frequenz: Snare und Hi-Hats statt Dauer-Bass.
+    # Ein lauter Reese-Bass drückt sonst die Sicherheit der Erkennung unter die Schwelle. 0 = ganzes Signal
+    beat_hp_hz: float = Field(default=1000.0, ge=0, le=8000)
+    # Erkannte Beats zählen erst ab dieser Sicherheit (aubio: sichere Beats meist 2–3)
+    beat_min_confidence: float = Field(default=1.0, ge=0, le=5)
     bpm_min: float = Field(default=100.0, ge=40, le=250)
     bpm_max: float = Field(default=200.0, ge=60, le=300)
     default_bpm: float = Field(default=174.0, ge=40, le=300)
@@ -167,10 +221,41 @@ class AudioSettings(_Model):
     # Breakdown: Bass fällt unter diesen Anteil des üblichen Pegels, mindestens so lange
     breakdown_ratio: float = Field(default=0.35, gt=0, lt=1)
     min_breakdown_s: float = Field(default=4.0, ge=0.5, le=60)
+    min_breakdown_unit: TimeUnit = "s"   # Sekunden, Beats oder Takte
     # Drop: Bass springt nach einem Breakdown wieder über diesen Anteil
     drop_ratio: float = Field(default=0.6, gt=0, le=2)
     drop_hold_s: float = Field(default=8.0, ge=0, le=120)
+    drop_hold_unit: TimeUnit = "s"
     noise_floor_db: float = Field(default=-60.0, ge=-120, le=0)
+    # Pegelmodus: "auto" passt sich an die Musik an (Spitzenwert je Band sinkt über ca. 20 s),
+    # "fixed" nutzt feste Eingangspegel in dBFS. Für abgemischten Sound mit verlässlichem Pegel.
+    level_mode: Literal["auto", "fixed"] = "auto"
+    # Frequenzbänder (1–8), frei einstellbar. Im festen Modus mit Pegelbereich in dBFS.
+    bands: list[AudioBand] = Field(default_factory=default_bands, min_length=1, max_length=MAX_BANDS)
+    volume_range: BandRange = Field(default_factory=lambda: BandRange(lo_db=-45, hi_db=-12))
+    # Welche Bänder als „Bass“ für ruhige Stelle und Drop zählen und welche für den Build-up
+    section_bands: list[str] = Field(default_factory=lambda: ["bass"])
+    buildup_bands: list[str] = Field(default_factory=lambda: ["mid", "high"])
+    # Nur "fixed": Schwellen für die Abschnitte in dBFS
+    quiet_db: float = Field(default=-30.0, ge=-120, le=0)    # ruhige Stelle: Bass-Durchschnitt (1,5 s) darunter
+    buildup_db: float = Field(default=-35.0, ge=-120, le=0)  # Build-up: Build-up-Bänder (Ø 1 s) darüber
+    drop_db: float = Field(default=-20.0, ge=-120, le=0)     # Drop: Bass (kurz) nach ruhiger Stelle darüber
+
+    @model_validator(mode="after")
+    def _check(self) -> "AudioSettings":
+        ids = [b.id for b in self.bands]
+        dup = sorted({i for i in ids if ids.count(i) > 1})
+        if dup:
+            raise ValueError(f"Band-ID doppelt: {', '.join(dup)}")
+        for what, sel in (("ruhige Stelle und Drop", self.section_bands), ("den Build-up", self.buildup_bands)):
+            if not sel:
+                raise ValueError(f"Mindestens ein Band muss für {what} zählen")
+            missing = [x for x in sel if x not in ids]
+            if missing:
+                raise ValueError(f"Band {', '.join(missing)} für {what} gibt es nicht")
+        if self.drop_db <= self.quiet_db:
+            raise ValueError("Die Drop-Schwelle muss über der Schwelle für ruhige Stellen liegen")
+        return self
 
 
 class SetupSettings(_Model):
