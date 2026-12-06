@@ -64,14 +64,33 @@ export function toast(msg, isError = false) {
 
 let ws = null;
 let wsSeq = 0;
+let wsFrames = true;   // will dieser Client Vorschaubilder?
+
+// ---------- 3D-Vorschau an/aus (pro Browser gespeichert) ----------
+// Aus: Der Server schickt keine Vorschaubilder, die Raumansichten zeichnen keine Live-Farben,
+// der Effekt-Editor rechnet keinen Entwurf. Spart Rechenzeit im Browser, im Programm und Funk.
+
+let preview = true;
+try { preview = localStorage.getItem("licht.preview") !== "off"; } catch { /* privater Modus o. Ä. */ }
+
+export const previewOn = () => preview;
+
+export function setPreview(on) {
+  preview = !!on;
+  try { localStorage.setItem("licht.preview", preview ? "on" : "off"); } catch { /* egal */ }
+  if (!preview) { store.frames = {}; store.dframes = null; }
+  if (wsFrames && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "hello", frames: preview }));
+  emit("preview", preview);
+}
 
 /** WebSocket öffnen. onOpen: was nach dem (Wieder-)Verbinden geladen wird (Standard: ganzer Zustand).
  *  frames: false = keine Vorschaubilder schicken lassen (spart Funk, z. B. in der Live-Ansicht). */
 export function connect({ onOpen = loadState, frames = true } = {}) {
   const proto = location.protocol === "https:" ? "wss" : "ws";
+  wsFrames = frames;
   ws = new WebSocket(`${proto}://${location.host}/ws`);
   ws.onopen = () => {
-    if (!frames) ws.send(JSON.stringify({ t: "hello", frames: false }));
+    if (!frames || !preview) ws.send(JSON.stringify({ t: "hello", frames: false }));
     emit("connection", true);
     onOpen();
   };

@@ -193,6 +193,11 @@ def test_draft_is_previewed_but_never_sent(setup):
     assert max(sims[0].frame) == 0  # Entwurf geht nie an die Geräte
     client.post("/api/draft", json={"effect": None})
     assert wait_for(lambda: core.engine.draft_preview() is None)
+    # 3D-Vorschau aus: nur prüfen, nicht rechnen
+    r = client.post("/api/draft", json={"target": "*", "effect": WHITE, "render": False})
+    assert r.status_code == 200 and r.json["warnings"] == []
+    time.sleep(0.2)
+    assert core.engine.draft_preview() is None
 
 
 def test_saving_library_effect_updates_live(setup):

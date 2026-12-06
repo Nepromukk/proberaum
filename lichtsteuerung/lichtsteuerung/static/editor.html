@@ -40,6 +40,9 @@
     <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
       <input type="checkbox" id="output"><span>Ausgabe</span>
     </label>
+    <label class="switch" id="previewSwitch" title="Live-Farben in Raumansicht und Effekt-Vorschau. Aus spart Rechenzeit im Browser und im Programm. Gilt nur für diesen Browser, die Lampen laufen unverändert weiter.">
+      <input type="checkbox" id="previewToggle"><span class="lbl-long">3D-Vorschau</span><span class="lbl-short">3D</span>
+    </label>
     <label class="fader" title="Master-Helligkeit">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun-dim"></use></svg><span class="lbl">Master</span>
       <input type="range" id="master" min="0" max="1" step="0.01" aria-label="Master-Helligkeit">

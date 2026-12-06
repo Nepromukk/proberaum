@@ -701,14 +701,15 @@ class Core:
             self.presets.delete_effect(effect_id)
         self._notify("effects")
 
-    def set_draft(self, target: str | None, data: dict[str, Any] | None) -> list[str]:
+    def set_draft(self, target: str | None, data: dict[str, Any] | None, render: bool = True) -> list[str]:
+        """Entwurf aus dem Effekt-Editor für die Vorschau. render=False: nur prüfen (3D-Vorschau aus)."""
         if data is None:
             self.engine.set_draft(None, None)
             return []
         if target:
             self._check_target(target)
         effect, warnings = self.parse_effect(data, lenient=True)
-        self.engine.set_draft(target or "*", effect)
+        self.engine.set_draft(target or "*", effect if render else None)
         return warnings + self.unknown_sources(effect)
 
     def effect_prompt(self, wish: str, current: dict[str, Any] | None) -> str:

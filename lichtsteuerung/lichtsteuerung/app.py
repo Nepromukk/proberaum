@@ -93,7 +93,9 @@ class Hub:
         last_status = 0.0
         while not self._stop.is_set():
             period = 1.0 / self.core.settings.preview_fps
-            if self._clients:
+            with self._lock:
+                want = any(c not in self._no_frames for c in self._clients)
+            if want:   # Vorschaubilder nur kodieren, wenn jemand sie haben will
                 frames = {k: base64.b64encode(v).decode("ascii")
                           for k, v in self.core.engine.preview().items()}
                 self.broadcast({"t": "frames", "d": frames}, frames=True)
@@ -101,6 +103,7 @@ class Hub:
                 if draft is not None:
                     self.broadcast({"t": "dframes", "d": {k: base64.b64encode(v).decode("ascii")
                                                           for k, v in draft.items()}}, frames=True)
+            if self._clients:
                 now = time.monotonic()
                 if now - last_status >= self.STATUS_INTERVAL:
                     last_status = now
@@ -353,7 +356,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.post("/api/draft")
     def api_draft():
         data = body()
-        return jsonify(warnings=core.set_draft(data.get("target"), data.get("effect")))
+        return jsonify(warnings=core.set_draft(data.get("target"), data.get("effect"), render=bool(data.get("render", True))))
 
     @app.post("/api/live")
     def api_live_inline():

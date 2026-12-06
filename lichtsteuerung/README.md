@@ -212,6 +212,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
 
+**3D-Vorschau** (Schalter oben, am Handy „3D“): Aus = Raumansicht und Effekt-Vorschau zeigen keine Live-Farben mehr, das Programm schickt diesem Browser keine Vorschaubilder und rechnet im Effekt-Editor keinen Entwurf. Spart Rechenzeit im Browser und im Programm, die Lampen laufen unverändert weiter. Gilt pro Browser und bleibt nach dem Neuladen erhalten. Positionieren im Raum geht weiter, die Geräte sind dann grau. Unabhängig davon zeichnet eine Raumansicht nur, solange ihr Tab offen ist.
+
 **Geräte positionieren:** Gerät anklicken, rechts unter „Montage“ wählen, wo es hängt:
 
 | Montage | Was man einstellt |

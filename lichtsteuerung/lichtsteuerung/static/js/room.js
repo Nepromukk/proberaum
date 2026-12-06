@@ -2,7 +2,7 @@
 // Pixel kommen als lokale Koordinaten vom Server, Verschieben/Drehen rechnet die Ansicht selbst
 // (gleiche Konvention wie geometry.py: R = Rz · Ry · Rx, Welt = R · lokal + Position).
 
-import { roomDevices, store, on } from "./core.js";
+import { on, previewOn, roomDevices, store } from "./core.js";
 import { WALLS, apply, mountPose, onWall, rotMatrix, wallFrame } from "./mount.js";
 
 // Zeiger festhalten, damit Ziehen auch außerhalb der Fläche weiterläuft (kann bei Touch scheitern)
@@ -37,6 +37,7 @@ export class RoomView {
     new ResizeObserver(() => this.resize()).observe(canvas);
     on("frames", () => { if (this.source === "live" || !store.dframes) this.request(); });
     on("dframes", () => { if (this.source === "draft") this.request(); });
+    on("preview", () => this.request());
     on("state", () => { this._cache.clear(); this.request(); });
     this.bind();
   }
@@ -57,7 +58,8 @@ export class RoomView {
   }
 
   request() {
-    if (this.pending) return;
+    // Ansicht in einem anderen Tab: nicht zeichnen. Beim Zurückwechseln meldet sich der ResizeObserver
+    if (this.pending || !this.canvas.offsetParent) return;
     this.pending = true;
     requestAnimationFrame(() => { this.pending = false; this.draw(); });
   }
@@ -98,6 +100,7 @@ export class RoomView {
   }
 
   frameOf(id) {
+    if (!previewOn()) return null;   // Vorschau aus: Geräte grau
     const src = this.source === "draft" && store.dframes ? store.dframes : store.frames;
     return src ? src[id] : null;
   }
@@ -133,6 +136,14 @@ export class RoomView {
     if (this.mode === "top") this.drawTop();
     else if (this.mode === "wall") this.drawWall();
     else this.draw3d();
+    if (!previewOn()) {
+      c.save();
+      c.font = "12px system-ui";
+      c.fillStyle = "#8a8294";
+      c.textAlign = "right";
+      c.fillText("3D-Vorschau aus (oben einschalten)", this.w - 10, 18);
+      c.restore();
+    }
   }
 
   pixelColor(f, i) {
