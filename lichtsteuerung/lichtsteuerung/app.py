@@ -212,6 +212,41 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_state():
         return jsonify(core.state())
 
+    # ---------- MIDI ----------
+
+    @app.get("/api/midi")
+    def api_midi():
+        return jsonify(core.midi_info())
+
+    @app.get("/api/midi/status")
+    def api_midi_status():
+        return jsonify(status=core.midi.status(), ports=core.midi.ports())
+
+    @app.put("/api/midi")
+    def api_midi_save():
+        return jsonify(config=core.set_midi_config(body()))
+
+    @app.post("/api/midi/connect")
+    def api_midi_connect():
+        b = body()
+        core.update_settings({"midi": {"input": b.get("input") or None, "output": b.get("output") or None}})
+        return jsonify(status=core.midi.status())
+
+    @app.post("/api/midi/learn")
+    def api_midi_learn():
+        core.midi.learn(body().get("id"))
+        return jsonify(status=core.midi.status())
+
+    @app.post("/api/midi/send")
+    def api_midi_send():
+        try:
+            core.midi.send_test(str(body().get("what", "")))
+        except KeyError:
+            raise ConfigError("Unbekanntes Signal") from None
+        except RuntimeError as e:
+            raise ConfigError(str(e)) from None
+        return jsonify(ok=True)
+
     @app.get("/api/changelog")
     def api_changelog():
         return jsonify(entries=changelog.load())

@@ -356,6 +356,29 @@ git config --global pull.rebase true
 
 Abgleich zwischen Zuhause und Proberaum: Hochladen passiert beim Beenden. Den Stand vom anderen Rechner holt `update-windows.bat` (oder von Hand `git pull`). Hochladen von Hand geht weiter mit `git push`.
 
+## MIDI
+
+Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, beide optional:
+
+**Controller steuert die Lichtsteuerung** (jeder Controller mit Pads oder Reglern)
+1. Controller anstecken, „Neu suchen“, unter „Controller (Eingang)“ auswählen
+2. Funktion wählen (Szene, Blackout, Flash/Strobo halten, Einfrieren, Master, Fader 1–4, Gruppe an/aus, Tap, Wiedergabe …), „Zuordnen“, dann am Controller das Pad drücken oder den Regler bewegen
+3. Pads lösen beim Drücken aus. Flash und Strobo laufen, solange das Pad gehalten wird. Regler (CC, Control Change) setzen Master und Fader. Eine Taste, die schon belegt war, wird dort gelöst
+4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (127 = an, 0 = aus), für aktive Szene, Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller, die Farbe hängt vom Modell ab
+
+**Lichtsteuerung steuert andere Programme** (z. B. Milkwave, MDropDX12, NestDrop, Resolume)
+- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Flash/Strobo/Blackout/Einfrieren (solange an) und Szenenwechsel (jede Szene hat ihre Note ab 60), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
+- Ereignisse kommen um den Licht-Vorlauf früher, genau wie beim Licht
+- Im Zielprogramm MIDI-Learn starten und hier „Senden“ drücken, so lernt es jedes Signal einzeln
+- **Linux und macOS:** Ausgang „Eigenes Gerät „Lichtsteuerung““ wählen, das Zielprogramm sieht dann ein MIDI-Gerät dieses Namens
+- **Windows:** Ein Programm kann dort kein eigenes MIDI-Gerät anlegen. Einmal pro Rechner einen Loopback-Anschluss anlegen:
+  - Windows 11 mit Windows MIDI Services: in der App „MIDI Settings“ einen Loopback anlegen (bei der ersten Einrichtung bietet sie Standard-Loopbacks an)
+  - oder das Gratis-Programm loopMIDI installieren und einen Anschluss anlegen
+  - Danach im Tab MIDI „Neu suchen“, den Anschluss als Ausgang wählen. Das Zielprogramm wählt denselben Anschluss als Eingang
+- MilkDrop3 selbst kann kein MIDI empfangen. Die Ableger Milkwave und MDropDX12 haben MIDI-Learn
+
+Die Auswahl der Anschlüsse gilt nur für diesen Rechner (`local-settings.json`). Zuordnungen und Noten stehen in `daten/midi.json` und wandern über GitHub mit. Nötig sind die Pakete `mido` und `python-rtmidi` (stehen in `requirements.txt`, `update-windows.bat` installiert sie).
+
 ## Ohne Hardware testen
 
 ```bash

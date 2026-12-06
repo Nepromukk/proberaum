@@ -12,6 +12,7 @@ import { initScenes } from "./scenes.js";
 import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
 import { initNews } from "./news.js";
+import { initMidi } from "./midi.js";
 
 // ---------- Tabs ----------
 
@@ -371,6 +372,7 @@ initDevices();
 initSettings();
 initAudio();
 initScenes();
+initMidi();
 initSetup();
 $$("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));

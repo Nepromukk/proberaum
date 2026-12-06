@@ -33,6 +33,7 @@ Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-E
 - Die Vorab-Analyse einer Datei wird neu gerechnet, wenn sich analyserelevante Einstellungen ändern.
 - **Git nur beim Beenden** (Entscheidung Jan): Knopf „Programm beenden“ im Editor (mit Rückfrage), sichert per Commit und lädt zu GitHub hoch. Beim Start wird Liegengebliebenes nachcommittet. Hängende Merges/Rebases zeigt der Editor als Hinweis.
 - **Effekt-Bibliothek ordnen** (Entscheidung Jan): verschachtelte Ordner und eigene Reihenfolge per Ziehen (Maus und Touch), dazu Schlagwörter am Effekt als Filter und ein Umschalter Name/zuletzt geändert. Ordner und Reihenfolge in `effect-folders.json`, die Effekt-Dateien bleiben flach (IDs ändern sich nicht, Szenen bleiben gültig). Auswahlfelder gruppieren nach Ordner.
+- **MIDI** (Phase 6, Entscheidung Jan: vor Praxistest und Logik-Umbau): Tab „MIDI“. Eingang generisch per MIDI-Learn auf die zentralen Aktionen, Pads lösen beim Drücken aus, Halten-Aktionen enden beim Loslassen, LED-Rückmeldung per Note zurück. Ausgang an andere Programme (z. B. MilkDrop-Ableger): Ereignisse, Szenenwechsel und Live-Knöpfe als Noten, MIDI Clock. Windows über einen Loopback-Anschluss (Windows MIDI Services oder loopMIDI), Linux/macOS als eigenes Gerät. Zuordnungen in `midi.json`, Anschlüsse pro Rechner. Bandpegel als Regler (CC) bewusst noch nicht.
 - **Neuigkeiten-Fenster** (Entscheidung Jan): `CHANGELOG.md` handgeschrieben in Alltagssprache, nach Datum und Bereich. Jede Änderung bekommt dort einen Punkt. Der Editor zeigt neue oder geänderte Punkte nach einem Update einmal pro Browser, sonst über das Megafon-Symbol.
 - Weitere Wünsche (MIDI-Eingang fürs Liveboard und virtuelles MIDI-Gerät, Live-Tab, Daten-Sync, Effektbibliothek …) stehen in der Feature-Liste im Claude-Projekt.
 
@@ -302,7 +303,7 @@ Ziel: ein komplettes DJ-Set mit vorbereitetem Lichtablauf abdecken.
 | **4 – Szenen & Betrieb** ✅ | Szenen, Gruppen, Überblendungen, WLED-Nachbauten, automatische Geräte-Einrichtung, Ausfall-Fallback, Farbabgleich pro Gerät, Start als Dienst | Grundlicht und Effekte nativ aus einem Programm, stabil im Dauerbetrieb |
 | **5 – Live & App** ✅ | `/live`-Oberfläche als PWA, Makros, Tap-Tempo, Blackout/Flash/Freeze, PIN-Schutz, neues Design | Bedienbar per Tablet/Handy, während Musik läuft |
 | | **→ Version 1 fertig. Danach neu priorisieren.** | |
-| **6 – MIDI** | MIDI-Eingang, MIDI-Learn, Pad-Verhalten, LED-Rückmeldung | Bedienung mit echten Pads und Fadern |
+| **6 – MIDI** ✅ | MIDI-Eingang, MIDI-Learn, Pad-Verhalten, LED-Rückmeldung, Ausgang an andere Programme | Bedienung mit echten Pads und Fadern |
 | **7 – Sets Stufe 1** | Setlisten, Weiterschalten, Grundstimmung pro Set | Ganze Sets vorbereitet abfahren |
 | **8 – Einfacher Editor + KI** | Vorlagen, vereinfachte Regler, Variieren, KI per API (Anbieter wählbar), Nachbessern per Text, optional MCP-Server | Schnelles Effektebauen, auch per KI |
 | **9 – Sets Stufe 2** | Automatische Abschnittswechsel, Regeln je Set | Set läuft weitgehend von selbst |

@@ -28,6 +28,7 @@
     <button data-tab="szenen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg>Szenen</button>
     <button data-tab="effekte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg>Effekte</button>
     <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
+    <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
     <button data-tab="einstellungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>Einstellungen</button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
@@ -359,6 +360,43 @@
   </section>
 
   <!-- ======================= Einstellungen ======================= -->
+  <!-- ======================= MIDI ======================= -->
+  <section id="tab-midi" class="tab" hidden>
+    <div class="midi-layout">
+      <div class="card midi-ports">
+        <div class="card-head"><h2>Anschlüsse</h2><span class="badge" id="midiState"></span><span class="spacer"></span>
+          <button class="btn small" id="midiRefresh" title="Neu angesteckte Geräte und Loopbacks finden">Neu suchen</button></div>
+        <p class="error small" id="midiUnavailable" hidden></p>
+        <div class="grid-form">
+          <label>Controller (Eingang)<select id="midiIn"></select></label>
+          <label>An andere Programme (Ausgang)<select id="midiOut"></select></label>
+        </div>
+        <p class="muted small" id="midiPortInfo"></p>
+        <p class="error small" id="midiError"></p>
+        <p class="muted small">Die Auswahl gilt nur für diesen Rechner. Zuordnungen und Noten wandern über GitHub mit.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Steuern per Controller</h2></div>
+        <p class="muted small">Funktion wählen, „Zuordnen“ drücken, dann am Controller das Pad drücken oder den Regler bewegen. Pads lösen beim Drücken aus, Flash und Strobo laufen, solange das Pad gehalten wird.</p>
+        <div class="row wrap midi-add"><select id="midiAddFn" aria-label="Funktion"></select><button class="btn small primary" id="midiAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Zuordnen</button></div>
+        <div id="midiBindings" class="midi-table"></div>
+        <label class="check"><input type="checkbox" id="midiFeedback"> Pads leuchten mit (aktive Szene, Blackout, Gruppen …)</label>
+        <p class="muted small" id="midiLast">Zuletzt empfangen: –</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>An andere Programme senden</h2></div>
+        <p class="muted small">Im Zielprogramm (z. B. Milkwave, NestDrop, Resolume) MIDI-Learn starten und hier „Senden“ drücken. Ereignisse kommen um den Licht-Vorlauf früher, genau wie beim Licht.</p>
+        <div class="grid-form compact2">
+          <label>Kanal<select id="midiChannel"></select></label>
+          <label class="check"><input type="checkbox" id="midiClock"> Tempo als MIDI Clock</label>
+        </div>
+        <div id="midiEvents" class="midi-table"></div>
+        <label class="check"><input type="checkbox" id="midiScenesOn"> Szenenwechsel senden (eine Note pro Szene)</label>
+        <div id="midiScenes" class="midi-table"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-einstellungen" class="tab" hidden>
     <div class="card">
       <form id="settingsForm" class="grid-form"></form>

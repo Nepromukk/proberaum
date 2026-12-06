@@ -10,6 +10,10 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 
 ## 6. Dezember 2026 – Feste Pegel, Ordner für Effekte, Beenden-Knopf
 
+### MIDI
+- **Controller anschließen:** Neuer Tab „MIDI“. Szenen, Blackout, Flash und Strobo (halten), Einfrieren, Master, Fader, Gruppen, Tap und Wiedergabe lassen sich auf Pads und Regler legen: Funktion wählen, „Zuordnen“, Pad drücken. Die Pads leuchten mit.
+- **Andere Programme steuern:** Die Lichtsteuerung sendet Beat, Takt-Eins, Drop, Build-up, ruhige Stellen, Szenenwechsel und die Live-Knöpfe als MIDI-Noten, auf Wunsch auch das Tempo als MIDI Clock. So reagieren z. B. Visualizer wie Milkwave oder NestDrop auf dieselbe Musik-Analyse. Unter Windows braucht es dafür einmal einen Loopback-Anschluss (steht im README).
+
 ### Bedienung
 - **Neuigkeiten-Fenster:** Nach einem Update zeigt der Editor einmal, was neu ist. Danach jederzeit über das Megafon-Symbol oben rechts.
 - **Programm beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert die Daten, lädt sie zu GitHub hoch und beendet das Programm. Danach steht da, ob alles geklappt hat.
