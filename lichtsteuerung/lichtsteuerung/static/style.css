@@ -228,6 +228,25 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .tabs .quit-btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
 .tabs .news-btn:hover { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .news-dialog { width: min(720px, 94vw); }
+.midi-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: var(--s4); align-items: start; }
+.midi-layout .midi-ports { grid-column: 1 / -1; }
+.midi-layout .card > p, .midi-layout .card > label.check { margin: var(--s2) 0; }
+.midi-add { margin: var(--s2) 0; gap: var(--s1); }
+.midi-add select { flex: 1; min-width: 0; }
+.midi-table { display: grid; gap: 2px; margin: var(--s2) 0; }
+.midi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--s2); align-items: center; padding: 6px 8px;
+  border-radius: var(--radius-sm); background: var(--card-2); }
+.midi-row.learning { outline: 1px solid var(--accent); background: var(--accent-soft); }
+.midi-fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.midi-row input[type=checkbox] { flex: none; }
+.midi-msg { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
+.midi-note { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.midi-note input { width: 68px; }
+#midiEvents .midi-row, #midiScenes .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media (max-width: 560px) {
+  .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .midi-row .midi-msg { grid-column: 1; grid-row: 2; }
+}
 #newsTitle:focus { outline: none; }
 .news-body { display: grid; gap: var(--s2); }
 .news-body p { margin: 0 0 var(--s1); }

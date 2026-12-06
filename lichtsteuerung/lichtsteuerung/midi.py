@@ -1,0 +1,621 @@
+"""MIDI (Musical Instrument Digital Interface): Controller-Eingang mit MIDI-Learn und Ausgang an andere Programme.
+
+Eingang: Jede Zuordnung verbindet eine Note oder einen Regler (CC, Control Change) mit einer zentralen Aktion
+(Szene, Blackout, Flash halten, Master, Fader …). Pads lösen beim Drücken aus, Halten-Aktionen enden beim
+Loslassen. Optional leuchten die Pads des Controllers mit (LED-Rückmeldung: dieselbe Note zurück, 127 = an).
+
+Ausgang: Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Szenenwechsel und die Live-Knöpfe als Noten,
+dazu optional MIDI Clock (24 Takte pro Viertel). Unter Linux und macOS als eigenes Gerät „Lichtsteuerung“,
+unter Windows über einen Loopback-Anschluss (Windows MIDI Services oder loopMIDI).
+
+Zuordnungen und Notennummern liegen in midi.json (versioniert), die Wahl der Anschlüsse in local-settings.json.
+"""
+
+from __future__ import annotations
+
+import heapq
+import logging
+import re
+import secrets
+import sys
+import threading
+import time
+from collections import deque
+from typing import Any, Callable, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+log = logging.getLogger(__name__)
+
+FILE = "midi.json"
+VIRTUAL = "@virtual"          # Ausgang: eigenes Gerät anlegen (nur Linux/macOS)
+VIRTUAL_NAME = "Lichtsteuerung"
+PULSE_S = 0.06               # so lange klingt eine Ereignis-Note, bevor das Note-Off kommt
+SCENE_NOTE_START = 60
+
+# Ereignisse des Ausgangs: Schlüssel → (Anzeige, Standard-Note, gehalten?)
+OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
+    "beat": ("Beat", 36, False),
+    "bar": ("Takt-Eins", 37, False),
+    "drop": ("Drop", 38, False),
+    "buildup": ("Build-up beginnt", 39, False),
+    "breakdown": ("Ruhige Stelle beginnt", 40, False),
+    "flash": ("Flash (solange gehalten)", 41, True),
+    "strobe": ("Strobo (solange gehalten)", 42, True),
+    "blackout": ("Blackout (solange an)", 43, True),
+    "frozen": ("Einfrieren (solange an)", 44, True),
+}
+
+
+# ---------- Datenmodell ----------
+
+class _M(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class MidiMsg(_M):
+    type: Literal["note", "cc"]
+    channel: int = Field(ge=1, le=16)
+    number: int = Field(ge=0, le=127)
+
+
+class Binding(_M):
+    id: str = Field(pattern=r"^[a-z0-9]{1,16}$")
+    action: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    msg: MidiMsg | None = None
+
+
+class OutEvent(_M):
+    on: bool = True
+    note: int = Field(ge=0, le=127)
+
+
+def _default_events() -> dict[str, OutEvent]:
+    return {k: OutEvent(note=n) for k, (_, n, _) in OUT_EVENTS.items()}
+
+
+class OutConfig(_M):
+    channel: int = Field(default=1, ge=1, le=16)
+    events: dict[str, OutEvent] = Field(default_factory=_default_events)
+    scenes_on: bool = True
+    scenes: dict[str, int] = Field(default_factory=dict)   # Szenen-ID → Note
+    clock: bool = False
+
+
+class MidiConfig(_M):
+    bindings: list[Binding] = Field(default_factory=list)
+    feedback: bool = True
+    out: OutConfig = Field(default_factory=OutConfig)
+
+
+def new_id() -> str:
+    return secrets.token_hex(4)
+
+
+# ---------- Was sich per MIDI steuern lässt ----------
+
+def functions(scenes: list[dict], groups: list[str]) -> list[dict[str, Any]]:
+    """Wählbare Funktionen für Zuordnungen: Aktion, Parameter, Anzeige, Art (pad/hold/fader)."""
+    out: list[dict[str, Any]] = []
+
+    def add(group: str, label: str, action: str, kind: str, params: dict | None = None) -> None:
+        out.append({"group": group, "label": label, "action": action, "kind": kind, "params": params or {}})
+
+    for s in scenes:
+        add("Szenen", f"Szene „{s['name']}“", "scene.activate", "pad", {"scene": s["id"]})
+    add("Live", "Blackout umschalten", "blackout.toggle", "pad")
+    add("Live", "Flash (halten)", "live.flash", "hold")
+    add("Live", "Strobo (halten)", "live.strobe", "hold")
+    add("Live", "Einfrieren umschalten", "live.freeze_toggle", "pad")
+    add("Live", "Master", "master.set", "fader")
+    for i in range(1, 5):
+        add("Fader", f"Fader {i}", "fader.set", "fader", {"index": i})
+    for g in groups:
+        add("Gruppen", f"Gruppe „{g}“ an/aus", "group.toggle", "pad", {"group": g})
+    add("Tempo", "Tap", "tempo.tap", "pad")
+    add("Tempo", "Tempo automatisch erkennen", "tempo.auto", "pad")
+    add("Wiedergabe", "Wiedergabe an/aus", "audio.toggle", "pad")
+    add("Wiedergabe", "Zum nächsten Drop", "audio.next_drop", "pad")
+    return out
+
+
+def kind_of(action: str) -> str:
+    if action in ("live.flash", "live.strobe"):
+        return "hold"
+    if action in ("master.set", "fader.set"):
+        return "fader"
+    return "pad"
+
+
+def parse(data: bytes | list[int] | tuple[int, ...]) -> tuple[str, int, int, int] | None:
+    """(art, kanal 1–16, nummer, wert) für Note an/aus und CC, sonst None. Note an mit 0 = Note aus."""
+    if len(data) < 3:
+        return None
+    status, a, b = data[0], data[1], data[2]
+    kind, ch = status & 0xF0, (status & 0x0F) + 1
+    if kind == 0x90:
+        return ("note_on" if b > 0 else "note_off", ch, a, b)
+    if kind == 0x80:
+        return ("note_off", ch, a, 0)
+    if kind == 0xB0:
+        return ("cc", ch, a, b)
+    return None
+
+
+def describe(m: MidiMsg | dict | None) -> str:
+    if not m:
+        return "–"
+    m = m if isinstance(m, dict) else m.model_dump()
+    return f"{'Note' if m['type'] == 'note' else 'Regler (CC)'} {m['number']}, Kanal {m['channel']}"
+
+
+def _base_name(port: str) -> str:
+    """„APC MINI 0“ / „APC MINI 1“ (Windows) bzw. „APC MINI:APC MINI MIDI 1 20:0“ (Linux) → vergleichbarer Name."""
+    name = re.sub(r"\s+\d+(:\d+)?$", "", port.strip())
+    return name.split(":")[0].strip().lower()
+
+
+# ---------- Anschlüsse (mido + python-rtmidi) ----------
+
+class Backend:
+    """Dünne Schicht über mido, damit Tests ohne echte Geräte laufen."""
+
+    can_virtual = sys.platform != "win32"
+
+    def __init__(self) -> None:
+        import mido   # noqa: F401  (Fehler hier = MIDI nicht verfügbar)
+        import rtmidi  # noqa: F401
+        self._mido = mido
+
+    def inputs(self) -> list[str]:
+        return list(dict.fromkeys(self._mido.get_input_names()))
+
+    def outputs(self) -> list[str]:
+        return list(dict.fromkeys(self._mido.get_output_names()))
+
+    def open_input(self, name: str, callback: Callable[[list[int]], None]):
+        return self._mido.open_input(name, callback=lambda msg: callback(msg.bytes()))
+
+    def open_output(self, name: str, virtual: bool = False):
+        port = self._mido.open_output(name, virtual=virtual)
+        mido = self._mido
+
+        class _Out:
+            def send(self, data: list[int]) -> None:
+                port.send(mido.Message.from_bytes(data))
+
+            def close(self) -> None:
+                port.close()
+        return _Out()
+
+
+def default_backend() -> tuple[Backend | None, str | None]:
+    try:
+        return Backend(), None
+    except ImportError as e:
+        return None, (f"MIDI-Pakete fehlen ({e.name}). Einmal update-windows.bat ausführen "
+                      "oder „python -m pip install -r requirements.txt“")
+    except Exception as e:   # z. B. kein ALSA unter Linux
+        return None, f"MIDI nicht verfügbar: {e}"
+
+
+# ---------- Laufzeit ----------
+
+class Midi:
+    """Ein- und Ausgang. Alle Methoden sind thread-sicher."""
+
+    def __init__(self, store, run_action: Callable[[str, dict], Any], state_fn: Callable[[], dict],
+                 tempo_fn: Callable[[], tuple[float, float]] | None = None, backend: Backend | None = None,
+                 backend_error: str | None = None) -> None:
+        self.store = store
+        self.run_action = run_action
+        self.state_fn = state_fn            # {"scene", "blackout", "flash", "strobe", "frozen", "groups_off", "section"}
+        self.tempo_fn = tempo_fn            # () → (bpm, Position in Beats inkl. Licht-Vorlauf)
+        self.backend, self.backend_error = (backend, backend_error) if backend or backend_error else default_backend()
+        self.config = self._load()
+        self._lock = threading.RLock()
+        self._in = None
+        self._in_name: str | None = None
+        self._fb = None                     # Rückmeldung an den Controller
+        self._fb_name: str | None = None
+        self._out = None
+        self._out_name: str | None = None
+        self.errors: dict[str, str] = {}
+        self.last_in: dict[str, Any] | None = None
+        self._learning: str | None = None
+        self._learn_result: dict[str, Any] | None = None
+        self._held: dict[tuple, str] = {}   # (kanal, nummer) → Binding-ID einer gehaltenen Aktion
+        self._cc_down: set[tuple] = set()
+        self._triggers: deque[frozenset] = deque(maxlen=64)
+        self._offs: list[tuple[float, tuple[int, int, int]]] = []
+        self._last_state: dict[str, Any] = {}
+        self._fb_sent: dict[tuple, int] = {}
+        self._wake = threading.Event()
+        self._stop = threading.Event()
+        self._threads: list[threading.Thread] = []
+
+    # ---------- Konfiguration ----------
+
+    def _load(self) -> MidiConfig:
+        try:
+            raw = self.store.read_json(FILE)
+        except FileNotFoundError:
+            return MidiConfig()
+        except Exception as e:
+            log.warning("%s unlesbar, MIDI ohne Zuordnungen: %s", FILE, e)
+            return MidiConfig()
+        try:
+            cfg = MidiConfig.model_validate(raw)
+        except ValidationError as e:
+            log.warning("%s ungültig, MIDI ohne Zuordnungen: %s", FILE, e)
+            return MidiConfig()
+        for k, ev in _default_events().items():   # neue Ereignisse späterer Versionen ergänzen
+            cfg.out.events.setdefault(k, ev)
+        return cfg
+
+    def config_dict(self) -> dict[str, Any]:
+        with self._lock:
+            return self.config.model_dump(mode="json")
+
+    def set_config(self, data: Any, message: str = "MIDI-Zuordnung geändert") -> dict[str, Any]:
+        cfg = MidiConfig.model_validate(data)   # ValidationError → Aufrufer
+        ids = [b.id for b in cfg.bindings]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Doppelte Zuordnungs-ID")
+        with self._lock:
+            self.config = cfg
+            self._fb_sent.clear()
+        self.store.write_json(FILE, cfg.model_dump(mode="json"), message)
+        self._wake.set()
+        return self.config_dict()
+
+    def ensure_scene_notes(self, scene_ids: list[str]) -> bool:
+        """Jede Szene bekommt eine feste Note (nächste freie ab 60). True, wenn sich etwas geändert hat."""
+        with self._lock:
+            notes = self.config.out.scenes
+            changed = False
+            for sid in [s for s in notes if s not in scene_ids]:
+                del notes[sid]
+                changed = True
+            used = set(notes.values()) | {e.note for e in self.config.out.events.values()}
+            nxt = SCENE_NOTE_START
+            for sid in scene_ids:
+                if sid in notes:
+                    continue
+                while nxt in used and nxt < 127:
+                    nxt += 1
+                notes[sid] = nxt
+                used.add(nxt)
+                changed = True
+            if changed:
+                data = self.config.model_dump(mode="json")
+        if changed:
+            self.store.write_json(FILE, data, "MIDI-Noten für Szenen vergeben")
+        return changed
+
+    # ---------- Anschlüsse ----------
+
+    def ports(self) -> dict[str, list[str]]:
+        if not self.backend:
+            return {"inputs": [], "outputs": []}
+        try:
+            return {"inputs": self.backend.inputs(), "outputs": self.backend.outputs()}
+        except Exception as e:
+            return {"inputs": [], "outputs": [], "error": str(e)}
+
+    def connect(self, input_name: str | None, output_name: str | None) -> None:
+        """Anschlüsse öffnen bzw. wechseln. Fehler landen in self.errors und im Status."""
+        with self._lock:
+            if input_name != self._in_name or (input_name and self._in is None):
+                self._close("_in")
+                self._close("_fb")
+                self._in_name, self._fb_name = input_name, None
+                self.errors.pop("input", None)
+                if input_name and self.backend:
+                    try:
+                        self._in = self.backend.open_input(input_name, self._on_message)
+                    except Exception as e:
+                        self.errors["input"] = f"Eingang „{input_name}“ lässt sich nicht öffnen: {e}"
+                    self._open_feedback(input_name)
+            if output_name != self._out_name or (output_name and self._out is None):
+                self._close("_out")
+                self._out_name = output_name
+                self.errors.pop("output", None)
+                if output_name and self.backend:
+                    try:
+                        if output_name == VIRTUAL:
+                            if not self.backend.can_virtual:
+                                raise RuntimeError("Unter Windows geht das nicht. Einen Loopback-Anschluss anlegen "
+                                                   "und hier auswählen (siehe README)")
+                            self._out = self.backend.open_output(VIRTUAL_NAME, virtual=True)
+                        else:
+                            self._out = self.backend.open_output(output_name)
+                        if self.config.out.clock:
+                            self._send([0xFA])   # Start
+                    except Exception as e:
+                        self.errors["output"] = f"Ausgang lässt sich nicht öffnen: {e}"
+            self._last_state = {}
+            self._fb_sent.clear()
+        self._wake.set()
+
+    def _open_feedback(self, input_name: str) -> None:
+        if not self.backend:
+            return
+        try:
+            base = _base_name(input_name)
+            match = next((o for o in self.backend.outputs() if _base_name(o) == base), None)
+            if match:
+                self._fb = self.backend.open_output(match)
+                self._fb_name = match
+        except Exception as e:
+            log.info("Keine LED-Rückmeldung an %s: %s", input_name, e)
+            self._fb, self._fb_name = None, None
+
+    def _close(self, attr: str) -> None:
+        port = getattr(self, attr)
+        setattr(self, attr, None)
+        if port is not None:
+            try:
+                port.close()
+            except Exception:
+                pass
+
+    def start(self) -> None:
+        self._stop.clear()
+        for target, name in ((self._worker, "midi-out"), (self._clock, "midi-clock")):
+            t = threading.Thread(target=target, name=name, daemon=True)
+            t.start()
+            self._threads.append(t)
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._wake.set()
+        for t in self._threads:
+            t.join(timeout=2)
+        with self._lock:
+            if self._out is not None and self.config.out.clock:
+                self._send([0xFC])   # Stop
+            self._close("_in")
+            self._close("_fb")
+            self._close("_out")
+
+    def status(self) -> dict[str, Any]:
+        with self._lock:
+            res = self._learn_result
+            return {
+                "available": self.backend is not None, "error": self.backend_error,
+                "can_virtual": bool(self.backend and self.backend.can_virtual), "windows": sys.platform == "win32",
+                "input": self._in_name, "input_open": self._in is not None,
+                "feedback_port": self._fb_name,
+                "output": self._out_name, "output_open": self._out is not None,
+                "errors": dict(self.errors), "last_in": self.last_in,
+                "learning": self._learning, "learned": res,
+            }
+
+    # ---------- Eingang ----------
+
+    def learn(self, binding_id: str | None) -> None:
+        """Nächste Note oder nächster Regler wird dieser Zuordnung zugewiesen. None = abbrechen."""
+        with self._lock:
+            self._learning = binding_id
+            self._learn_result = None
+
+    def _on_message(self, data) -> None:
+        msg = parse(list(data))
+        if msg is None:
+            return
+        kind, ch, num, val = msg
+        with self._lock:
+            self.last_in = {"type": "note" if kind != "cc" else "cc", "on": kind != "note_off", "channel": ch,
+                            "number": num, "value": val, "t": time.time()}
+            if self._learning and kind in ("note_on", "cc"):
+                self._finish_learn(MidiMsg(type="note" if kind == "note_on" else "cc", channel=ch, number=num))
+                return
+            mtype = "cc" if kind == "cc" else "note"
+            matches = [b for b in self.config.bindings
+                       if b.msg and b.msg.type == mtype and b.msg.channel == ch and b.msg.number == num]
+        for b in matches:
+            try:
+                self._dispatch(b, kind, ch, num, val)
+            except Exception as e:
+                log.warning("MIDI %s → %s: %s", describe(b.msg), b.action, e)
+
+    def _finish_learn(self, m: MidiMsg) -> None:
+        bid = self._learning
+        self._learning = None
+        b = next((x for x in self.config.bindings if x.id == bid), None)
+        if b is None:
+            return
+        # Dieselbe Taste war schon belegt: dort lösen, damit ein Pad nicht zwei Dinge tut
+        taken = [x for x in self.config.bindings if x.id != bid and x.msg == m]
+        for x in taken:
+            x.msg = None
+        b.msg = m
+        self._learn_result = {"id": bid, "msg": m.model_dump(), "freed": [x.id for x in taken]}
+        data = self.config.model_dump(mode="json")
+        threading.Thread(target=self.store.write_json, args=(FILE, data, "MIDI-Zuordnung gelernt"),
+                         daemon=True).start()
+        self._fb_sent.clear()
+        self._wake.set()
+
+    def _dispatch(self, b: Binding, kind: str, ch: int, num: int, val: int) -> None:
+        k = kind_of(b.action)
+        params = dict(b.params)
+        if k == "fader":
+            if kind != "cc" and kind != "note_on":
+                return
+            params["value"] = round(val / 127.0, 4)
+            self.run_action(b.action, params)
+            return
+        # Taste: Note an / CC ≥ 64 = gedrückt, Note aus / CC < 64 = losgelassen
+        key = (ch, num, kind == "cc")
+        if kind == "cc":
+            pressed = val >= 64
+            was = key in self._cc_down
+            if pressed == was:
+                return
+            (self._cc_down.add if pressed else self._cc_down.discard)(key)
+        else:
+            pressed = kind == "note_on"
+        if k == "hold":
+            self.run_action(b.action, {**params, "on": pressed})
+        elif pressed:
+            self.run_action(b.action, params)
+
+    # ---------- Ausgang ----------
+
+    def triggers(self, trig: frozenset) -> None:
+        """Aus der Render-Schleife: Beat/Takt/Drop dieses Bilds. Muss schnell zurückkehren."""
+        if trig and self._out is not None:
+            self._triggers.append(trig)
+            self._wake.set()
+
+    def send_test(self, what: str) -> None:
+        """Ein Signal von Hand senden, zum Anlernen im Zielprogramm."""
+        with self._lock:
+            if self._out is None:
+                raise RuntimeError("Kein Ausgang offen")
+            if what.startswith("scene:"):
+                note = self.config.out.scenes.get(what[6:])
+                if note is None:
+                    raise KeyError(what)
+            elif what in self.config.out.events:
+                note = self.config.out.events[what].note
+            else:
+                raise KeyError(what)
+            self._pulse(note)
+
+    def _send(self, data: list[int]) -> None:
+        if self._out is None:
+            return
+        try:
+            self._out.send(data)
+        except Exception as e:
+            self.errors["output"] = f"Senden fehlgeschlagen: {e}"
+            self._close("_out")
+
+    def _note(self, note: int, on: bool) -> None:
+        ch = self.config.out.channel - 1
+        self._send([(0x90 if on else 0x80) | ch, note, 127 if on else 0])
+
+    def _pulse(self, note: int) -> None:
+        self._note(note, True)
+        heapq.heappush(self._offs, (time.monotonic() + PULSE_S, (note, self.config.out.channel, 0)))
+        self._wake.set()
+
+    def _worker(self) -> None:
+        while not self._stop.is_set():
+            timeout = 0.02
+            if self._offs:
+                timeout = max(0.0, min(timeout, self._offs[0][0] - time.monotonic()))
+            self._wake.wait(timeout)
+            self._wake.clear()
+            try:
+                self._step()
+            except Exception as e:   # nie den Thread verlieren
+                log.warning("MIDI: %s", e)
+
+    def _step(self) -> None:
+        now = time.monotonic()
+        if self._out is None and self._fb is None and not self._offs:
+            self._triggers.clear()
+            self._last_state = {}
+            return   # nichts angeschlossen: Zustand gar nicht erst abfragen
+        try:
+            state = self.state_fn()
+        except Exception:
+            state = {}
+        with self._lock:
+            while self._offs and self._offs[0][0] <= now:
+                _, (note, _ch, _) = heapq.heappop(self._offs)
+                self._note(note, False)
+            if self._out is not None:
+                ev = self.config.out.events
+                while self._triggers:
+                    trig = self._triggers.popleft()
+                    for name in ("beat", "bar", "drop"):
+                        if name in trig and ev[name].on:
+                            self._pulse(ev[name].note)
+                last = self._last_state
+                sec, prev_sec = state.get("section"), last.get("section")
+                if prev_sec is not None and sec != prev_sec:
+                    if sec == "buildup" and ev["buildup"].on:
+                        self._pulse(ev["buildup"].note)
+                    if sec == "breakdown" and ev["breakdown"].on:
+                        self._pulse(ev["breakdown"].note)
+                for name in ("flash", "strobe", "blackout", "frozen"):
+                    on, before = bool(state.get(name)), bool(last.get(name))
+                    if name in last and on != before and ev[name].on:
+                        self._note(ev[name].note, on)
+                scene = state.get("scene")
+                if "scene" in last and scene != last.get("scene") and scene and self.config.out.scenes_on:
+                    note = self.config.out.scenes.get(scene)
+                    if note is not None:
+                        self._pulse(note)
+                self._last_state = dict(state)
+            else:
+                self._triggers.clear()
+            if self._fb is not None and self.config.feedback:
+                self._feedback(state)
+
+    def _feedback(self, state: dict) -> None:
+        """Pads des Controllers leuchten lassen: Note mit 127 = an, 0 = aus (die meisten Controller)."""
+        off_groups = set(state.get("groups_off") or [])
+        for b in self.config.bindings:
+            if not b.msg or b.msg.type != "note":
+                continue
+            if b.action == "scene.activate":
+                lit = state.get("scene") == b.params.get("scene")
+            elif b.action == "blackout.toggle":
+                lit = bool(state.get("blackout"))
+            elif b.action == "live.freeze_toggle":
+                lit = bool(state.get("frozen"))
+            elif b.action == "live.flash":
+                lit = bool(state.get("flash"))
+            elif b.action == "live.strobe":
+                lit = bool(state.get("strobe"))
+            elif b.action == "group.toggle":
+                lit = b.params.get("group") not in off_groups
+            else:
+                continue
+            key = (b.msg.channel, b.msg.number)
+            val = 127 if lit else 0
+            if self._fb_sent.get(key) == val:
+                continue
+            self._fb_sent[key] = val
+            try:
+                ch = b.msg.channel - 1
+                self._fb.send([(0x90 if lit else 0x80) | ch, b.msg.number, val])
+            except Exception as e:
+                log.info("LED-Rückmeldung fehlgeschlagen: %s", e)
+                self._close("_fb")
+                self._fb_name = None
+                return
+
+    def _clock(self) -> None:
+        """MIDI Clock: 24 Impulse pro Viertel, im Gleichschritt mit der Taktuhr (inkl. Licht-Vorlauf)."""
+        last_tick: int | None = None
+        while not self._stop.is_set():
+            if self._out is None or not self.config.out.clock or self.tempo_fn is None:
+                last_tick = None
+                self._stop.wait(0.05)
+                continue
+            try:
+                bpm, pos = self.tempo_fn()
+            except Exception:
+                self._stop.wait(0.05)
+                continue
+            if bpm <= 0:
+                self._stop.wait(0.05)
+                continue
+            tick = int(pos * 24)
+            if last_tick is None or tick < last_tick or tick - last_tick > 48:
+                last_tick = tick        # Sprung (Tap, Spulen): ohne Nachholen weiter
+            while last_tick < tick:
+                last_tick += 1
+                with self._lock:
+                    self._send([0xF8])
+            # bis kurz vor den nächsten Impuls schlafen
+            wait = ((tick + 1) / 24 - pos) * 60.0 / bpm
+            self._stop.wait(min(max(wait, 0.0005), 0.02))

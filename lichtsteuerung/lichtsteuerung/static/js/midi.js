@@ -1,0 +1,230 @@
+// Tab „MIDI“: Anschlüsse, Zuordnungen per MIDI-Learn, Signale an andere Programme.
+
+import { $, api, debounce, esc, icon, on, toast } from "./core.js";
+
+let info = null;          // GET /api/midi
+let active = false;
+let poll = null;
+let stale = true;
+
+export function initMidi() {
+  on("tab", (name) => {
+    active = name === "midi";
+    clearInterval(poll);
+    if (!active) { if (info && info.status.learning) api("POST", "/api/midi/learn", { id: null }).catch(() => {}); return; }
+    load();
+    poll = setInterval(pollStatus, 500);
+  });
+  on("ws:scenes", () => { stale = true; if (active) load(); });
+  on("state", () => { stale = true; if (active) load(); });
+
+  $("#midiRefresh").addEventListener("click", load);
+  $("#midiIn").addEventListener("change", connect);
+  $("#midiOut").addEventListener("change", connect);
+  $("#midiAdd").addEventListener("click", addBinding);
+  $("#midiFeedback").addEventListener("change", (e) => saveConfig((c) => { c.feedback = e.target.checked; }));
+  $("#midiChannel").innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  $("#midiChannel").addEventListener("change", (e) => saveConfig((c) => { c.out.channel = parseInt(e.target.value, 10); }));
+  $("#midiClock").addEventListener("change", (e) => saveConfig((c) => { c.out.clock = e.target.checked; }));
+  $("#midiScenesOn").addEventListener("change", (e) => saveConfig((c) => { c.out.scenes_on = e.target.checked; }));
+
+  $("#midiBindings").addEventListener("click", async (e) => {
+    const learn = e.target.closest("[data-learn]");
+    const del = e.target.closest("[data-del]");
+    if (learn) {
+      const id = learn.dataset.learn;
+      const stop = info.status.learning === id;
+      info.status = (await api("POST", "/api/midi/learn", { id: stop ? null : id })).status;
+      renderBindings();
+    } else if (del) {
+      saveConfig((c) => { c.bindings = c.bindings.filter((b) => b.id !== del.dataset.del); });
+    }
+  });
+  for (const box of ["#midiEvents", "#midiScenes"]) {
+    $(box).addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-send]");
+      if (!b) return;
+      try { await api("POST", "/api/midi/send", { what: b.dataset.send }); toast("Gesendet"); }
+      catch (err) { toast(err.message, true); }
+    });
+    $(box).addEventListener("change", (e) => {
+      const el = e.target;
+      if (el.dataset.note !== undefined) {
+        const v = Math.max(0, Math.min(127, parseInt(el.value, 10) || 0));
+        el.value = v;
+        saveConfig((c) => {
+          if (el.dataset.note.startsWith("scene:")) c.out.scenes[el.dataset.note.slice(6)] = v;
+          else c.out.events[el.dataset.note].note = v;
+        }, true);
+      } else if (el.dataset.evon !== undefined) {
+        saveConfig((c) => { c.out.events[el.dataset.evon].on = el.checked; });
+      }
+    });
+  }
+}
+
+async function load() {
+  try { info = await api("GET", "/api/midi"); stale = false; }
+  catch (e) { toast(e.message, true); return; }
+  render();
+}
+
+async function pollStatus() {
+  if (!active || !info) return;
+  let r;
+  try { r = await api("GET", "/api/midi/status"); } catch { return; }
+  const before = info.status;
+  info.status = r.status;
+  const portsChanged = JSON.stringify(r.ports) !== JSON.stringify(info.ports);
+  info.ports = r.ports;
+  const learned = r.status.learned && (!before.learned || before.learned.id !== r.status.learned.id
+    || JSON.stringify(before.learned.msg) !== JSON.stringify(r.status.learned.msg));
+  if (learned) { await load(); toast("Gelernt: " + describe(r.status.learned.msg)); return; }
+  if (before.learning !== r.status.learning) renderBindings();
+  if (portsChanged) renderPorts();
+  renderStatus();
+}
+
+function describe(m) {
+  if (!m) return "–";
+  return `${m.type === "note" ? "Note" : "Regler (CC)"} ${m.number}, Kanal ${m.channel}`;
+}
+
+function render() {
+  const st = info.status;
+  $("#midiUnavailable").hidden = st.available;
+  $("#midiUnavailable").textContent = st.error || "";
+  renderPorts();
+  renderStatus();
+  $("#midiFeedback").checked = info.config.feedback;
+  $("#midiChannel").value = String(info.config.out.channel);
+  $("#midiClock").checked = info.config.out.clock;
+  $("#midiScenesOn").checked = info.config.out.scenes_on;
+  renderAddSelect();
+  renderBindings();
+  renderOut();
+}
+
+function renderPorts() {
+  const s = info.settings, p = info.ports, st = info.status;
+  const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel ? "selected" : ""}>${esc(label)}</option>`;
+  const ins = [opt("", "– aus –", !s.input), ...p.inputs.map((n) => opt(n, n, n === s.input))];
+  if (s.input && !p.inputs.includes(s.input)) ins.push(opt(s.input, `${s.input} (nicht angeschlossen)`, true));
+  $("#midiIn").innerHTML = ins.join("");
+  const outs = [opt("", "– aus –", !s.output)];
+  if (st.can_virtual) outs.push(opt("@virtual", "Eigenes Gerät „Lichtsteuerung“", s.output === "@virtual"));
+  outs.push(...p.outputs.filter((n) => n !== st.feedback_port).map((n) => opt(n, n, n === s.output)));
+  if (s.output && s.output !== "@virtual" && !p.outputs.includes(s.output)) outs.push(opt(s.output, `${s.output} (nicht da)`, true));
+  $("#midiOut").innerHTML = outs.join("");
+}
+
+function renderStatus() {
+  const st = info.status, s = info.settings;
+  const parts = [];
+  if (st.input_open) parts.push(st.feedback_port ? `Pads leuchten über „${esc(st.feedback_port)}“.` : "Kein Rückkanal zum Controller gefunden, die Pads leuchten nicht mit.");
+  if (st.windows && !s.output) {
+    parts.push("Ausgang unter Windows: einmal einen Loopback-Anschluss anlegen, z. B. in der App „MIDI Settings“ "
+      + "der Windows MIDI Services oder mit loopMIDI. Danach „Neu suchen“ und hier auswählen. "
+      + "Das Zielprogramm wählt denselben Anschluss als Eingang.");
+  }
+  $("#midiPortInfo").innerHTML = parts.join(" ");
+  const errs = Object.values(st.errors || {});
+  $("#midiError").textContent = errs.join(" · ");
+  const badge = $("#midiState");
+  const ok = (st.input_open || !s.input) && (st.output_open || !s.output);
+  badge.className = "badge " + (!st.available ? "bad" : (s.input || s.output) ? (ok ? "ok" : "warn") : "");
+  badge.textContent = !st.available ? "nicht verfügbar" : !(s.input || s.output) ? "aus" : ok ? "verbunden" : "Problem";
+  const l = st.last_in;
+  $("#midiLast").textContent = l
+    ? `Zuletzt empfangen: ${l.type === "note" ? `Note ${l.number} ${l.on ? "gedrückt" : "losgelassen"}` : `Regler (CC) ${l.number} = ${l.value}`}, Kanal ${l.channel}`
+    : "Zuletzt empfangen: –";
+}
+
+async function connect() {
+  try {
+    const r = await api("POST", "/api/midi/connect", { input: $("#midiIn").value || null, output: $("#midiOut").value || null });
+    info.status = r.status;
+    info.settings = { input: $("#midiIn").value || null, output: $("#midiOut").value || null };
+    renderPorts(); renderStatus();
+  } catch (e) { toast(e.message, true); }
+}
+
+const fnKey = (action, params) => action + JSON.stringify(Object.keys(params || {}).sort().map((k) => [k, params[k]]));
+
+function fnLabel(b) {
+  const f = info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
+  if (f) return f.label;
+  if (b.action === "scene.activate") return `Szene „${b.params.scene}“ (gibt es nicht mehr)`;
+  if (b.action === "group.toggle") return `Gruppe „${b.params.group}“ (gibt es nicht mehr)`;
+  return b.action;
+}
+
+function renderAddSelect() {
+  const groups = new Map();
+  info.functions.forEach((f, i) => {
+    if (!groups.has(f.group)) groups.set(f.group, []);
+    groups.get(f.group).push(`<option value="${i}">${esc(f.label)}</option>`);
+  });
+  $("#midiAddFn").innerHTML = [...groups].map(([g, opts]) => `<optgroup label="${esc(g)}">${opts.join("")}</optgroup>`).join("");
+}
+
+function renderBindings() {
+  const list = info.config.bindings;
+  const learning = info.status.learning;
+  const hint = { pad: "Pad", hold: "Pad, halten", fader: "Regler" };
+  $("#midiBindings").innerHTML = list.length ? list.map((b) => {
+    const f = info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
+    const kind = f ? f.kind : "pad";
+    const wait = learning === b.id;
+    return `<div class="midi-row ${wait ? "learning" : ""}">
+      <span class="midi-fn">${esc(fnLabel(b))} <span class="muted small">${hint[kind]}</span></span>
+      <span class="midi-msg ${b.msg ? "" : "muted"}">${wait ? (kind === "fader" ? "Regler bewegen …" : "Pad drücken …") : esc(describe(b.msg))}</span>
+      <button class="btn small ${wait ? "primary" : ""}" data-learn="${esc(b.id)}" ${info.status.input_open ? "" : "disabled title=\"Erst oben einen Controller wählen\""}>${wait ? "Abbrechen" : "Lernen"}</button>
+      <button class="btn small icon" data-del="${esc(b.id)}" title="Zuordnung entfernen" aria-label="Zuordnung entfernen">${icon("x")}</button>
+    </div>`;
+  }).join("") : `<p class="muted small">Noch keine Zuordnungen.</p>`;
+}
+
+function renderOut() {
+  const ev = info.config.out.events;
+  const canSend = info.status.output_open;
+  const sendBtn = (what) => `<button class="btn small" data-send="${esc(what)}" ${canSend ? "" : "disabled title=\"Erst oben einen Ausgang wählen\""}>Senden</button>`;
+  $("#midiEvents").innerHTML = info.events.map((e) => `<div class="midi-row">
+      <label class="check midi-fn"><input type="checkbox" data-evon="${e.key}" ${ev[e.key].on ? "checked" : ""}> ${esc(e.label)}</label>
+      <label class="midi-note">Note <input type="number" min="0" max="127" data-note="${e.key}" value="${ev[e.key].note}"></label>
+      ${sendBtn(e.key)}
+    </div>`).join("");
+  const sc = info.config.out.scenes;
+  $("#midiScenes").innerHTML = info.scenes.length ? info.scenes.map((s) => `<div class="midi-row">
+      <span class="midi-fn">Szene „${esc(s.name)}“</span>
+      <label class="midi-note">Note <input type="number" min="0" max="127" data-note="scene:${esc(s.id)}" value="${sc[s.id] ?? ""}"></label>
+      ${sendBtn("scene:" + s.id)}
+    </div>`).join("") : `<p class="muted small">Noch keine Szenen.</p>`;
+}
+
+async function addBinding() {
+  const f = info.functions[parseInt($("#midiAddFn").value, 10)];
+  if (!f) return;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, "0")).join("");
+  await saveConfig((c) => { c.bindings.push({ id, action: f.action, params: f.params, msg: null }); });
+  if (info.status.input_open) {
+    info.status = (await api("POST", "/api/midi/learn", { id })).status;
+    renderBindings();
+  }
+}
+
+async function putConfig() {
+  try {
+    info.config = (await api("PUT", "/api/midi", info.config)).config;
+  } catch (e) { toast(e.message, true); await load(); return; }
+  renderBindings();
+  renderOut();
+}
+const putLater = debounce(putConfig, 300);
+
+/** Änderung sofort anzeigen und speichern (Zahlenfelder gesammelt, alles andere gleich). */
+function saveConfig(fn, later = false) {
+  fn(info.config);
+  if (later) return putLater();
+  return putConfig();
+}

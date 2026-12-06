@@ -309,6 +309,13 @@ class WebSettings(_Model):
     port: int = Field(default=8080, ge=1, le=65535)
 
 
+class MidiSettings(_Model):
+    """MIDI-Anschlüsse dieses Rechners. Zuordnungen und Noten stehen in midi.json."""
+
+    input: str | None = None    # Controller (Name des Eingangs), leer = aus
+    output: str | None = None   # an andere Programme: Loopback-Anschluss oder "@virtual" (eigenes Gerät, nicht Windows)
+
+
 class LiveSettings(_Model):
     """Live-Ansicht: was die Halten-Knöpfe tun."""
 
@@ -321,7 +328,7 @@ class LiveSettings(_Model):
 LOCAL_SETTING_KEYS: tuple[str, ...] = (
     "audio.source", "audio.input_device", "audio.output_device", "audio.play_output", "audio.gain_db",
     "audio.wasapi_exclusive", "audio.asio", "audio.latency_comp_ms",
-    "web.host", "web.port", "git.auto_commit", "git.push",
+    "web.host", "web.port", "git.auto_commit", "git.push", "midi.input", "midi.output",
 )
 
 
@@ -341,6 +348,7 @@ class Settings(_Model):
     git: GitSettings = Field(default_factory=GitSettings)
     web: WebSettings = Field(default_factory=WebSettings)
     live: LiveSettings = Field(default_factory=LiveSettings)
+    midi: MidiSettings = Field(default_factory=MidiSettings)
     # Abstand der WLED-Statusabfragen in Sekunden
     status_interval_s: float = Field(default=10.0, ge=2)
 

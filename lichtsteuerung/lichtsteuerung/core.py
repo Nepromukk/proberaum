@@ -31,6 +31,7 @@ from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
 from .models import (Device, Geometry, Psu, Settings, check_segments, device_color_gain, device_limit_a,
                      device_max_brightness)
+from . import midi as midi_mod
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
 from .scenes import Scene, SceneEntry, SceneLibrary
@@ -84,12 +85,13 @@ class Core:
         self.audio = AudioEngine(self.settings.audio, self.store.path / "recordings")
         self.engine = Engine(self.settings, self.devices, self.psus, resolve=self.monitor.addr,
                              runtime=runtime, assignments=self._restore_assignments(runtime),
-                             context=self.audio.context)
+                             context=self._frame_context)
         self.engine.set_event_clock(self.audio.next_event_in)
         self.audio.wake = self.engine.wake
         self.actions = ActionRegistry()
         self._register_actions()
         self.actions.on_run(self._after_action)
+        self.midi = midi_mod.Midi(self.store, self.actions.run, self._midi_state, self._midi_tempo)
 
         self._runtime_dirty = threading.Event()
         self._stop = threading.Event()
@@ -101,6 +103,9 @@ class Core:
         self.monitor.start()
         self.engine.start()
         self._saver.start()
+        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
+        self.midi.start()
+        self.midi.connect(self.settings.midi.input, self.settings.midi.output)
         if self.settings.audio.source == "live":
             try:
                 self.audio.start_live()
@@ -111,10 +116,52 @@ class Core:
         self._stop.set()
         self._runtime_dirty.set()
         self._saver.join(timeout=3)
+        self.midi.stop()
         self.audio.shutdown()
         self.engine.stop()
         self.monitor.stop()
         self.store.save_runtime(self.runtime_data())
+
+    # ---------- MIDI ----------
+
+    def _frame_context(self, dt: float):
+        """Kontext fürs Bild aus der Audio-Engine, Beat/Takt/Drop gehen nebenbei an den MIDI-Ausgang."""
+        ctx = self.audio.context(dt)
+        m = getattr(self, "midi", None)
+        if m is not None and ctx.triggers:
+            m.triggers(ctx.triggers)
+        return ctx
+
+    def _midi_state(self) -> dict[str, Any]:
+        snap = self.engine.snapshot()
+        live, rt = snap.get("live") or {}, snap.get("runtime") or {}
+        a = self.audio.analyzer
+        return {"scene": self.active_scene, "blackout": bool(rt.get("blackout")), "flash": bool(live.get("flash")),
+                "strobe": bool(live.get("strobe")), "frozen": bool(live.get("frozen")),
+                "groups_off": list(rt.get("groups_off") or []),
+                "section": a.snapshot().section if a is not None else "silence"}
+
+    def _midi_tempo(self) -> tuple[float, float]:
+        au = self.audio
+        return au.tracker.bpm, au.tracker.position(au.audio_now() + au.lookahead)
+
+    def midi_info(self) -> dict[str, Any]:
+        scenes = self.scenes.list()
+        return {"config": self.midi.config_dict(), "status": self.midi.status(), "ports": self.midi.ports(),
+                "functions": midi_mod.functions(scenes, self.groups()),
+                "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
+                "scenes": [{"id": s["id"], "name": s["name"]} for s in scenes],
+                "settings": self.settings.midi.model_dump(mode="json")}
+
+    def set_midi_config(self, data: Any) -> dict[str, Any]:
+        try:
+            cfg = self.midi.set_config(data)
+        except ValidationError as e:
+            raise ConfigError(f"MIDI: {_validation_message(e)}") from e
+        except ValueError as e:
+            raise ConfigError(str(e)) from e
+        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
+        return cfg
 
     def sync_data(self) -> dict[str, Any]:
         """Beim Beenden: Daten committen und (falls eingestellt) zu GitHub hochladen.
@@ -496,7 +543,8 @@ class Core:
                 self.store.save_devices(self.devices, "Positionen an neue Raummaße angepasst")
                 self.monitor.set_devices(segments.controllers(self.devices))
             self._apply("Einstellungen geändert", "settings")
-            return self.settings
+        self.midi.connect(self.settings.midi.input, self.settings.midi.output)
+        return self.settings
 
     def set_asio(self, enable: bool) -> dict[str, Any]:
         st = self.audio.check_asio(enable)   # wirft bei Problemen, dann bleibt die Einstellung unverändert
@@ -861,6 +909,7 @@ class Core:
             key = self.scenes.save(scene, scene_id)
         if key == self.active_scene:  # aktive Szene geändert: gleich übernehmen
             self.activate_scene(key, fade_s=0.5)
+        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
         self._notify("scenes")
         return key, scene
 
@@ -869,6 +918,7 @@ class Core:
             self.scenes.delete(scene_id)
         if self.active_scene == scene_id:
             self.active_scene = None
+        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
         self._notify("scenes")
 
     def capture_scene(self) -> tuple[dict[str, Any], list[str]]:
