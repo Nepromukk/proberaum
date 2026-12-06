@@ -311,3 +311,27 @@ def test_release_capped_at_11_and_old_files_still_load():
     assert Modulation.model_json_schema()["properties"]["release"]["maximum"] == 11
     assert Modulation(param="opacity", source="bass", release=20).release == 11   # alte Datei mit 20 s
     assert Modulation(param="opacity", source="bass", release=0.35).release == 0.35
+
+
+# ---------- Ordner, Reihenfolge, Schlagwörter ----------
+
+def test_folder_tree_normalize_and_place():
+    from lichtsteuerung.effects.folders import Layout, folder_paths, normalize, place
+    raw = {"items": ["a", {"id": "f1", "name": "Drops", "items": ["b", "weg", {"id": "f2", "name": "Hart", "items": ["c", "a"]}]},
+                     {"id": "f1", "name": "Doppelte ID", "items": []}]}
+    n = normalize(Layout.model_validate(raw), {"a": "A", "b": "B", "c": "C", "e": "E", "d": "D"})
+    d = n.model_dump()
+    assert d["items"][0] == "a" and d["items"][-2:] == ["d", "e"]          # fehlende hinten, nach Name
+    assert d["items"][1]["items"] == ["b", {"id": "f2", "name": "Hart", "items": ["c"]}]   # „weg“ und doppeltes a raus
+    assert d["items"][2]["id"] != "f1"                                      # doppelte Ordner-ID neu vergeben
+    assert folder_paths(n)["f2"] == "Drops / Hart"
+    moved = place(n, "e", "f2", after="c").model_dump()
+    assert moved["items"][1]["items"][1]["items"] == ["c", "e"] and "e" not in moved["items"]
+
+
+def test_tags_are_cleaned_and_limited():
+    e = Effect.model_validate({"name": "x", "tags": [" Drop ", "drop", "", "ruhig  und   warm"]})
+    assert e.tags == ["Drop", "ruhig und warm"]
+    with pytest.raises(ValueError, match="zu lang"):
+        Effect.model_validate({"name": "x", "tags": ["x" * 25]})
+    assert "tags" not in compact(Effect(name="x"))   # leer = nicht im Prompt-Beispiel

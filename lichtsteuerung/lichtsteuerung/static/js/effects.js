@@ -4,17 +4,30 @@
 
 import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, store, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
+import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
 
 let catalog = null;
 let list = [];
-let cur = null;          // {id, effect, preset}: preset = ID des bearbeiteten Presets, null = der Effekt selbst
+let folders = { items: [] };   // Ordnerbaum (effect-folders.json)
+let cur = null;          // {id, effect, preset, folder, after}: preset = ID des bearbeiteten Presets, null = der Effekt selbst
 let savedJson = "";
+let savedFolder = null;
+const tagFilter = new Set();
+let sortMode = loadPref("fx.sort", "custom");
+const closedFolders = new Set(loadPref("fx.closed", []));
+
+function loadPref(key, fallback) {
+  try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; }
+}
+function savePref(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* egal: dann merkt es sich der Browser nicht */ }
+}
 let target = "*";
 let liveEdit = false;
 let active = false;
 let room = null;
 
-const isDirty = () => cur && JSON.stringify(cur.effect) !== savedJson;
+const isDirty = () => cur && (JSON.stringify(cur.effect) !== savedJson || (cur.folder ?? "") !== (savedFolder ?? ""));
 
 export async function initEffects() {
   room = new RoomView($("#fxRoom"), { mode: "3d", source: "draft" });
@@ -31,10 +44,29 @@ export async function initEffects() {
   });
   $("#fxTarget").addEventListener("change", (e) => { target = e.target.value; pushDraft(); });
   $("#fxSearch").addEventListener("input", renderList);
+  $("#fxSort").value = sortMode;
+  $("#fxSort").addEventListener("change", (e) => { sortMode = e.target.value; savePref("fx.sort", sortMode); renderList(); });
+  $("#fxNewFolder").addEventListener("click", newFolder);
+  $("#fxTags").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-tag]");
+    if (!chip) return;
+    const t = chip.dataset.tag;
+    if (tagFilter.has(t)) tagFilter.delete(t); else tagFilter.add(t);
+    renderList();
+  });
+  initDrag($("#fxList"), () => folders, (tree) => {
+    folders = tree;
+    renderList();
+    saveFolders(tree);
+  });
   $("#fxToggle").addEventListener("click", () => setListCollapsed(!$(".fx-list").classList.contains("collapsed")));
   setListCollapsed(NARROW.matches);
   NARROW.addEventListener("change", (m) => setListCollapsed(m.matches));
   $("#fxList").addEventListener("click", (e) => {
+    const edit = e.target.closest("[data-folder-edit]");
+    if (edit) return editFolder(edit.dataset.folderEdit);
+    const head = e.target.closest("[data-toggle]");
+    if (head) return toggleFolder(head.dataset.toggle);
     const item = e.target.closest("[data-fx]");
     if (item) {
       openEffect(item.dataset.fx);
@@ -44,11 +76,12 @@ export async function initEffects() {
   $("#fxNew").addEventListener("click", () => {
     if (!confirmDiscard()) return;
     setCurrent(null, { name: "Neuer Effekt", description: "", brightness: 1, speed: 1, mods: [],
-      layers: [layerFromDefaults("gradient")] }, true);
+      layers: [layerFromDefaults("gradient")] }, true, null, { folder: cur ? cur.folder : "" });
   });
   $("#fxDuplicate").addEventListener("click", () => {
     if (!cur) return;
-    setCurrent(null, { ...structuredClone(cur.effect), name: cur.effect.name + " (Kopie)" }, true);
+    setCurrent(null, { ...structuredClone(cur.effect), name: cur.effect.name + " (Kopie)" }, true, null,
+      { folder: cur.folder, after: cur.id });
   });
   $("#fxPreset").addEventListener("change", (e) => {
     const pid = e.target.value;
@@ -89,6 +122,8 @@ export async function initEffects() {
 async function refreshList() {
   const r = await api("GET", "/api/effects");
   list = r.effects;
+  folders = r.folders || { items: list.map((x) => x.id) };
+  followFolder();
   renderList();
   renderPresetBar();
   const errs = Object.entries(r.errors || {});
@@ -104,13 +139,141 @@ function setListCollapsed(on) {
   $("#fxToggle").textContent = on ? "Liste zeigen" : "Liste ausblenden";
 }
 
+const norm = (t) => t.toLowerCase();
+
+function allTags() {
+  const seen = new Map();
+  for (const x of list) for (const t of x.tags || []) if (!seen.has(norm(t))) seen.set(norm(t), t);
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, "de"));
+}
+
+function renderTags() {
+  const tags = allTags();
+  for (const t of [...tagFilter]) if (!tags.some((x) => norm(x) === norm(t))) tagFilter.delete(t);
+  const box = $("#fxTags");
+  box.hidden = !tags.length;
+  box.innerHTML = tags.map((t) => `<button class="chip ${[...tagFilter].some((x) => norm(x) === norm(t)) ? "on" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
+}
+
 function renderList() {
+  renderTags();
   const q = $("#fxSearch").value.trim().toLowerCase();
-  $("#fxList").innerHTML = list
-    .filter((x) => !q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q))
-    .map((x) => `<button class="fx-item ${cur && cur.id === x.id ? "active" : ""}" data-fx="${esc(x.id)}" title="${esc(x.description)}">
-      <span>${esc(x.name)}</span>${x.presets && x.presets.length ? `<span class="fx-presets" title="${esc(x.presets.map((p) => p.name).join(", "))}">${x.presets.length} Preset${x.presets.length === 1 ? "" : "s"}</span>` : ""}${x.audio ? `<span class="badge" title="reagiert auf Musik oder Takt" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</button>`)
-    .join("") || `<p class="muted small">Keine Treffer</p>`;
+  const want = [...tagFilter].map(norm);
+  const byId = new Map(list.map((x) => [x.id, x]));
+  const match = (x) => (!q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q)
+      || (x.tags || []).some((t) => norm(t).includes(q)))
+    && want.every((t) => (x.tags || []).some((y) => norm(y) === t));
+  const filtering = !!q || want.length > 0;
+  const custom = sortMode === "custom";
+  const canDrag = custom && !filtering;
+  const grip = () => canDrag ? `<span class="fx-grip" data-grip title="Ziehen zum Verschieben" aria-hidden="true">${icon("grip-vertical")}</span>` : "";
+  const byName = (a, b) => a.localeCompare(b, "de", { sensitivity: "base" });
+  const sorted = (items) => {
+    if (custom) return items;
+    const dirs = items.filter(isFolder).sort((a, b) => byName(a.name, b.name));
+    const fx = items.filter((it) => !isFolder(it) && byId.has(it)).map((it) => byId.get(it));
+    fx.sort(sortMode === "changed" ? (a, b) => (b.changed || 0) - (a.changed || 0) : (a, b) => byName(a.name, b.name));
+    return [...dirs, ...fx.map((x) => x.id)];
+  };
+  const count = (items) => items.reduce((n, it) => n + (isFolder(it) ? count(it.items) : (byId.has(it) && match(byId.get(it)) ? 1 : 0)), 0);
+  const item = (x) => `<button class="fx-item ${cur && cur.id === x.id ? "active" : ""}" data-fx="${esc(x.id)}" data-key="e:${esc(x.id)}" data-label="${esc(x.name)}"
+      title="${esc([x.description, (x.tags || []).length ? "Schlagwörter: " + x.tags.join(", ") : ""].filter(Boolean).join("\n"))}">
+      ${grip()}<span class="fx-name">${esc(x.name)}</span>${x.presets && x.presets.length ? `<span class="fx-presets" title="${esc(x.presets.map((p) => p.name).join(", "))}">${x.presets.length} Preset${x.presets.length === 1 ? "" : "s"}</span>` : ""}${x.audio ? `<span class="badge" title="reagiert auf Musik oder Takt" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</button>`;
+  const render = (items) => sorted(items).map((it) => {
+    if (!isFolder(it)) {
+      const x = byId.get(it);
+      return x && match(x) ? item(x) : "";
+    }
+    const n = count(it.items);
+    if (filtering && !n) return "";
+    const open = filtering || !closedFolders.has(it.id);
+    const inner = open ? render(it.items) : "";
+    return `<div class="fx-folder ${open ? "open" : ""}">
+      <div class="fx-folder-head" data-key="f:${esc(it.id)}" data-toggle="${esc(it.id)}" data-label="${esc(it.name)}" role="button" tabindex="0" aria-expanded="${open}">
+        ${grip()}<span class="fx-caret">${icon("chevron-right")}</span>${icon("folder")}<span class="fx-name">${esc(it.name)}</span>
+        <span class="fx-count">${n}</span>
+        <button class="btn small icon ghost" data-folder-edit="${esc(it.id)}" title="Ordner umbenennen, verschieben oder löschen" aria-label="Ordner bearbeiten">${icon("ellipsis")}</button>
+      </div>
+      ${open ? `<div class="fx-folder-body">${inner || `<p class="fx-empty muted small" data-into="${esc(it.id)}">Leer${canDrag ? ", Effekte hierher ziehen" : ""}</p>`}</div>` : ""}
+    </div>`;
+  }).join("");
+  $("#fxList").classList.toggle("can-drag", canDrag);
+  $("#fxList").innerHTML = render(folders.items) || `<p class="muted small">Keine Treffer</p>`;
+}
+
+function toggleFolder(id) {
+  if (closedFolders.has(id)) closedFolders.delete(id); else closedFolders.add(id);
+  savePref("fx.closed", [...closedFolders]);
+  renderList();
+}
+
+async function saveFolders(tree) {
+  try { folders = await api("PUT", "/api/effect-folders", tree); }
+  catch (e) { toast(e.message, true); await refreshList(); return; }
+  followFolder();
+  renderList();
+}
+
+/** Nach Verschieben in der Liste: Ordner-Feld des offenen Effekts mitziehen (wenn dort nichts Ungespeichertes steht). */
+function followFolder() {
+  if (!cur || !cur.id || (cur.folder ?? "") !== (savedFolder ?? "")) return;
+  cur.folder = savedFolder = folderOf(folders.items, cur.id);
+  renderFolderField();
+}
+
+const folderChoices = (skip = null) => [["", "Oberste Ebene"], ...folderList(folders.items, skip).map((f) => [f.id, f.path])];
+
+function newFolder() {
+  openForm("Neuer Ordner", [
+    { name: "name", label: "Name", required: true, value: "" },
+    { type: "select", name: "parent", label: "Liegt in", options: folderChoices(), value: cur ? cur.folder || "" : "" },
+  ], async (v) => {
+    const name = v.name.trim();
+    if (!name) throw new Error("Name fehlt");
+    if (name.length > 40) throw new Error("Name: höchstens 40 Zeichen");
+    const tree = structuredClone(folders);
+    const target = itemsOf(tree, v.parent) || tree.items;
+    target.push({ id: newFolderId(), name, items: [] });
+    closedFolders.delete(v.parent);
+    await saveFolders(tree);
+  }, { okLabel: "Anlegen" });
+}
+
+function editFolder(id) {
+  const f = folderList(folders.items).find((x) => x.id === id);
+  if (!f) return;
+  const parentOf = (items, pid = "") => {
+    for (const it of items) {
+      if (!isFolder(it)) continue;
+      if (it.id === id) return pid;
+      const r = parentOf(it.items, it.id);
+      if (r !== null) return r;
+    }
+    return null;
+  };
+  openForm("Ordner bearbeiten", [
+    { name: "name", label: "Name", required: true, value: f.node.name },
+    { type: "select", name: "parent", label: "Liegt in", options: folderChoices(id), value: parentOf(folders.items) ?? "" },
+    { type: "checkbox", name: "remove", label: "Ordner löschen (der Inhalt wandert eine Ebene höher, Effekte bleiben erhalten)", value: false },
+  ], async (v) => {
+    const tree = structuredClone(folders);
+    const from = folderList(tree.items).find((x) => x.id === id);
+    const holder = itemsOf(tree, parentOf(tree.items) || "") || tree.items;
+    const idx = holder.indexOf(from.node);
+    if (v.remove) {
+      holder.splice(idx, 1, ...from.node.items);
+    } else {
+      const name = v.name.trim();
+      if (!name) throw new Error("Name fehlt");
+      if (name.length > 40) throw new Error("Name: höchstens 40 Zeichen");
+      from.node.name = name;
+      if ((v.parent || "") !== (parentOf(tree.items) || "")) {
+        holder.splice(idx, 1);
+        (itemsOf(tree, v.parent) || tree.items).push(from.node);
+      }
+    }
+    await saveFolders(tree);
+  });
 }
 
 function confirmDiscard() {
@@ -133,9 +296,11 @@ async function openPreset(id, pid, force = false) {
   } catch (e) { toast(e.message, true); renderPresetBar(); }
 }
 
-function setCurrent(id, effect, dirty, preset = null) {
-  cur = { id, effect, preset };
+function setCurrent(id, effect, dirty, preset = null, place = null) {
+  const folder = id ? folderOf(folders.items, id) : (place && place.folder) || "";
+  cur = { id, effect, preset, folder, after: (place && place.after) || null };
   savedJson = dirty ? "" : JSON.stringify(effect);
+  savedFolder = id ? folder : null;
   renderList();
   renderEditor();
   renderPresetBar();
@@ -237,9 +402,10 @@ async function save(asNew) {
       toast(`Preset „${r.name}“ gespeichert`);
       return;
     }
+    const moved = (cur.folder ?? "") !== (savedFolder ?? "");
     const r = cur.id && !asNew
-      ? await api("PUT", `/api/effects/${encodeURIComponent(cur.id)}`, { effect: cur.effect })
-      : await api("POST", "/api/effects", { effect: cur.effect });
+      ? await api("PUT", `/api/effects/${encodeURIComponent(cur.id)}`, { effect: cur.effect, ...(moved ? { folder: cur.folder || "" } : {}) })
+      : await api("POST", "/api/effects", { effect: cur.effect, folder: cur.folder || "", after: cur.after || (asNew && cur.id) || null });
     await refreshList();
     setCurrent(r.id, r.effect, false);
     if (r.warnings && r.warnings.length) toast(r.warnings.join(" · "), true);
@@ -268,6 +434,16 @@ async function goLive() {
 
 // ---------- Editor ----------
 
+function renderFolderField() {
+  const box = $("#fxFolderField");
+  if (!box || !cur) return;
+  box.title = cur.preset ? "Der Ordner gilt für den ganzen Effekt. Zum Ändern den Effekt ohne Preset öffnen"
+    : "Wird beim Speichern übernommen. Verschieben geht auch per Ziehen in der Liste";
+  box.innerHTML = `<span class="field-title">Ordner</span><select ${cur.preset ? "disabled" : ""}>${folderChoices().map(([v, l]) =>
+    `<option value="${esc(v)}" ${v === (cur.folder || "") ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  $("select", box).addEventListener("change", (ev) => { cur.folder = ev.target.value; changed(); });
+}
+
 function genFields(gen) { return catalog.generators[gen].fields; }
 
 function layerFromDefaults(gen, extra = {}) {
@@ -295,7 +471,24 @@ function renderEditor() {
   );
   const desc = fieldControl("description", F.description, e.description, (v) => { e.description = v; changed(); });
   desc.classList.add("full");
-  head.append(desc);
+  const where = document.createElement("label");
+  where.className = "field";
+  where.id = "fxFolderField";
+  const tags = document.createElement("label");
+  tags.className = "field";
+  tags.title = "Kategorien zum Filtern in der Bibliothek, mit Komma trennen";
+  tags.innerHTML = `<span class="field-title">Schlagwörter</span><input placeholder="z. B. Drop, ruhig, rot" value="${esc((e.tags || []).join(", "))}">`;
+  const tagInput = $("input", tags);
+  tagInput.addEventListener("change", () => {
+    e.tags = tagInput.value.split(",").map((t) => t.trim()).filter(Boolean);
+    changed();
+  });
+  if (cur.preset) {
+    tagInput.disabled = true;
+    tags.title = "Schlagwörter gelten für den ganzen Effekt. Zum Ändern den Effekt ohne Preset öffnen";
+  }
+  head.append(where, tags, desc);
+  renderFolderField();
   $("#fxEffectMods").replaceChildren(modsBlock(e, [["brightness", "Helligkeit"], ["speed", "Tempo-Faktor"]], "Modulation des ganzen Effekts"));
 
   const box = $("#fxLayers");

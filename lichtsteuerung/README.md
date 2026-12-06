@@ -212,6 +212,16 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
 
+**Effekt-Bibliothek ordnen** (Tab Effekte, links):
+
+- **Ordner:** Knopf mit dem Ordner-Plus legt einen an, auch in einem anderen Ordner (beliebig tief). „…“ am Ordner: umbenennen, verschieben, löschen (der Inhalt wandert eine Ebene höher, Effekte bleiben). Pfeil oder Name klappt auf und zu, das merkt sich der Browser
+- **Reihenfolge:** an den Punkten links ziehen, mit Maus oder Finger. Auf einen Ordnerkopf ziehen = hinein, an den Rand = davor oder dahinter. Ziehen geht bei „Eigene Reihenfolge“, solange nicht gesucht oder gefiltert wird. Alternativ im Editor das Feld „Ordner“ ändern und speichern
+- **Sortierung:** Eigene Reihenfolge, Name A–Z oder zuletzt geändert (innerhalb der Ordner)
+- **Schlagwörter** (im Editor, mit Komma getrennt, z. B. „Drop, ruhig, rot“): erscheinen über der Liste als Filter. Mehrere angetippt = Effekte mit allen davon. Die Suche findet sie auch
+- Neue Effekte landen im Ordner des gerade offenen Effekts, Kopien direkt hinter dem Original
+- Die Auswahlfelder (Raum, Szenen, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
+- Gespeichert in `daten/effect-folders.json`, kommt also per Git mit auf den anderen Rechner. Fehlt dort ein Effekt im Baum, steht er unten auf oberster Ebene
+
 **3D-Vorschau** (Schalter oben, am Handy „3D“): Aus = Raumansicht und Effekt-Vorschau zeigen keine Live-Farben mehr, das Programm schickt diesem Browser keine Vorschaubilder und rechnet im Effekt-Editor keinen Entwurf. Spart Rechenzeit im Browser und im Programm, die Lampen laufen unverändert weiter. Gilt pro Browser und bleibt nach dem Neuladen erhalten. Positionieren im Raum geht weiter, die Geräte sind dann grau. Unabhängig davon zeichnet eine Raumansicht nur, solange ihr Tab offen ist.
 
 **Geräte positionieren:** Gerät anklicken, rechts unter „Montage“ wählen, wo es hängt:
@@ -326,7 +336,7 @@ Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Ei
 
 ## Datenordner und Git
 
-Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `scenes/`.
+Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `scenes/`.
 
 - Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar unter Einstellungen → Daten
 - **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)

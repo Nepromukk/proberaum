@@ -123,7 +123,16 @@
         <div class="card-head"><h2>Bibliothek</h2><span class="spacer"></span>
           <button class="btn small only-narrow" id="fxToggle">Liste ausblenden</button>
           <button class="btn small primary" id="fxNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button></div>
-        <input id="fxSearch" placeholder="Suchen …">
+        <div class="fx-tools">
+          <input id="fxSearch" type="search" placeholder="Suchen …" aria-label="Effekte suchen">
+          <select id="fxSort" aria-label="Sortierung" title="Ziehen zum Umsortieren geht bei „Eigene Reihenfolge“, solange nicht gesucht oder gefiltert wird">
+            <option value="custom">Eigene Reihenfolge</option>
+            <option value="name">Name A–Z</option>
+            <option value="changed">Zuletzt geändert</option>
+          </select>
+          <button class="btn small icon" id="fxNewFolder" title="Neuer Ordner" aria-label="Neuer Ordner"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#folder-plus"></use></svg></button>
+        </div>
+        <div id="fxTags" class="fx-tags" hidden></div>
         <div id="fxList" class="fx-items"></div>
         <div id="fxErrors"></div>
       </aside>
