@@ -31,6 +31,7 @@
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
     <button data-tab="einstellungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>Einstellungen</button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
+    <button class="quit-btn news-btn" id="newsBtn" title="Neuigkeiten: was sich mit den Updates geändert hat" aria-label="Neuigkeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg></button>
     <button class="quit-btn" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)" aria-label="Programm beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg></button>
   </nav>
   <div class="controls">
@@ -386,6 +387,14 @@
       <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
       <button class="btn primary" value="ok" id="dialogOk">Speichern</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="newsDialog" class="news-dialog" aria-labelledby="newsTitle">
+  <form method="dialog">
+    <h3 id="newsTitle" tabindex="-1">Neuigkeiten</h3>
+    <div id="newsBody" class="news-body"></div>
+    <div class="row end dialog-actions"><button class="btn primary" value="ok">Alles klar</button></div>
   </form>
 </dialog>
 
