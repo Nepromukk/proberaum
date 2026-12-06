@@ -32,6 +32,7 @@ from .engine import Engine
 from .models import (Device, Geometry, Psu, Settings, check_segments, device_color_gain, device_limit_a,
                      device_max_brightness)
 from . import midi as midi_mod
+from .wishes import Wishes
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
 from .scenes import Scene, SceneEntry, SceneLibrary
@@ -92,6 +93,7 @@ class Core:
         self._register_actions()
         self.actions.on_run(self._after_action)
         self.midi = midi_mod.Midi(self.store, self.actions.run, self._midi_state, self._midi_tempo)
+        self.wishes = Wishes(self.store)
 
         self._runtime_dirty = threading.Event()
         self._stop = threading.Event()

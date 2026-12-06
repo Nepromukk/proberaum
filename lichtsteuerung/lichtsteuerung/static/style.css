@@ -228,6 +228,23 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .tabs .quit-btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
 .tabs .news-btn:hover { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .news-dialog { width: min(720px, 94vw); }
+.tabs .wish-btn { position: relative; }
+.btn-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #1a0f08; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+#wishTitle:focus { outline: none; }
+.wish-add { gap: var(--s1); margin: var(--s2) 0 var(--s3); }
+.wish-add input { flex: 1; min-width: 0; }
+.wish-list { display: grid; gap: 4px; }
+.wish-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--s2); align-items: center;
+  padding: 6px 8px; border-radius: var(--radius-sm); background: var(--card-2); }
+.wish-row input[type=checkbox] { flex: none; }
+.wish-text { cursor: text; overflow-wrap: anywhere; line-height: 1.4; }
+.wish-row.done .wish-text { color: var(--muted); text-decoration: line-through; }
+.wish-row #wishEdit { width: 100%; }
+.wish-date { white-space: nowrap; }
+.wish-done { margin-top: var(--s2); }
+.wish-done > summary { cursor: pointer; color: var(--muted); padding: 6px 2px; }
+.wish-done > .wish-row { margin-top: 4px; }
 .midi-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: var(--s4); align-items: start; }
 .midi-layout .midi-ports { grid-column: 1 / -1; }
 .midi-layout .card > p, .midi-layout .card > label.check { margin: var(--s2) 0; }

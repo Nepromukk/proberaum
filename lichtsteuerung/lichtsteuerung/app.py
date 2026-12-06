@@ -247,6 +247,26 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             raise ConfigError(str(e)) from None
         return jsonify(ok=True)
 
+    # ---------- Wunschliste ----------
+
+    @app.get("/api/wishes")
+    def api_wishes():
+        return jsonify(items=core.wishes.list())
+
+    @app.post("/api/wishes")
+    def api_wish_add():
+        try:
+            return jsonify(items=core.wishes.add(body().get("text"))), 201
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+
+    @app.put("/api/wishes")
+    def api_wishes_save():
+        try:
+            return jsonify(items=core.wishes.replace(body().get("items")))
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+
     @app.get("/api/changelog")
     def api_changelog():
         return jsonify(entries=changelog.load())

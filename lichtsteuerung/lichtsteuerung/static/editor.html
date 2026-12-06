@@ -32,6 +32,7 @@
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
     <button data-tab="einstellungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>Einstellungen</button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
+    <button class="quit-btn news-btn wish-btn" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen" aria-label="Wunschliste"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span class="btn-count" id="wishCount" hidden></span></button>
     <button class="quit-btn news-btn" id="newsBtn" title="Neuigkeiten: was sich mit den Updates geändert hat" aria-label="Neuigkeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg></button>
     <button class="quit-btn" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)" aria-label="Programm beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg></button>
   </nav>
@@ -425,6 +426,19 @@
       <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
       <button class="btn primary" value="ok" id="dialogOk">Speichern</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="wishDialog" class="news-dialog" aria-labelledby="wishTitle">
+  <form method="dialog">
+    <h3 id="wishTitle" tabindex="-1">Wunschliste</h3>
+    <p class="muted small">Was fehlt oder stört, gleich hier eintragen. Die Liste liegt im Datenordner (<code>wuensche.md</code>) und kommt beim nächsten Beenden mit auf GitHub, so kann Claude sie lesen und abarbeiten.</p>
+    <div class="row wish-add">
+      <input id="wishText" maxlength="500" placeholder="Was fehlt oder stört?" aria-label="Neuer Wunsch" autocomplete="off">
+      <button type="button" class="btn primary" id="wishAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Eintragen</button>
+    </div>
+    <div id="wishList" class="wish-list"></div>
+    <div class="row end dialog-actions"><button class="btn" value="ok">Schließen</button></div>
   </form>
 </dialog>
 
