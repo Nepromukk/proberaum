@@ -424,3 +424,35 @@ def test_mounted_devices_follow_room_size(setup):
     # Zurück auf frei: Position bleibt, wie sie war
     r = client.put("/api/geometry", json={"adegan-101": {"mount": None, "position": [1, 2, 0.5]}})
     assert core.get_device("adegan-101").geometry.position == (1.0, 2.0, 0.5)
+
+
+def test_effect_folders_api_and_save_into_folder(setup):
+    core, client, sims = setup
+    ids = [e["id"] for e in client.get("/api/effects").json["effects"]]
+    r = client.get("/api/effects").json
+    assert set(r["folders"]["items"]) == set(ids)                   # ohne Datei: alles oben, flach
+    tree = {"items": [{"id": "drops", "name": "Drops", "items": [ids[0], {"id": "hart", "name": "Hart", "items": []}]}, *ids[1:]]}
+    saved = client.put("/api/effect-folders", json=tree).json
+    assert saved["items"][0]["items"][0] == ids[0]
+    assert (core.store.path / "effect-folders.json").exists()
+    assert client.put("/api/effect-folders", json={"items": [{"id": "X!", "name": "", "items": []}]}).status_code == 400
+
+    # Kopie landet direkt hinter dem Original im selben Ordner
+    eff = client.get(f"/api/effects/{ids[0]}").json["effect"]
+    new = client.post("/api/effects", json={"effect": {**eff, "name": "Kopie", "tags": ["Drop"]},
+                                           "folder": "drops", "after": ids[0]}).json["id"]
+    items = client.get("/api/effect-folders").json["items"][0]["items"]
+    assert items[:2] == [ids[0], new]
+    # Speichern ohne folder lässt die Reihenfolge in Ruhe, mit folder wird verschoben
+    client.put(f"/api/effects/{new}", json={"effect": {**eff, "name": "Kopie 2"}})
+    assert client.get("/api/effect-folders").json["items"][0]["items"][1] == new
+    client.put(f"/api/effects/{new}", json={"effect": {**eff, "name": "Kopie 2"}, "folder": "hart"})
+    hart = client.get("/api/effect-folders").json["items"][0]["items"][-1]
+    assert hart["id"] == "hart" and hart["items"] == [new]
+    assert client.put(f"/api/effects/{new}", json={"effect": eff, "folder": "gibtsnicht"}).status_code == 400
+
+    lst = {e["id"]: e for e in client.get("/api/effects").json["effects"]}
+    assert lst[new]["changed"] > 0 and "tags" in lst[new]
+    assert client.get("/api/state").json["effect_folders"]["items"][0]["id"] == "drops"
+    client.delete(f"/api/effects/{new}")
+    assert client.get("/api/effect-folders").json["items"][0]["items"][-1]["items"] == []   # gelöscht = raus

@@ -1,6 +1,6 @@
 // Einstieg: Tabs, Kopfzeile, Tab „Raum" (Ansicht, Positionen, Zuweisungen).
 
-import { $, $$, action, api, connect, emit, esc, icon, initDialog, keepAwake, on, previewOn, setPreview, store, targetLabel, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, connect, effectOptions, emit, esc, icon, initDialog, keepAwake, on, previewOn, setPreview, store, targetLabel, targetOptions, toast } from "./core.js";
 import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
@@ -140,7 +140,7 @@ async function loadEffectOptions() {
     const r = await api("GET", "/api/effects");
     const sel = $("#assignEffect");
     const prev = sel.value;
-    sel.innerHTML = r.effects.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.audio ? " (Musik)" : ""}</option>`).join("");
+    sel.innerHTML = effectOptions(r.effects, r.folders, prev, (x) => x.name + (x.audio ? " (Musik)" : ""));
     if (prev) sel.value = prev;
   } catch (e) { toast(e.message, true); }
 }

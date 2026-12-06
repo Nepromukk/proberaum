@@ -10,6 +10,7 @@ Effekte liegen als JSON im Datenordner unter `effects/<id>.json`. Das maschinenl
 | `version` | Ganzzahl |  | `1` | Schema-Version |
 | `name` | Text |  | *Pflicht* | Name |
 | `description` | Text |  | `""` | Beschreibung |
+| `tags` | array |  | `[]` | Schlagwörter: Kategorien zum Filtern in der Bibliothek, z. B. Drop, ruhig, rot |
 | `brightness` | Zahl | 0 … 1 | `1.0` | Helligkeit: Gesamthelligkeit des Effekts |
 | `speed` | Zahl | 0 … 5 | `1.0` | Tempo-Faktor: Multipliziert das Tempo aller Ebenen |
 | `mods` | Liste von Modulationen (max. 8) |  | `[]` | Modulationen: Für brightness oder speed des ganzen Effekts |

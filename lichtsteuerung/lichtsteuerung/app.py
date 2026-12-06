@@ -19,6 +19,7 @@ from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
 from .core import ConfigError, Core, NotFound
+from .effects import folders as fx_folders
 from .library import NotInLibrary
 
 log = logging.getLogger(__name__)
@@ -302,7 +303,16 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.get("/api/effects")
     def api_effects():
-        return jsonify(effects=core.effect_list(), errors=core.effects.errors)
+        return jsonify(effects=core.effect_list(), errors=core.effects.errors,
+                       folders=fx_folders.dump(core.effect_folders()))
+
+    @app.get("/api/effect-folders")
+    def api_effect_folders():
+        return jsonify(fx_folders.dump(core.effect_folders()))
+
+    @app.put("/api/effect-folders")
+    def api_effect_folders_save():
+        return jsonify(core.set_effect_folders(body()))
 
     @app.get("/api/effects/schema")
     def api_effect_schema():
@@ -314,12 +324,14 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.post("/api/effects")
     def api_effect_create():
-        key, effect = core.save_effect(body().get("effect"))
+        b = body()
+        key, effect = core.save_effect(b.get("effect"), folder=b.get("folder", False), after=b.get("after"))
         return jsonify(effect_json(key, effect)), 201
 
     @app.put("/api/effects/<key>")
     def api_effect_save(key: str):
-        key, effect = core.save_effect(body().get("effect"), key)
+        b = body()
+        key, effect = core.save_effect(b.get("effect"), key, folder=b.get("folder", False))
         return jsonify({**effect_json(key, effect), "warnings": core.preset_conflicts(key)})
 
     @app.get("/api/effects/<key>/presets/<pid>")

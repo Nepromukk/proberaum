@@ -1,6 +1,6 @@
 // Tab „Einstellungen".
 
-import { $, api, esc, on, store, toast } from "./core.js";
+import { $, api, effectOptions, esc, on, store, toast } from "./core.js";
 
 export function initSettings() {
   on("state", render);
@@ -54,8 +54,7 @@ function render() {
     <label>Statusabfrage alle (s)<input type="number" name="status_interval_s" min="2" step="1" value="${s.status_interval_s}"></label>
 
     <h3 class="full">Live-Ansicht</h3>
-    <label>Effekt für den Strobo-Knopf<select name="strobe_effect">${store.state.effects.map((e) =>
-      `<option value="${esc(e.id)}" ${e.id === s.live.strobe_effect ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>
+    <label>Effekt für den Strobo-Knopf<select name="strobe_effect">${effectOptions(store.state.effects, store.state.effect_folders, s.live.strobe_effect)}</select>
       <span class="hint">Läuft, solange „Strobo“ gedrückt ist, über allem</span></label>
 
     <h3 class="full">Raum</h3>

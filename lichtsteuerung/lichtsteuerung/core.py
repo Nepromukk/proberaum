@@ -19,6 +19,7 @@ from .actions import ActionError, ActionRegistry
 from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
 from .effects import docs as effect_docs
+from .effects import folders as fx_folders
 from .effects.library import EffectLibrary, EffectNotFound, faders_used
 from .effects.model import MOD_SOURCE_LABELS, Effect, compact
 from .timing import to_seconds
@@ -586,6 +587,44 @@ class Core:
             out.append({"id": pid, "name": p.name, "error": error})
         return out
 
+    def effect_folders(self) -> fx_folders.Layout:
+        """Ordner und eigene Reihenfolge der Bibliothek, bereinigt (fehlende Effekte hinten dran)."""
+        names = {k: e.name for k, e in self.effects.items().items()}
+        try:
+            raw = self.store.read_json(fx_folders.FILE)
+        except FileNotFoundError:
+            raw = {}
+        except Exception as e:   # kaputte Datei: Bibliothek trotzdem zeigen, flach
+            log.warning("%s: %s", fx_folders.FILE, e)
+            raw = {}
+        try:
+            layout = fx_folders.Layout.model_validate(raw)
+        except ValidationError as e:
+            log.warning("%s ungültig, Ordner werden ignoriert: %s", fx_folders.FILE, _validation_message(e))
+            layout = fx_folders.Layout()
+        return fx_folders.normalize(layout, names)
+
+    def set_effect_folders(self, data: Any, message: str = "Effekt-Ordner geändert") -> dict[str, Any]:
+        try:
+            layout = fx_folders.Layout.model_validate(data)
+        except ValidationError as e:
+            raise ConfigError(f"Ordner: {_validation_message(e)}") from e
+        layout = fx_folders.normalize(layout, {k: e.name for k, e in self.effects.items().items()})
+        with self._lock:
+            self.store.write_json(fx_folders.FILE, fx_folders.dump(layout), message)
+        self._notify("effects")
+        return fx_folders.dump(layout)
+
+    def _place_effect(self, key: str, folder: str | None, after: str | None) -> None:
+        """Effekt in einen Ordner legen. folder None/"" = oberste Ebene."""
+        layout = self.effect_folders()
+        if folder and folder not in fx_folders.folder_paths(layout):
+            raise ConfigError("Diesen Ordner gibt es nicht mehr")
+        moved = fx_folders.place(layout, key, folder or None, after)
+        if moved != layout:
+            with self._lock:
+                self.store.write_json(fx_folders.FILE, fx_folders.dump(moved), f"Effekt {key} einsortiert")
+
     def effect_list(self) -> list[dict[str, Any]]:
         """Bibliothek für die Oberfläche, mit Presets je Effekt."""
         return [{**e, "presets": self.preset_list(e["id"])} for e in self.effects.list()]
@@ -685,12 +724,18 @@ class Core:
                     out.setdefault(src, []).append(name)
         return out
 
-    def save_effect(self, data: dict[str, Any], effect_id: str | None = None) -> tuple[str, Effect]:
+    def save_effect(self, data: dict[str, Any], effect_id: str | None = None,
+                    folder: str | None | bool = False, after: str | None = None) -> tuple[str, Effect]:
+        """folder=False: Ordner nicht anfassen; None/"" = oberste Ebene, sonst Ordner-ID."""
         effect, _ = self.parse_effect(data, lenient=False)
         if effect_id is not None:
             self.effects.get(effect_id)  # muss existieren
+        if folder not in (False, None, "") and folder not in fx_folders.folder_paths(self.effect_folders()):
+            raise ConfigError("Diesen Ordner gibt es nicht mehr")
         with self._lock:
             key = self.effects.save(effect, effect_id)
+        if folder is not False:
+            self._place_effect(key, folder or None, after)
         self.engine.update_effect(key, self._variants(key))
         self._notify("effects")
         return key, effect
@@ -875,6 +920,7 @@ class Core:
                 "devices": [entry(d) for d in self.devices],
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
                 "effects": self.effect_list(),
+                "effect_folders": fx_folders.dump(self.effect_folders()),
                 "scenes": self.scenes.list(),
                 "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),

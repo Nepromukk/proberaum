@@ -1,9 +1,10 @@
 // Tab „Szenen": Szenen als große Knöpfe (mit Überblendung aktivieren) und Szenen-Editor.
 
-import { $, action, api, esc, icon, on, store, targetLabel, targetOptions, toast, unitSelect, unitShort } from "./core.js";
+import { $, action, api, effectOptions, esc, icon, on, store, targetLabel, targetOptions, toast, unitSelect, unitShort } from "./core.js";
 
 let scenes = [];
 let effects = [];
+let effectFolders = null;
 let cur = null;   // {id, scene}
 let live = { active: null, modified: false };
 
@@ -44,6 +45,7 @@ async function refresh() {
     const [s, e] = await Promise.all([api("GET", "/api/scenes"), api("GET", "/api/effects")]);
     scenes = s.scenes;
     effects = e.effects;
+    effectFolders = e.folders;
     live = { active: s.active, modified: s.modified };
     renderButtons();
     $("#sceneEditList").innerHTML = `<option value="">Szene zum Bearbeiten wählen …</option>` +
@@ -71,7 +73,7 @@ function renderEditor() {
   const box = $("#sceneEditor");
   if (!cur) { box.innerHTML = ""; return; }
   const s = cur.scene;
-  const effOpts = (sel) => effects.map((e) => `<option value="${esc(e.id)}" ${e.id === sel ? "selected" : ""}>${esc(e.name)}</option>`).join("")
+  const effOpts = (sel) => effectOptions(effects, effectFolders, sel)
     + (effects.some((e) => e.id === sel) ? "" : `<option value="${esc(sel)}" selected>${esc(sel)} (fehlt!)</option>`);
   const used = new Set(s.entries.flatMap((e) => (effects.find((x) => x.id === e.effect) || {}).faders || []));
   const presetSelect = (e, i) => {

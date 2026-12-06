@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..timing import TIME_UNIT_LABELS, TimeUnit
 
@@ -305,6 +305,8 @@ class Effect(_Strict):
     version: int = Field(SCHEMA_VERSION, title="Schema-Version")
     name: str = Field(min_length=1, max_length=60, title="Name")
     description: str = Field("", max_length=500, title="Beschreibung")
+    tags: list[str] = Field(default_factory=list, max_length=12, title="Schlagwörter",
+                            description="Kategorien zum Filtern in der Bibliothek, z. B. Drop, ruhig, rot")
     brightness: float = Field(1.0, ge=0, le=1, title="Helligkeit", description="Gesamthelligkeit des Effekts",
                               json_schema_extra={"step": 0.01})
     speed: float = Field(1.0, ge=0, le=5, title="Tempo-Faktor",
@@ -313,6 +315,24 @@ class Effect(_Strict):
                                 description="Unterste Ebene zuerst. Leere Liste = schwarz")
     mods: list[Modulation] = Field(default_factory=list, max_length=8, title="Modulationen",
                                    description="Für brightness oder speed des ganzen Effekts")
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _clean_tags(cls, v):
+        """Leerzeichen weg, leere und doppelte (Groß/klein egal) raus."""
+        if not isinstance(v, list):
+            return v
+        out, seen = [], set()
+        for t in v:
+            t = " ".join(t.split()) if isinstance(t, str) else t
+            if isinstance(t, str) and (not t or t.lower() in seen):
+                continue
+            if isinstance(t, str):
+                if len(t) > 24:
+                    raise ValueError(f"Schlagwort „{t[:24]}…“ ist zu lang (höchstens 24 Zeichen)")
+                seen.add(t.lower())
+            out.append(t)
+        return out
 
     @model_validator(mode="after")
     def _check_mods(self):

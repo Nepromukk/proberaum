@@ -53,8 +53,10 @@ class EffectLibrary(Library[Effect]):
             audio = any(m.source not in ("lfo", "random") and not m.source.startswith("fader")
                         for holder in (e, *e.layers) for m in holder.mods) or \
                 any(layer.sync != "free" for layer in e.layers)
-            out.append({"id": key, "name": e.name, "description": e.description,
-                        "layers": len(e.layers), "audio": audio, "faders": faders_used(e)})
+            path = self.store.path / self.folder / f"{key}.json"
+            out.append({"id": key, "name": e.name, "description": e.description, "tags": e.tags,
+                        "layers": len(e.layers), "audio": audio, "faders": faders_used(e),
+                        "changed": path.stat().st_mtime if path.exists() else 0})
         return out
 
     def save(self, effect: Effect, key: str | None = None) -> str:

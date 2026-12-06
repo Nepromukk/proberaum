@@ -220,6 +220,27 @@ export function unitSelect(attrs, value) {
     `<option value="${k}" ${k === (value || "s") ? "selected" : ""}>${l}</option>`).join("")}</select>`;
 }
 
+/**
+ * <option>s für Effekt-Auswahlfelder in der eigenen Reihenfolge der Bibliothek.
+ * Effekte ohne Ordner zuerst, dann je Ordner eine Gruppe „Ordner / Unterordner“.
+ */
+export function effectOptions(effects, folders, selected, label = (e) => e.name) {
+  const byId = new Map(effects.map((e) => [e.id, e]));
+  const used = new Set();
+  const opt = (e) => { used.add(e.id); return `<option value="${esc(e.id)}" ${e.id === selected ? "selected" : ""}>${esc(label(e))}</option>`; };
+  const root = [];
+  const groups = [];
+  const walk = (items, path) => {
+    const here = items.filter((it) => typeof it === "string" && byId.has(it)).map((it) => opt(byId.get(it)));
+    if (!path) root.push(...here);
+    else if (here.length) groups.push(`<optgroup label="${esc(path)}">${here.join("")}</optgroup>`);
+    for (const it of items) if (it && typeof it === "object") walk(it.items || [], path ? `${path} / ${it.name}` : it.name);
+  };
+  walk((folders && folders.items) || [], "");
+  const rest = effects.filter((e) => !used.has(e.id)).map(opt);   // nicht im Baum (sollte nicht vorkommen)
+  return root.join("") + rest.join("") + groups.join("");
+}
+
 /** Ein Regler für ein Feld (Zahl, Farbe, Palette, Auswahl, Schalter). onChange(wert). */
 export function fieldControl(name, spec, value, onChange) {
   const wrap = document.createElement("label");
