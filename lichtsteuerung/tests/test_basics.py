@@ -153,8 +153,9 @@ def test_datastore_roundtrip_and_git(tmp_path):
     store.save_devices([dev], "Test-Commit")
     assert DataStore(tmp_path / "daten").load_devices() == [dev]
     if store.git_enabled:
-        log = subprocess.run(["git", "log", "--format=%s"], cwd=store.path, capture_output=True, text=True).stdout
-        assert "Test-Commit" in log
+        # Neues DataStore-Objekt hat beim Start das Liegengebliebene committet
+        log = subprocess.run(["git", "log", "--format=%B"], cwd=store.path, capture_output=True, text=True).stdout
+        assert "beim Start" in log
         ignored = (store.path / ".gitignore").read_text()
         assert "runtime.json" in ignored
 
@@ -192,6 +193,8 @@ def test_datastore_inside_existing_repo_commits_only_data(tmp_path):
     store = DataStore(repo / "lichtsteuerung" / "daten")
     assert not (repo / "lichtsteuerung" / "daten" / ".git").exists()  # kein verschachteltes Repo
     store.save_devices([Device(id="a", host="1.2.3.4", pixel_count=3)], "Gerät a")
+    assert "devices.json" not in git("log", "--name-only", "--format=").stdout   # erst beim Beenden
+    assert store.sync()["committed"]
 
     committed = git("log", "--name-only", "--format=").stdout.split()
     assert "lichtsteuerung/daten/devices.json" in committed
@@ -246,3 +249,69 @@ def test_netcheck_measures_tcp_round_trip():
     r = netcheck.measure("127.0.0.1", port, count=5, interval=0.01)
     srv.close()
     assert r["ok"] and r["lost"] == 0 and r["median_ms"] < 5 and r["rating"] == "gut"
+
+
+# ---------- Git: Sichern beim Beenden, Hochladen ----------
+
+def _git(cwd, *a):
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, env=env)
+
+
+@pytest.fixture
+def repo_with_remote(tmp_path):
+    """proberaum-Klon mit eigenem „GitHub“ (leeres Repo im Ordner)."""
+    if not shutil.which("git"):
+        pytest.skip("git fehlt")
+    remote = tmp_path / "github.git"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    seed = tmp_path / "seed"
+    _git(tmp_path, "clone", "-q", str(remote), str(seed))
+    (seed / "README.md").write_text("x\n")
+    _git(seed, "add", "README.md")
+    _git(seed, "commit", "-q", "-m", "Start")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+    clone = tmp_path / "proberaum"
+    _git(tmp_path, "clone", "-q", str(remote), str(clone))
+    return remote, seed, clone
+
+
+def test_sync_commits_once_with_summary_and_pushes(repo_with_remote):
+    remote, seed, clone = repo_with_remote
+    store = DataStore(clone / "lichtsteuerung" / "daten")
+    store.save_devices([Device(id="a", host="1.2.3.4", pixel_count=3)], "Gerät a")
+    store.save_devices([Device(id="b", host="1.2.3.5", pixel_count=3)], "Gerät b")
+    before = _git(clone, "rev-list", "--count", "HEAD").stdout.strip()
+    r = store.sync(push=True)
+    assert r["committed"] and r["pushed"] is True and not r["error"]
+    assert int(_git(clone, "rev-list", "--count", "HEAD").stdout) == int(before) + 1   # ein Commit
+    body = _git(clone, "log", "-1", "--format=%B").stdout
+    assert "Gerät a" in body and "Gerät b" in body
+    assert _git(remote, "log", "-1", "--format=%s", "main").stdout.startswith("Daten gesichert")
+    again = store.sync(push=True)
+    assert not again["committed"] and again["pushed"] is None   # nichts Neues
+
+
+def test_push_rejected_when_github_is_ahead(repo_with_remote):
+    remote, seed, clone = repo_with_remote
+    store = DataStore(clone / "lichtsteuerung" / "daten")
+    (seed / "neu.txt").write_text("y\n")
+    _git(seed, "add", "neu.txt")
+    _git(seed, "commit", "-q", "-m", "Neuer Code")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+    store.save_devices([Device(id="a", host="1.2.3.4", pixel_count=3)], "Gerät a")
+    r = store.sync(push=True)
+    assert r["committed"] and r["pushed"] is False and "neuerer Stand" in r["push_error"]
+
+
+def test_unfinished_merge_is_reported_instead_of_failing(repo_with_remote):
+    _, _, clone = repo_with_remote
+    store = DataStore(clone / "lichtsteuerung" / "daten")
+    head = _git(clone, "rev-parse", "HEAD").stdout.strip()
+    (clone / ".git" / "MERGE_HEAD").write_text(head + "\n")
+    store.save_devices([Device(id="a", host="1.2.3.4", pixel_count=3)], "Gerät a")
+    assert "unfertigen Merge" in store.git_problem()
+    r = store.sync()
+    assert not r["committed"] and "git merge --abort" in r["error"]
+    assert DataStore(clone / "lichtsteuerung" / "daten").load_devices()[0].id == "a"   # Datei ist gespeichert

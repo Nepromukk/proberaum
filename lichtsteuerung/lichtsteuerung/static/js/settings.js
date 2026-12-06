@@ -89,7 +89,8 @@ function render() {
     <label>Preset-Platz<input type="number" name="fb_preset" min="1" max="250" value="${s.setup.fallback_preset}"></label>
 
     <h3 class="full">Daten</h3>
-    <label class="check"><input type="checkbox" name="auto_commit" ${s.git.auto_commit ? "checked" : ""}> Beim Speichern automatisch Git-Commit</label>
+    <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" name="auto_commit" ${s.git.auto_commit ? "checked" : ""}> Beim Beenden Daten in Git sichern</label>
+    <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" name="git_push" ${s.git.push ? "checked" : ""}> … und zu GitHub hochladen</label>
     <div class="full row end"><button class="btn primary" type="submit">Einstellungen speichern</button></div>`;
   $("#dataInfo").textContent = `Datenordner: ${store.state.data_dir} · Git: ${store.state.git ? "aktiv" : "nicht verfügbar"}`;
 }
@@ -117,7 +118,7 @@ async function submit(ev) {
       psu_budget_factor: num("psu_budget_pct") / 100,
       warn_ratio: num("warn_pct") / 100,
     },
-    git: { auto_commit: f.get("auto_commit") === "on" },
+    git: { auto_commit: f.get("auto_commit") === "on", push: f.get("git_push") === "on" },
     live: { strobe_effect: f.get("strobe_effect") },
     setup: {
       realtime_timeout_s: num("rt_timeout"), fallback_color: f.get("fb_color"),

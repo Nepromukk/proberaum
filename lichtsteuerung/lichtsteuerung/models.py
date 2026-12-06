@@ -269,7 +269,8 @@ class SetupSettings(_Model):
 
 
 class GitSettings(_Model):
-    auto_commit: bool = True
+    auto_commit: bool = True   # beim Beenden (und beim Start, falls etwas liegen geblieben ist) committen
+    push: bool = True          # beim Beenden zu GitHub hochladen
 
 
 class WebSettings(_Model):

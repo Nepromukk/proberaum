@@ -362,6 +362,17 @@ def test_scene_fade_in_bars_and_band_usage(setup):
     assert any("sub" in x for x in w.get("warnings", []))
 
 
+def test_quit_button_saves_and_stops(setup):
+    core, client, sims = setup
+    called = []
+    client.application.config["SHUTDOWN"] = lambda: called.append(True)
+    r = client.post("/api/quit")
+    assert r.status_code == 200 and "committed" in r.json
+    assert (core.store.path / "logs" / "STOP").exists()   # Autostart-Wächter startet nicht neu
+    assert wait_for(lambda: called, timeout=2)
+    assert core.sync_data() == r.json or core.sync_data().get("skipped")   # zweiter Aufruf: nichts mehr zu tun
+
+
 def test_color_calibration_and_gain(setup):
     core, client, sims = setup
     add_sims(client, sims[:2])

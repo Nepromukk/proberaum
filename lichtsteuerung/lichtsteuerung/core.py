@@ -61,6 +61,8 @@ def _validation_message(e: ValidationError) -> str:
 class Core:
     def __init__(self, data_dir: Path, use_git: bool = True):
         self.store = DataStore(data_dir, use_git=use_git)
+        self._synced_at = -1   # Daten beim Beenden schon gesichert?
+        self.push_on_exit = True
         self.access = Access(self.store.path)
         self.settings: Settings = self.store.load_settings()
         # Montierte Geräte an ihre Fläche setzen, falls Raummaße von Hand geändert wurden
@@ -112,6 +114,26 @@ class Core:
         self.engine.stop()
         self.monitor.stop()
         self.store.save_runtime(self.runtime_data())
+
+    def sync_data(self) -> dict[str, Any]:
+        """Beim Beenden: Daten committen und (falls eingestellt) zu GitHub hochladen.
+
+        Zweiter Aufruf ohne neue Änderungen (z. B. erst per Knopf, dann beim Herunterfahren) macht nichts.
+        """
+        if not self.store.git_enabled or not self.settings.git.auto_commit:
+            return {"committed": False, "pushed": None, "error": None, "push_error": None, "skipped": True}
+        last = self.store.last_sync
+        if self._synced_at == self.store.changes and last is not None:
+            return last   # seit dem letzten Versuch nichts gespeichert (auch nach einem Fehler nicht nochmal probieren)
+        res = self.store.sync(push=self.settings.git.push and self.push_on_exit)
+        self._synced_at = self.store.changes
+        if res["error"]:
+            log.warning("Daten nicht gesichert: %s", res["error"])
+        elif res["push_error"]:
+            log.warning("Daten gesichert, aber nicht hochgeladen: %s", res["push_error"])
+        else:
+            log.info("Daten gesichert%s", ", hochgeladen" if res["pushed"] else "")
+        return res
 
     def on_change(self, fn: Callable[[str], None]) -> None:
         """fn(was) wird aufgerufen bei 'config' oder 'runtime'."""
@@ -879,6 +901,7 @@ class Core:
                 "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),
                 "git": self.store.git_enabled,
+                "git_problem": self.store.git_problem(),
                 "data_dir": str(self.store.path),
                 "subnet_guess": discovery.local_subnet_guess(),
                 "live": self.live(),
