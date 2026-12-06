@@ -304,3 +304,10 @@ def test_schema_doc_is_up_to_date():
     from lichtsteuerung.__main__ import schema_doc_text
     doc = Path(__file__).parent.parent / "docs" / "effekt-schema.md"
     assert doc.read_text(encoding="utf-8") == schema_doc_text()
+
+
+def test_release_capped_at_11_and_old_files_still_load():
+    from lichtsteuerung.effects.model import Modulation
+    assert Modulation.model_json_schema()["properties"]["release"]["maximum"] == 11
+    assert Modulation(param="opacity", source="bass", release=20).release == 11   # alte Datei mit 20 s
+    assert Modulation(param="opacity", source="bass", release=0.35).release == 0.35

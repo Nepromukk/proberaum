@@ -44,7 +44,7 @@ Jede Ebene (und der Effekt selbst für `brightness`/`speed`) kann Zahlen-Paramet
 | `amount` | Zahl | -1 … 1 | `0.5` | Stärke: Anteil des Wertebereichs, um den die Quelle den Wert anhebt (negativ = absenken) |
 | `attack` | Zahl | 0 … 16 | `0.01` | Anstieg: In der Einheit attack_unit |
 | `attack_unit` | `s` \| `beats` \| `bars` |  | `"s"` | Einheit Anstieg: Sekunden, Beats oder Takte |
-| `release` | Zahl | 0 … 32 | `0.3` | Abklingen: In der Einheit release_unit |
+| `release` | Zahl | 0 … 11 | `0.3` | Abklingen: In der Einheit release_unit |
 | `release_unit` | `s` \| `beats` \| `bars` |  | `"s"` | Einheit Abklingen: Sekunden, Beats oder Takte |
 | `rate` | Zahl | 0.01 … 20 | `0.5` | Rate (Hz): Nur LFO/Zufall, wenn nicht im Takt |
 | `sync` | `free` \| `1/8` \| `1/4` \| `1/2` \| `1` \| `2` \| `4` \| `8` \| `16` |  | `"free"` | Im Takt: Nur LFO/Zufall: eine Periode pro Takt-Länge statt Rate |
