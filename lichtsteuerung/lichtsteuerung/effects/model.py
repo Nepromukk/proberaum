@@ -32,6 +32,7 @@ SYNC_BARS = {"1/8": 0.125, "1/4": 0.25, "1/2": 0.5, "1": 1.0, "2": 2.0, "4": 4.0
 SOURCE_PATTERN = r"^[a-z][a-z0-9_]{0,15}$"
 MOD_SOURCE_LABELS = {
     "volume": "Gesamtpegel",
+    "synth": "Synth (Rolle)", "vocal": "Vocal (Rolle)", "hihat": "Hi-Hats (Rolle)",
     "beat": "Beat (Impuls)", "bar": "Taktanfang (Impuls)", "drop": "Drop (Impuls)",
     "buildup": "Build-up (steigt an)", "lfo": "LFO (Schwingung)", "random": "Zufall (weich)",
     "fader1": "Fader 1", "fader2": "Fader 2", "fader3": "Fader 3", "fader4": "Fader 4",

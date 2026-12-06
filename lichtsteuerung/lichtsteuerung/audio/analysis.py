@@ -30,7 +30,7 @@ from typing import Callable
 import numpy as np
 from scipy.signal import butter, sosfilt, sosfilt_zi
 
-from ..models import AudioSettings
+from ..models import ROLE_SOURCES, AudioSettings
 from ..timing import to_seconds
 from .tempo import TempoTracker
 
@@ -304,6 +304,9 @@ class Analyzer:
                 target = 0.0 if silent else min(1.0, math.sqrt(e / self._peak[k]))
                 cur = self._lvl[k]
                 self._lvl[k] = cur + (target - cur) * (a_up if target > cur else a_dn)
+        # Rollen (Synth, Vocal, Hi-Hats): lautestes der angehakten Bänder
+        for role in ROLE_SOURCES:
+            self._lvl[role] = max((self._lvl[k] for k in getattr(s, f"{role}_bands") if k in self._sos), default=0.0)
         jump = max(self._lvl[k] - before.get(k, 0.0) for k in self._sos)
 
         # Beat-Erkennung (aubio) → Taktuhr nachführen

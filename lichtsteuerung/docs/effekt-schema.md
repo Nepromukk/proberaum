@@ -57,6 +57,11 @@ Frequenzbänder (in dieser Installation eingestellt):
 - `mid`: Pegel Mitten (150 Hz–2 kHz)
 - `high`: Pegel Höhen (2 kHz–10 kHz)
 
+Rollen (Pegel des lautesten zugeordneten Bands, ohne Band 0). Für Effekte, die auf eine Art Klang reagieren sollen, besser als ein einzelnes Band:
+- `synth`: Synth (Mitten)
+- `vocal`: Vocal (Mitten)
+- `hihat`: Hi-Hats (Höhen)
+
 Feste Quellen:
 - `volume`: Gesamtpegel
 - `beat`: Beat (Impuls)

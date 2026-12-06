@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
 from typing import Any
 
-from ..models import default_bands
+from ..models import ROLE_SOURCES, AudioSettings
 from .model import GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, Effect, LayerBase, Modulation
 
 BASE_FIELDS = list(LayerBase.model_fields)
@@ -82,9 +81,14 @@ def _fmt_hz(hz: float) -> str:
     return f"{hz / 1000:g} kHz" if hz >= 1000 else f"{hz:g} Hz"
 
 
-def reference_markdown(bands: Iterable[Any] | None = None) -> str:
-    """bands: Frequenzbänder aus den Audio-Einstellungen (Standard: Bass/Mitten/Höhen)."""
-    bands = list(bands) if bands is not None else default_bands()
+ROLE_NAMES = {"synth": "Synth", "vocal": "Vocal", "hihat": "Hi-Hats"}
+
+
+def reference_markdown(audio: AudioSettings | None = None) -> str:
+    """audio: Audio-Einstellungen dieser Installation (Bänder, Rollen). Ohne: Standardwerte."""
+    audio = audio or AudioSettings()
+    bands = audio.bands
+    names = {b.id: b.name for b in bands}
     parts = [
         "## Effekt (oberste Ebene)",
         _table(Effect, skip=("layers",)),
@@ -118,8 +122,13 @@ def reference_markdown(bands: Iterable[Any] | None = None) -> str:
         "Frequenzbänder (in dieser Installation eingestellt):",
         *[f"- `{b.id}`: Pegel {b.name} ({_fmt_hz(b.lo_hz)}–{_fmt_hz(b.hi_hz)})" for b in bands],
         "",
+        "Rollen (Pegel des lautesten zugeordneten Bands, ohne Band 0). Für Effekte, die auf eine Art Klang "
+        "reagieren sollen, besser als ein einzelnes Band:",
+        *[f"- `{r}`: {ROLE_NAMES[r]} ({', '.join(names[x] for x in getattr(audio, f'{r}_bands')) or 'kein Band'})"
+          for r in ROLE_SOURCES],
+        "",
         "Feste Quellen:",
-        *[f"- `{k}`: {v}" for k, v in MOD_SOURCE_LABELS.items()],
+        *[f"- `{k}`: {v}" for k, v in MOD_SOURCE_LABELS.items() if k not in ROLE_SOURCES],
         "",
         "Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. "
         "Pegel (Bänder und `volume`) liegen zwischen 0 und 1. "

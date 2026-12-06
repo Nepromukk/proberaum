@@ -7,7 +7,7 @@ Die Raum-Geometrie ist von Anfang an im Modell, genutzt wird sie ab Phase 2.
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -161,8 +161,11 @@ class BandRange(_Model):
 
 
 BAND_ID_PATTERN = r"^[a-z][a-z0-9_]{0,15}$"
+# Rollen: aus Bändern zusammengesetzte Pegel-Quellen der Effekte (lautestes der angehakten Bänder)
+ROLE_SOURCES = ("synth", "vocal", "hihat")
 # Diese Namen sind feste Modulationsquellen der Effekte und als Band-ID gesperrt
-RESERVED_SOURCES = ("volume", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4")
+RESERVED_SOURCES = ("volume", "beat", "bar", "drop", "buildup", "lfo", "random",
+                    "fader1", "fader2", "fader3", "fader4", *ROLE_SOURCES)
 MAX_BANDS = 8
 
 
@@ -236,10 +239,36 @@ class AudioSettings(_Model):
     # Welche Bänder als „Bass“ für ruhige Stelle und Drop zählen und welche für den Build-up
     section_bands: list[str] = Field(default_factory=lambda: ["bass"])
     buildup_bands: list[str] = Field(default_factory=lambda: ["mid", "high"])
+    # Rollen als eigene Quellen für Effekte (leer = Quelle liefert 0)
+    synth_bands: list[str] = Field(default_factory=lambda: ["mid"])
+    vocal_bands: list[str] = Field(default_factory=lambda: ["mid"])
+    hihat_bands: list[str] = Field(default_factory=lambda: ["high"])
     # Nur "fixed": Schwellen für die Abschnitte in dBFS
     quiet_db: float = Field(default=-30.0, ge=-120, le=0)    # ruhige Stelle: Bass-Durchschnitt (1,5 s) darunter
     buildup_db: float = Field(default=-35.0, ge=-120, le=0)  # Build-up: Build-up-Bänder (Ø 1 s) darüber
     drop_db: float = Field(default=-20.0, ge=-120, le=0)     # Drop: Bass (kurz) nach ruhiger Stelle darüber
+
+    @model_validator(mode="before")
+    @classmethod
+    def _rename_reserved(cls, data: Any) -> Any:
+        """Ältere Datenordner: Band mit einer ID, die inzwischen eine Rolle ist (z. B. "vocal"), umbenennen."""
+        if not isinstance(data, dict) or not isinstance(data.get("bands"), list):
+            return data
+        renames = {}
+        bands = []
+        for b in data["bands"]:
+            if isinstance(b, dict) and b.get("id") in ROLE_SOURCES:
+                new = f"{b['id']}_band"
+                renames[b["id"]] = new
+                b = {**b, "id": new}
+            bands.append(b)
+        if not renames:
+            return data
+        data = {**data, "bands": bands}
+        for key in ("section_bands", "buildup_bands", *(f"{r}_bands" for r in ROLE_SOURCES)):
+            if isinstance(data.get(key), list):
+                data[key] = [renames.get(x, x) for x in data[key]]
+        return data
 
     @model_validator(mode="after")
     def _check(self) -> "AudioSettings":
@@ -253,6 +282,8 @@ class AudioSettings(_Model):
             missing = [x for x in sel if x not in ids]
             if missing:
                 raise ValueError(f"Band {', '.join(missing)} für {what} gibt es nicht")
+        for role in ROLE_SOURCES:   # Rollen dürfen leer sein, gelöschte Bänder fallen still heraus
+            setattr(self, f"{role}_bands", [x for x in getattr(self, f"{role}_bands") if x in ids])
         if self.drop_db <= self.quiet_db:
             raise ValueError("Die Drop-Schwelle muss über der Schwelle für ruhige Stellen liegen")
         return self

@@ -211,7 +211,8 @@ def test_custom_bands_drive_levels_and_sections():
     sig, drop_t, _ = track(bpm=174, intro_bars=16)
     a = analyze(sig, s)
     snap = a.snapshot()
-    assert set(snap.levels) == {"sub", "bass", "mid", "high", "volume"} and set(snap.db) == set(snap.levels)
+    assert set(snap.db) == {"sub", "bass", "mid", "high", "volume"}
+    assert set(snap.levels) == set(snap.db) | {"synth", "vocal", "hihat"}   # dazu die Rollen
     drops = [e.t for e in a.events if e.kind == "drop"]
     assert len(drops) == 1 and drops[0] == pytest.approx(drop_t, abs=0.3)
     # Sub-Bass (45 Hz) landet im Sub-Band, nicht in den Höhen
@@ -221,6 +222,28 @@ def test_custom_bands_drive_levels_and_sections():
         sub.process(tone[i:i + HOP])
     db = sub.snapshot().db
     assert db["sub"] > db["mid"] + 20 and db["sub"] > db["high"] + 40
+
+
+def test_roles_are_loudest_of_their_bands():
+    """Synth/Vocal/Hi-Hats: Pegel des lautesten zugeordneten Bands, ohne Band 0."""
+    s = AudioSettings(synth_bands=["bass", "high"], vocal_bands=[], hihat_bands=["high"])
+    sig, _, _ = track(bpm=174, intro_bars=4, breakdown_bars=0, drop_bars=0)
+    a = Analyzer(SR, s)
+    for i in range(0, SR * 3, HOP):
+        a.process(sig[i:i + HOP])
+        L = a.snapshot().levels
+        assert L["synth"] == pytest.approx(max(L["bass"], L["high"]), abs=1e-3)
+        assert L["hihat"] == pytest.approx(L["high"], abs=1e-3) and L["vocal"] == 0
+
+
+def test_role_settings_and_old_band_ids():
+    # Band mit einer ID, die jetzt eine Rolle ist: wird umbenannt, Zuordnungen ziehen mit
+    s = AudioSettings(bands=bands(extra=[{"id": "vocal", "name": "Vocal", "lo_hz": 300, "hi_hz": 3000}]),
+                      vocal_bands=["vocal"], buildup_bands=["mid", "vocal"])
+    assert "vocal_band" in [b.id for b in s.bands]
+    assert s.vocal_bands == ["vocal_band"] and s.buildup_bands == ["mid", "vocal_band"]
+    # Gelöschtes Band fällt aus den Rollen heraus, ohne Fehler
+    assert AudioSettings(hihat_bands=["gibts_nicht", "high"]).hihat_bands == ["high"]
 
 
 def test_band_change_while_running_keeps_going():
