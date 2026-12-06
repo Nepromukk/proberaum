@@ -31,6 +31,7 @@ Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-E
 - **Längen in Beats/Takten**, pro Feld umschaltbar (Entscheidung Jan): Überblendzeit der Szenen, Anstieg/Abklingen der Modulationen, Mindestdauer der ruhigen Stelle und Drop-Phase. Sehr kurze Zeiten (Blitzdauer, Pegel-Anstieg) bleiben in Millisekunden. Takt-Sync zusätzlich mit ½ Schlag und 16 Takten.
 - **BPM-Erkennung:** Unter lautem Dauer-Bass (Reese) lag aubios Sicherheit unter 1,0, alle Beats wurden verworfen, die Anzeige blieb bei 174. Die Beat-Erkennung hört jetzt nur oberhalb von 1 kHz (Snare, Hi-Hats). Filter und Mindest-Sicherheit sind einstellbar.
 - Die Vorab-Analyse einer Datei wird neu gerechnet, wenn sich analyserelevante Einstellungen ändern.
+- **Git nur beim Beenden** (Entscheidung Jan): Knopf „Programm beenden“ im Editor (mit Rückfrage), sichert per Commit und lädt zu GitHub hoch. Beim Start wird Liegengebliebenes nachcommittet. Hängende Merges/Rebases zeigt der Editor als Hinweis.
 - **Effekt-Bibliothek ordnen** (Entscheidung Jan): verschachtelte Ordner und eigene Reihenfolge per Ziehen (Maus und Touch), dazu Schlagwörter am Effekt als Filter und ein Umschalter Name/zuletzt geändert. Ordner und Reihenfolge in `effect-folders.json`, die Effekt-Dateien bleiben flach (IDs ändern sich nicht, Szenen bleiben gültig). Auswahlfelder gruppieren nach Ordner.
 - Weitere Wünsche (MIDI-Eingang fürs Liveboard und virtuelles MIDI-Gerät, Live-Tab, Daten-Sync, Effektbibliothek …) stehen in der Feature-Liste im Claude-Projekt.
 
@@ -286,7 +287,7 @@ Ziel: ein komplettes DJ-Set mit vorbereitetem Lichtablauf abdecken.
 ### 13. Versionierung mit Git
 - Alle Daten (Effekte, Szenen, Sets, Geräte, MIDI-Profile, Einstellungen) liegen als JSON im Datenordner `lichtsteuerung/daten/` des proberaum-Repos
 - Änderungen nachvollziehbar, alte Stände wiederherstellbar, Abgleich zwischen Rechner zu Hause und Rechner im Raum per `git pull`/`git push`
-- Speichern im Programm legt automatisch einen Commit an, der nur den Datenordner enthält (abschaltbar)
+- Speichern schreibt sofort in die Dateien. Ein Commit (nur Datenordner) entsteht beim Beenden, danach wird hochgeladen (Entscheidung Jan, Dezember 2026). Beim Start wird Liegengebliebenes nachcommittet. Vorher gab es einen Commit pro Speichern, das scheiterte während hängender Merges bei jedem Speichern
 
 ---
 

@@ -243,7 +243,7 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 
 Ändern sich Schwellen oder Bänder, rechnet das Programm die Zeitleiste einer offenen Datei neu.
 
-**Frequenzbänder:** Karte „Frequenzbänder“ im Tab Audio. Bis zu 8 Bänder mit eigenem Bereich in Hz, Überlappungen sind erlaubt. Ab Werk Bass (30–150 Hz), Mitten (150–2000 Hz) und Höhen (2–10 kHz). Beispiel Sub: **+ Band**, Name „Sub“, 20 bis 60 Hz, Haken bei „Bass“, Speichern. Jedes Band ist danach in Effekten als Quelle „Pegel Sub“ wählbar (ID `sub`). „Bass“ heißt: zählt für ruhige Stelle, Drop und die Erkennung des Taktanfangs. „Build-up“: zählt für den Build-up. Löschst du ein Band, das Effekte nutzen, warnt das Programm vorher. Diese Modulationen liefern danach 0, bis sie umgestellt sind (im Editor steht dann „Band fehlt“).
+**Frequenzbänder:** Karte „Frequenzbänder“ im Tab Audio. Bis zu 8 Bänder mit eigenem Bereich in Hz, Überlappungen sind erlaubt. Ab Werk Bass (30–150 Hz), Mitten (150–2000 Hz) und Höhen (2–10 kHz). Beispiel Sub: **+ Band**, Name „Sub“, 20 bis 60 Hz, Haken bei „Bass“, Speichern. Jedes Band ist danach in Effekten als Quelle „Pegel Sub“ wählbar (ID `sub`). „Bass“ heißt: zählt für ruhige Stelle, Drop und die Erkennung des Taktanfangs. „Build-up“: zählt für den Build-up. **Synth, Vocal, Hi-Hats** sind Rollen: In Effekten gibt es dafür die Quellen „Synth (Rolle)“, „Vocal (Rolle)“ und „Hi-Hats (Rolle)“, jeweils der Pegel des lautesten angehakten Bands. Effekte, die an einer Rolle hängen, laufen weiter, wenn du die Bänder später umbaust. Ab Werk: Synth und Vocal = Mitten, Hi-Hats = Höhen. Bänder trennen nur nach Frequenz, ein Vocal-Band hört also auch Synths und Snare in seinem Bereich. Löschst du ein Band, das Effekte nutzen, warnt das Programm vorher. Diese Modulationen liefern danach 0, bis sie umgestellt sind (im Editor steht dann „Band fehlt“).
 
 **Längen in Beats und Takten:** Überblendzeit der Szenen, Anstieg und Abklingen von Modulationen sowie „Ruhige Stelle mindestens“ und „Drop-Phase“ haben eine Auswahl Sekunden / Beats / Takte. Beats und Takte richten sich nach dem aktuellen Tempo der Taktuhr. Takt-Sync von Ebenen, LFO und Zufall geht von ½ Schlag bis 16 Takte.
 
@@ -338,7 +338,10 @@ Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Ei
 
 Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `scenes/`.
 
-- Jede Änderung in der Oberfläche wird automatisch committet, und zwar **nur der Datenordner** (abschaltbar)
+- Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar unter Einstellungen → Daten
+- **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
+- Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst `update-windows.bat`, dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
+- Steckt Git in einem unfertigen Merge oder Rebase, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen. Bis dahin wird nur in die Dateien gespeichert
 - Nicht versioniert: `runtime.json` (letzter Zustand), `secret.json` (PIN), `recordings/` (Audio), `logs/`
 - Die Dateien sind von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld
 
@@ -348,12 +351,7 @@ Einmalig pro Rechner, sonst bricht `git pull` ab, sobald das Programm eigene Dat
 git config --global pull.rebase true
 ```
 
-Abgleich zwischen Zuhause und Proberaum:
-
-```bash
-git pull     # vorher: Änderungen vom anderen Rechner holen
-git push     # danach: eigene Änderungen hochladen
-```
+Abgleich zwischen Zuhause und Proberaum: Hochladen passiert beim Beenden. Den Stand vom anderen Rechner holt `update-windows.bat` (oder von Hand `git pull`). Hochladen von Hand geht weiter mit `git push`.
 
 ## Ohne Hardware testen
 

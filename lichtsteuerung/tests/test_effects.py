@@ -193,6 +193,16 @@ def test_custom_band_as_source_and_missing_band_is_zero():
         validate_effect({"name": "x", "layers": [{"generator": "wave", "mods": [{"param": "opacity", "source": "Sub Bass"}]}]})
 
 
+def test_prompt_lists_bands_and_roles():
+    from lichtsteuerung.models import AudioSettings
+    s = Settings(audio=AudioSettings(vocal_bands=["mid", "high"]))
+    t = build_prompt("Vocal-Glow", None, [], [], s)
+    assert "`vocal`: Vocal (Mitten, Höhen)" in t and "`bass`: Pegel Bass (30 Hz–150 Hz)" in t
+    e = eff({"generator": "gradient", "colors": ["#ffffff"], "opacity": 0,
+             "mods": [{"param": "opacity", "source": "vocal", "amount": 1, "attack": 0, "release": 0}]})
+    assert run(e, ctx=ModContext(levels={"vocal": 1.0, "volume": 0})).max() == pytest.approx(1)
+
+
 def test_new_sync_lengths():
     c = CompiledEffect(eff({"generator": "chase", "sync": "16", "speed": 1}))
     c.advance(0.02, ModContext(beat_pos=32.0))   # 8 von 16 Takten
@@ -230,7 +240,8 @@ def test_library_first_start_save_delete(tmp_path):
     lib.delete(key)
     assert not (store.path / "effects" / f"{key}.json").exists()
     if store.git_enabled:
-        log = subprocess.run(["git", "log", "--format=%s"], cwd=store.path, capture_output=True,
+        store.sync()
+        log = subprocess.run(["git", "log", "--format=%B"], cwd=store.path, capture_output=True,
                              encoding="utf-8").stdout
         assert "Effekt Glut (Kopie) angelegt" in log and "gelöscht" in log
     # Gelöschte Beispiele kommen nicht wieder
@@ -293,6 +304,13 @@ def test_schema_doc_is_up_to_date():
     from lichtsteuerung.__main__ import schema_doc_text
     doc = Path(__file__).parent.parent / "docs" / "effekt-schema.md"
     assert doc.read_text(encoding="utf-8") == schema_doc_text()
+
+
+def test_release_capped_at_11_and_old_files_still_load():
+    from lichtsteuerung.effects.model import Modulation
+    assert Modulation.model_json_schema()["properties"]["release"]["maximum"] == 11
+    assert Modulation(param="opacity", source="bass", release=20).release == 11   # alte Datei mit 20 s
+    assert Modulation(param="opacity", source="bass", release=0.35).release == 0.35
 
 
 # ---------- Ordner, Reihenfolge, Schlagwörter ----------

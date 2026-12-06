@@ -484,6 +484,23 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         tl = core.audio.timeline()
         return jsonify(timeline=tl, analysis=core.audio.status()["analysis"])
 
+    @app.post("/api/quit")
+    def api_quit():
+        """Knopf „Programm beenden“ im Editor: Daten sichern, Autostart-Wächter anhalten, beenden."""
+        stop = app.config.get("SHUTDOWN")
+        if stop is None:
+            return jsonify(error="Beenden ist hier nicht verfügbar"), 503
+        result = core.sync_data()
+        # Läuft das Programm per Autostart, startet der Wächter es sonst gleich wieder
+        stop_flag = core.store.path / "logs" / "STOP"
+        try:
+            stop_flag.parent.mkdir(parents=True, exist_ok=True)
+            stop_flag.touch()
+        except OSError:
+            pass
+        threading.Timer(0.5, stop).start()   # erst antworten, dann beenden
+        return jsonify(result)
+
     @app.post("/api/shutdown")
     def api_shutdown():
         # Nur vom eigenen Rechner aus (für "service uninstall"), nie aus dem Netz
@@ -492,6 +509,9 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         stop = app.config.get("SHUTDOWN")
         if stop is None:
             return jsonify(error="Nicht verfügbar"), 503
+        # Update-Skript und „service uninstall“: nur committen, nicht hochladen. Das Skript holt gleich
+        # danach den neuen Stand, hochgeladen wird beim nächsten normalen Beenden.
+        core.push_on_exit = False
         stop()
         return jsonify(ok=True)
 

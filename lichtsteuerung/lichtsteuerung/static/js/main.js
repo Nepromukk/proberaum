@@ -43,6 +43,13 @@ function initHeader() {
   $("#previewToggle").checked = previewOn();
   $("#previewToggle").addEventListener("change", (e) => setPreview(e.target.checked));
   $("#blackout").addEventListener("click", () => action("blackout.toggle"));
+  $("#quitBtn").addEventListener("click", quitProgram);
+  on("state", () => {
+    const msg = store.state.git_problem;
+    const box = $("#gitProblem");
+    box.hidden = !msg;
+    if (msg) box.textContent = `Git-Problem: ${msg} Bis dahin werden Änderungen nur in die Dateien gespeichert, nicht in Git.`;
+  });
   on("live", (l) => {
     const eng = (l && l.engine) || {};
     const rt = eng.runtime || {};
@@ -66,6 +73,38 @@ function initHeader() {
       if (off.length) $("#groupsAllOn").addEventListener("click", () => off.forEach((g) => action("group.set", { group: g, on: true })));
     }
   });
+}
+
+// ---------- Programm beenden ----------
+
+async function quitProgram() {
+  const git = store.state && store.state.settings.git;
+  const what = !store.state || !store.state.git || !git.auto_commit ? ""
+    : git.push ? " Vorher werden die Daten in Git gesichert und zu GitHub hochgeladen." : " Vorher werden die Daten in Git gesichert.";
+  if (!confirm(`Programm beenden?${what}\n\nDie Lampen fallen danach nach ein paar Sekunden auf ihr Grundlicht zurück. `
+    + "Neu starten mit start-windows.bat (Autostart: beim nächsten Windows-Start).")) return;
+  const box = document.createElement("div");
+  box.className = "quit-overlay";
+  box.innerHTML = `<div class="card"><h2>Programm wird beendet …</h2><p class="muted">Daten werden gesichert${git && git.push ? " und hochgeladen" : ""}. Das kann ein paar Sekunden dauern.</p></div>`;
+  document.body.append(box);
+  let r;
+  try { r = await api("POST", "/api/quit"); }
+  catch (e) {
+    box.querySelector(".card").innerHTML = `<h2>Beenden ging nicht</h2><p class="bad">${esc(e.message)}</p>
+      <div class="row end"><button class="btn" id="quitClose">Schließen</button></div>`;
+    $("#quitClose").addEventListener("click", () => box.remove());
+    return;
+  }
+  const lines = [];
+  if (r.skipped) lines.push(`<p class="muted">Git-Sicherung ist ausgeschaltet (Einstellungen → Daten).</p>`);
+  else if (r.error) lines.push(`<p class="bad">Daten nicht in Git gesichert: ${esc(r.error)}</p><p class="muted">Die Dateien selbst sind gespeichert.</p>`);
+  else {
+    lines.push(`<p class="ok">${r.committed ? "Daten in Git gesichert." : "Keine neuen Änderungen, in Git ist alles aktuell."}</p>`);
+    if (r.pushed === true) lines.push(`<p class="ok">Zu GitHub hochgeladen.</p>`);
+    else if (r.push_error) lines.push(`<p class="bad">Nicht hochgeladen: ${esc(r.push_error)}</p>`);
+  }
+  box.querySelector(".card").innerHTML = `<h2>Programm beendet</h2>${lines.join("")}
+    <p class="muted small">Neu starten mit start-windows.bat, per Autostart beim nächsten Windows-Start. Dieses Fenster kann zu.</p>`;
 }
 
 // ---------- Raum ----------
