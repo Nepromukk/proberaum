@@ -342,7 +342,8 @@ Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.j
 - **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
 - Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst `update-windows.bat`, dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
 - Steckt Git in einem unfertigen Merge oder Rebase, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen. Bis dahin wird nur in die Dateien gespeichert
-- Nicht versioniert: `runtime.json` (letzter Zustand), `secret.json` (PIN), `recordings/` (Audio), `logs/`
+- **Nur für diesen Rechner:** `local-settings.json` mit Soundkarte (Eingang, Ausgabe, ASIO/Exklusiv), Verstärkung, Licht-Vorlauf, „Live-Eingang beim Start“, Port der Oberfläche und den beiden Git-Schaltern. Die Datei ist nicht in Git, damit jeder Rechner seine eigene Soundkarte behält. Beim ersten Start übernimmt das Programm diese Werte aus `settings.json` und nimmt sie dort heraus
+- Nicht versioniert: `local-settings.json`, `runtime.json` (letzter Zustand), `secret.json` (PIN), `recordings/` (Audio), `logs/`
 - Die Dateien sind von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld
 
 Einmalig pro Rechner, sonst bricht `git pull` ab, sobald das Programm eigene Daten-Commits gemacht hat und neuer Code dazukommt:

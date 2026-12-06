@@ -90,6 +90,7 @@ function render() {
     <h3 class="full">Daten</h3>
     <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" name="auto_commit" ${s.git.auto_commit ? "checked" : ""}> Beim Beenden Daten in Git sichern</label>
     <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" name="git_push" ${s.git.push ? "checked" : ""}> … und zu GitHub hochladen</label>
+    <p class="full muted small">Diese zwei Schalter gelten nur für diesen Rechner (Datei local-settings.json im Datenordner, nicht in Git). Ebenso Soundkarte, Verstärkung und Licht-Vorlauf im Audio-Tab.</p>
     <div class="full row end"><button class="btn primary" type="submit">Einstellungen speichern</button></div>`;
   $("#dataInfo").textContent = `Datenordner: ${store.state.data_dir} · Git: ${store.state.git ? "aktiv" : "nicht verfügbar"}`;
 }

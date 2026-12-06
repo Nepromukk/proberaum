@@ -1,6 +1,8 @@
 """Datenordner: JSON-Dateien in einem Git-Repository.
 
 - devices.json, psus.json, settings.json  → versioniert
+- local-settings.json                     → Einstellungen nur für diesen Rechner (Soundkarte, Port, Git),
+                                            nicht versioniert, überschreibt die Werte aus settings.json
 
 Git: Gespeichert wird sofort in die Dateien, committet nur einmal beim Beenden des Programms
 (und beim Start, falls vom letzten Mal etwas liegen geblieben ist, z. B. nach hartem Beenden).
@@ -25,7 +27,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from .models import DevicesFile, Psu, PsusFile, Device, Settings
+from .models import LOCAL_SETTING_KEYS, DevicesFile, Psu, PsusFile, Device, Settings
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +41,51 @@ secret.json
 recordings/
 # Logs des Dienstes
 logs/
+# Einstellungen nur für diesen Rechner (Soundkarte, Port, Git)
+local-settings.json
 """
+
+LOCAL_FILE = "local-settings.json"
+
+
+def _get(d: dict, path: str) -> tuple[bool, Any]:
+    cur: Any = d
+    for k in path.split("."):
+        if not isinstance(cur, dict) or k not in cur:
+            return False, None
+        cur = cur[k]
+    return True, cur
+
+
+def _set(d: dict, path: str, value: Any) -> None:
+    *parents, last = path.split(".")
+    for k in parents:
+        d = d.setdefault(k, {})
+    d[last] = value
+
+
+def _drop(d: dict, path: str) -> bool:
+    *parents, last = path.split(".")
+    for k in parents:
+        if not isinstance(d, dict) or k not in d:
+            return False
+        d = d[k]
+    if isinstance(d, dict) and last in d:
+        del d[last]
+        return True
+    return False
+
+
+def split_settings(data: dict) -> tuple[dict, dict]:
+    """(gemeinsam, nur dieser Rechner) aus einem vollständigen Einstellungs-Dict."""
+    shared = json.loads(json.dumps(data))
+    local: dict = {}
+    for key in LOCAL_SETTING_KEYS:
+        found, value = _get(shared, key)
+        if found:
+            _set(local, key, value)
+            _drop(shared, key)
+    return shared, local
 
 
 class DataError(Exception):
@@ -64,7 +110,47 @@ class DataStore:
     # ---------- Laden ----------
 
     def load_settings(self) -> Settings:
-        return self._load("settings.json", Settings, Settings())
+        """settings.json (gemeinsam) + local-settings.json (nur dieser Rechner).
+
+        Beim ersten Start mit dieser Aufteilung wandern die Rechner-Werte aus settings.json in die lokale
+        Datei. Stehen sie (z. B. nach git pull von einem älteren Stand) wieder in settings.json, gewinnt
+        die lokale Datei und settings.json wird bereinigt.
+        """
+        p = self.path / "settings.json"
+        if not p.exists():
+            settings = Settings()
+            self.save_settings(settings, "settings.json angelegt")
+            return settings
+        raw = self._read_settings_file(p)
+        lp = self.path / LOCAL_FILE
+        local = self._read_settings_file(lp) if lp.exists() else None
+        shared, from_shared = split_settings(raw)
+        if local is None:
+            local = from_shared
+            self._write_json(LOCAL_FILE, local)
+            if from_shared:
+                log.info("Rechner-Einstellungen (Soundkarte, Port, Git) nach %s übernommen", LOCAL_FILE)
+        merged = json.loads(json.dumps(shared))
+        for key in LOCAL_SETTING_KEYS:
+            found, value = _get(local, key)
+            if found:
+                _set(merged, key, value)
+        try:
+            settings = Settings.model_validate(merged)
+        except ValidationError as e:
+            raise DataError(f"{p} bzw. {lp}: ungültige Werte:\n{e}") from e
+        if from_shared:   # settings.json ohne Rechner-Werte neu schreiben
+            self._save("settings.json", shared, "Rechner-Einstellungen aus settings.json entfernt (jetzt lokal)")
+        return settings
+
+    def _read_settings_file(self, p: Path) -> dict:
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as e:
+            raise DataError(f"{p}: kein gültiges JSON (Zeile {e.lineno}): {e.msg}") from e
+        if not isinstance(raw, dict):
+            raise DataError(f"{p}: Objekt erwartet")
+        return raw
 
     def load_devices(self) -> list[Device]:
         return self._load("devices.json", DevicesFile, DevicesFile()).devices
@@ -100,7 +186,9 @@ class DataStore:
     # ---------- Speichern ----------
 
     def save_settings(self, settings: Settings, message: str = "Einstellungen geändert") -> None:
-        self._save("settings.json", settings.model_dump(mode="json"), message)
+        shared, local = split_settings(settings.model_dump(mode="json"))
+        self._write_json(LOCAL_FILE, local)   # nicht versioniert, kein Commit
+        self._save("settings.json", shared, message)
 
     def save_devices(self, devices: list[Device], message: str = "Geräte geändert") -> None:
         data = DevicesFile(devices=devices).model_dump(mode="json")
@@ -303,11 +391,12 @@ class DataStore:
         res["pushed"], res["push_error"] = False, msg
 
     def _git_setting(self, key: str) -> bool:
-        p = self.path / "settings.json"
-        try:
-            return bool(json.loads(p.read_text(encoding="utf-8"))["git"][key])
-        except (OSError, ValueError, KeyError, TypeError):
-            return True
+        for name in (LOCAL_FILE, "settings.json"):   # lokale Datei zuerst, ältere settings.json als Rückfall
+            try:
+                return bool(json.loads((self.path / name).read_text(encoding="utf-8"))["git"][key])
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return True
 
     @property
     def auto_commit(self) -> bool:

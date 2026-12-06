@@ -316,6 +316,15 @@ class LiveSettings(_Model):
     strobe_effect: str = Field(default="strobo", min_length=1)
 
 
+# Einstellungen, die nur für einen Rechner gelten (Soundkarte, Port, Git-Verhalten).
+# Sie liegen in local-settings.json, die Git ignoriert, und wandern nicht über GitHub mit.
+LOCAL_SETTING_KEYS: tuple[str, ...] = (
+    "audio.source", "audio.input_device", "audio.output_device", "audio.play_output", "audio.gain_db",
+    "audio.wasapi_exclusive", "audio.asio", "audio.latency_comp_ms",
+    "web.host", "web.port", "git.auto_commit", "git.push",
+)
+
+
 class Settings(_Model):
     version: int = 1
     # Bildrate der Ausgabe an die Geräte
