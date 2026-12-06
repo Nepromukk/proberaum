@@ -15,6 +15,7 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Andere Programme steuern:** Die Lichtsteuerung sendet Beat, Takt-Eins, Drop, Build-up, ruhige Stellen, Szenenwechsel und die Live-Knöpfe als MIDI-Noten, auf Wunsch auch das Tempo als MIDI Clock. So reagieren z. B. Visualizer wie Milkwave oder NestDrop auf dieselbe Musik-Analyse. Unter Windows braucht es dafür einmal einen Loopback-Anschluss (steht im README).
 
 ### Bedienung
+- **Wunschliste:** Glühbirnen-Knopf oben rechts. Ideen und Dinge, die stören, sofort eintragen, abhaken, bearbeiten. Die Liste liegt im Datenordner und kommt beim Beenden mit auf GitHub.
 - **Neuigkeiten-Fenster:** Nach einem Update zeigt der Editor einmal, was neu ist. Danach jederzeit über das Megafon-Symbol oben rechts.
 - **Programm beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert die Daten, lädt sie zu GitHub hoch und beendet das Programm. Danach steht da, ob alles geklappt hat.
 - **Schalter „3D-Vorschau“:** Spart Rechenleistung, wenn du die Live-Vorschau im Browser nicht brauchst. Die Lampen laufen unverändert weiter.

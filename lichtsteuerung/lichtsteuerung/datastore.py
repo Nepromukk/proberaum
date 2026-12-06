@@ -216,6 +216,16 @@ class DataStore:
     def write_json(self, rel: str, data: Any, message: str) -> None:
         self._save(rel, data, message)
 
+    def write_text(self, rel: str, text: str, message: str) -> None:
+        """Textdatei (z. B. Markdown) im Datenordner schreiben, wird beim Beenden mit committet."""
+        with self._lock:
+            target = self.path / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            tmp = target.with_suffix(target.suffix + ".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, target)
+            self._commit(message)
+
     def commit(self, message: str) -> None:
         with self._lock:
             self._commit(message)

@@ -391,3 +391,42 @@ Einleitung
     assert sample[0] == {"date": "7. Dezember 2026", "title": "Test", "intro": "Einleitung",
                          "groups": [{"name": "Audio", "items": ["**A:** eins weiter", "zwei"]}]}
     assert sample[1]["groups"] == [{"name": "", "items": ["ohne Bereich"]}]
+
+
+# ---------- Wunschliste ----------
+
+def test_wishes_roundtrip_and_hand_edits(tmp_path):
+    from lichtsteuerung import wishes as W
+    store = DataStore(tmp_path / "daten", use_git=False)
+    w = W.Wishes(store)
+    assert w.list() == []
+    w.add("  Strobo   nur auf die Röhren ")
+    items = w.add("MIDI-Fader für Master")
+    assert items[0]["text"] == "Strobo nur auf die Röhren" and not items[0]["done"] and len(items[0]["date"]) == 10
+    text = (store.path / W.FILE).read_text(encoding="utf-8")
+    assert "- [ ] " in text and "Strobo nur auf die Röhren" in text and text.startswith("# Wunschliste")
+    # Von Hand: abhaken, neue Zeile ohne Datum, Kommentar dazwischen
+    (store.path / W.FILE).write_text(text.replace("\n- [ ] 2", "\n- [x] 2", 1) + "Notiz\n* [ ] ohne Datum\n", encoding="utf-8")
+    items = w.list()
+    assert [i["done"] for i in items] == [True, False, False] and items[2] == {"done": False, "date": "", "text": "ohne Datum"}
+    items[1]["done"] = True
+    w.replace(items)
+    assert [i["done"] for i in w.list()] == [True, True, False]
+    with pytest.raises(ValueError, match="leer"):
+        w.add("   ")
+    with pytest.raises(ValueError, match="Datum"):
+        w.replace([{"text": "x", "date": "6.12."}])
+
+
+def test_wishes_api(tmp_path):
+    from lichtsteuerung.app import create_app
+    from lichtsteuerung.core import Core
+    core = Core(tmp_path / "daten", use_git=False)
+    app, _ = create_app(core)
+    c = app.test_client()
+    assert c.post("/api/wishes", json={"text": "Mehr Nebel"}).status_code == 201
+    assert c.post("/api/wishes", json={"text": ""}).status_code == 400
+    items = c.get("/api/wishes").json["items"]
+    items[0]["done"] = True
+    assert c.put("/api/wishes", json={"items": items}).json["items"][0]["done"] is True
+    assert "- [x]" in (core.store.path / "wuensche.md").read_text(encoding="utf-8")
