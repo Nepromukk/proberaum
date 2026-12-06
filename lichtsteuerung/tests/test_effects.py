@@ -193,6 +193,16 @@ def test_custom_band_as_source_and_missing_band_is_zero():
         validate_effect({"name": "x", "layers": [{"generator": "wave", "mods": [{"param": "opacity", "source": "Sub Bass"}]}]})
 
 
+def test_prompt_lists_bands_and_roles():
+    from lichtsteuerung.models import AudioSettings
+    s = Settings(audio=AudioSettings(vocal_bands=["mid", "high"]))
+    t = build_prompt("Vocal-Glow", None, [], [], s)
+    assert "`vocal`: Vocal (Mitten, Höhen)" in t and "`bass`: Pegel Bass (30 Hz–150 Hz)" in t
+    e = eff({"generator": "gradient", "colors": ["#ffffff"], "opacity": 0,
+             "mods": [{"param": "opacity", "source": "vocal", "amount": 1, "attack": 0, "release": 0}]})
+    assert run(e, ctx=ModContext(levels={"vocal": 1.0, "volume": 0})).max() == pytest.approx(1)
+
+
 def test_new_sync_lengths():
     c = CompiledEffect(eff({"generator": "chase", "sync": "16", "speed": 1}))
     c.advance(0.02, ModContext(beat_pos=32.0))   # 8 von 16 Takten

@@ -360,7 +360,7 @@ function sourceSpec(spec, current) {
   const bands = store.state.settings.audio.bands || [];
   const labels = { ...Object.fromEntries(bands.map((b) => [b.id, `Pegel ${b.name}`])), ...(spec.labels || {}) };
   // Feste Quellen in sinnvoller Reihenfolge (der Server liefert sie alphabetisch)
-  const order = ["volume", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4"];
+  const order = ["volume", "synth", "vocal", "hihat", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4"];
   const fixed = Object.keys(spec.labels || {}).sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
   const options = [...bands.map((b) => b.id), ...fixed];
   if (current && !options.includes(current)) {
