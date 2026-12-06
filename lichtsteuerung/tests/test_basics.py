@@ -315,3 +315,52 @@ def test_unfinished_merge_is_reported_instead_of_failing(repo_with_remote):
     r = store.sync()
     assert not r["committed"] and "git merge --abort" in r["error"]
     assert DataStore(clone / "lichtsteuerung" / "daten").load_devices()[0].id == "a"   # Datei ist gespeichert
+
+
+# ---------- Einstellungen nur für diesen Rechner ----------
+
+def test_machine_settings_stay_local_and_migrate(tmp_path):
+    import json
+    data = tmp_path / "daten"
+    data.mkdir()
+    # alte settings.json mit Rechner-Werten drin (vor der Aufteilung bzw. frisch vom anderen Rechner gepullt)
+    old = Settings().model_dump(mode="json")
+    old["audio"]["input_device"] = "MOTU M2"
+    old["audio"]["latency_comp_ms"] = 42
+    old["web"]["port"] = 8081
+    old["fps"] = 50
+    (data / "settings.json").write_text(json.dumps(old), encoding="utf-8")
+    store = DataStore(data, use_git=False)
+    s = store.load_settings()
+    assert s.audio.input_device == "MOTU M2" and s.web.port == 8081 and s.fps == 50
+    shared = json.loads((data / "settings.json").read_text(encoding="utf-8"))
+    local = json.loads((data / "local-settings.json").read_text(encoding="utf-8"))
+    assert "input_device" not in shared["audio"] and "port" not in shared["web"] and shared["fps"] == 50
+    assert local["audio"]["input_device"] == "MOTU M2" and local["audio"]["latency_comp_ms"] == 42
+
+    # Der andere Rechner schiebt seine Werte per git pull wieder in settings.json: die lokalen gewinnen
+    other = dict(shared)
+    other["audio"] = {**shared["audio"], "input_device": "Realtek", "gain_db": 6}
+    other["fps"] = 30
+    (data / "settings.json").write_text(json.dumps(other), encoding="utf-8")
+    s = DataStore(data, use_git=False).load_settings()
+    assert s.audio.input_device == "MOTU M2" and s.audio.gain_db == 0 and s.fps == 30
+    assert "input_device" not in json.loads((data / "settings.json").read_text(encoding="utf-8"))["audio"]
+
+    # Speichern teilt wieder auf
+    s.audio.input_device = "Focusrite"
+    s.room.width_m = 7
+    store.save_settings(s)
+    assert json.loads((data / "local-settings.json").read_text(encoding="utf-8"))["audio"]["input_device"] == "Focusrite"
+    assert json.loads((data / "settings.json").read_text(encoding="utf-8"))["room"]["width_m"] == 7
+
+
+def test_local_settings_are_git_ignored(tmp_path):
+    if not shutil.which("git"):
+        pytest.skip("git fehlt")
+    store = DataStore(tmp_path / "daten")
+    store.load_settings()
+    assert "local-settings.json" in (store.path / ".gitignore").read_text(encoding="utf-8")
+    store.sync()
+    tracked = subprocess.run(["git", "ls-files"], cwd=store.path, capture_output=True, text=True).stdout
+    assert "settings.json" in tracked and "local-settings.json" not in tracked
