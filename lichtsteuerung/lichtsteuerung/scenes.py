@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .datastore import DataStore
 from .library import Library
+from .timing import TimeUnit
 
 
 class SceneEntry(BaseModel):
@@ -28,7 +29,8 @@ class Scene(BaseModel):
     version: int = 1
     name: str = Field(min_length=1, max_length=60)
     description: str = Field("", max_length=300)
-    fade_s: float = Field(2.0, ge=0, le=60, description="Überblendzeit beim Aktivieren")
+    fade_s: float = Field(2.0, ge=0, le=64, description="Überblendzeit beim Aktivieren, in der Einheit fade_unit")
+    fade_unit: TimeUnit = Field("s", description="Sekunden, Beats oder Takte")
     color: str = Field("#ff7a30", pattern=r"^#[0-9a-fA-F]{6}$", description="Farbe des Knopfs in der Live-Ansicht")
     entries: list[SceneEntry] = Field(default_factory=list, max_length=128)
     # Namen der Fader 1–4 in der Live-Ansicht, z. B. "Intensität". Leer = "Fader N"
@@ -72,6 +74,6 @@ class SceneLibrary(Library[Scene]):
         super().__init__(store, _parse, lambda s: s.model_dump(mode="json", exclude_none=True))
 
     def list(self) -> list[dict[str, Any]]:
-        return [{"id": k, "name": s.name, "description": s.description, "fade_s": s.fade_s,
+        return [{"id": k, "name": s.name, "description": s.description, "fade_s": s.fade_s, "fade_unit": s.fade_unit,
                  "color": s.color, "entries": [e.model_dump(exclude_none=True) for e in s.entries], "faders": list(s.faders)}
                 for k, s in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower())]

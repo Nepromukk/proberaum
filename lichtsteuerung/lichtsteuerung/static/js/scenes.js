@@ -1,6 +1,6 @@
 // Tab „Szenen": Szenen als große Knöpfe (mit Überblendung aktivieren) und Szenen-Editor.
 
-import { $, action, api, esc, icon, on, store, targetLabel, targetOptions, toast } from "./core.js";
+import { $, action, api, esc, icon, on, store, targetLabel, targetOptions, toast, unitSelect, unitShort } from "./core.js";
 
 let scenes = [];
 let effects = [];
@@ -57,7 +57,7 @@ function renderButtons() {
     <button class="scene-btn ${s.id === live.active ? "active" : ""}" data-scene="${esc(s.id)}" style="--c:${esc(s.color)}" title="${esc(s.description)}" aria-pressed="${s.id === live.active}">
       ${s.id === live.active ? icon("check", "check-mark") : ""}
       <span class="scene-name">${esc(s.name)}</span>
-      <span class="scene-sub">${s.entries.length} Zuweisung${s.entries.length === 1 ? "" : "en"} · ${s.fade_s} s</span>
+      <span class="scene-sub">${s.entries.length} Zuweisung${s.entries.length === 1 ? "" : "en"} · ${s.fade_s} ${unitShort(s.fade_unit)}</span>
       ${s.id === live.active && live.modified ? '<span class="badge warn">geändert</span>' : ""}
     </button>`).join("") || `<p class="muted">Noch keine Szenen.</p>`;
 }
@@ -91,7 +91,7 @@ function renderEditor() {
   box.innerHTML = `
     <div class="grid-form compact2">
       <label>Name<input data-f="name" value="${esc(s.name)}"></label>
-      <label>Überblendung (s)<input type="number" data-f="fade_s" min="0" max="60" step="0.1" value="${s.fade_s}"></label>
+      <label>Überblendung<span class="with-unit"><input type="number" data-f="fade_s" min="0" max="64" step="0.1" value="${s.fade_s}">${unitSelect('data-f="fade_unit"', s.fade_unit)}</span></label>
       <label>Farbe des Knopfs<input type="color" data-f="color" value="${esc(s.color)}"></label>
       <label class="full">Beschreibung<input data-f="description" value="${esc(s.description)}"></label>
     </div>

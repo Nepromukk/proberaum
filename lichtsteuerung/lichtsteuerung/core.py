@@ -20,7 +20,8 @@ from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
 from .effects import docs as effect_docs
 from .effects.library import EffectLibrary, EffectNotFound, faders_used
-from .effects.model import Effect, compact
+from .effects.model import MOD_SOURCE_LABELS, Effect, compact
+from .timing import to_seconds
 from .effects.presets import Preset, PresetError, PresetNotFound, PresetStore
 from .effects.presets import apply as apply_preset
 from .effects.presets import diff as preset_diff
@@ -52,7 +53,8 @@ def _validation_message(e: ValidationError) -> str:
     parts = []
     for err in e.errors():
         loc = ".".join(str(x) for x in err["loc"])
-        parts.append(f"{loc}: {err['msg']}" if loc else err["msg"])
+        msg = err["msg"].removeprefix("Value error, ")   # Text aus eigenen Prüfungen ohne pydantic-Vorsatz
+        parts.append(f"{loc}: {msg}" if loc else msg)
     return "; ".join(parts)
 
 
@@ -659,7 +661,29 @@ class Core:
             data = extract_json(text)
         except EffectError as e:
             raise ConfigError("; ".join(e.errors)) from e
-        return self.parse_effect(data, lenient=True)
+        effect, warnings = self.parse_effect(data, lenient=True)
+        return effect, warnings + self.unknown_sources(effect)
+
+    @staticmethod
+    def _sources(effect: Effect) -> set[str]:
+        return {m.source for holder in (effect, *effect.layers) for m in holder.mods}
+
+    def unknown_sources(self, effect: Effect) -> list[str]:
+        """Hinweise auf Quellen, die weder ein Band noch eine feste Quelle sind (liefern 0)."""
+        known = {b.id for b in self.settings.audio.bands} | set(MOD_SOURCE_LABELS)
+        return [f"Quelle „{x}“ gibt es nicht (kein Frequenzband in den Audio-Einstellungen), sie liefert 0"
+                for x in sorted(self._sources(effect) - known)]
+
+    def band_usage(self) -> dict[str, list[str]]:
+        """Welche Effekte (samt Presets) welches Band als Quelle nutzen, für die Warnung beim Löschen."""
+        out: dict[str, list[str]] = {}
+        fixed = set(MOD_SOURCE_LABELS)
+        for e in self.effects.list():
+            for pid, eff in self._variants(e["id"]).items():
+                name = eff.name   # Preset-Varianten heißen „Effekt – Preset“
+                for src in sorted(self._sources(eff) - fixed):
+                    out.setdefault(src, []).append(name)
+        return out
 
     def save_effect(self, data: dict[str, Any], effect_id: str | None = None) -> tuple[str, Effect]:
         effect, _ = self.parse_effect(data, lenient=False)
@@ -685,7 +709,7 @@ class Core:
             self._check_target(target)
         effect, warnings = self.parse_effect(data, lenient=True)
         self.engine.set_draft(target or "*", effect)
-        return warnings
+        return warnings + self.unknown_sources(effect)
 
     def effect_prompt(self, wish: str, current: dict[str, Any] | None) -> str:
         cur = self.parse_effect(current, lenient=True)[0] if current else None
@@ -742,7 +766,8 @@ class Core:
             except (ConfigError, NotFound) as err:
                 warnings.append(f"{e.target}: {err}, läuft ohne Preset")
                 assignments[e.target] = ({"effect": e.effect}, base)
-        self.engine.set_assignments(assignments, scene.fade_s if fade_s is None else max(0.0, float(fade_s)))
+        fade = to_seconds(scene.fade_s, scene.fade_unit, self.audio.tracker.bpm) if fade_s is None else max(0.0, float(fade_s))
+        self.engine.set_assignments(assignments, fade)
         self.engine.set_freeze(False)   # sonst bliebe die neue Szene unsichtbar
         self.active_scene, self.scene_modified = scene_id, False
         self._runtime_changed()

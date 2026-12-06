@@ -1,9 +1,23 @@
 // Tab „Audio": Quelle, Analyse (Pegel, BPM, Abschnitt), Tap-Tempo, Aufnahme, Dateien mit Zeitleiste,
 // Fader und Feineinstellung. Dazu BPM/Beat-Anzeige und Tap in der Kopfzeile.
 
-import { $, $$, action, api, debounce, esc, icon, on, store, toast } from "./core.js";
+import { $, $$, action, api, debounce, esc, icon, on, store, toast, unitSelect } from "./core.js";
 
 const SECTION_LABELS = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", buildup: "Build-up", drop: "DROP" };
+// Fester Pegelmodus: Anzeige von -72 bis 0 dBFS
+const DB_MIN = -72, DB_MAX = 0;
+// Messwerte der Abschnitts-Erkennung und ihre Schwelle (Richtung: Schwelle unter- bzw. überschritten)
+// Beschriftung mit den Namen der Bänder, die für ruhige Stelle/Drop bzw. Build-up zählen
+const SECTION_ROWS = [
+  { key: "bass_slow_db", label: (b, _) => `${b} Ø 1,5 s`, mark: "quiet", setting: "quiet_db", below: true, title: "Ruhige Stelle, wenn der Durchschnitt unter dem blauen Strich liegt" },
+  { key: "hm_db", label: (_, h) => `${h} Ø 1 s`, mark: "buildup", setting: "buildup_db", below: false, title: "Build-up (nur in einer ruhigen Stelle), wenn der Pegel über dem gelben Strich liegt" },
+  { key: "bass_fast_db", label: (b, _) => `${b} kurz`, mark: "drop", setting: "drop_db", below: false, title: "Drop (nur nach einer ruhigen Stelle), wenn der Pegel über den roten Strich springt" },
+];
+const bandNames = (a, ids) => ids.map((id) => (a.bands.find((b) => b.id === id) || { name: id }).name).join("+");
+// Pegel-Zeilen: alle Bänder plus Gesamtpegel
+const levelRows = (a) => [...a.bands.map((b) => ({ id: b.id, name: b.name, lo_db: b.lo_db, hi_db: b.hi_db })),
+  { id: "volume", name: "Gesamt", ...a.volume_range }];
+let meterSig = "";
 let audio = null;          // letzter Audio-Status
 let audioAt = 0;           // Empfangszeitpunkt (performance.now)
 let timeline = null;
@@ -78,7 +92,191 @@ export function initAudio() {
     action("fader.set", { index: +el.dataset.fader, value: parseFloat(el.value) })));
 
   $("#audioSettings").addEventListener("submit", saveTuning);
+  $("#levelMode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (b) saveAudio({ level_mode: b.dataset.mode });
+  });
+  bindBands();
   requestAnimationFrame(animate);
+}
+
+// ---------- Fester Pegelmodus: Pegel in dBFS mit Bereichen und Schwellen ----------
+
+const dbPos = (db) => `${(Math.min(1, Math.max(0, (db - DB_MIN) / (DB_MAX - DB_MIN))) * 100).toFixed(2)}%`;
+const fmtDb = (db) => (db <= -119 ? "–" : `${db.toFixed(0)} dB`);
+
+/** Pegelanzeigen passend zu den Bändern bauen (nur wenn sich Bänder oder Auswahl geändert haben). */
+function buildMeters() {
+  const a = store.state.settings.audio;
+  const sig = JSON.stringify([a.bands.map((b) => [b.id, b.name]), a.section_bands, a.buildup_bands]);
+  if (sig === meterSig) return;
+  meterSig = sig;
+  const rows = levelRows(a);
+  $("#autoMeters").innerHTML = rows.map((r) =>
+    `<label>${esc(r.name)}<span class="meter"><i data-lvl="${esc(r.id)}"></i></span></label>`).join("");
+  const row = (key, label, title, inner) => `
+    <div class="dbm" data-dbm="${esc(key)}" title="${esc(title)}"><span>${esc(label)}</span>
+      <span class="dbm-track">${inner}<i class="bar"></i></span><span class="readout"></span></div>`;
+  const ticks = [];
+  for (let d = DB_MIN; d <= DB_MAX; d += 24) ticks.push(`<span style="left:${dbPos(d)}">${d}</span>`);
+  const bass = bandNames(a, a.section_bands), hm = bandNames(a, a.buildup_bands);
+  $("#dbMeters").innerHTML = `
+    <div class="dbm"><span></span><span class="dbm-scale">${ticks.join("")}</span><span class="readout">dBFS</span></div>`
+    + rows.map((r) => row(r.id, r.name, "Grau: Bereich, der für die Effekte 0 bis 100 % ergibt", `<i class="range"></i>`)).join("")
+    + `<h4>Abschnitte</h4>`
+    + SECTION_ROWS.map((r) => row(r.key, r.label(bass, hm), r.title, `<i class="mark ${r.mark}"></i>`)).join("")
+    + `<p class="muted small">Grau = Bereich für 0–100 %. Striche = Schwellen: blau ruhige Stelle, gelb Build-up, rot Drop. Der Balken färbt sich, wenn die Schwelle gerade greift. Einstellen unter „Feineinstellung“ und „Frequenzbänder“.</p>`;
+}
+
+function renderDbMeters(a) {
+  const st = store.state.settings.audio;
+  for (const r of levelRows(st)) {
+    const el = $(`[data-dbm="${CSS.escape(r.id)}"]`);
+    if (!el) continue;
+    const db = a.db && a.db[r.id] != null ? a.db[r.id] : DB_MIN;
+    el.querySelector(".range").style.left = dbPos(r.lo_db);
+    el.querySelector(".range").style.width = `calc(${dbPos(r.hi_db)} - ${dbPos(r.lo_db)})`;
+    el.querySelector(".bar").style.width = dbPos(db);
+    el.querySelector(".readout").textContent = db <= -119 ? "–" : `${db.toFixed(0)} dB · ${Math.round((a.levels[r.id] || 0) * 100)} %`;
+  }
+  // Farbig nur, wenn die Schwelle gerade zählt: Build-up und Drop gibt es nur nach einer ruhigen Stelle
+  const armed = ["breakdown", "buildup"].includes(a.section);
+  const counts = { quiet: true, buildup: armed, drop: armed || a.section === "drop" };
+  for (const r of SECTION_ROWS) {
+    const el = $(`[data-dbm="${r.key}"]`);
+    if (!el) continue;
+    const db = a[r.key] ?? DB_MIN, th = st[r.setting];
+    const bar = el.querySelector(".bar");
+    el.querySelector(".mark").style.left = dbPos(th);
+    bar.style.width = dbPos(db);
+    const hit = counts[r.mark] && db > -119 && (r.below ? db < th : db > th);
+    bar.className = `bar${hit ? ` hit-${r.mark}` : ""}`;
+    el.querySelector(".readout").textContent = fmtDb(db);
+  }
+}
+
+// ---------- Frequenzbänder ----------
+
+const HZ_MIN = 20, HZ_MAX = 20000;
+const hzPos = (hz) => `${(Math.log(Math.min(HZ_MAX, Math.max(HZ_MIN, hz)) / HZ_MIN) / Math.log(HZ_MAX / HZ_MIN) * 100).toFixed(2)}%`;
+const fmtHz = (hz) => (hz >= 1000 ? `${+(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`);
+const RESERVED = ["volume", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4"];
+let bandDraft = null;      // bearbeitete Kopie: {bands, section, buildup}
+let bandDirty = false;
+
+function bandsFromSettings() {
+  const a = store.state.settings.audio;
+  bandDraft = {
+    bands: a.bands.map((b) => ({ ...b })),
+    section: new Set(a.section_bands),
+    buildup: new Set(a.buildup_bands),
+  };
+  bandDirty = false;
+}
+
+/** ID aus dem Namen: klein, ohne Umlaute/Leerzeichen, eindeutig, keine feste Quelle. */
+function bandId(name, taken) {
+  let base = name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 14);
+  if (!/^[a-z]/.test(base)) base = `b_${base}`.slice(0, 14);
+  if (RESERVED.includes(base)) base = `${base}_band`.slice(0, 14);
+  let id = base, n = 2;
+  while (taken.has(id)) id = `${base}${n++}`;
+  return id;
+}
+
+function renderBands() {
+  if (!bandDraft || !bandDirty) bandsFromSettings();
+  const fixed = store.state.settings.audio.level_mode === "fixed";
+  const d = bandDraft;
+  const ticks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+  $("#bandViz").innerHTML = `<div class="axis">${ticks.map((t) => `<span style="left:${hzPos(t)}">${fmtHz(t)}</span>`).join("")}</div>`
+    + d.bands.map((b) => `<div class="lane"><i style="left:${hzPos(b.lo_hz)};width:calc(${hzPos(b.hi_hz)} - ${hzPos(b.lo_hz)})">${esc(b.name)}</i></div>`).join("");
+  const num = (i, k, label, step, min, max) =>
+    `<label>${label}<input type="number" data-band="${i}" data-k="${k}" step="${step}" min="${min}" max="${max}" value="${d.bands[i][k]}"></label>`;
+  $("#bandRows").innerHTML = d.bands.map((b, i) => `
+    <div class="band-row ${fixed ? "fixed" : ""}">
+      <label>Name<input data-band="${i}" data-k="name" maxlength="20" value="${esc(b.name)}"><span class="band-id">${b.id ? `Quelle: ${esc(b.id)}` : "neu"}</span></label>
+      ${num(i, "lo_hz", "von Hz", 1, 10, 20000)}
+      ${num(i, "hi_hz", "bis Hz", 1, 20, 24000)}
+      ${fixed ? num(i, "lo_db", "0 % bei dBFS", 1, -120, 0) + num(i, "hi_db", "100 % bei dBFS", 1, -120, 0) : ""}
+      <label class="check" title="Zählt für ruhige Stelle und Drop"><input type="checkbox" data-band="${i}" data-sel="section" ${d.section.has(b.id) ? "checked" : ""}> Bass</label>
+      <label class="check" title="Zählt für den Build-up"><input type="checkbox" data-band="${i}" data-sel="buildup" ${d.buildup.has(b.id) ? "checked" : ""}> Build-up</label>
+      <button class="btn small icon danger" data-band-del="${i}" title="Band löschen" aria-label="Band ${esc(b.name)} löschen" ${d.bands.length <= 1 ? "disabled" : ""}>${icon("x")}</button>
+    </div>`).join("");
+  $("#bandAdd").disabled = d.bands.length >= 8;
+}
+
+function bindBands() {
+  const rows = $("#bandRows");
+  rows.addEventListener("input", (e) => {
+    const el = e.target, i = +el.dataset.band;
+    if (Number.isNaN(i) || !bandDraft.bands[i]) return;
+    bandDirty = true;
+    const b = bandDraft.bands[i];
+    if (el.dataset.k === "name") b.name = el.value;
+    else if (el.dataset.k) b[el.dataset.k] = parseFloat(el.value);
+    if (el.dataset.k === "lo_hz" || el.dataset.k === "hi_hz" || el.dataset.k === "name") {
+      $("#bandViz").querySelectorAll(".lane i")[i].outerHTML =
+        `<i style="left:${hzPos(b.lo_hz)};width:calc(${hzPos(b.hi_hz)} - ${hzPos(b.lo_hz)})">${esc(b.name)}</i>`;
+    }
+  });
+  rows.addEventListener("change", (e) => {
+    const el = e.target, i = +el.dataset.band;
+    if (!el.dataset.sel || !bandDraft.bands[i]) return;
+    bandDirty = true;
+    const b = bandDraft.bands[i];
+    if (!b.id) b.id = bandId(b.name, new Set(bandDraft.bands.map((x) => x.id).filter(Boolean)));
+    const set = bandDraft[el.dataset.sel];
+    if (el.checked) set.add(b.id); else set.delete(b.id);
+  });
+  rows.addEventListener("click", (e) => {
+    const del = e.target.closest("[data-band-del]");
+    if (!del) return;
+    const b = bandDraft.bands.splice(+del.dataset.bandDel, 1)[0];
+    bandDraft.section.delete(b.id);
+    bandDraft.buildup.delete(b.id);
+    bandDirty = true;
+    renderBands();
+  });
+  $("#bandAdd").addEventListener("click", () => {
+    if (bandDraft.bands.length >= 8) return;
+    const last = bandDraft.bands[bandDraft.bands.length - 1];
+    const lo = Math.min(10000, last ? last.hi_hz : 100);
+    bandDraft.bands.push({ id: "", name: `Band ${bandDraft.bands.length + 1}`, lo_hz: lo, hi_hz: Math.min(20000, lo * 4), lo_db: -50, hi_db: -20 });
+    bandDirty = true;
+    renderBands();
+  });
+  $("#bandReset").addEventListener("click", () => { bandDirty = false; renderBands(); });
+  $("#bandSave").addEventListener("click", saveBands);
+}
+
+async function saveBands() {
+  const d = bandDraft;
+  const taken = new Set(d.bands.map((b) => b.id).filter(Boolean));
+  for (const b of d.bands) {
+    b.name = b.name.trim() || "Band";
+    if (!b.id) { b.id = bandId(b.name, taken); taken.add(b.id); }
+  }
+  const ids = new Set(d.bands.map((b) => b.id));
+  const removed = store.state.settings.audio.bands.map((b) => b.id).filter((id) => !ids.has(id));
+  if (removed.length) {
+    try {
+      const usage = await api("GET", "/api/audio/band-usage");
+      const hits = removed.filter((id) => usage[id] && usage[id].length)
+        .map((id) => `„${id}“: ${usage[id].join(", ")}`);
+      if (hits.length && !confirm(`Diese Effekte nutzen gelöschte Bänder und liefern dort 0:\n\n${hits.join("\n")}\n\nTrotzdem speichern?`)) return;
+    } catch (e) { toast(e.message, true); return; }
+  }
+  try {
+    await api("PUT", "/api/settings", { audio: {
+      bands: d.bands,
+      section_bands: [...d.section].filter((id) => ids.has(id)),
+      buildup_bands: [...d.buildup].filter((id) => ids.has(id)),
+    } });
+    bandDirty = false;
+    toast("Frequenzbänder gespeichert");
+  } catch (e) { toast(e.message, true); }
 }
 
 // ---------- Einstellungen ----------
@@ -131,21 +329,46 @@ function renderSettings() {
   $("#playOutput").checked = a.play_output;
   $("#exclusive").checked = a.wasapi_exclusive;
   if (!$("#asio").disabled) $("#asio").checked = a.asio;
+  const fixed = a.level_mode === "fixed";
+  $$("#levelMode [data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === a.level_mode));
+  $("#autoMeters").hidden = fixed;
+  $("#dbMeters").hidden = !fixed;
+  buildMeters();
+  renderBands();
   const f = $("#audioSettings");
-  const num = (name, label, v, step, hint = "") =>
-    `<label>${esc(label)}<input type="number" name="${name}" step="${step}" value="${v}">${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</label>`;
+  const num = (name, label, v, step, hint = "", unit = null) =>
+    `<label>${esc(label)}${unit
+      ? `<span class="with-unit"><input type="number" name="${name}" step="${step}" value="${v}">${unitSelect(`name="${unit}"`, a[unit])}</span>`
+      : `<input type="number" name="${name}" step="${step}" value="${v}">`}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</label>`;
+  const bass = bandNames(a, a.section_bands), hm = bandNames(a, a.buildup_bands);
+  const sections = fixed
+    ? `<h3 class="full">Fester Pegel (dBFS)</h3>
+      ${num("volume_lo", "Gesamt: 0 % bei", a.volume_range.lo_db, 1, "Bereiche der Bänder: Karte „Frequenzbänder“")}
+      ${num("volume_hi", "Gesamt: 100 % bei", a.volume_range.hi_db, 1)}
+      <h3 class="full">Abschnitte (dBFS)</h3>
+      ${num("quiet_db", `Ruhige Stelle: ${bass} Ø unter`, a.quiet_db, 1, "Durchschnitt der letzten 1,5 s")}
+      ${num("min_breakdown_s", "Ruhige Stelle mindestens", a.min_breakdown_s, 0.5, "", "min_breakdown_unit")}
+      ${num("buildup_db", `Build-up: ${hm} über`, a.buildup_db, 1, "Nur in einer ruhigen Stelle, Ø der letzten 1 s")}
+      ${num("drop_db", `Drop: ${bass} über`, a.drop_db, 1, "Nur nach einer ruhigen Stelle. Muss über der Schwelle für ruhige Stellen liegen")}
+      ${num("drop_hold_s", "Drop-Phase", a.drop_hold_s, 1, "", "drop_hold_unit")}
+      ${num("noise_floor_db", "Stille unter (dB)", a.noise_floor_db, 1)}
+      <h3 class="full">Allgemein</h3>`
+    : `${num("breakdown_ratio", "Breakdown unter (Anteil Bass)", a.breakdown_ratio, 0.05)}
+      ${num("min_breakdown_s", "Breakdown mindestens", a.min_breakdown_s, 0.5, "", "min_breakdown_unit")}
+      ${num("drop_ratio", "Drop ab (Anteil Bass)", a.drop_ratio, 0.05)}
+      ${num("drop_hold_s", "Drop-Phase", a.drop_hold_s, 1, "", "drop_hold_unit")}
+      ${num("noise_floor_db", "Stille unter (dB)", a.noise_floor_db, 1)}`;
   f.innerHTML = `
+    ${fixed ? sections : ""}
     ${num("bpm_min", "BPM min", a.bpm_min, 1, "Erkanntes halbes/doppeltes Tempo wird in diesen Bereich gefaltet")}
     ${num("bpm_max", "BPM max", a.bpm_max, 1)}
     ${num("default_bpm", "Standard-BPM", a.default_bpm, 1, "Tempo ohne Musik")}
+    ${num("beat_hp_hz", "Beat-Erkennung ab (Hz)", a.beat_hp_hz, 50, "Hört nur oberhalb: Snare und Hi-Hats statt Dauer-Bass. 0 = ganzes Signal")}
+    ${num("beat_min_confidence", "Beat: Mindest-Sicherheit", a.beat_min_confidence, 0.1, "Beats darunter werden ignoriert. Sicherheit steht oben bei „Tempo“")}
     ${num("latency_comp_ms", "Licht-Vorlauf (ms)", a.latency_comp_ms, 1, "So lange braucht ein Bild bis zu den LEDs (WLAN, WLED). Takt-Effekte und Dateien kommen um so viel früher. Messen: Geräte → Latenz messen")}
     ${num("level_attack_ms", "Pegel Anstieg (ms)", a.level_attack_ms, 1)}
     ${num("level_release_ms", "Pegel Abklingen (ms)", a.level_release_ms, 10)}
-    ${num("breakdown_ratio", "Breakdown unter (Anteil Bass)", a.breakdown_ratio, 0.05)}
-    ${num("min_breakdown_s", "Breakdown mindestens (s)", a.min_breakdown_s, 0.5)}
-    ${num("drop_ratio", "Drop ab (Anteil Bass)", a.drop_ratio, 0.05)}
-    ${num("drop_hold_s", "Drop-Phase (s)", a.drop_hold_s, 1)}
-    ${num("noise_floor_db", "Stille unter (dB)", a.noise_floor_db, 1)}
+    ${fixed ? "" : sections}
     <label class="check"><input type="checkbox" name="autostart" ${a.source === "live" ? "checked" : ""}> Live-Eingang beim Start öffnen</label>
     <div class="full row end"><button class="btn primary" type="submit">Speichern</button></div>`;
 }
@@ -155,7 +378,12 @@ async function saveTuning(ev) {
   const f = new FormData(ev.target);
   const patch = {};
   for (const k of ["bpm_min", "bpm_max", "default_bpm", "latency_comp_ms", "level_attack_ms", "level_release_ms",
-    "breakdown_ratio", "min_breakdown_s", "drop_ratio", "drop_hold_s", "noise_floor_db"]) patch[k] = parseFloat(f.get(k));
+    "breakdown_ratio", "min_breakdown_s", "drop_ratio", "drop_hold_s", "noise_floor_db", "quiet_db", "buildup_db", "drop_db",
+    "beat_hp_hz", "beat_min_confidence"]) {
+    if (f.has(k)) patch[k] = parseFloat(f.get(k));
+  }
+  for (const k of ["min_breakdown_unit", "drop_hold_unit"]) if (f.has(k)) patch[k] = f.get(k);
+  if (f.has("volume_lo")) patch.volume_range = { lo_db: parseFloat(f.get("volume_lo")), hi_db: parseFloat(f.get("volume_hi")) };
   patch.source = f.get("autostart") === "on" ? "live" : "off";
   try { await api("PUT", "/api/settings", { audio: patch }); toast("Audio-Einstellungen gespeichert"); }
   catch (e) { toast(e.message, true); }
@@ -190,7 +418,9 @@ function renderStatus() {
   renderAsio();
   $("#bpmHead").innerHTML = `${a.bpm.toFixed(1)}<span class="unit"> BPM</span>`;
   $("#bpmBig").textContent = a.bpm.toFixed(1);
-  $("#tempoMode").textContent = a.manual ? "manuell (Tap)" : a.aubio ? `automatisch · Sicherheit ${a.confidence}` : "fest (aubio fehlt)";
+  const minConf = store.state ? store.state.settings.audio.beat_min_confidence : 1;
+  $("#tempoMode").textContent = a.manual ? "manuell (Tap)"
+    : a.aubio ? `automatisch · Sicherheit ${a.confidence.toFixed(1)}${a.confidence < minConf ? ` (zählt erst ab ${minConf})` : ""}` : "fest (aubio fehlt)";
   if (document.activeElement !== $("#bpmSet")) $("#bpmSet").value = a.bpm.toFixed(1);
   const src = a.source;
   $("#srcOff").classList.toggle("active", src.kind === "off");
@@ -201,7 +431,11 @@ function renderStatus() {
   $("#srcInfo").textContent = info;
   $("#audioError").textContent = a.error || "";
   $("#aubioHint").hidden = a.aubio;
-  for (const k of ["bass", "mid", "high", "volume"]) bar($(`#lvl-${k}`), a.levels[k] || 0);
+  if (store.state) {
+    buildMeters();
+    if (store.state.settings.audio.level_mode === "fixed") renderDbMeters(a);
+    else $$("#autoMeters [data-lvl]").forEach((el) => bar(el, a.levels[el.dataset.lvl] || 0));
+  }
   bar($("#lvl-db"), (a.level_db + 60) / 60);
   $("#dbVal").textContent = a.level_db > -119 ? `${a.level_db.toFixed(0)} dB` : "–";
   $("#clip").hidden = !a.clipping;

@@ -13,7 +13,7 @@ from lichtsteuerung.audio.engine import AudioEngine, AudioError
 from lichtsteuerung.audio.tempo import TempoTracker, fold_bpm
 from lichtsteuerung.models import AudioSettings
 
-from audiogen import SR, track
+from audiogen import SR, neuro, track
 
 needs_aubio = pytest.mark.skipif(aubio is None, reason="aubio nicht installiert")
 
@@ -77,6 +77,16 @@ def test_analyzer_tempo_and_drop(bpm):
     assert "buildup" in [e.kind for e in a.events]
 
 
+@needs_aubio
+def test_tempo_follows_under_loud_reese_bass():
+    """Lauter Dauer-Bass: aubio ist auf dem ganzen Signal unsicher (< 1), alle Beats würden verworfen
+    und die Anzeige bliebe bei 174 stehen. Mit Hochpass hört die Erkennung Snare und Hi-Hats."""
+    sig = neuro(bpm=185, seconds=40)
+    assert analyze(sig, AudioSettings(beat_hp_hz=0)).tracker.bpm == 174.0
+    a = analyze(sig)
+    assert a.tracker.bpm == pytest.approx(185, abs=0.5) and a.tracker.confidence > 1.5
+
+
 def test_analyzer_levels_and_silence():
     a = analyze(np.zeros(SR * 2, np.float32))
     snap = a.snapshot()
@@ -93,6 +103,139 @@ def test_gain_and_clipping_flag():
     assert a.snapshot().clipping
 
 
+# ---------- Fester Pegelmodus ----------
+
+def bands(extra=(), **changes):
+    """Standardbänder als Liste, einzelne geändert (bands(bass={"lo_db": -60})), weitere angehängt."""
+    from lichtsteuerung.models import default_bands
+    out = [{**b.model_dump(), **changes.get(b.id, {})} for b in default_bands()]
+    return out + list(extra)
+
+
+FIXED = dict(level_mode="fixed", quiet_db=-30.0, buildup_db=-29.5, drop_db=-22.0)
+
+
+def test_fixed_mode_detects_sections_with_absolute_thresholds():
+    sig, drop_t, bd_t = track(bpm=174, intro_bars=16)
+    a = analyze(sig, AudioSettings(**FIXED))
+    kinds = [(e.kind, e.t) for e in a.events]
+    assert [k for k, _ in kinds] == ["breakdown", "buildup", "drop"]
+    assert kinds[0][1] == pytest.approx(bd_t, abs=2.0)
+    assert kinds[2][1] == pytest.approx(drop_t, abs=0.2)
+    snap = a.snapshot()
+    assert snap.section == "normal" and -25 < snap.db["bass"] < -5 and snap.bass_slow_db > -30  # Drop-Phase (8 s) vorbei
+
+
+def test_fixed_mode_levels_do_not_creep_up_after_quiet_parts():
+    """Auto: Musik, die 10 dB leiser weiterläuft, wird nach und nach wieder voll angezeigt.
+    Fest: Sie bleibt 10 dB tiefer, bei einem Bereich von 50 dB also 20 % weniger."""
+    sig, _, _ = track(bpm=174, intro_bars=8, breakdown_bars=0, drop_bars=0)
+    loud = sig[: SR * 8]
+    both = np.concatenate([loud] + [loud * 10 ** (-10 / 20)] * 6)
+    bps = SR / HOP
+
+    def levels(settings):
+        """Bass-Pegel gemittelt (zwischen den Kicks schwankt er stark): laute Stelle, Ende der leisen."""
+        a, out = Analyzer(SR, settings), []
+        for i in range(0, len(both) - HOP, HOP):
+            a.process(both[i:i + HOP])
+            out.append(a.snapshot().levels["bass"])
+        out = np.array(out)
+        return out[int(5 * bps):int(8 * bps)].mean(), out[-int(3 * bps):].mean()
+
+    auto_loud, auto_quiet = levels(AudioSettings())
+    assert auto_quiet == pytest.approx(auto_loud, abs=0.05)
+    fixed_loud, fixed_quiet = levels(AudioSettings(**FIXED, bands=bands(bass={"lo_db": -60, "hi_db": -10})))
+    assert fixed_loud - fixed_quiet == pytest.approx(10 / 50, abs=0.03)
+
+
+def test_fixed_mode_no_drop_when_bass_returns_below_threshold():
+    """Nach einer ruhigen Stelle kommt der Bass 14 dB leiser zurück: kein Drop, weil unter der Schwelle."""
+    sig, drop_t, bd_t = track(bpm=174, intro_bars=16)
+    i = int(drop_t * SR)
+    sig = sig.copy()
+    sig[i:] *= 10 ** (-14 / 20)
+    a = analyze(sig, AudioSettings(**FIXED))
+    assert "drop" not in [e.kind for e in a.events]
+    # Gleiches Signal mit niedrigerer Schwelle: Drop wird erkannt
+    a = analyze(sig, AudioSettings(**{**FIXED, "drop_db": -28.0, "quiet_db": -40.0}))
+    assert [e.kind for e in a.events].count("drop") == 1
+
+
+def test_section_lengths_in_bars():
+    """Ruhige Stelle mindestens 8 Takte: der 8-Takt-Breakdown (174 BPM ≈ 11 s) reicht knapp nicht,
+    mit 4 Takten wird er erkannt. Die Drop-Phase in Takten endet nach genau so vielen Takten."""
+    sig, drop_t, _ = track(bpm=174, intro_bars=16, breakdown_bars=8, drop_bars=8)
+    s = dict(FIXED, min_breakdown_unit="bars", drop_hold_unit="bars", drop_hold_s=2)
+    a = analyze(sig, AudioSettings(**s, min_breakdown_s=8))
+    assert "drop" not in [e.kind for e in a.events]
+    a = Analyzer(SR, AudioSettings(**s, min_breakdown_s=4))
+    a.tracker.set_bpm(174, 0, manual=True)
+    end_of_drop = None
+    for i in range(0, len(sig) - HOP, HOP):
+        a.process(sig[i:i + HOP])
+        if end_of_drop is None and a.events and a.events[-1].kind == "drop" and a.snapshot().section == "normal":
+            end_of_drop = a.t
+    assert [e.kind for e in a.events].count("drop") == 1
+    assert end_of_drop - drop_t == pytest.approx(2 * 4 * 60 / 174, abs=0.1)
+
+
+def test_fixed_mode_settings_are_checked():
+    with pytest.raises(ValueError, match="Drop-Schwelle"):
+        AudioSettings(level_mode="fixed", quiet_db=-20, drop_db=-25)
+    with pytest.raises(ValueError, match="100 %"):
+        AudioSettings(bands=bands(bass={"lo_db": -10, "hi_db": -20}))
+    with pytest.raises(ValueError, match="volume"):
+        AudioSettings(bands=bands(bass={"id": "volume"}))
+    with pytest.raises(ValueError, match="doppelt"):
+        AudioSettings(bands=bands(mid={"id": "bass"}))
+    with pytest.raises(ValueError, match="gibt es nicht"):
+        AudioSettings(section_bands=["sub"])
+    with pytest.raises(ValueError, match="Mindestens ein Band"):
+        AudioSettings(buildup_bands=[])
+    with pytest.raises(ValueError):
+        AudioSettings(bands=[])
+
+
+# ---------- Frei einstellbare Bänder ----------
+
+def test_custom_bands_drive_levels_and_sections():
+    """Vier Bänder mit eigenem Sub; ruhige Stelle/Drop schauen auf Sub+Bass zusammen."""
+    custom = [
+        {"id": "sub", "name": "Sub", "lo_hz": 25, "hi_hz": 60},
+        {"id": "bass", "name": "Bass", "lo_hz": 60, "hi_hz": 250},
+        {"id": "mid", "name": "Mitten", "lo_hz": 250, "hi_hz": 4000},
+        {"id": "high", "name": "Höhen", "lo_hz": 4000, "hi_hz": 20000},
+    ]
+    s = AudioSettings(bands=custom, section_bands=["sub", "bass"], buildup_bands=["mid", "high"])
+    sig, drop_t, _ = track(bpm=174, intro_bars=16)
+    a = analyze(sig, s)
+    snap = a.snapshot()
+    assert set(snap.levels) == {"sub", "bass", "mid", "high", "volume"} and set(snap.db) == set(snap.levels)
+    drops = [e.t for e in a.events if e.kind == "drop"]
+    assert len(drops) == 1 and drops[0] == pytest.approx(drop_t, abs=0.3)
+    # Sub-Bass (45 Hz) landet im Sub-Band, nicht in den Höhen
+    sub = Analyzer(SR, s)
+    tone = (np.sin(2 * np.pi * 45 * np.arange(SR) / SR) * 0.5).astype(np.float32)
+    for i in range(0, len(tone) - HOP, HOP):
+        sub.process(tone[i:i + HOP])
+    db = sub.snapshot().db
+    assert db["sub"] > db["mid"] + 20 and db["sub"] > db["high"] + 40
+
+
+def test_band_change_while_running_keeps_going():
+    """Bänder ändern, während die Analyse läuft: Filter werden neu gebaut, Pegel-Schlüssel passen sich an."""
+    sig, _, _ = track(bpm=174, intro_bars=4, breakdown_bars=0, drop_bars=0)
+    a = Analyzer(SR, AudioSettings())
+    half = len(sig) // 2
+    for i in range(0, half - HOP, HOP):
+        a.process(sig[i:i + HOP])
+    a.s = AudioSettings(bands=bands(extra=[{"id": "sub", "name": "Sub", "lo_hz": 20, "hi_hz": 60}]))
+    for i in range(half, len(sig) - HOP, HOP):
+        a.process(sig[i:i + HOP])
+    assert "sub" in a.snapshot().levels and a.snapshot().levels["sub"] > 0
+
+
 # ---------- Offline-Zeitleiste ----------
 
 @needs_aubio
@@ -106,9 +249,13 @@ def test_offline_analysis_and_cache(tmp_path):
     assert [e["kind"] for e in tl["events"]].count("drop") == 1
     assert len(tl["overview"]["bass"]) == pytest.approx(tl["duration"] / tl["bucket_s"], abs=2)
     assert progress[-1] == pytest.approx(1.0)
-    assert offline.load_cached(path) == tl
+    assert offline.load_cached(path, AudioSettings()) == tl
+    # Andere Schwellen → Ergebnis passt nicht mehr, neu analysieren
+    assert offline.load_cached(path, AudioSettings(drop_ratio=0.9)) is None
+    # Nur das Ausgabegerät geändert → Analyse bleibt gültig
+    assert offline.load_cached(path, AudioSettings(output_device="x")) == tl
     path.write_bytes(path.read_bytes() + b"x")  # Datei geändert → Cache ungültig
-    assert offline.load_cached(path) is None
+    assert offline.load_cached(path, AudioSettings()) is None
 
 
 # ---------- AudioEngine ----------
@@ -267,6 +414,31 @@ def test_seek_into_breakdown_still_detects_drop(tmp_path):
     while eng.status()["drops"] == 0 and time.monotonic() < end:
         time.sleep(0.02)
     assert eng.status()["drops"] == 1
+    eng.shutdown()
+
+
+def test_new_thresholds_reanalyze_open_file(tmp_path):
+    """Schwellen ändern, während eine Datei offen ist: Zeitleiste wird mit den neuen Werten neu gerechnet."""
+    sig, drop_t, _ = track(bpm=174, intro_bars=16)
+    sf.write(tmp_path / "set.wav", sig, SR)
+    eng = AudioEngine(AudioSettings(play_output=False, **FIXED), tmp_path)
+
+    def wait_done():
+        end = time.monotonic() + 15
+        while eng.status()["analysis"]["state"] != "done" and time.monotonic() < end:
+            time.sleep(0.05)
+        return [e["kind"] for e in eng.timeline()["events"]]
+
+    eng.open_file("set.wav")
+    assert wait_done().count("drop") == 1
+    st = eng.status()
+    assert st["level_mode"] == "fixed" and set(st["db"]) == {"bass", "mid", "high", "volume"}
+    eng.update_settings(AudioSettings(play_output=False, **{**FIXED, "drop_db": -5.0}))
+    assert eng.status()["analysis"]["state"] == "running"
+    assert wait_done().count("drop") == 0
+    # Zurück auf die alten Werte: wieder neu gerechnet, der Drop ist wieder da
+    eng.update_settings(AudioSettings(play_output=False, **FIXED))
+    assert wait_done().count("drop") == 1
     eng.shutdown()
 
 

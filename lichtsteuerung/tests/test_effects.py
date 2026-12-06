@@ -166,6 +166,39 @@ def test_lfo_synced_to_beat():
     assert c.render(U)[0, 0] == pytest.approx(0.5)
 
 
+def test_release_in_beats_follows_tempo():
+    """Abklingen 2 Beats: bei 120 BPM eine Sekunde, bei 60 BPM zwei Sekunden."""
+    def after(seconds, bpm):
+        e = eff({"generator": "gradient", "colors": ["#ffffff"], "opacity": 0,
+                 "mods": [{"param": "opacity", "source": "beat", "amount": 1, "attack": 0,
+                           "release": 2, "release_unit": "beats"}]})
+        c = CompiledEffect(e)
+        c.advance(0.01, ModContext(triggers=frozenset({"beat"}), bpm=bpm))
+        steps = round(seconds / 0.01)
+        for _ in range(steps):
+            c.advance(0.01, ModContext(bpm=bpm))
+        return float(c.render(U)[0, 0])
+    # Nach der Abklingzeit sind ca. 95 % weg (exp(-3) ≈ 0,05)
+    assert after(1.0, 120) == pytest.approx(np.exp(-3), abs=0.02)
+    assert after(1.0, 60) == pytest.approx(np.exp(-1.5), abs=0.03)
+    assert after(2.0, 60) == pytest.approx(np.exp(-3), abs=0.02)
+
+
+def test_custom_band_as_source_and_missing_band_is_zero():
+    e = eff({"generator": "gradient", "colors": ["#ffffff"], "opacity": 0,
+             "mods": [{"param": "opacity", "source": "sub", "amount": 1, "attack": 0, "release": 0}]})
+    assert run(e, ctx=ModContext(levels={"sub": 1.0, "volume": 0})).max() == pytest.approx(1)
+    assert run(e, ctx=ModContext(levels={"bass": 1.0, "volume": 0})).max() == 0   # Band fehlt: 0
+    with pytest.raises(EffectError):
+        validate_effect({"name": "x", "layers": [{"generator": "wave", "mods": [{"param": "opacity", "source": "Sub Bass"}]}]})
+
+
+def test_new_sync_lengths():
+    c = CompiledEffect(eff({"generator": "chase", "sync": "16", "speed": 1}))
+    c.advance(0.02, ModContext(beat_pos=32.0))   # 8 von 16 Takten
+    assert c.gens[0].phase == pytest.approx(0.5)
+
+
 def test_layer_sync_follows_beat_position():
     c = CompiledEffect(eff({"generator": "chase", "sync": "1", "speed": 1}))
     c.advance(0.02, ModContext(beat_pos=1.0))

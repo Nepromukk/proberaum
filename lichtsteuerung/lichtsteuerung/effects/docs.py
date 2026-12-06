@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from typing import Any
 
+from ..models import default_bands
 from .model import GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, Effect, LayerBase, Modulation
 
 BASE_FIELDS = list(LayerBase.model_fields)
@@ -37,6 +39,8 @@ def catalog() -> dict[str, Any]:
 
 
 def _type_text(p: dict[str, Any]) -> str:
+    if p.get("bands"):
+        return "Quelle, siehe unten"
     if p.get("format") == "color":
         return "Farbe `#rrggbb`"
     if p.get("format") == "palette":
@@ -74,7 +78,13 @@ def _table(model, skip: tuple[str, ...] = ()) -> str:
     return "\n".join(rows)
 
 
-def reference_markdown() -> str:
+def _fmt_hz(hz: float) -> str:
+    return f"{hz / 1000:g} kHz" if hz >= 1000 else f"{hz:g} Hz"
+
+
+def reference_markdown(bands: Iterable[Any] | None = None) -> str:
+    """bands: Frequenzbänder aus den Audio-Einstellungen (Standard: Bass/Mitten/Höhen)."""
+    bands = list(bands) if bands is not None else default_bands()
     parts = [
         "## Effekt (oberste Ebene)",
         _table(Effect, skip=("layers",)),
@@ -103,11 +113,16 @@ def reference_markdown() -> str:
         "",
         _table(Modulation),
         "",
-        "Quellen:",
+        "Quellen (`source`): die Frequenzbänder der Audio-Analyse über ihre ID, dazu feste Quellen.",
+        "",
+        "Frequenzbänder (in dieser Installation eingestellt):",
+        *[f"- `{b.id}`: Pegel {b.name} ({_fmt_hz(b.lo_hz)}–{_fmt_hz(b.hi_hz)})" for b in bands],
+        "",
+        "Feste Quellen:",
         *[f"- `{k}`: {v}" for k, v in MOD_SOURCE_LABELS.items()],
         "",
         "Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. "
-        "Pegel (`bass`, `mid`, `high`, `volume`) sind automatisch normalisiert (0..1). "
+        "Pegel (Bänder und `volume`) liegen zwischen 0 und 1. "
         "`buildup` steigt während eines Build-ups von 0 auf 1. "
         "Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.",
     ]

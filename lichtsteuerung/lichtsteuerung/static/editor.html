@@ -222,16 +222,34 @@
 
       <div class="card">
         <div class="card-head"><h2>Analyse</h2><span class="section-badge" id="section">–</span></div>
+        <div class="row wrap mode-row">
+          <span class="muted small">Pegel</span>
+          <div class="seg" id="levelMode">
+            <button class="btn small" data-mode="auto" title="Passt sich an die Musik an: Jedes Band misst sich an seinem eigenen Spitzenwert, der langsam absinkt">Automatisch</button>
+            <button class="btn small" data-mode="fixed" title="Feste Eingangspegel in dBFS: Bereiche und Schwellen stellst du unter „Feineinstellung“ ein, nichts passt sich an">Fest (dBFS)</button>
+          </div>
+        </div>
+        <div class="meters" id="autoMeters"></div>
+        <div id="dbMeters" class="db-meters" hidden></div>
         <div class="meters">
-          <label>Bass<span class="meter"><i id="lvl-bass"></i></span></label>
-          <label>Mitten<span class="meter"><i id="lvl-mid"></i></span></label>
-          <label>Höhen<span class="meter"><i id="lvl-high"></i></span></label>
-          <label>Gesamt<span class="meter"><i id="lvl-volume"></i></span></label>
-          <label>Eingang <span class="readout" id="dbVal"></span><span class="meter"><i id="lvl-db"></i></span><span class="badge bad" id="clip" hidden>Übersteuert</span></label>
+          <label>Eingang<span class="meter"><i id="lvl-db"></i></span><span class="readout" id="dbVal"></span><span class="badge bad" id="clip" hidden>Übersteuert</span></label>
           <label>Build-up<span class="meter"><i id="buildupBar"></i></span></label>
         </div>
         <p class="small">Drops erkannt: <b id="drops">0</b></p>
         <p class="small muted" id="latencyInfo"></p>
+      </div>
+
+      <div class="card wide">
+        <div class="card-head"><h2>Frequenzbänder</h2><span class="muted small">Pegel-Quellen für die Effekte</span></div>
+        <div id="bandViz" class="band-viz" aria-hidden="true"></div>
+        <div id="bandRows" class="band-rows"></div>
+        <div class="row wrap">
+          <button class="btn small" id="bandAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Band</button>
+          <span class="spacer"></span>
+          <button class="btn small" id="bandReset">Zurücksetzen</button>
+          <button class="btn small primary" id="bandSave">Speichern</button>
+        </div>
+        <p class="muted small">Bis zu 8 Bänder, Bereiche dürfen sich überlappen. „Bass“ = zählt für ruhige Stelle und Drop, „Build-up“ = zählt für den Build-up. In Effekten heißt die Quelle wie die ID unter dem Namen. Löschst du ein Band, das Effekte nutzen, liefern diese Modulationen 0.</p>
       </div>
 
       <div class="card">

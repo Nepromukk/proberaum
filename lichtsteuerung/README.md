@@ -197,7 +197,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Raum** | Geräte positionieren (Montage, Draufsicht, Wandansicht), 3D-Ansicht mit Live-Farben, Effekte zuweisen, „Gruppen …“ |
 | **Szenen** | Szene antippen = Überblendung dorthin. Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync, Presets. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
-| **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel, Abschnitt (Breakdown/Build-up/Drop), Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
+| **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel (automatisch oder fest in dBFS), Abschnitt (Breakdown/Build-up/Drop), Frequenzbänder, Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
 | **Geräte** | Suchen, Einrichten, Segmente, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
@@ -213,6 +213,19 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand herum, das Mausrad ändert den Winkel, ein Ring markiert Pixel 1. In der Draufsicht rutschen Wandgeräte beim Ziehen an ihrer Wand entlang. Die Wände heißen in der Draufsicht im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links), eigene Namen gibt es unter Einstellungen → Raum. Ändern sich die Raummaße, bleiben montierte Geräte an ihrer Wand bzw. unter der Decke.
 
 **Zu Hause vorbereiten:** Set-Mitschnitt im Tab Audio hochladen und öffnen. Die Vorab-Analyse zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot) auf der Zeitleiste. „Nächster Drop“ springt 4 Takte davor, Shift + Ziehen auf der Zeitleiste setzt eine Schleife. Beim Springen übernimmt die Live-Analyse die Vorgeschichte aus der Vorab-Analyse, Drops werden deshalb auch direkt nach dem Springen erkannt. Die Lichter reagieren genau wie live, auf echten Geräten oder nur in der Raumansicht (Schalter „Ausgabe“ oben).
+
+**Pegel: automatisch oder fest.** Tab Audio → Analyse → „Pegel“:
+
+- **Automatisch:** Jedes Band misst sich an seinem eigenen Spitzenwert, der langsam absinkt. Passt zu unbekannten Quellen, z. B. Gast-DJs. Nach längeren ruhigen Stellen wirkt normale Lautstärke aber wieder wie „voll“, und die Rückkehr des Basses zählt schnell als Drop.
+- **Fest (dBFS):** Für abgemischten Sound mit verlässlichem Pegel. Die Pegelbalken zeigen dann den Eingangspegel jedes Bands in dBFS (dB unter Vollaussteuerung). Grau hinterlegt ist der Bereich, der für die Effekte 0–100 % ergibt (pro Band in der Karte „Frequenzbänder“, Gesamtpegel unter „Feineinstellung“). Unter „Feineinstellung“ stehen die festen Schwellen: **ruhige Stelle** (Bass-Durchschnitt der letzten 1,5 s darunter, mit Mindestdauer), **Build-up** (Build-up-Bänder darüber, nur in einer ruhigen Stelle) und **Drop** (Bass kurz darüber, nur nach einer ruhigen Stelle). Die Schwellen sind als Striche in den Balken eingezeichnet, ein Balken färbt sich, wenn seine Schwelle gerade greift. Einstellen am besten mit einem Mitschnitt: Datei öffnen, Stellen anspringen, Werte ablesen. Ändert sich der Pegel am Pult oder an der Soundkarte, müssen die Werte neu gesetzt werden.
+
+Ändern sich Schwellen oder Bänder, rechnet das Programm die Zeitleiste einer offenen Datei neu.
+
+**Frequenzbänder:** Karte „Frequenzbänder“ im Tab Audio. Bis zu 8 Bänder mit eigenem Bereich in Hz, Überlappungen sind erlaubt. Ab Werk Bass (30–150 Hz), Mitten (150–2000 Hz) und Höhen (2–10 kHz). Beispiel Sub: **+ Band**, Name „Sub“, 20 bis 60 Hz, Haken bei „Bass“, Speichern. Jedes Band ist danach in Effekten als Quelle „Pegel Sub“ wählbar (ID `sub`). „Bass“ heißt: zählt für ruhige Stelle, Drop und die Erkennung des Taktanfangs. „Build-up“: zählt für den Build-up. Löschst du ein Band, das Effekte nutzen, warnt das Programm vorher. Diese Modulationen liefern danach 0, bis sie umgestellt sind (im Editor steht dann „Band fehlt“).
+
+**Längen in Beats und Takten:** Überblendzeit der Szenen, Anstieg und Abklingen von Modulationen sowie „Ruhige Stelle mindestens“ und „Drop-Phase“ haben eine Auswahl Sekunden / Beats / Takte. Beats und Takte richten sich nach dem aktuellen Tempo der Taktuhr. Takt-Sync von Ebenen, LFO und Zufall geht von ½ Schlag bis 16 Takte.
+
+**BPM-Anzeige bleibt stehen:** Die Beat-Erkennung hört ab Werk nur oberhalb von 1000 Hz (Snare, Hi-Hats). Ein lauter Dauer-Bass wie in Neurofunk macht sie auf dem ganzen Signal so unsicher, dass alle Beats verworfen werden. Bei „Tempo“ steht die aktuelle Sicherheit. Bleibt sie unter der Schwelle, unter Feineinstellung „Beat: Mindest-Sicherheit“ senken oder „Beat-Erkennung ab (Hz)“ anpassen. Notfalls Tap-Tempo.
 
 **Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
 

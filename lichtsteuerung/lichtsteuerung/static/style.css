@@ -301,9 +301,29 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .tap-big { font-size: 18px; padding: 12px 28px; letter-spacing: .1em; }
 .bpm-input { width: 90px; }
 .meters { display: grid; gap: var(--s2); }
+.meters + .meters, .db-meters + .meters { margin-top: var(--s2); }
 .meters label { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: var(--s2); color: var(--muted); }
 .meters .meter { height: 10px; margin: 0; }
 .meters .meter > i { transition: none; }
+.mode-row { align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
+.db-meters { display: grid; gap: var(--s2); }
+.db-meters h4 { margin: var(--s2) 0 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.dbm { display: grid; grid-template-columns: 112px 1fr 104px; align-items: center; gap: var(--s2); font-size: 14px; color: var(--muted); }
+.dbm .readout { text-align: right; min-width: 0; font-size: 12px; white-space: nowrap; }
+.dbm-track { position: relative; height: 12px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.dbm-track > .range { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text) 16%, transparent); }
+.dbm-track > .bar { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ok); opacity: .85; }
+.dbm-track > .bar.hit-quiet { background: var(--info); }
+.dbm-track > .bar.hit-buildup { background: var(--warn); }
+.dbm-track > .bar.hit-drop { background: var(--danger); }
+.dbm-track > .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; }
+.dbm-track > .mark.quiet { background: var(--info); }
+.dbm-track > .mark.buildup { background: var(--warn); }
+.dbm-track > .mark.drop { background: var(--danger); }
+.dbm-scale { position: relative; height: 14px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dbm-scale span { position: absolute; transform: translateX(-50%); }
+.dbm-scale span:first-child { transform: none; }
+.dbm-scale span:last-child { transform: translateX(-100%); }
 .section-badge { font-size: 13px; padding: 3px 10px; border-radius: 10px; background: var(--card-3); color: var(--muted); }
 .section-badge.s-normal { color: var(--text); }
 .section-badge.s-breakdown { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); }
@@ -489,4 +509,23 @@ dialog { max-height: 92dvh; overflow: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+.with-unit { display: flex; gap: 6px; align-items: center; }
+.with-unit > input { flex: 1; min-width: 0; }
+.unit-select { flex: none; width: auto; }
+.band-viz { position: relative; margin: 0 0 var(--s3); padding-top: 16px; }
+.band-viz .axis { position: relative; height: 14px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.band-viz .axis span { position: absolute; transform: translateX(-50%); }
+.band-viz .lane { position: relative; height: 16px; margin-bottom: 3px; background: var(--card-2); border-radius: 4px; }
+.band-viz .lane i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--accent) 45%, transparent);
+  border: 1px solid var(--accent); font-style: normal; font-size: 11px; color: var(--text); padding: 0 4px; overflow: hidden; white-space: nowrap; line-height: 14px; }
+.band-rows { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+.band-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) repeat(2, minmax(84px, 1fr)) auto auto auto; gap: 8px; align-items: end; }
+.band-row.fixed { grid-template-columns: minmax(120px, 1.4fr) repeat(4, minmax(84px, 1fr)) auto auto auto; }
+.band-row label { flex-direction: column; align-items: stretch; gap: 2px; font-size: 12px; }
+.band-row label.check { flex-direction: row; align-items: center; font-size: 13px; padding-bottom: 8px; }
+.band-row .band-id { font-size: 11px; color: var(--muted); }
+.band-row input { min-width: 0; width: 100%; }
+@media (max-width: 640px) {
+  .band-row, .band-row.fixed { grid-template-columns: 1fr 1fr; }
 }
