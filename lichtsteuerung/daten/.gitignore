@@ -6,3 +6,4 @@ recordings/
 # Logs des Dienstes
 logs/
 secret.json
+local-settings.json
