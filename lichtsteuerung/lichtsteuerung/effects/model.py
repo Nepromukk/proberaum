@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..timing import TIME_UNIT_LABELS, TimeUnit
 
@@ -48,6 +48,9 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+RELEASE_MAX = 11   # kleiner Bereich = feinerer Regler im Sub-Sekunden-Bereich (Wunsch Jan)
+
+
 class Modulation(_Strict):
     """Koppelt einen Zahlen-Parameter an eine Quelle: Audio, Beat, LFO, Zufall oder Fader."""
 
@@ -63,10 +66,16 @@ class Modulation(_Strict):
                           json_schema_extra={"step": 0.01})
     attack_unit: TimeUnit = Field("s", title="Einheit Anstieg", description="Sekunden, Beats oder Takte",
                                   json_schema_extra={"labels": TIME_UNIT_LABELS})
-    release: float = Field(0.3, ge=0, le=32, title="Abklingen", description="In der Einheit release_unit",
+    release: float = Field(0.3, ge=0, le=RELEASE_MAX, title="Abklingen", description="In der Einheit release_unit",
                            json_schema_extra={"step": 0.01})
     release_unit: TimeUnit = Field("s", title="Einheit Abklingen", description="Sekunden, Beats oder Takte",
                                    json_schema_extra={"labels": TIME_UNIT_LABELS})
+
+    @field_validator("release", mode="before")
+    @classmethod
+    def _cap_release(cls, v):
+        """Ältere Effekt-Dateien durften bis 32: auf das neue Maximum kürzen statt die Datei abzulehnen."""
+        return min(v, RELEASE_MAX) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
     rate: float = Field(0.5, ge=0.01, le=20, title="Rate (Hz)", description="Nur LFO/Zufall, wenn nicht im Takt",
                         json_schema_extra={"step": 0.01})
     sync: SyncPeriod = Field("free", title="Im Takt",
