@@ -64,17 +64,9 @@
     "height_m": 2.6
   },
   "audio": {
-    "source": "off",
-    "input_device": "Stereomix (Realtek(R) Audio)",
-    "output_device": "Soundbar (Realtek(R) Audio)",
-    "play_output": true,
-    "gain_db": 0.0,
-    "wasapi_exclusive": false,
-    "asio": false,
     "bpm_min": 100.0,
     "bpm_max": 200.0,
     "default_bpm": 174.0,
-    "latency_comp_ms": 30.0,
     "level_attack_ms": 5.0,
     "level_release_ms": 150.0,
     "breakdown_ratio": 0.35,
@@ -90,12 +82,7 @@
     "fallback_brightness": 0.05,
     "fallback_effect": "solid"
   },
-  "git": {
-    "auto_commit": true
-  },
-  "web": {
-    "host": "0.0.0.0",
-    "port": 8080
-  },
+  "git": {},
+  "web": {},
   "status_interval_s": 10.0
 }

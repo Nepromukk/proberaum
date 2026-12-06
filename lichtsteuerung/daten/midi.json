@@ -1,0 +1,53 @@
+{
+  "bindings": [],
+  "feedback": true,
+  "out": {
+    "channel": 1,
+    "events": {
+      "beat": {
+        "on": true,
+        "note": 36
+      },
+      "bar": {
+        "on": true,
+        "note": 37
+      },
+      "drop": {
+        "on": true,
+        "note": 38
+      },
+      "buildup": {
+        "on": true,
+        "note": 39
+      },
+      "breakdown": {
+        "on": true,
+        "note": 40
+      },
+      "flash": {
+        "on": true,
+        "note": 41
+      },
+      "strobe": {
+        "on": true,
+        "note": 42
+      },
+      "blackout": {
+        "on": true,
+        "note": 43
+      },
+      "frozen": {
+        "on": true,
+        "note": 44
+      }
+    },
+    "scenes_on": true,
+    "scenes": {
+      "aus": 60,
+      "dungeon": 61,
+      "grundlicht": 62,
+      "party": 63
+    },
+    "clock": false
+  }
+}
