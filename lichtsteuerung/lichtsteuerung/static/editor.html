@@ -31,6 +31,7 @@
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
     <button data-tab="einstellungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>Einstellungen</button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
+    <button class="quit-btn" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)" aria-label="Programm beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg></button>
   </nav>
   <div class="controls">
     <span class="beat-dot" id="beatDot" title="Beat" aria-hidden="true"></span>
@@ -51,6 +52,7 @@
     <button class="btn danger" id="blackout" aria-pressed="false" aria-label="Blackout"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span class="lbl">Blackout</span></button>
   </div>
 </header>
+<div class="git-problem" id="gitProblem" role="alert" hidden></div>
 
 <main>
   <!-- ======================= Raum ======================= -->

@@ -1,6 +1,11 @@
 """Datenordner: JSON-Dateien in einem Git-Repository.
 
-- devices.json, psus.json, settings.json  → versioniert (Auto-Commit beim Speichern)
+- devices.json, psus.json, settings.json  → versioniert
+
+Git: Gespeichert wird sofort in die Dateien, committet nur einmal beim Beenden des Programms
+(und beim Start, falls vom letzten Mal etwas liegen geblieben ist, z. B. nach hartem Beenden).
+Beim Beenden wird danach optional zu GitHub hochgeladen. So entstehen keine Commits während
+eines git pull, und Git-Fehler stören nicht bei jedem Speichern.
 - runtime.json                            → letzter Zustand (Master, Testeffekt …), nicht versioniert
 - secret.json                             → PIN und Sitzungsschlüssel, nicht versioniert
 Später kommen effects/, scenes/, sets/, midi/ dazu.
@@ -14,6 +19,7 @@ import os
 import shutil
 import subprocess
 import threading
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +53,9 @@ class DataStore:
         self._lock = threading.Lock()
         self._git = shutil.which("git") if use_git else None
         self._git_env: dict[str, str] | None = None
+        self._pending: list[str] = []   # Änderungen seit dem letzten Commit (für die Commit-Nachricht)
+        self.last_sync: dict[str, Any] | None = None
+        self.changes = 0                 # zählt jedes Speichern, damit ein zweiter Sync weiß, ob es Neues gibt
         if self._git:
             self._init_git()
         elif use_git:
@@ -147,10 +156,12 @@ class DataStore:
 
     # ---------- Git ----------
 
-    def _run_git(self, *args: str) -> subprocess.CompletedProcess:
+    def _run_git(self, *args: str, timeout: float = 15) -> subprocess.CompletedProcess:
+        # Nie auf eine Eingabe in der Konsole warten (Programm läuft oft ohne Fenster)
+        env = {**(self._git_env or os.environ), "GIT_TERMINAL_PROMPT": "0"}
         return subprocess.run(
-            [self._git, *args], cwd=self.path, env=self._git_env,
-            capture_output=True, encoding="utf-8", errors="replace", timeout=15,
+            [self._git, *args], cwd=self.path, env=env,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=timeout,
         )
 
     def _init_git(self) -> None:
@@ -178,34 +189,135 @@ class DataStore:
                     "GIT_AUTHOR_NAME": "Lichtsteuerung", "GIT_AUTHOR_EMAIL": "lichtsteuerung@localhost",
                     "GIT_COMMITTER_NAME": "Lichtsteuerung", "GIT_COMMITTER_EMAIL": "lichtsteuerung@localhost",
                 }
-            self._commit("Datenordner angelegt", force=True)
         except (OSError, subprocess.SubprocessError) as e:
             log.warning("Git im Datenordner nicht nutzbar: %s", e)
             self._git = None
+            return
+        # Liegengebliebenes vom letzten Mal sichern (z. B. Fenster geschlossen, Rechner aus)
+        if self.auto_commit:
+            r = self.sync(push=False, title="Daten gesichert (beim Start)")
+            if r["error"]:
+                log.warning("Daten nicht gesichert: %s", r["error"])
 
     def _commit(self, message: str, force: bool = False) -> None:
+        """Änderung merken. Committet wird erst beim Beenden (sync)."""
+        self.changes += 1
+        if message and message not in self._pending:
+            self._pending.append(message)
+            del self._pending[:-30]
+
+    def has_pending(self) -> bool:
+        return bool(self._pending)
+
+    def git_problem(self) -> str | None:
+        """Steckt das Repo in einem Zustand, in dem Commits scheitern? Dann Klartext mit Lösung."""
         if not self._git:
-            return
-        if not force and not self.auto_commit:
-            return
+            return None
         try:
-            # Nur den Datenordner anfassen ("."), nie andere Änderungen im Repo mitcommitten
-            self._run_git("add", "-A", "--", ".")
-            if self._run_git("diff", "--cached", "--quiet", "--", ".").returncode == 0:
-                return  # nichts geändert
-            r = self._run_git("commit", "-q", "-m", message, "--", ".")
+            r = self._run_git("rev-parse", "--absolute-git-dir")
             if r.returncode != 0:
-                log.warning("git commit fehlgeschlagen: %s", (r.stderr or r.stdout).strip())
+                return None
+            gitdir = Path(r.stdout.strip())
+            fix = "Programm beenden, im Ordner proberaum\\lichtsteuerung"
+            if (gitdir / "MERGE_HEAD").exists():
+                return (f"Git steckt in einem unfertigen Merge. {fix} „git merge --abort“ und danach "
+                        "„git pull --rebase --autostash“ ausführen.")
+            if (gitdir / "rebase-merge").exists() or (gitdir / "rebase-apply").exists():
+                return (f"Git steckt in einem unfertigen Rebase. {fix} „git rebase --abort“ und danach "
+                        "„git pull --rebase --autostash“ ausführen.")
+            if (gitdir / "index.lock").exists():
+                return ("Git ist gesperrt (.git/index.lock). Läuft gerade ein anderer Git-Befehl? Sonst Programm "
+                        "beenden und die Datei index.lock im Ordner .git des Repos löschen.")
+            if self._run_git("symbolic-ref", "-q", "HEAD").returncode != 0:
+                return (f"Git ist auf keinem Zweig (detached HEAD). {fix} „git switch main“ ausführen.")
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return None
+
+    def sync(self, push: bool = False, title: str | None = None) -> dict[str, Any]:
+        """Datenordner committen (nur Dateien darin) und optional zu GitHub hochladen.
+
+        Ergebnis für Oberfläche und Log: committed, pushed (True/False/None = nichts zu tun),
+        error (Commit ging nicht), push_error (Hochladen ging nicht).
+        """
+        res: dict[str, Any] = {"committed": False, "pushed": None, "error": None, "push_error": None}
+        if not self._git:
+            res["error"] = "Git ist nicht verfügbar"
+            return res
+        with self._lock:
+            problem = self.git_problem()
+            if problem:
+                res["error"] = problem
+                self.last_sync = res
+                return res
+            try:
+                # Nur den Datenordner anfassen ("."), nie andere Änderungen im Repo mitcommitten
+                self._run_git("add", "-A", "--", ".")
+                if self._run_git("diff", "--cached", "--quiet", "--", ".").returncode != 0:
+                    head = title or f"Daten gesichert ({datetime.now():%d.%m.%Y %H:%M})"
+                    body = "\n".join(f"- {m}" for m in self._pending) or "- Änderungen im Datenordner"
+                    r = self._run_git("commit", "-q", "-m", head, "-m", body, "--", ".")
+                    if r.returncode != 0:
+                        res["error"] = (r.stderr or r.stdout).strip() or "git commit fehlgeschlagen"
+                        self.last_sync = res
+                        return res
+                    res["committed"] = True
+                self._pending.clear()
+            except (OSError, subprocess.SubprocessError) as e:
+                res["error"] = f"git: {e}"
+                self.last_sync = res
+                return res
+        if push:
+            self._push(res)
+        self.last_sync = res
+        return res
+
+    def _push(self, res: dict[str, Any]) -> None:
+        try:
+            if self._run_git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}").returncode != 0:
+                res["pushed"], res["push_error"] = False, "Kein GitHub-Zweig eingerichtet (kein Upstream)"
+                return
+            ahead = self._run_git("rev-list", "--count", "@{u}..HEAD")
+            if ahead.returncode == 0 and ahead.stdout.strip() == "0":
+                return   # nichts hochzuladen
+            r = self._run_git("push", "--quiet", timeout=90)
+        except subprocess.TimeoutExpired:
+            res["pushed"], res["push_error"] = False, "GitHub hat nicht rechtzeitig geantwortet. Wird beim nächsten Beenden nachgeholt."
+            return
         except (OSError, subprocess.SubprocessError) as e:
-            log.warning("git commit fehlgeschlagen: %s", e)
+            res["pushed"], res["push_error"] = False, f"git push: {e}"
+            return
+        if r.returncode == 0:
+            res["pushed"] = True
+            return
+        out = (r.stderr or r.stdout).lower()
+        if any(x in out for x in ("rejected", "non-fast-forward", "fetch first")):
+            msg = ("Auf GitHub liegt ein neuerer Stand. Erst aktualisieren (update-windows.bat), "
+                   "danach wird beim nächsten Beenden hochgeladen.")
+        elif any(x in out for x in ("authentication", "could not read username", "permission denied", "403")):
+            msg = ("Anmeldung bei GitHub fehlt. Einmal im Repo-Ordner „git push“ ausführen und im Browser anmelden.")
+        elif any(x in out for x in ("could not resolve", "unable to access", "timed out", "connection")):
+            msg = "GitHub nicht erreichbar (kein Internet?). Wird beim nächsten Beenden nachgeholt."
+        else:
+            msg = (r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else "git push fehlgeschlagen"
+        res["pushed"], res["push_error"] = False, msg
+
+    def _git_setting(self, key: str) -> bool:
+        p = self.path / "settings.json"
+        try:
+            return bool(json.loads(p.read_text(encoding="utf-8"))["git"][key])
+        except (OSError, ValueError, KeyError, TypeError):
+            return True
 
     @property
     def auto_commit(self) -> bool:
-        p = self.path / "settings.json"
-        try:
-            return bool(json.loads(p.read_text(encoding="utf-8"))["git"]["auto_commit"])
-        except (OSError, ValueError, KeyError, TypeError):
-            return True
+        """Beim Beenden (und Start) Daten committen."""
+        return self._git_setting("auto_commit")
+
+    @property
+    def auto_push(self) -> bool:
+        """Beim Beenden zu GitHub hochladen."""
+        return self._git_setting("push")
 
     @property
     def git_enabled(self) -> bool:

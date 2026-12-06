@@ -64,6 +64,7 @@ def cmd_serve(args) -> int:
         hub.stop()
         core.stop()
         server.server_close()
+        core.sync_data()   # Daten committen und hochladen (macht nichts, wenn der Knopf das schon erledigt hat)
     return 0
 
 
