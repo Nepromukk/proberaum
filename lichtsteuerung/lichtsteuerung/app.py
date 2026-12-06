@@ -18,6 +18,7 @@ from flask_sock import Sock
 from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
+from . import changelog
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
 from .library import NotInLibrary
@@ -210,6 +211,10 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.get("/api/state")
     def api_state():
         return jsonify(core.state())
+
+    @app.get("/api/changelog")
+    def api_changelog():
+        return jsonify(entries=changelog.load())
 
     @app.get("/api/live")
     def api_live():

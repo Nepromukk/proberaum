@@ -1,0 +1,69 @@
+# Neuigkeiten
+
+Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt diese Datei nach einem Update einmal als Fenster „Neuigkeiten“, danach jederzeit über das Megafon-Symbol oben rechts.
+
+<!--
+Pflege: Mit jeder Änderung oben im neuesten Abschnitt einen Punkt ergänzen (neuer Tag = neuer Abschnitt).
+Aufbau: „## <Datum> – <kurze Überschrift>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
+Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
+-->
+
+## 6. Dezember 2026 – Feste Pegel, Ordner für Effekte, Beenden-Knopf
+
+### Bedienung
+- **Neuigkeiten-Fenster:** Nach einem Update zeigt der Editor einmal, was neu ist. Danach jederzeit über das Megafon-Symbol oben rechts.
+- **Programm beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert die Daten, lädt sie zu GitHub hoch und beendet das Programm. Danach steht da, ob alles geklappt hat.
+- **Schalter „3D-Vorschau“:** Spart Rechenleistung, wenn du die Live-Vorschau im Browser nicht brauchst. Die Lampen laufen unverändert weiter.
+
+### Audio
+- **Fester Pegel:** Neben „Automatisch“ gibt es „Fest (dBFS)“, also Pegel in Dezibel bezogen auf die Vollaussteuerung. Du legst selbst fest, ab wann eine Stelle ruhig ist, was ein Build-up und was ein Drop ist. Nach ruhigen Stellen tut das Licht nicht mehr so, als käme ein Drop.
+- **Frequenzbänder frei einstellbar:** 1 bis 8 Bänder mit eigenen Bereichen in Hertz, z. B. Sub, Bass, Mitten, Höhen. Pro Band wählbar, ob es für ruhige Stellen, Drops und Build-ups zählt.
+- **Rollen Synth, Vocal und Hi-Hats:** pro Band anhakbar. Jede Rolle ist eine eigene Quelle für Effekte, die Bänder dahinter lassen sich umbauen, ohne Effekte anzufassen.
+- **Tempo-Erkennung repariert:** Bei lautem Bass blieb die Anzeige der Schläge pro Minute (BPM) bei 174 stehen. Jetzt hört die Erkennung auf Snare und Hi-Hats.
+- **Soundkarte bleibt auf dem Rechner:** Eingang, Ausgabe, Verstärkung, ASIO, Exklusiv-Modus und Licht-Vorlauf wandern nicht mehr über GitHub auf den anderen PC.
+
+### Effekte und Szenen
+- **Längen in Beats und Takten:** Überblendzeit, Anstieg und Abklingen sowie die Längen der Abschnitts-Erkennung lassen sich pro Feld in Sekunden, Beats oder Takten einstellen.
+- **Abklingen-Regler bis 11:** Dadurch lassen sich Werte unter einer Sekunde feiner einstellen.
+- **Ordner und Schlagwörter:** Effekte in Ordner sortieren (auch Ordner in Ordnern), per Ziehen umordnen, nach Schlagwörtern wie „Drop“ oder „ruhig“ filtern, nach Name oder Änderungsdatum sortieren. Die Auswahlfelder zeigen die Ordner als Gruppen.
+
+### Daten und Updates
+- **Git nur noch beim Beenden:** Keine Git-Fehlermeldungen mehr während des Betriebs. Hängt Git (z. B. ein unfertiger Merge), zeigt der Editor oben, was zu tun ist.
+- **Installieren und Aktualisieren per Doppelklick:** `install-windows.bat` richtet alles ein, `update-windows.bat` holt den neuen Stand und startet das Programm wieder.
+
+## 26. November 2026 – Live-Ansicht, Gruppen, Segmente, Presets
+
+### Live
+- **Live-Ansicht** unter `/live`, auch als App auf Handy und Tablet: Szenen als große Kacheln, Master, Blackout, Einfrieren, Tap, Flash und Strobo zum Halten, Fader der laufenden Szene.
+- **Pad-Ansicht:** Szenen und Funktionen als Pads wie auf einem MIDI-Controller (MIDI = Musical Instrument Digital Interface, Standard für Musik-Steuergeräte).
+- **Gruppen an und aus** schalten, Flash und Strobo nur auf bestimmte Gruppen.
+- **PIN für den Editor:** Die Live-Ansicht bleibt frei bedienbar, am Rechner selbst geht es immer ohne PIN.
+
+### Geräte und Raum
+- **Montage an Wand, Decke oder Boden** statt Zahlen für Position und Drehung, mit Wandansicht zum Ziehen.
+- **Segmente:** die LEDs eines Geräts aufteilen. Jedes Segment verhält sich wie ein eigenes Gerät, z. B. ein Streifen über zwei Wände.
+- **Gruppen verwalten:** anlegen, umbenennen, Geräte per Antippen zuordnen.
+
+### Effekte
+- **Strobo** mit Tempo, Blitzdauer, Anzahl und Breite der Streifen, Unschärfe und zufälligen Stellen.
+- **Presets:** gespeicherte Varianten eines Effekts wie „Feuer – ruhig“ und „Feuer – wild“, in Szenen pro Eintrag wählbar.
+
+### Audio
+- **Ausgänge mithören:** Das Licht reagiert auf alles, was der Rechner abspielt, z. B. Spotify, YouTube oder DJ-Software.
+
+### Bedienung
+- **Handy und Tablet:** passendes Layout, größere Knöpfe, lässt sich auf den Startbildschirm legen.
+- **Neues Design** mit eigenen Schriften und Symbolen.
+
+## 25. November 2026 – Erste Version
+
+### Grundlage
+- **Geräte finden und direkt ansteuern:** WLED-Geräte im Netz suchen, der Rechner schickt die Bilder direkt an die Lampen. Strom- und Helligkeitsgrenze pro Gerät und Netzteil.
+- **Effekt-Editor** mit Ebenen, Mischmodi, Modulation und Vorschau im 3D-Raum. Effekte per KI bauen: Prompt kopieren, Antwort einfügen.
+- **Audio:** Live-Eingang oder Datei mit Zeitleiste, Aufnahme, Tempo und Takt, Erkennung von ruhigen Stellen, Build-ups und Drops.
+- **Szenen** mit Überblendung, Grundlicht bei Ausfall des Rechners, Farbabgleich pro Gerät, Start mit dem Rechner.
+
+### Latenz und Windows
+- **Licht-Vorlauf und „Latenz messen“:** gleichen die Verzögerung über WLAN aus.
+- **ASIO** (schneller Soundkarten-Treiber unter Windows) als Schalter im Audio-Tab.
+- **Erste Windows-Installation:** Timing, Umlaute und Start per Doppelklick repariert.

@@ -226,6 +226,27 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .tabs .live-link { color: var(--text); border-color: var(--line); margin-left: var(--s1); }
 .tabs .quit-btn { color: var(--muted); border-color: var(--line); padding-left: 10px; padding-right: 10px; }
 .tabs .quit-btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+.tabs .news-btn:hover { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.news-dialog { width: min(720px, 94vw); }
+#newsTitle:focus { outline: none; }
+.news-body { display: grid; gap: var(--s2); }
+.news-body p { margin: 0 0 var(--s1); }
+.news-entry { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card-2); }
+.news-entry > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.news-entry > summary::-webkit-details-marker { display: none; }
+.news-entry > summary::before { content: "›"; color: var(--muted); transition: transform var(--t); display: inline-block; width: 10px; }
+.news-entry[open] > summary::before { transform: rotate(90deg); }
+.news-date { font-weight: 600; }
+.news-title { color: var(--muted); font-size: 14px; }
+.news-entry > p, .news-entry > .news-groups { padding: 0 14px 12px; }
+.news-groups { display: grid; gap: var(--s2); }
+.news-groups h4, .news-fresh-title, .news-history-title { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-2); }
+.news-groups ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.news-groups li { line-height: 1.45; }
+.news-groups code { font-size: 13px; padding: 0 4px; border-radius: 4px; background: var(--card-3); }
+.news-fresh { border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 12px 14px; }
+.news-history-title { margin-top: var(--s2); color: var(--muted); }
+.news-fresh .news-fresh-title { font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); margin-bottom: var(--s2); }
 .git-problem { margin: var(--s3) 18px 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
   border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 10%, var(--card)); color: var(--warn); font-size: 14px; }
 .quit-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;

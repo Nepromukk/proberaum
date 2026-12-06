@@ -211,6 +211,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Geräte** | Suchen, Einrichten, Segmente, Farbabgleich, Netzteile, Strom pro Gerät/Netzteil |
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
+| **Megafon** (oben rechts) | Neuigkeiten: was sich mit den Updates geändert hat (`CHANGELOG.md`). Geht nach einem Update einmal pro Browser von selbst auf |
+| **Ein/Aus** (oben rechts) | Programm beenden, vorher Daten sichern und zu GitHub hochladen |
 
 **Effekt-Bibliothek ordnen** (Tab Effekte, links):
 

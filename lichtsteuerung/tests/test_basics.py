@@ -364,3 +364,30 @@ def test_local_settings_are_git_ignored(tmp_path):
     store.sync()
     tracked = subprocess.run(["git", "ls-files"], cwd=store.path, capture_output=True, text=True).stdout
     assert "settings.json" in tracked and "local-settings.json" not in tracked
+
+
+# ---------- Neuigkeiten ----------
+
+def test_changelog_parses_and_is_well_formed():
+    from lichtsteuerung import changelog
+    entries = changelog.load()
+    assert entries, "CHANGELOG.md fehlt oder ist leer"
+    for e in entries:
+        assert e["date"] and e["groups"], e
+        for g in e["groups"]:
+            assert g["name"] and g["items"], (e["date"], g)
+    sample = changelog.parse("""# Titel
+Vorwort
+<!-- - kein Punkt -->
+## 7. Dezember 2026 – Test
+Einleitung
+### Audio
+- **A:** eins
+  weiter
+- zwei
+## 6. Dezember 2026
+- ohne Bereich
+""")
+    assert sample[0] == {"date": "7. Dezember 2026", "title": "Test", "intro": "Einleitung",
+                         "groups": [{"name": "Audio", "items": ["**A:** eins weiter", "zwei"]}]}
+    assert sample[1]["groups"] == [{"name": "", "items": ["ohne Bereich"]}]
