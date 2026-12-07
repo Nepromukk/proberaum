@@ -8,6 +8,13 @@ Aufbau: „## <Datum> – <kurze Überschrift>“, darunter „### <Bereich>“ 
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 7. Dezember 2026 – Effekt-Pads in Szenen
+
+### Live
+- **Effekt-Pads:** Jede Szene kann bis zu 8 Effekte auf Pads mitbringen (Szenen → bearbeiten → „Effekt-Pads“). Live tippst du erst die Gruppen unter „Ziel“ an, dann das Pad, und der Effekt läuft dort. Nichts gewählt = alle Geräte.
+- **Drei Arten pro Pad:** Halten (solange gedrückt), Umschalten (an bis zum nächsten Tippen), Setzen (bleibt bis zum nächsten Pad oder Szenenwechsel). Danach läuft wieder, was die Szene vorgesehen hat.
+- **Per MIDI:** „Effekt-Pad 1“ bis „Effekt-Pad 8“ einmal auf den Controller lernen, die Belegung wechselt mit der Szene. Laufende Pads leuchten am Controller.
+
 ## 6. Dezember 2026 – Feste Pegel, Ordner für Effekte, Beenden-Knopf
 
 ### MIDI

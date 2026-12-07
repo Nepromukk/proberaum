@@ -17,6 +17,7 @@ async function loadPanel() {
     panel = await api("GET", "/api/live/panel");
     renderScenes();
     renderGroups();
+    renderEffPads();
     renderPads();
     renderFaders(true);
   } catch (e) { toast("Szenen nicht geladen: " + e.message, true); }
@@ -54,10 +55,92 @@ function renderScenes() {
 function activate(id) {
   action("scene.activate", { scene: id });
   activeScene = id;          // sofort zeigen, der Status bestätigt
+  activePads = new Set();
   renderScenes();
+  renderEffPads();
   updatePads();
   renderFaders(true);
 }
+
+// ---------- Effekt-Pads der Szene ----------
+
+let activePads = new Set();   // Plätze, die gerade laufen (Halten, Umschalten)
+let effKey = "";
+const MODE_SHORT = { hold: "halten", toggle: "an/aus", set: "setzen" };
+
+function scenePads() {
+  const s = panel.scenes.find((x) => x.id === activeScene);
+  return s && s.pads ? s.pads : [];
+}
+
+function renderEffPads() {
+  const pads = scenePads();
+  const key = activeScene + "|" + JSON.stringify(pads) + "|" + padCols;
+  if (key === effKey) return paintEffPads();
+  effKey = key;
+  const btn = (p, i, cls) => p
+    ? `<button class="${cls}" data-eff="${p.slot}" data-pmode="${p.mode}" aria-pressed="false" title="${esc(p.label)} · ${MODE_SHORT[p.mode]}">
+        <span class="lbl">${esc(p.label)}</span><span class="mode">${MODE_SHORT[p.mode]}</span></button>`
+    : `<div class="${cls} empty" aria-hidden="true"></div>`;
+  $("#effPadBox").hidden = !pads.some(Boolean);
+  $("#effPads").innerHTML = pads.map((p, i) => btn(p, i, "live-effpad")).join("");
+  const rows = pads.length ? Math.ceil(pads.length / padCols) : 0;
+  $("#padEffBox").hidden = !pads.some(Boolean);
+  const cur = panel.scenes.find((x) => x.id === activeScene);
+  $("#padEffScene").textContent = cur ? `· ${cur.name}` : "";
+  $("#padEffects").innerHTML = pads.map((p, i) => btn(p, i, "pad eff")).join("")
+    + '<div class="pad empty" aria-hidden="true"></div>'.repeat(Math.max(0, rows * padCols - pads.length));
+  effRows = pads.some(Boolean) ? rows : 0;
+  paintEffPads();
+  fitPads();
+}
+
+function paintEffPads() {
+  for (const el of $$("[data-eff]")) {
+    const on = activePads.has(+el.dataset.eff) || !!el._held;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+  }
+}
+
+function initEffPads() {
+  for (const box of [$("#effPads"), $("#padEffects")]) {
+    box.addEventListener("pointerdown", (e) => {
+      const b = e.target.closest("[data-eff]");
+      if (!b) return;
+      e.preventDefault();
+      if (b.classList.contains("pad")) hit(b);
+      const slot = +b.dataset.eff;
+      if (b.dataset.pmode === "hold") {
+        try { b.setPointerCapture(e.pointerId); } catch { /* synthetische Zeiger */ }
+        b._held = true;
+        const end = () => {
+          if (!b._held) return;
+          b._held = false;
+          activePads.delete(slot);
+          paintEffPads();
+          action("pad.press", { slot, on: false });
+        };
+        for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, end, { once: true });
+        activePads.add(slot);
+      } else if (b.dataset.pmode === "toggle") {
+        activePads.has(slot) ? activePads.delete(slot) : activePads.add(slot);
+      }
+      padsLocalAt = performance.now();
+      paintEffPads();
+      action("pad.press", { slot, on: true });
+    });
+    box.addEventListener("click", (e) => {       // Tastatur: Enter/Leertaste wie Tippen
+      const b = e.target.closest("[data-eff]");
+      if (!b || e.detail !== 0) return;
+      action("pad.press", { slot: +b.dataset.eff, on: true });
+      if (b.dataset.pmode === "hold") setTimeout(() => action("pad.press", { slot: +b.dataset.eff, on: false }), 300);
+    });
+    box.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+}
+let padsLocalAt = 0;
+let effRows = 0;
 
 // ---------- Pad-Ansicht ----------
 
@@ -150,6 +233,8 @@ function renderPads() {
     groupsKey = "";   // Live-Ansicht ggf. auch neu
     renderGroups();
   }
+  effKey = "";
+  renderEffPads();
   updatePads();
   fitPads();
 }
@@ -168,9 +253,13 @@ function fitPads() {
   let fixed = section + gap * (padRows - 1);
   let rows = padRows + 1;
   if (groupRows) {
-    const caps = $$(".pad-cap", view).reduce((h, el) => h + el.offsetHeight, 0);
+    const caps = $$("#padGroupBox .pad-cap", view).reduce((h, el) => h + el.offsetHeight, 0);
     fixed += section + caps + gap * 3 + 2 * gap * (groupRows - 1);
     rows += 2 * groupRows;
+  }
+  if (effRows) {
+    fixed += section + $("#padEffBox .pad-cap").offsetHeight + gap + gap * (effRows - 1);
+    rows += effRows;
   }
   const byH = (H - fixed) / rows;
   // Quadratisch, solange es passt. Ist nach oben Platz (Handy hochkant), dürfen Pads höher werden: größere Ziele
@@ -451,7 +540,13 @@ function onLive(l) {
     activeScene = scene;
     lastModified = l.scene && l.scene.modified;
     renderScenes();
+    renderEffPads();
     updatePads();
+  }
+  const ap = (l.scene && l.scene.pads) || [];
+  if (performance.now() - padsLocalAt > 700 && ap.join("|") !== [...activePads].sort().join("|")) {
+    activePads = new Set(ap);
+    paintEffPads();
   }
   renderFaders();
   updateFaders();
@@ -504,6 +599,7 @@ on("effects-changed", loadPanel);
 initMaster();
 initButtons();
 initPads();
+initEffPads();
 initKeys();
 startMode();
 loadPanel();

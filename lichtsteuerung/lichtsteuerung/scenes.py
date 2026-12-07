@@ -8,7 +8,7 @@ Setlisten) schalten nur noch Szenen.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -24,6 +24,21 @@ class SceneEntry(BaseModel):
     preset: str | None = Field(None, min_length=1, max_length=63, description="Preset des Effekts, leer = Effekt wie gespeichert")
 
 
+MAX_PADS = 8
+PAD_MODES = {"hold": "Halten", "toggle": "Umschalten", "set": "Setzen"}
+
+
+class ScenePad(BaseModel):
+    """Effekt-Pad der Szene: löst einen Effekt direkt aus, auf den Gruppen, die in der Live-Ansicht gewählt sind."""
+
+    model_config = ConfigDict(extra="forbid")
+    effect: str = Field(min_length=1, description="Effekt-ID aus der Bibliothek")
+    preset: str | None = Field(None, min_length=1, max_length=63)
+    mode: Literal["hold", "toggle", "set"] = Field("hold", description="hold = solange gedrückt, toggle = an/aus, "
+                                                   "set = bleibt bis zum nächsten Pad oder Szenenwechsel")
+    name: str = Field("", max_length=24, description="Beschriftung, leer = Name des Effekts")
+
+
 class Scene(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: int = 1
@@ -35,6 +50,16 @@ class Scene(BaseModel):
     entries: list[SceneEntry] = Field(default_factory=list, max_length=128)
     # Namen der Fader 1–4 in der Live-Ansicht, z. B. "Intensität". Leer = "Fader N"
     faders: list[str] = Field(default_factory=list, max_length=4)
+    # Effekt-Pads 1–8 (leere Plätze = null), live und per MIDI auf Platz 1–8 auslösbar
+    pads: list[ScenePad | None] = Field(default_factory=list, max_length=MAX_PADS)
+
+    @field_validator("pads")
+    @classmethod
+    def _trim_pads(cls, v: list[ScenePad | None]) -> list[ScenePad | None]:
+        v = list(v)
+        while v and v[-1] is None:
+            v.pop()
+        return v
 
     @field_validator("faders")
     @classmethod
@@ -75,5 +100,6 @@ class SceneLibrary(Library[Scene]):
 
     def list(self) -> list[dict[str, Any]]:
         return [{"id": k, "name": s.name, "description": s.description, "fade_s": s.fade_s, "fade_unit": s.fade_unit,
-                 "color": s.color, "entries": [e.model_dump(exclude_none=True) for e in s.entries], "faders": list(s.faders)}
+                 "color": s.color, "entries": [e.model_dump(exclude_none=True) for e in s.entries], "faders": list(s.faders),
+                 "pads": [p.model_dump(exclude_none=True) if p else None for p in s.pads]}
                 for k, s in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower())]

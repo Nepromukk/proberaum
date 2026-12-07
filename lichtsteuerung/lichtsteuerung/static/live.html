@@ -50,6 +50,10 @@
     <h2 class="live-h" id="scenesTitle">Szenen <span class="muted small" id="sceneState"></span></h2>
     <div class="live-scenes" id="scenes"></div>
   </section>
+  <section id="effPadBox" aria-labelledby="effPadTitle" hidden>
+    <h2 class="live-h" id="effPadTitle">Effekt-Pads <span class="muted small">auf „Ziel“ unten, nichts gewählt = alle</span></h2>
+    <div class="live-effpads" id="effPads"></div>
+  </section>
   <section id="faderBox" aria-labelledby="fadersTitle" hidden>
     <h2 class="live-h" id="fadersTitle">Fader</h2>
     <div class="live-faders" id="faders"></div>
@@ -57,7 +61,7 @@
   <section id="groupBox" aria-labelledby="groupsTitle" hidden>
     <h2 class="live-h" id="groupsTitle">Gruppen an/aus</h2>
     <div class="chips live-chips" id="liveGroups"></div>
-    <h2 class="live-h live-h2">Flash &amp; Strobo nur auf <span class="muted small">nichts gewählt = alle</span></h2>
+    <h2 class="live-h live-h2">Ziel für Flash, Strobo und Effekt-Pads <span class="muted small">nichts gewählt = alle</span></h2>
     <div class="chips live-chips" id="liveHold"></div>
   </section>
   <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
@@ -67,10 +71,14 @@
 <section class="pad-view" id="padView" aria-label="Pads" hidden>
   <div class="pad-wrap">
     <div class="pad-grid" id="padScenes" aria-label="Szenen"></div>
+    <div class="pad-effects" id="padEffBox" hidden>
+      <div class="pad-cap">Effekte der Szene <span id="padEffScene"></span></div>
+      <div class="pad-grid" id="padEffects" aria-label="Effekt-Pads der Szene"></div>
+    </div>
     <div class="pad-groups" id="padGroupBox" hidden>
       <div class="pad-cap">Gruppen an/aus</div>
       <div class="pad-grid" id="padGroups" aria-label="Gruppen an/aus"></div>
-      <div class="pad-cap">Flash &amp; Strobo nur auf <span>· nichts gewählt = alle</span></div>
+      <div class="pad-cap">Ziel für Flash, Strobo, Effekte <span>· nichts gewählt = alle</span></div>
       <div class="pad-grid" id="padHold" aria-label="Flash und Strobo nur auf"></div>
     </div>
     <div class="pad-grid pad-fn" id="padFn" aria-label="Funktionen">
