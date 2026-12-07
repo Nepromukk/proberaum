@@ -143,3 +143,64 @@ def test_pin_stays_out_of_git(tmp_path):
         out = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=tmp_path / "daten",
                              capture_output=True, text=True).stdout
         assert "!! secret.json" in out
+
+
+# ---------- Effekt-Pads der Szene ----------
+
+def _assigned(core):
+    core.engine.sync()
+    return {k: v["effect"] for k, v in (core.engine.runtime_state().get("assignments") or {}).items()}
+
+
+def test_scene_effect_pads_hold_toggle_set_on_chosen_groups(setup):
+    core, client, sims = setup
+    add_sims(client, sims)
+    a, b, c = (s.name for s in sims)
+    assert client.put("/api/groups", json={"groups": {"links": [a], "rechts": [b, c]}}).status_code == 200
+    r = client.post("/api/scenes", json={"scene": {"name": "Pads", "entries": [{"target": "*", "effect": "glut"}],
+                                                   "pads": [{"effect": "test-weiss", "mode": "hold"},
+                                                            {"effect": "regenbogen", "mode": "toggle"},
+                                                            None,
+                                                            {"effect": "feuer", "mode": "set", "name": "Feuer!"}]}})
+    assert r.status_code == 201
+    sid = r.json["id"]
+    client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})
+    panel = next(s for s in client.get("/api/live/panel").json["scenes"] if s["id"] == sid)
+    assert [p and p["label"] for p in panel["pads"]] == ["Test: Weiß 30 %", "Regenbogen", None, "Feuer!"]
+
+    # Halten, nichts gewählt = alle Geräte, Loslassen = zurück zur Szene
+    client.post("/api/action/pad.press", json={"slot": 1})
+    assert _assigned(core) == {"*": "glut", a: "test-weiss", b: "test-weiss", c: "test-weiss"}
+    assert core.live()["scene"]["pads"] == [1]
+    client.post("/api/action/pad.press", json={"slot": 1, "on": False})
+    assert _assigned(core) == {"*": "glut"} and core.live()["scene"]["pads"] == []
+
+    # Umschalten nur auf Gruppe „rechts“
+    client.post("/api/action/live.hold_groups", json={"groups": ["rechts"]})
+    assert wait_for(lambda: core.engine.snapshot()["live"]["hold_groups"] == ["rechts"])
+    client.post("/api/action/pad.press", json={"slot": 2})
+    client.post("/api/action/pad.press", json={"slot": 2, "on": False})     # Loslassen ändert nichts
+    assert _assigned(core) == {"*": "glut", b: "regenbogen", c: "regenbogen"}
+    # Halten-Pad auf denselben Geräten löst ab, danach geht es zur Szene zurück, nicht zum Regenbogen
+    client.post("/api/action/pad.press", json={"slot": 1})
+    client.post("/api/action/pad.press", json={"slot": 1, "on": False})
+    assert _assigned(core) == {"*": "glut"}
+    assert not core.scene_modified
+
+    # Setzen bleibt und markiert die Szene als geändert
+    client.post("/api/action/live.hold_groups", json={"groups": ["links"]})
+    assert wait_for(lambda: core.engine.snapshot()["live"]["hold_groups"] == ["links"])
+    client.post("/api/action/pad.press", json={"slot": 4})
+    assert _assigned(core) == {"*": "glut", a: "feuer"} and core.scene_modified
+
+    assert client.post("/api/action/pad.press", json={"slot": 3}).status_code == 400   # leerer Platz
+    client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})                    # Szene neu = Pads weg
+    assert _assigned(core) == {"*": "glut"}
+
+
+def test_scene_pads_need_existing_effects(setup):
+    core, client, sims = setup
+    r = client.post("/api/scenes", json={"scene": {"name": "X", "pads": [{"effect": "gibtsnicht"}]}})
+    assert r.status_code == 400 and "gibtsnicht" in r.json["error"]
+    r = client.post("/api/scenes", json={"scene": {"name": "X", "pads": [{"effect": "glut"}] * 9}})
+    assert r.status_code == 400

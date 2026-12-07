@@ -104,6 +104,8 @@ def functions(scenes: list[dict], groups: list[str]) -> list[dict[str, Any]]:
 
     for s in scenes:
         add("Szenen", f"Szene „{s['name']}“", "scene.activate", "pad", {"scene": s["id"]})
+    for i in range(1, 9):
+        add("Effekt-Pads der aktiven Szene", f"Effekt-Pad {i}", "pad.press", "hold", {"slot": i})
     add("Live", "Blackout umschalten", "blackout.toggle", "pad")
     add("Live", "Flash (halten)", "live.flash", "hold")
     add("Live", "Strobo (halten)", "live.strobe", "hold")
@@ -121,7 +123,7 @@ def functions(scenes: list[dict], groups: list[str]) -> list[dict[str, Any]]:
 
 
 def kind_of(action: str) -> str:
-    if action in ("live.flash", "live.strobe"):
+    if action in ("live.flash", "live.strobe", "pad.press"):
         return "hold"
     if action in ("master.set", "fader.set"):
         return "fader"
@@ -577,6 +579,8 @@ class Midi:
                 lit = bool(state.get("strobe"))
             elif b.action == "group.toggle":
                 lit = b.params.get("group") not in off_groups
+            elif b.action == "pad.press":
+                lit = b.params.get("slot") in (state.get("pads") or [])
             else:
                 continue
             key = (b.msg.channel, b.msg.number)

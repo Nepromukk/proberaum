@@ -454,6 +454,10 @@ label.upload { cursor: pointer; }
 .scene-sub { font-size: 12px; color: var(--muted); }
 .entries { display: grid; gap: var(--s2); margin: var(--s3) 0; }
 .entry-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, .8fr) auto; gap: var(--s2); align-items: center; }
+.entry-row.pad-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, .8fr) auto minmax(0, .8fr) auto; }
+.pad-slot { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-size: 13px; font-weight: 700;
+  background: color-mix(in srgb, #e0a040 22%, var(--card-2)); color: #f0c070; }
+.scene-pads { display: grid; gap: var(--s2); margin-top: var(--s3); }
 .fader-names { margin-top: var(--s3); }
 .cal-list { display: grid; gap: 6px; margin-top: 10px; }
 .cal-row { display: grid; grid-template-columns: minmax(120px, 1fr) repeat(3, minmax(120px, 1.2fr)) auto; gap: 10px; align-items: center; background: var(--card-2); border-radius: var(--radius-sm); padding: 6px 10px; }
@@ -596,6 +600,8 @@ dialog { max-height: 92dvh; overflow: auto; }
   .bpm-big { font-size: 38px; }
   .scene-buttons { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .entry-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .entry-row.pad-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .entry-row.pad-row > input { grid-column: 1 / -1; }
   .entry-row > .arrow { display: none; }
   .entry-row select[data-effect], .entry-row select[data-preset] { grid-column: 1; }
   .entry-row > .btn { grid-row: 1 / span 3; grid-column: 2; }

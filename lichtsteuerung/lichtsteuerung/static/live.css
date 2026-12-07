@@ -207,6 +207,22 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .pad.grp .state { font-size: 12px; font-weight: 600; opacity: .8; }
 .pad.grp:not(.on) .lbl { color: var(--muted); }
 .pad.tgt { --c: var(--accent); --on: var(--on-accent); }
+/* Effekt-Pads der Szene: Bernstein, Betriebsart klein darunter */
+.pad.eff { --c: #e0a040; --on: #160e02; }
+.pad.eff .mode { font-size: 11px; font-weight: 600; opacity: .65; }
+.pad-effects { display: grid; gap: var(--pad-gap, 10px); }
+.live-effpads { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s2); }
+.live-effpad { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; min-height: 64px;
+  padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; text-align: left; font: inherit; color: var(--text);
+  background: var(--card-2); border: 1px solid color-mix(in srgb, #e0a040 40%, var(--line)); border-left: 4px solid #e0a040;
+  touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  transition: background-color var(--t), box-shadow var(--t); }
+.live-effpad .lbl { font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
+.live-effpad .mode { font-size: 12px; color: var(--muted); }
+.live-effpad:active { background: color-mix(in srgb, #e0a040 25%, var(--card-2)); transition-duration: var(--t-fast); }
+.live-effpad.on { background: color-mix(in srgb, #e0a040 32%, var(--card-2)); box-shadow: 0 0 18px color-mix(in srgb, #e0a040 40%, transparent), inset 0 0 0 1px #e0a040; }
+.live-effpad.on .mode { color: var(--text); }
+.live-effpad.empty { visibility: hidden; }
 .pad-groups { display: grid; gap: var(--pad-gap, 10px); }
 .pad-cap { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); line-height: 16px; }
 .pad-cap span { text-transform: none; letter-spacing: 0; font-weight: 500; }
