@@ -601,7 +601,9 @@ def test_file_analysis_runs_ahead_by_light_lead(tmp_path, monkeypatch):
     eng.open_file("t.wav")
     assert fake.opened[-1]["latency"] >= 0.06       # Ausgabepuffer reicht für den Vorlauf
     eng.play(True)
-    time.sleep(0.6)
+    end = time.monotonic() + 3.0   # Start der Wiedergabe dauert unter Last unterschiedlich lange
+    while len(leads) <= 60 and time.monotonic() < end:
+        time.sleep(0.05)
     st = eng.status()
     eng.shutdown()
     assert len(leads) > 50
