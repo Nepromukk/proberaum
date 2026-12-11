@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 11. Dezember 2026 – Ordner einklappen repariert · v0.2.1
+
+### Effekte
+- **Ordner lassen sich wieder einklappen:** War in der Bibliothek ein Filter aktiv (z. B. „Musik“, den sich der Browser merkt), eine Suche oder ein Schlagwort, standen alle Ordner fest offen und ein Tipp auf den Ordner tat nichts. Jetzt klappt ein Tipp den Ordner auch mit Filter zu. Mit Filter gilt das nur, solange der Filter gleich bleibt. Ohne Filter merkt sich der Browser wie bisher, welche Ordner zu sind.
+
 ## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile · v0.2.0
 
 ### Allgemein
