@@ -372,6 +372,30 @@
         <p class="muted small">Bis zu 8 Bänder, Bereiche dürfen sich überlappen. „Bass“ = zählt für ruhige Stelle und Drop, „Build-up“ = zählt für den Build-up. „Synth“, „Vocal“, „Hi-Hats“ sind eigene Quellen für Effekte (Pegel des lautesten angehakten Bands). Bänder trennen nur nach Frequenz: Ein Vocal-Band hört auch alles andere in seinem Bereich. In Effekten heißt ein Band wie die ID unter dem Namen. Löschst du ein Band, das Effekte nutzen, liefern diese Modulationen 0. Profile enthalten Bänder, Rollen, Abschnitts- und Beat-Erkennung, aber keine Soundkarte und keinen Vorlauf. Die fertigen Profile behalten die Quellen bass, mid und high, damit vorhandene Effekte weiter reagieren.</p>
       </div>
 
+      <div class="card wide" id="calCard">
+        <div class="card-head"><h2>Pegel einmessen</h2><span class="muted small">Song durchrechnen → feste Pegel vorschlagen</span></div>
+        <div class="song-pick">
+          <select id="calFile" aria-label="Datei zum Einmessen"></select>
+          <div class="seg" id="calPunch" role="group" aria-label="Charakter">
+            <button class="btn small" data-punch="soft" title="Selten ganz aus, selten voll: ruhiges Licht">Weich</button>
+            <button class="btn small active" data-punch="normal" title="Ausgewogen">Normal</button>
+            <button class="btn small" data-punch="hard" title="Oft aus, Spitzen oft voll: hartes, pumpendes Licht">Knackig</button>
+          </div>
+          <button class="btn small primary" id="calGo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Einmessen</button>
+        </div>
+        <p class="muted small">Am genauesten mit einer Aufnahme vom Live-Eingang (Karte „Aufnahme“, ca. 2–5 min mit ruhiger Stelle und Drop): Feste Pegel hängen von Mischpult und Verstärkung ab. Ein fertig gemasterter Song ist meist lauter als der Eingang.</p>
+        <div id="calView"></div>
+        <details class="cal-ai" id="calAi" hidden>
+          <summary>Mit KI anpassen (optional)</summary>
+          <label class="full">Wunsch in Worten<textarea id="calWish" rows="2" maxlength="500" placeholder="z. B. Bass soll erst im Drop richtig voll werden, Höhen eher dezent"></textarea></label>
+          <div class="row wrap"><button class="btn small" id="calPromptCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button>
+            <span class="muted small">In eine beliebige KI einfügen, die Antwort unten einfügen.</span></div>
+          <textarea id="calPrompt" rows="3" readonly hidden aria-label="Prompt"></textarea>
+          <label class="full">Antwort der KI<textarea id="calAnswer" rows="4" placeholder="JSON-Antwort hier einfügen"></textarea></label>
+          <div class="row wrap"><button class="btn small primary" id="calAnswerGo">Antwort prüfen</button></div>
+        </details>
+      </div>
+
       <div class="card">
         <div class="card-head"><h2>Aufnahme</h2></div>
         <button class="btn" id="recBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Aufnahme starten</span></button>

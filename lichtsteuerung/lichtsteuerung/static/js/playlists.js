@@ -567,7 +567,7 @@ function aiWish() {
   return parts.join(" ");
 }
 
-async function copyText(ta, text) {
+export async function copyText(ta, text) {
   ta.value = text;
   let ok = false;
   if (navigator.clipboard && window.isSecureContext) {

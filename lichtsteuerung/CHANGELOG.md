@@ -5,10 +5,15 @@ Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt d
 <!--
 Pflege: Mit jeder Änderung oben im neuesten Abschnitt einen Punkt ergänzen (neuer Tag = neuer Abschnitt).
 Version: steht in lichtsteuerung/__init__.py (__version__) und am Ende der obersten Überschrift, beide gleich.
-Neue Funktionen = zweite Zahl hoch (0.3.0), nur Fehlerbehebungen = dritte Zahl (0.2.1). 0.x = vor 1.0.
+Neue Funktionen = zweite Zahl hoch (0.3.0), Fehlerkorrekturen und Anpassungen an Funktionen = dritte Zahl (0.3.1). 1.0 entscheidet Jan.
 Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
+
+## 11. Dezember 2026 – Pegel einmessen · v0.3.0
+
+### Audio
+- **Pegel einmessen:** Neue Karte im Tab Audio. Song oder Aufnahme wählen, Charakter (Weich, Normal, Knackig) antippen, „Einmessen“. Das Programm rechnet für jedes Band aus, ab welchem Pegel es 0 % und 100 % geben soll, und setzt die Schwellen für ruhige Stelle, Build-up und Drop passend zum Song. Eine Tabelle zeigt vorher und nachher, wie oft jedes Band aus, mittel oder voll ist und welche Abschnitte erkannt würden. „Übernehmen“ stellt auf festen Pegel um. Optional formulierst du einen Wunsch für die KI, z. B. „Bass erst im Drop voll“, und prüfst ihre Werte mit derselben Vorschau.
 
 ## 11. Dezember 2026 – Ordner einklappen repariert · v0.2.1
 

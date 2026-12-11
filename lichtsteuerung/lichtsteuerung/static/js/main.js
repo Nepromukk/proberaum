@@ -2,6 +2,7 @@
 
 import { $, $$, action, api, connect, effectOptions, emit, esc, icon, initDialog, keepAwake, on, previewOn, setPreview, store, targetLabel, targetOptions, showVersion, toast } from "./core.js";
 import { initAudio } from "./audio.js";
+import { initCalibrate } from "./calibrate.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
 import { initGroups } from "./groups.js";
@@ -379,6 +380,7 @@ initRoom();
 initDevices();
 initSettings();
 initAudio();
+initCalibrate();
 initScenes();
 initPlaylists();
 initMidi();

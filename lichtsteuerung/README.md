@@ -20,6 +20,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 - [Start mit dem Rechner](#start-mit-dem-rechner)
 - [Datenordner und Git](#datenordner-und-git)
 - [Ohne Hardware testen](#ohne-hardware-testen)
+- [Versionen](#versionen)
 - [Projektstruktur und Tests](#projektstruktur-und-tests)
 
 ## Was es kann
@@ -248,6 +249,8 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 - **Automatisch:** Jedes Band misst sich an seinem eigenen Spitzenwert, der langsam absinkt. Passt zu unbekannten Quellen, z. B. Gast-DJs. Nach längeren ruhigen Stellen wirkt normale Lautstärke aber wieder wie „voll“, und die Rückkehr des Basses zählt schnell als Drop.
 - **Fest (dBFS):** Für abgemischten Sound mit verlässlichem Pegel. Die Pegelbalken zeigen dann den Eingangspegel jedes Bands in dBFS (dB unter Vollaussteuerung). Grau hinterlegt ist der Bereich, der für die Effekte 0–100 % ergibt (pro Band in der Karte „Frequenzbänder“, Gesamtpegel unter „Feineinstellung“). Unter „Feineinstellung“ stehen die festen Schwellen: **ruhige Stelle** (Bass-Durchschnitt der letzten 1,5 s darunter, mit Mindestdauer), **Build-up** (Build-up-Bänder darüber, nur in einer ruhigen Stelle) und **Drop** (Bass kurz darüber, nur nach einer ruhigen Stelle). Die Schwellen sind als Striche in den Balken eingezeichnet, ein Balken färbt sich, wenn seine Schwelle gerade greift. Einstellen am besten mit einem Mitschnitt: Datei öffnen, Stellen anspringen, Werte ablesen. Ändert sich der Pegel am Pult oder an der Soundkarte, müssen die Werte neu gesetzt werden.
 
+**Pegel einmessen:** Karte „Pegel einmessen“ im Tab Audio rechnet die festen Werte aus einem Song vor, statt sie von Hand abzulesen. Datei wählen (am besten eine Aufnahme vom Live-Eingang, 2–5 Minuten mit ruhiger Stelle und Drop), Charakter wählen (**Weich**: selten ganz aus oder voll, **Normal**, **Knackig**: oft aus, Spitzen oft voll), „Einmessen“. Das Programm spielt den Song einmal durch die Analyse und legt pro Band 0 % knapp über die leisen Stellen und 100 % auf die lauten Spitzen. Die Schwellen für ruhige Stelle, Build-up und Drop setzt es zwischen die Pegel, die die automatische Erkennung in diesen Abschnitten gemessen hat. Die Tabelle zeigt vorher und nachher: Bereich in dBFS und wie viel der Zeit jedes Band aus ist, im Mittel steht und voll ist. Darunter: welche Abschnitte die festen Werte im Song erkennen würden, verglichen mit der Automatik. „Übernehmen“ schaltet auf „Fest (dBFS)“ mit diesen Werten, „Speichern als …“ in der Karte „Frequenzbänder“ sichert sie als Band-Profil. **Mit KI anpassen** (optional): Wunsch in Worten eintragen („Bass erst im Drop voll“), Prompt kopieren, Antwort der KI einfügen, „Antwort prüfen“. Die KI darf nur Pegelbereiche und Schwellen ändern, du siehst ihre Werte mit derselben Vorschau, bevor du übernimmst.
+
 Ändern sich Schwellen oder Bänder, rechnet das Programm die Zeitleiste einer offenen Datei neu.
 
 **Frequenzbänder:** Karte „Frequenzbänder“ im Tab Audio. Bis zu 8 Bänder mit eigenem Bereich in Hz, Überlappungen sind erlaubt. Ab Werk Bass (30–150 Hz), Mitten (150–2000 Hz) und Höhen (2–10 kHz). Beispiel Sub: **+ Band**, Name „Sub“, 20 bis 60 Hz, Haken bei „Bass“, Speichern. Jedes Band ist danach in Effekten als Quelle „Pegel Sub“ wählbar (ID `sub`). „Bass“ heißt: zählt für ruhige Stelle, Drop und die Erkennung des Taktanfangs. „Build-up“: zählt für den Build-up. **Synth, Vocal, Hi-Hats** sind Rollen: In Effekten gibt es dafür die Quellen „Synth (Rolle)“, „Vocal (Rolle)“ und „Hi-Hats (Rolle)“, jeweils der Pegel des lautesten angehakten Bands. Effekte, die an einer Rolle hängen, laufen weiter, wenn du die Bänder später umbaust. Ab Werk: Synth und Vocal = Mitten, Hi-Hats = Höhen. Bänder trennen nur nach Frequenz, ein Vocal-Band hört also auch Synths und Snare in seinem Bereich. Löschst du ein Band, das Effekte nutzen, warnt das Programm vorher. Diese Modulationen liefern danach 0, bis sie umgestellt sind (im Editor steht dann „Band fehlt“).
@@ -418,6 +421,15 @@ python -m lichtsteuerung.sim --count 5 --register http://localhost:8080
 ```
 
 Fünf simulierte Röhren `adegan-101` … `adegan-105` mit farbiger Terminal-Anzeige. Sie beantworten auch Konfiguration und Presets wie WLED, die Einrichtung lässt sich also testen. Ein Leihgerät simulieren: `--prefix wled --type 9 --pixels 60 --wled-name "Bar links" --maxpwr 2500 --ddp-port 4060 --http-port 8090 --mdns`.
+
+## Versionen
+
+Die Version steht oben neben „Lichtsteuerung“ (Maus darüber zeigt Stand und Datum) und bei jedem Abschnitt der Neuigkeiten.
+
+1. **0.n.0** zählt hoch, wenn eine neue Funktion dazukommt (z. B. 0.2.0 → 0.3.0).
+2. **0.n.m** zählt hoch bei Fehlerkorrekturen und Anpassungen an bestehenden Funktionen (z. B. 0.3.0 → 0.3.1).
+3. Jede Änderung am Programm bekommt eine neue Nummer. Sie steht in `lichtsteuerung/__init__.py` und am Ende der obersten Überschrift in `CHANGELOG.md`, ein Test prüft, dass beide gleich sind.
+4. Wann die **1.0** kommt, entscheidet Jan. Ab dann bekommt jede große Version einen Namen nach einem festen Schema.
 
 ## Projektstruktur und Tests
 
