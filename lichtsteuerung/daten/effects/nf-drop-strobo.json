@@ -1,0 +1,60 @@
+{
+  "name": "NF Drop Strobo",
+  "description": "Farbiger Vollflächen-Strobo in Blau, Violett, Magenta und Cyan im Achtel-Takt. Der Bass treibt die Helligkeit.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#08002a",
+        "#1a0050"
+      ],
+      "speed": 0.1,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.8,
+          "attack": 0.005,
+          "release": 0.2
+        }
+      ],
+      "color": "#4010c0",
+      "waves": 0.0,
+      "speed": 1.0
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.5,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "attack": 0.005,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#2040ff",
+        "#8020ff",
+        "#e010d0",
+        "#20c0ff"
+      ],
+      "speed": 8.0,
+      "duration": 0.035,
+      "random": false
+    }
+  ]
+}

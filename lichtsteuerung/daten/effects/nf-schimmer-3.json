@@ -1,0 +1,51 @@
+{
+  "name": "NF Schimmer",
+  "description": "Dunkelblau-lila Schimmer, der langsam über die Röhren zieht. Der Reese lässt ihn schneller wandern, der Sub lässt ihn aufglimmen.",
+  "tags": [
+    "Neurofunk",
+    "ruhig",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "mods": [
+        {
+          "param": "speed",
+          "source": "reese",
+          "amount": 0.1,
+          "attack": 0.1,
+          "release": 0.5
+        }
+      ],
+      "colors": [
+        "#04041a",
+        "#14084a",
+        "#0a1a5c",
+        "#2a0a5a"
+      ],
+      "repeat": 1.5,
+      "speed": 0.06,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.25,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.35,
+          "attack": 0.02,
+          "release": 0.4
+        }
+      ],
+      "color": "#3a20c0",
+      "waves": 2.0,
+      "speed": 0.25,
+      "width": 0.35
+    }
+  ]
+}

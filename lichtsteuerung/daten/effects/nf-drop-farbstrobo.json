@@ -1,0 +1,39 @@
+{
+  "name": "NF Drop Farbstrobo",
+  "description": "Strobo über das ganze Gerät im Achteltakt, abwechselnd in Blau, Magenta, Weiß und Violett. Der Bass macht die Blitze heller.",
+  "tags": [
+    "DnB",
+    "Drop",
+    "Strobo",
+    "violett",
+    "magenta"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#0c0430"
+      ]
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.5,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#4a20ff",
+        "#ff20c0",
+        "#ffffff",
+        "#9a10ff"
+      ],
+      "speed": 8.0
+    }
+  ]
+}

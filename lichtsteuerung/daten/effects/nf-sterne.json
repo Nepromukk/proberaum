@@ -1,0 +1,23 @@
+{
+  "name": "NF Sterne",
+  "description": "Für Breakdowns: vereinzelte eisblaue, violette und weiße Sterne glimmen langsam auf.",
+  "tags": [
+    "DnB",
+    "Breakdown",
+    "ruhig"
+  ],
+  "layers": [
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "colors": [
+        "#8ab0ff",
+        "#c080ff",
+        "#ffffff"
+      ],
+      "density": 0.02,
+      "speed": 0.4,
+      "sharpness": 3.0
+    }
+  ]
+}

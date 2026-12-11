@@ -34,6 +34,56 @@
     "strobo-streifen",
     "strobo-streifen-2",
     "test-verlauf",
-    "test-weiss"
+    "test-weiss",
+    {
+      "id": "1c5b1ef6",
+      "name": "KI · Neurofunk Dungeon",
+      "items": [
+        "nf-schimmer",
+        "nf-tiefsee",
+        "nf-reese-puls",
+        "nf-sterne",
+        "nf-aufbau-hi-hat",
+        "nf-aufbau-riser",
+        "nf-aufbau-sog",
+        "nf-drop-farbstrobo",
+        "nf-drop-streifen",
+        "nf-drop-blinder"
+      ]
+    },
+    {
+      "id": "ce072207",
+      "name": "KI · Neurofunk – Dunkelblau/Lila",
+      "items": [
+        "nf-schimmer-2",
+        "nf-nebel",
+        "nf-wellen",
+        "nf-breakdown",
+        "nf-aufbau-lauf",
+        "nf-aufbau-theater",
+        "nf-aufbau-meteor",
+        "nf-drop-strobo",
+        "nf-drop-streifen-2",
+        "nf-drop-rot",
+        "nf-drop-flut"
+      ]
+    },
+    {
+      "id": "37e2f69c",
+      "name": "KI · Neurofunk – Dunkelblau/Lila",
+      "items": [
+        "nf-schimmer-3",
+        "nf-nebel-2",
+        "nf-wellen-2",
+        "nf-breakdown-2",
+        "nf-aufbau-lauf-2",
+        "nf-aufbau-theater-2",
+        "nf-aufbau-meteor-2",
+        "nf-drop-strobo-2",
+        "nf-drop-streifen-3",
+        "nf-drop-rot-2",
+        "nf-drop-flut-2"
+      ]
+    }
   ]
 }

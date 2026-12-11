@@ -1,0 +1,81 @@
+{
+  "name": "NF Aufbau Lauf",
+  "description": "Läufer in Blau und Violett, die mit dem Build-up schneller werden. Mitten steuern die Helligkeit, Höhen lassen es funkeln.",
+  "tags": [
+    "Neurofunk",
+    "Aufbau",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.25,
+          "attack": 0.2,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "mid",
+          "attack": 0.02,
+          "release": 0.25
+        }
+      ],
+      "color": "#5a30ff",
+      "count": 2,
+      "length": 0.18,
+      "tail": 0.8,
+      "speed": 0.4
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.3,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": -0.2,
+          "attack": 0.2,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "high",
+          "amount": 0.6,
+          "release": 0.2
+        }
+      ],
+      "color": "#20a0ff",
+      "length": 0.1,
+      "tail": 0.6,
+      "speed": -0.6
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "high",
+          "amount": 0.25,
+          "attack": 0.02,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#80b0ff",
+        "#a060ff"
+      ],
+      "density": 0.0,
+      "speed": 2.0,
+      "sharpness": 4.0
+    }
+  ]
+}

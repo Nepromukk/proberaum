@@ -1,0 +1,59 @@
+{
+  "name": "NF Drop Blinder",
+  "description": "Auf jedem Beat ein Blitz über das ganze Gerät in Weiß, Violett oder Blau. Darunter pumpt Indigo mit dem Bass, die Höhen lassen weiße Funken sprühen.",
+  "tags": [
+    "DnB",
+    "Drop",
+    "Strobo",
+    "Blinder"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.6,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.4,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#14063a"
+      ]
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.7,
+      "sync": "1",
+      "colors": [
+        "#ffffff",
+        "#a060ff",
+        "#4a6aff"
+      ],
+      "speed": 4.0,
+      "duration": 0.05
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "high",
+          "amount": 0.15,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#ffffff",
+        "#b0c0ff"
+      ],
+      "density": 0.02,
+      "speed": 3.0,
+      "sharpness": 6.0
+    }
+  ]
+}

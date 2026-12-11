@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fps": 30,
+  "fps": 40,
   "preview_fps": 20,
   "naming": {
     "enabled": true,
@@ -72,43 +72,59 @@
   "audio": {
     "beat_hp_hz": 1000.0,
     "beat_min_confidence": 1.0,
-    "bpm_min": 100.0,
-    "bpm_max": 200.0,
+    "bpm_min": 160.0,
+    "bpm_max": 185.0,
     "default_bpm": 174.0,
     "level_attack_ms": 5.0,
-    "level_release_ms": 150.0,
+    "level_release_ms": 120.0,
     "breakdown_ratio": 0.35,
-    "min_breakdown_s": 4.0,
-    "min_breakdown_unit": "s",
+    "min_breakdown_s": 8.0,
+    "min_breakdown_unit": "beats",
     "drop_ratio": 0.6,
-    "drop_hold_s": 8.0,
-    "drop_hold_unit": "s",
+    "drop_hold_s": 16.0,
+    "drop_hold_unit": "bars",
     "noise_floor_db": -60.0,
     "level_mode": "auto",
     "bands": [
       {
         "lo_db": -45.0,
+        "hi_db": -12.0,
+        "id": "sub",
+        "name": "Sub",
+        "lo_hz": 25.0,
+        "hi_hz": 60.0
+      },
+      {
+        "lo_db": -45.0,
         "hi_db": -15.0,
         "id": "bass",
-        "name": "Bass",
-        "lo_hz": 30.0,
-        "hi_hz": 150.0
+        "name": "Reese",
+        "lo_hz": 60.0,
+        "hi_hz": 250.0
       },
       {
         "lo_db": -50.0,
         "hi_db": -20.0,
         "id": "mid",
         "name": "Mitten",
-        "lo_hz": 150.0,
+        "lo_hz": 250.0,
         "hi_hz": 2000.0
+      },
+      {
+        "lo_db": -55.0,
+        "hi_db": -25.0,
+        "id": "snare",
+        "name": "Snare",
+        "lo_hz": 2000.0,
+        "hi_hz": 5000.0
       },
       {
         "lo_db": -55.0,
         "hi_db": -25.0,
         "id": "high",
         "name": "Höhen",
-        "lo_hz": 2000.0,
-        "hi_hz": 10000.0
+        "lo_hz": 5000.0,
+        "hi_hz": 14000.0
       }
     ],
     "volume_range": {
@@ -116,14 +132,15 @@
       "hi_db": -12.0
     },
     "section_bands": [
-      "bass"
+      "sub"
     ],
     "buildup_bands": [
       "mid",
+      "snare",
       "high"
     ],
     "synth_bands": [
-      "mid"
+      "bass"
     ],
     "vocal_bands": [
       "mid"

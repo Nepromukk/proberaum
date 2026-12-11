@@ -1,0 +1,41 @@
+{
+  "name": "NF Schimmer",
+  "description": "Dunkelblau-lila Schimmer, der langsam über die Röhren zieht. Der Bass lässt ihn leicht aufglimmen.",
+  "tags": [
+    "Neurofunk",
+    "ruhig",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#04041a",
+        "#14084a",
+        "#0a1a5c",
+        "#2a0a5a"
+      ],
+      "repeat": 1.5,
+      "speed": 0.06,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.25,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.35,
+          "release": 0.35
+        }
+      ],
+      "color": "#3a20c0",
+      "waves": 2.0,
+      "speed": 0.25,
+      "width": 0.35
+    }
+  ]
+}

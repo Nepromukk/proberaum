@@ -1,0 +1,58 @@
+{
+  "name": "NF Breakdown",
+  "description": "Ganz ruhig und tief: dunkles Blau-Lila, die Mitten lassen es atmen, die Höhen setzen vereinzelt kalte Funken.",
+  "tags": [
+    "Neurofunk",
+    "ruhig",
+    "Breakdown"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#020210",
+        "#0a0a28",
+        "#140a38"
+      ],
+      "speed": 0.03,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.4,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.25,
+          "attack": 0.1,
+          "release": 0.8
+        }
+      ],
+      "color": "#2010a0",
+      "waves": 0.0,
+      "speed": 0.15
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "high",
+          "amount": 0.1,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#4060ff",
+        "#a070ff",
+        "#60c0ff"
+      ],
+      "density": 0.04,
+      "speed": 0.5,
+      "sharpness": 4.0
+    }
+  ]
+}

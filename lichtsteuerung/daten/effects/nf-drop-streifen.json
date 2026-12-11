@@ -1,0 +1,45 @@
+{
+  "name": "NF Drop Streifen",
+  "description": "Vier farbige Strobo-Streifen in Blau, Violett und Pink springen im Sechzehnteltakt an zufällige Stellen. Der Bass macht sie heller.",
+  "tags": [
+    "DnB",
+    "Drop",
+    "Strobo",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#1a0650",
+        "#06021a"
+      ],
+      "speed": 0.3,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.4,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.6,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#3a20ff",
+        "#c020ff",
+        "#ff3090"
+      ],
+      "speed": 16.0,
+      "duration": 0.02,
+      "count": 4,
+      "width": 0.1,
+      "blur": 0.2
+    }
+  ]
+}

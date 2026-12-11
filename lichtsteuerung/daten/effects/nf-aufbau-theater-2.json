@@ -1,0 +1,55 @@
+{
+  "name": "NF Aufbau Theater",
+  "description": "Theater-Lauflicht in Blau, das mit dem Build-up schneller und heller wird, Snare-Akzente darauf und ein Sub-Puls in Violett.",
+  "tags": [
+    "Neurofunk",
+    "Aufbau",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "theater",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.35,
+          "attack": 0.3
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.6,
+          "attack": 0.3
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.3,
+          "attack": 0.003,
+          "release": 0.1
+        }
+      ],
+      "color": "#4020ff",
+      "spacing": 4,
+      "speed": 3.0
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub"
+        }
+      ],
+      "color": "#8020ff",
+      "waves": 0.0,
+      "speed": 1.0
+    }
+  ]
+}

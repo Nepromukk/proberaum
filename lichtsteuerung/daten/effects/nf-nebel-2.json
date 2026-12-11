@@ -1,0 +1,53 @@
+{
+  "name": "NF Nebel",
+  "description": "Wabernder dunkelblau-violetter Nebel. Der Reese treibt das Tempo, die Gesamtlautstärke die Helligkeit.",
+  "tags": [
+    "Neurofunk",
+    "ruhig",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "mods": [
+        {
+          "param": "speed",
+          "source": "reese",
+          "amount": 0.05,
+          "attack": 0.1,
+          "release": 0.5
+        }
+      ],
+      "colors": [
+        "#02020c",
+        "#0a0a3a",
+        "#2a1070",
+        "#4a28a8"
+      ],
+      "scale": 3.0,
+      "speed": 0.25,
+      "flow": 0.15,
+      "contrast": 1.3
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "direction": "backward",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "volume",
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.5
+        }
+      ],
+      "color": "#1040a0",
+      "waves": 1.5,
+      "speed": 0.15,
+      "width": 0.3
+    }
+  ]
+}

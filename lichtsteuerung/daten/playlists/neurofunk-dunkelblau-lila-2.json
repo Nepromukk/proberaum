@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "name": "Neurofunk – Dunkelblau/Lila",
+  "description": "Dunkelblau-lila Schimmer über den Röhren, bewegte Aufbauten nach Sub/Reese/Mitten/Höhen, Strobo auf der Snare zum Drop, Rot nur an den härtesten Stellen",
+  "color": "#3a1a9a",
+  "loop": true,
+  "entries": [
+    {
+      "name": "01 Intro – Schimmer",
+      "effect": "nf-schimmer-3",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 4.0,
+        "unit": "s",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-lauf-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-strobo-2",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 64
+    },
+    {
+      "name": "02 Nebel-Drift",
+      "effect": "nf-nebel-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 8.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-theater-2",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "layer",
+          "effect": "nf-drop-flut-2",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 96
+    },
+    {
+      "name": "03 Wellen – Aufbau",
+      "effect": "nf-wellen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "drive": "volume",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-meteor-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "drop",
+      "advance_bars": 32
+    },
+    {
+      "name": "04 Drop-Streifen",
+      "effect": "nf-schimmer-3",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-lauf-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-streifen-3",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 128
+    },
+    {
+      "name": "05 Nebel – Theater-Aufbau",
+      "effect": "nf-nebel-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_band": "sub",
+        "wait_level": 0.4,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-theater-2",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-strobo-2",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 64
+    },
+    {
+      "name": "06 Wellen – Meteoren",
+      "effect": "nf-wellen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 4.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-meteor-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "drop",
+      "advance_bars": 32
+    },
+    {
+      "name": "07 Rot-Akzent Drop",
+      "effect": "nf-schimmer-3",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-lauf-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-rot-2",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 128
+    },
+    {
+      "name": "08 Peak – Rot und Flut",
+      "effect": "nf-wellen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 1.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-theater-2",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-rot-2",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "09 Breakdown-Tiefe",
+      "effect": "nf-breakdown-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 4.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-lauf-2",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-streifen-3",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 64
+    },
+    {
+      "name": "10 Outro – Ausklang",
+      "effect": "nf-nebel-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 8.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-meteor-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "nf-drop-strobo-2",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 32
+    }
+  ]
+}
