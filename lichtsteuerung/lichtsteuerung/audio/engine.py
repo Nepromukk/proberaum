@@ -371,6 +371,7 @@ class AudioEngine:
             "bass_fast_db": snap.bass_fast_db,
             "hm_db": snap.hm_db,
             "level_db": round(snap.level_db, 1),
+            "spectrum": a.spectrum() if a is not None and self.source is not None else [],
             "clipping": snap.clipping,
             "section": snap.section,
             "buildup": round(snap.buildup, 3),

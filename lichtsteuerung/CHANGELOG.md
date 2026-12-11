@@ -10,6 +10,16 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 11. Dezember 2026 – Audio-Seite: Live-Leiste und Ziehen · v0.5.0
+
+### Audio
+- **Live-Leiste oben:** BPM mit Beat-Anzeige, Abschnitt mit Drops, ein Balken je Band und der Eingangspegel stehen jetzt fest oben im Tab Audio und bleiben beim Scrollen sichtbar. So siehst du beim Einstellen immer, ob die Analyse die Musik richtig hört.
+- **Schwellen ziehen:** Im Modus „Fest (dBFS)“ ziehst du die Striche für ruhige Stelle, Build-up und Drop direkt im Pegelbalken, ebenso die Ränder des grauen Bereichs (0 % und 100 %). Gespeichert wird beim Loslassen.
+- **Live-Spektrum bei den Bändern:** In der Karte „Frequenzbänder“ läuft das Spektrum der Musik hinter den Bändern mit. Bänder lassen sich dort ziehen: Rand = Grenze ändern, Mitte = ganzes Band verschieben. Die Zahlenfelder bleiben.
+
+### Playlists
+- **„Song-Log mitschicken“ immer sichtbar:** Das Häkchen in „Playlist mit KI bauen“ erschien bisher erst nach einer Song-Analyse und war deshalb schwer zu finden. Jetzt steht es immer da, ausgegraut mit dem Hinweis, oben in „Song analysieren“ zuerst einen Song zu analysieren.
+
 ## 11. Dezember 2026 – Song-Log für die KI genauer · v0.4.1
 
 ### Playlists

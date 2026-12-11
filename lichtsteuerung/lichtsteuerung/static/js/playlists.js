@@ -534,8 +534,14 @@ function drawSong() {
 function renderAiSong() {
   const box = $("#plAiSongBox");
   if (!box) return;
-  box.hidden = !song || !song.per_bar.length;
-  if (song) $("#plAiSongName").textContent = song.file;
+  const ok = !!(song && song.per_bar.length);
+  const cb = $("#plAiSong");
+  if (cb.disabled && ok) cb.checked = true;   // frisch analysiert: standardmäßig mitschicken
+  cb.disabled = !ok;
+  if (!ok) cb.checked = false;
+  $("#plAiSongName").textContent = ok ? song.file : "kein Song analysiert";
+  $("#plAiSongHint").textContent = ok ? "(Playlist für genau diesen Song, Aufbau nach Takten)"
+    : "(erst oben in „Song analysieren“ einen Song analysieren, dann baut die KI die Playlist genau für diesen Song)";
 }
 
 function applySongStructure() {

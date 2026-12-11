@@ -127,6 +127,24 @@ def test_analyzer_levels_and_silence():
     assert all(0 <= v <= 1 for v in snap.levels.values()) and snap.levels["volume"] > 0
 
 
+def test_spectrum_shows_tone_in_right_bin():
+    from lichtsteuerung.audio.analysis import SPECTRUM_BINS
+    a = Analyzer(SR, AudioSettings())
+    assert a.spectrum() == []
+    t = np.arange(SR // 2) / SR
+    sig = (0.5 * np.sin(2 * np.pi * 100 * t) + 0.1 * np.sin(2 * np.pi * 5000 * t)).astype(np.float32)
+    for i in range(0, len(sig) - HOP, HOP):
+        a.process(sig[i:i + HOP])
+    spec = a.spectrum()
+    assert len(spec) == SPECTRUM_BINS
+    edges = np.geomspace(20, 20000, SPECTRUM_BINS + 1)
+    b100 = int(np.searchsorted(edges, 100)) - 1
+    b5k = int(np.searchsorted(edges, 5000)) - 1
+    assert max(spec[b100 - 1:b100 + 2]) == pytest.approx(-6, abs=2)    # 0,5 Amplitude ≈ -6 dBFS
+    assert max(spec[b5k - 1:b5k + 2]) == pytest.approx(-20, abs=2)    # 0,1 Amplitude ≈ -20 dBFS
+    assert max(spec[b100 + 3:b5k - 3]) < -40           # dazwischen leise
+
+
 def test_gain_and_clipping_flag():
     s = AudioSettings(gain_db=12)
     a = Analyzer(SR, s)
@@ -352,6 +370,7 @@ def test_file_playback_silent_mode(tmp_path):
     pos = eng.status()["source"]["position"]
     assert 0.25 < pos < 0.9   # Start der Wiedergabe braucht unter Last etwas
     assert eng.status()["levels"]["volume"] > 0
+    assert len(eng.status()["spectrum"]) == 48   # Live-Spektrum für die Band-Anzeige
     eng.seek(10.0)
     time.sleep(0.3)
     assert eng.status()["source"]["position"] == pytest.approx(10.25, abs=0.2)
