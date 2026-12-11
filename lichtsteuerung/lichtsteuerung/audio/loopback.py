@@ -166,6 +166,7 @@ class LoopbackInput:
         self._worker = _Worker(handler, "audio-loopback")
         self._buf: np.ndarray | None = None
         self._last = time.monotonic()
+        self.filled = 0          # nachgelieferte Stille-Blöcke (Diagnose)
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._pa = self._stream = self._proc = None
@@ -272,16 +273,28 @@ class LoopbackInput:
                 self._worker.put((np.array(buf[i * HOP:(i + 1) * HOP], np.float32), t_end - rest / self.sr, None))
             self._buf = np.array(buf[n * HOP:], np.float32)
 
+    # Erst nach so langer Pause ohne Daten gilt der Ausgang als still. WASAPI liefert im geteilten Modus
+    # in Paketen von 10–30 ms und mit Schwankungen; früher kamen schon nach 13 ms Nullblöcke dazwischen.
+    # Das zerhackte die Musik (bis zu 20 % Nullen) und machte die Tempo-Erkennung unmöglich.
+    SILENCE_AFTER = 0.25
+
     def _filler(self) -> None:
-        """Stille nachliefern, solange nichts kommt (WASAPI schweigt, wenn nichts spielt)."""
+        """Stille nachliefern, solange nichts kommt (WASAPI schweigt, wenn nichts spielt).
+        Beim Übergang in die Stille wird die ganze Pause auf einmal nachgeliefert, damit die Audio-Zeit
+        weiter zur echten Zeit passt."""
         while not self._stop.wait(self.period):
             with self._lock:
-                gap = time.monotonic() - self._last
-                if gap < 2.5 * self.period:
+                now = time.monotonic()
+                gap = now - self._last
+                if gap < self.SILENCE_AFTER:
                     continue
-                self._last += self.period
+                n = int(gap / self.period)
+                self._last += n * self.period
                 self._buf = None
-            self._worker.put((np.zeros((HOP, self.channels), np.float32), time.monotonic() - self.latency, None))
+                self.filled += n
+            for i in range(n):
+                self._worker.put((np.zeros((HOP, self.channels), np.float32),
+                                  now - self.latency - (n - 1 - i) * self.period, None))
 
     def stop(self) -> None:
         self._stop.set()
@@ -307,7 +320,8 @@ class LoopbackInput:
     def status(self) -> dict:
         return {"kind": "live", "loopback": True, "device": self.device_name, "hostapi": self.hostapi,
                 "exclusive": False, "samplerate": self.sr, "channels": self.channels, "note": self.note,
-                "latency_ms": round(self.latency * 1000, 1), "dropped": self._worker.dropped}
+                "latency_ms": round(self.latency * 1000, 1), "dropped": self._worker.dropped,
+                "silence_blocks": self.filled}
 
 
 __all__ = ["PREFIX", "LoopbackInput", "available", "is_loopback", "list_loopback"]
