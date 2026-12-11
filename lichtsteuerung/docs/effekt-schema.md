@@ -196,6 +196,26 @@ Stroboskop: kurze Blitze, wahlweise als Streifen. Ein Streifen über das ganze G
 | `blur` | Zahl | 0 … 1 | `0.0` | Unschärfe: 0 = harte Kanten, 1 = Streifen läuft ganz weich aus |
 | `random` | `true`/`false` |  | `true` | Zufällige Stelle: Streifen springen bei jedem Blitz woandershin, aus = gleichmäßig verteilt |
 
+## Generator `formula`: Formel
+Formel: Farbe und Helligkeit jedes Pixels als Rechenausdruck, z. B. Wellen, Muster, Pegelbalken.
+Die Farbe ist eine Stelle im Farbverlauf (0..1), die Helligkeit 0..1. Rechnet pro Gerät.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ff2000", "#ffa000", "#400000"]` | Farben: Farbverlauf, aus dem die Formel „Farbe“ wählt |
+| `color` | Formel (Text) |  | `"x + t"` | Farbe (Formel): Stelle im Farbverlauf 0..1 (läuft rundherum), z. B. x + t |
+| `bright` | Formel (Text) |  | `"wave(x * 3 - t)"` | Helligkeit (Formel): 0 = aus (durchsichtig), 1 = voll, z. B. wave(x * 3 - t) * bass |
+| `speed` | Zahl | -10 … 10 | `0.5` | Tempo: Wie schnell t läuft (pro Sekunde). Im Takt: ein Durchlauf von t pro Takt-Länge |
+| `a` | Zahl | 0 … 1 | `0.5` | Regler A: Frei für die Formel (Variable a), modulierbar |
+| `b` | Zahl | 0 … 1 | `0.5` | Regler B: Frei für die Formel (Variable b), modulierbar |
+
+Formeln (Python-Schreibweise, nur Mathe):
+Variablen: `x` = Position entlang des Geräts, 0 = Anfang, 1 = Ende (nach „Richtung“); `i` = Nummer des Pixels, 0, 1, 2 …; `n` = Anzahl Pixel des Geräts; `t` = Zeit, läuft mit „Tempo“ (pro Sekunde) bzw. im Takt, wenn Takt-Sync an ist; `sec` = Sekunden seit dem Start, ohne Tempo; `beat` = Position im Schlag 0..1 (0 = genau auf dem Schlag); `bar` = Position im Takt 0..1 (0 = Taktanfang); `kick` = 1 bei jedem Schlag, klingt in 0,25 s auf 0 ab; `drop` = 1 beim Drop, klingt in 2 s auf 0 ab; `buildup` = Build-up-Fortschritt 0..1; `bpm` = Tempo der Musik in BPM; `a` = Regler A (0..1), modulierbar; `b` = Regler B (0..1), modulierbar; `f1` = Fader 1 (0..1); `f2` = Fader 2 (0..1); `f3` = Fader 3 (0..1); `f4` = Fader 4 (0..1); `rnd` = Zufallszahl 0..1 pro Pixel, bleibt fest; `dev` = Zufallszahl 0..1 pro Gerät, bleibt fest (Geräte unterscheiden sich); Frequenzbänder und Pegel 0..1 unter ihrer ID, z. B. bass, mid, high, volume.
+Funktionen: `sin()` Sinus (Bogenmaß); `cos()` Kosinus (Bogenmaß); `tan()` Tangens; `abs()` Betrag; `sqrt()` Wurzel (negativ = 0); `exp()` e hoch x; `log()` natürlicher Logarithmus; `floor()` abrunden; `ceil()` aufrunden; `round()` runden; `fract()` Nachkommaanteil 0..1, z. B. fract(t) = Sägezahn; `tri()` Dreieck 0→1→0, Periode 1; `wave()` weiche Welle 0→1→0, Periode 1; `min()` kleinerer Wert; `max()` größerer Wert; `pow()` Potenz |a| hoch b; `step()` 0 unter der Kante, 1 ab der Kante; `clamp()` begrenzen, Standard 0..1; `mix()` überblenden von a nach b mit Anteil k; `smooth()` weicher Übergang 0..1 zwischen zwei Kanten; `noise()` weiches Rauschen 0..1, z. B. noise(x*8, t).
+Konstanten: `pi`, `tau`. Rechenzeichen: + - * / % ** und Vergleiche (< > <= >= == !=, ergeben 0 oder 1). Bedingung: `a if x < 0.5 else b`. Ergebnis wird auf 0..1 begrenzt.
+
+Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), `kick * (1 - x)` (Schlag läuft aus), `noise(x * 6, t) ** 2` (Glimmen), `step(1 - a * 0.2, rnd) * kick` (zufällige Pixel blitzen auf dem Schlag), `tri(x * 2 + dev)` (jedes Gerät etwas versetzt).
+
 ## Beispiele
 
 ### Glut mit Drop-Blitz

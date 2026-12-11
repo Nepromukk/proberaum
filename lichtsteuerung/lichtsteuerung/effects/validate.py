@@ -108,7 +108,7 @@ def validate_effect(data: Any, lenient: bool = False) -> tuple[Effect, list[str]
         try:
             return Effect.model_validate(data), []
         except ValidationError as e:
-            raise EffectError([f"{_path(err['loc'])}: {err['msg']}" for err in e.errors()]) from e
+            raise EffectError([f"{_path(err['loc'])}: {err['msg'].removeprefix('Value error, ')}" for err in e.errors()]) from e
 
     data = copy.deepcopy(data)
     warnings: list[str] = []
@@ -123,7 +123,7 @@ def validate_effect(data: Any, lenient: bool = False) -> tuple[Effect, list[str]
                 path = _path(loc)
                 target = _walk(data, loc)
                 if target is None:
-                    hard.append(f"{path}: {err['msg']}")
+                    hard.append(f"{path}: {err['msg'].removeprefix('Value error, ')}")
                     continue
                 parent, key = target
                 if typ in ("greater_than_equal", "greater_than", "less_than_equal", "less_than"):
@@ -158,9 +158,9 @@ def validate_effect(data: Any, lenient: bool = False) -> tuple[Effect, list[str]
                 elif typ == "union_tag_not_found":
                     hard.append(f"{path}: Feld 'generator' fehlt ({', '.join(LAYER_TYPES)})")
                 else:
-                    hard.append(f"{path}: {err['msg']}")
+                    hard.append(f"{path}: {err['msg'].removeprefix('Value error, ')}")
             if hard:
                 raise EffectError(hard) from e
             if not fixed:
-                raise EffectError([f"{_path(x['loc'])}: {x['msg']}" for x in e.errors()]) from e
+                raise EffectError([f"{_path(x['loc'])}: {x['msg'].removeprefix('Value error, ')}" for x in e.errors()]) from e
     raise EffectError(["Effekt ließ sich nicht reparieren"])

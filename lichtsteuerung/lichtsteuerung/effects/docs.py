@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from ..models import ROLE_SOURCES, AudioSettings
+from . import formula
 from .model import GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, Effect, LayerBase, Modulation
 
 BASE_FIELDS = list(LayerBase.model_fields)
@@ -34,12 +35,16 @@ def catalog() -> dict[str, Any]:
         }
     mod = _props(Modulation)
     return {"effect": effect_props, "layer": base, "generators": generators, "mod": mod,
+            "formula": {"variables": formula.VARIABLES, "levels": formula.LEVELS_DOC,
+                        "functions": {k: f"{k}() – {v[3]}" for k, v in formula.FUNCTIONS.items()}},
             "mod_default": Modulation(param="opacity", source="beat").model_dump(mode="json")}
 
 
 def _type_text(p: dict[str, Any]) -> str:
     if p.get("bands"):
         return "Quelle, siehe unten"
+    if p.get("format") == "formula":
+        return "Formel (Text)"
     if p.get("format") == "color":
         return "Farbe `#rrggbb`"
     if p.get("format") == "palette":
@@ -143,6 +148,12 @@ def reference_markdown(audio: AudioSettings | None = None) -> str:
             "",
             _table(model, skip=tuple(BASE_FIELDS) + ("generator",)),
         ]
+        if gid == "formula":
+            parts += ["", "Formeln (Python-Schreibweise, nur Mathe):", formula.reference(), "",
+                      "Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), "
+                      "`kick * (1 - x)` (Schlag läuft aus), `noise(x * 6, t) ** 2` (Glimmen), "
+                      "`step(1 - a * 0.2, rnd) * kick` (zufällige Pixel blitzen auf dem Schlag), "
+                      "`tri(x * 2 + dev)` (jedes Gerät etwas versetzt)."]
     return "\n".join(parts) + "\n"
 
 
