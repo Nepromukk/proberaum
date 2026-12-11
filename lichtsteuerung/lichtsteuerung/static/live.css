@@ -280,6 +280,11 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .live-pl-info .sub { font-weight: 400; color: var(--muted); }
 .live-pl-ctrl { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: var(--s2); }
 .live-pl-ctrl .live-btn { min-height: 56px; }
+.live-pl-song { display: grid; grid-template-columns: minmax(0, 2fr) 1fr 1fr; gap: var(--s2); align-items: center; }
+.live-pl-song .live-btn { min-height: 48px; }
+.live-pl-seg { font-family: var(--mono); font-size: 15px; overflow-wrap: anywhere; }
+.live-pl-seg b { color: var(--accent-2); font-weight: 600; }
+.live-genre { flex-basis: 100%; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
 .live-btn.pl-next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 /* Effekte nach Musik filtern */

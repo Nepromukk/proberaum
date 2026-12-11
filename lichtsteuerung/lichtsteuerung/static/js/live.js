@@ -152,11 +152,19 @@ function renderPlaylists() {
   const pls = panel.playlists || [];
   $("#plBox").hidden = !pls.length;
   const pl = live && live.playlist;
-  const key = JSON.stringify([pls.map((p) => [p.id, p.name, p.color]), pl && [pl.id, pl.index, pl.entry, pl.next, pl.cue, pl.ended]]);
+  const seg = pl && pl.segment;
+  const key = JSON.stringify([pls.map((p) => [p.id, p.name, p.color, p.genre]), pl && [pl.id, pl.index, pl.entry, pl.next, pl.cue, pl.ended,
+    pl.detection, pl.advance, seg && [seg.label, seg.left]]]);
   if (key === plKey) return;
   plKey = key;
-  $("#plStart").innerHTML = pls.map((p) => `<button class="chip ${pl && pl.id === p.id ? "on" : ""}" data-pl="${esc(p.id)}"
-    aria-pressed="${!!(pl && pl.id === p.id)}" style="--c:${esc(p.color)}" title="Von vorn starten">${icon("play")}${esc(p.name)}</button>`).join("");
+  const genres = new Set(pls.map((p) => p.genre || ""));
+  let lastGenre = null;
+  $("#plStart").innerHTML = pls.map((p) => {
+    const head = genres.size > 1 && p.genre !== lastGenre ? `<span class="live-genre">${esc(p.genre_label || "")}</span>` : "";
+    lastGenre = p.genre;
+    return head + `<button class="chip ${pl && pl.id === p.id ? "on" : ""}" data-pl="${esc(p.id)}"
+    aria-pressed="${!!(pl && pl.id === p.id)}" style="--c:${esc(p.color)}" title="Von vorn starten">${icon("play")}${esc(p.name)}</button>`;
+  }).join("");
   $("#plNow").hidden = !pl;
   $("#plState").textContent = pl ? `· ${pl.name}` : "";
   if (pl) {
@@ -164,6 +172,9 @@ function renderPlaylists() {
       + `${pl.cue ? ` <span class="sub">· ${esc({ drop: "Drop", buildup: "Build-up", breakdown: "Breakdown" }[pl.cue])}</span>` : ""}`
       + ` <span class="sub">${pl.ended ? "· Ende" : pl.next ? `· danach ${esc(pl.next)}` : ""}</span>`;
     $("#plNext").disabled = !!pl.ended && !pl.next;
+    const song = pl.detection === "bars" || pl.advance === "song";
+    $("#plSong").hidden = !song || !seg;
+    if (song && seg) $("#plSeg").innerHTML = `<b>${esc(seg.label)}</b>${seg.index !== null ? ` · noch ${seg.left} T.` : ""}`;
   }
 }
 
@@ -175,6 +186,8 @@ function initPlaylists() {
   $("#plNext").addEventListener("click", () => action("playlist.next"));
   $("#plPrev").addEventListener("click", () => action("playlist.prev"));
   $("#plStop").addEventListener("click", () => action("playlist.stop"));
+  $("#plRestartSong").addEventListener("click", () => action("playlist.restart_song"));
+  $("#plSkipSeg").addEventListener("click", () => action("playlist.skip_segment"));
 }
 
 // ---------- Effekte aus der Bibliothek ----------

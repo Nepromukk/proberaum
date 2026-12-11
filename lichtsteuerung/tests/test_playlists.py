@@ -178,6 +178,13 @@ def test_ai_playlist_prompt_import_accept(setup):
     assert len(prev2["playlist"]["entries"]) == 1 and prev2["playlist"]["entries"][0]["cues"] == {}
     assert "preset" not in prev2["playlist"]["entries"][0] and len(prev2["warnings"]) >= 4
     assert c.post("/api/playlists/import", json={"text": "kein json"}).status_code == 400
+    # Genre und Song-Aufbau: Unbekanntes fällt auf Vorlagen zurück
+    song = {"playlist": {"name": "S", "genre": "techno", "detection": "bars", "structure": [{"kind": "chorus"}],
+                         "entries": [{"effect": "glut", "advance": "song"}]}}
+    prev3 = c.post("/api/playlists/import", json={"text": _json.dumps(song)}).json
+    assert prev3["playlist"]["genre"] == "" and prev3["playlist"]["detection"] == "bars"
+    assert prev3["playlist"]["structure"][0]["kind"] == "intro" and len(prev3["warnings"]) == 2
+    assert "`structure`" in text and "`neurofunk`" in text
     # Übernehmen: neuer Effekt in eigenem Ordner, Verweis umgeschrieben
     r = c.post("/api/playlists/accept", json={"playlist": prev["playlist"], "effects": prev["effects"]})
     assert r.status_code == 201, r.json
@@ -199,3 +206,90 @@ def test_ai_playlist_prompt_only_selected_effects(setup):
     none = c.post("/api/playlists/prompt", json={"wish": "x", "effects": []}).json["text"]
     assert "nur neue Effekte" in none
     assert c.post("/api/playlists/prompt", json={"effects": "glut"}).status_code == 400
+
+
+# ---------- Song-Aufbau nach Takten, Genre ----------
+
+SONG = {
+    "name": "Takte", "genre": "dubstep", "detection": "bars",
+    "structure": [{"kind": "intro", "bars": 4}, {"kind": "buildup", "bars": 2}, {"kind": "drop", "bars": 4},
+                  {"kind": "breakdown", "bars": 4, "on": False}, {"kind": "outro", "bars": 2}],
+    "entries": [
+        {"effect": "basis", "cues": {"drop": {"action": "switch", "effect": "strobo"},
+                                     "buildup": {"action": "layer", "effect": "riser"},
+                                     "breakdown": {"action": "switch", "effect": "nebel"}},
+         "advance": "song"},
+        {"effect": "zwei"},
+    ],
+}
+
+
+def test_bars_detection_follows_structure_and_ignores_audio():
+    r = Rig()
+    pl = parse(SONG)
+    assert pl.song_bars() == 12                       # Breakdown abgeschaltet
+    r.player.start("t", pl, 0, bar=100.0, section="drop")
+    assert r.last()[0][0] == {"effect": "basis"}      # Intro, Audio sagt "drop": zählt nicht
+    st = r.player.status()["segment"]
+    assert st["label"] == "Intro" and st["left"] == 4
+    assert not r.player.tick(102.0, "drop")
+    assert r.player.tick(104.0, "normal")             # Takt 5: Build-up
+    assert r.last()[0][0] == {"effect": "basis", "layer": "riser"}
+    r.player.tick(106.0, "breakdown")                 # Takt 7: Drop
+    assert r.last()[0][0] == {"effect": "strobo"}
+    r.player.tick(110.0, "normal")                    # Breakdown ist aus: gleich Outro
+    assert r.last()[0][0] == {"effect": "basis"} and r.player.status()["segment"]["label"] == "Outro"
+    r.player.tick(112.0, "normal")                    # 12 Takte: Song-Ende, weiter
+    assert r.player.index == 1
+    assert r.player.status()["segment"]["label"] == "Intro"   # neuer Eintrag zählt wieder ab Takt 1
+
+
+def test_auto_detection_uses_audio_and_song_end_advance():
+    r = Rig()
+    pl = parse({**SONG, "detection": "auto"})
+    r.player.start("t", pl, 0, bar=0.0, section="normal")
+    r.player.tick(1.0, "drop")
+    assert r.last()[0][0] == {"effect": "strobo"}     # Audio entscheidet
+    r.player.tick(11.9, "normal")
+    assert r.player.index == 0
+    r.player.tick(12.0, "normal")
+    assert r.player.index == 1                        # Song-Ende laut Aufbau
+
+
+def test_restart_song_and_skip_segment():
+    r = Rig()
+    pl = parse(SONG)
+    r.player.start("t", pl, 0, bar=0.0, section="normal")
+    r.player.tick(3.0, "normal")
+    r.player.skip_segment(3.0)                        # Intro sofort beenden
+    r.player.tick(3.0, "normal")
+    assert r.player.status()["segment"]["label"] == "Build-up"
+    assert r.last()[0][0] == {"effect": "basis", "layer": "riser"}
+    r.player.restart_song(3.5)                        # jetzt = Takt 1
+    r.player.tick(3.5, "normal")
+    assert r.player.status()["segment"]["label"] == "Intro" and r.player.index == 0
+
+
+def test_genre_defaults_and_sorting(setup):
+    from lichtsteuerung.playlists import GENRES, default_structure
+    pl = parse({"name": "Alt", "entries": [{"effect": "a"}]})
+    assert pl.genre == "" and pl.detection == "auto" and [s.kind for s in pl.structure] == [k for k, _ in GENRES[""][1]]
+    assert [s.bars for s in default_structure("neurofunk")][:3] == [32, 16, 32]
+    assert parse({"name": "N", "genre": "rock", "entries": [{"effect": "a"}]}).structure[1].kind == "strophe"
+    with pytest.raises(ValueError):
+        parse({"name": "X", "genre": "techno", "entries": [{"effect": "a"}]})
+    core, c, _ = setup
+    for name, genre in (("Zett", "rock"), ("Alpha", ""), ("Beta", "neurofunk"), ("Gamma", "rock")):
+        assert c.post("/api/playlists", json={"playlist": {"name": name, "genre": genre,
+                                                           "entries": [{"effect": "glut"}]}}).status_code == 201
+    r = c.get("/api/playlists").json
+    assert [p["name"] for p in r["playlists"]] == ["Beta", "Gamma", "Zett", "Alpha"]
+    assert r["meta"]["genres"][0]["id"] == "neurofunk" and any(s["id"] == "refrain" for s in r["meta"]["segments"])
+    panel = c.get("/api/live/panel").json["playlists"]
+    assert panel[0]["genre_label"] == "Neurofunk / DnB"
+    # Live-Aktionen ohne PIN
+    pid = r["playlists"][0]["id"]
+    assert c.post("/api/action/playlist.start", json={"playlist": pid}).status_code == 200
+    assert c.post("/api/action/playlist.skip_segment").status_code == 200
+    assert c.post("/api/action/playlist.restart_song").status_code == 200
+    assert core.live()["playlist"]["segment"]["label"] == "Intro"

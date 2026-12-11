@@ -579,6 +579,29 @@ label.upload { cursor: pointer; }
 /* ---------- Szenen, Einrichtung, Farbabgleich ---------- */
 /* Playlists */
 .pl-player { margin-top: var(--s4); display: grid; gap: var(--s2); }
+.pl-genre-filter { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.pl-genre-filter label { display: flex; gap: var(--s2); align-items: center; font-size: 13px; color: var(--muted); }
+.pl-genre-head { grid-column: 1 / -1; margin: var(--s2) 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.pl-seg-now { margin: 0; display: flex; gap: var(--s2); align-items: baseline; flex-wrap: wrap; }
+.pl-seg-now b { color: var(--accent-2); }
+.pl-song { display: grid; gap: var(--s2); padding: var(--s3); margin-bottom: var(--s3); background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.pl-song-head { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
+.pl-song-head > label { display: flex; gap: var(--s2); align-items: center; font-size: 13px; color: var(--muted); }
+.pl-song-head select { width: auto; }
+.pl-song-total { margin-left: auto; color: var(--muted); }
+.pl-song p { margin: 0; }
+.pl-segs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-seg { --c: var(--line); display: grid; gap: 4px; width: 92px; padding: 6px; border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: var(--radius-sm); background: var(--card); }
+.pl-seg[data-sec="drop"] { --c: var(--accent); }
+.pl-seg[data-sec="buildup"] { --c: var(--warn); }
+.pl-seg[data-sec="breakdown"] { --c: #8a7dff; }
+.pl-seg.off { opacity: .45; border-top-style: dashed; }
+.pl-seg-on { display: flex; gap: 4px; align-items: center; font-size: 12px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.pl-seg-on input { margin: 0; }
+.pl-seg-on span { overflow: hidden; text-overflow: ellipsis; }
+.pl-seg input[type=number] { width: 100%; min-width: 0; font-family: var(--mono); text-align: center; }
+.pl-segs.is-auto .pl-seg { --c: var(--line); }
+.pl-cue-sec small { display: block; font-size: 11px; color: var(--muted); opacity: .8; }
 .pl-now { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .pl-now-name { font-weight: 600; }
 .pl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
