@@ -507,6 +507,14 @@ label.upload { cursor: pointer; }
 .pl-band-body { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
 .pl-band-body label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
 .pl-band-body select, .pl-band-body input { width: auto; min-width: 110px; }
+.pl-ai-quick { align-items: flex-end; margin-bottom: var(--s2); }
+.pl-ai-quick label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.pl-ai-quick input[type=number] { width: 90px; }
+.pl-ai-quick label:last-child { flex: 1 1 220px; }
+.pl-ai-prev { margin-top: var(--s3); padding: var(--s3); border: 1px solid var(--accent); border-radius: var(--radius); background: var(--card-2); }
+.pl-ai-prev h3 { margin: 0 0 var(--s2); }
+.pl-ai-list { margin: 0 0 var(--s3); padding-left: 1.6em; display: grid; gap: var(--s2); }
+.pl-ai-warn summary { color: var(--warn); cursor: pointer; }
 .pl-adv { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .pl-adv select { width: auto; }
 .pl-bars { width: 80px; }

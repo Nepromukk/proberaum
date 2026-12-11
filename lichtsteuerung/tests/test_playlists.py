@@ -157,3 +157,33 @@ def test_playlist_rejects_unknown_band(setup):
     assert r.status_code == 400 and "gibtsnicht" in r.json["error"]
     body["entries"][0]["transition"] = {"drive": "bass", "wait_band": "hihat"}   # Band und Rolle gehen
     assert c.post("/api/playlists", json={"playlist": body}).status_code == 201
+
+
+def test_ai_playlist_prompt_import_accept(setup):
+    import json as _json
+    from lichtsteuerung.playlist_prompt import EXAMPLE
+    core, c, _ = setup
+    text = c.post("/api/playlists/prompt", json={"wish": "4 Einträge Neurofunk"}).json["text"]
+    assert "4 Einträge Neurofunk" in text and "`glut`" in text and "drive" in text and "Beispiel-Antwort" in text
+    # Das Beispiel aus dem Prompt muss selbst durchgehen
+    prev = c.post("/api/playlists/import", json={"text": "```json\n" + _json.dumps(EXAMPLE) + "\n```"}).json
+    assert prev["playlist"]["name"] == "Dungeon-Abend" and prev["effects"][0]["key"] == "neu-blitzfeuer"
+    assert not [w for w in prev["warnings"] if "gibt es nicht" in w], prev["warnings"]
+    # Unbekanntes wird repariert statt abgelehnt
+    bad = {"playlist": {"name": "Wild", "entries": [
+        {"effect": "gibtsnicht"},
+        {"effect": "glut", "preset": "falsch", "transition": {"drive": "quatsch"},
+         "cues": {"intro": {"effect": "glut"}, "drop": {"action": "switch", "effect": "auchnicht"}}}]}}
+    prev2 = c.post("/api/playlists/import", json={"text": "Hier: " + _json.dumps(bad)}).json
+    assert len(prev2["playlist"]["entries"]) == 1 and prev2["playlist"]["entries"][0]["cues"] == {}
+    assert "preset" not in prev2["playlist"]["entries"][0] and len(prev2["warnings"]) >= 4
+    assert c.post("/api/playlists/import", json={"text": "kein json"}).status_code == 400
+    # Übernehmen: neuer Effekt in eigenem Ordner, Verweis umgeschrieben
+    r = c.post("/api/playlists/accept", json={"playlist": prev["playlist"], "effects": prev["effects"]})
+    assert r.status_code == 201, r.json
+    new_id = r.json["effects"][0]
+    assert core.effects.exists(new_id)
+    pl = core.playlists.get(r.json["id"])
+    assert pl.entries[0].cues["drop"].effect == new_id
+    folders = [it for it in core.effect_folders().items if not isinstance(it, str)]
+    assert any(f.name == "KI · Dungeon-Abend" and new_id in f.items for f in folders)

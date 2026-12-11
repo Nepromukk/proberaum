@@ -35,6 +35,7 @@ from . import midi as midi_mod
 from .wishes import Wishes
 from .playlists import Playlist, PlaylistLibrary, PlaylistPlayer
 from .playlists import parse as parse_playlist
+from . import playlist_prompt
 from .bandprofiles import BandProfiles, merged as merge_band_profile
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
@@ -1003,6 +1004,74 @@ class Core:
         self.player.start(playlist_id, pl, int(index), bar, section)
         self._player_wake.set()
         self._notify("runtime")
+
+    # ---------- KI-Playlist-Generator ----------
+
+    def _sources_known(self) -> set[str]:
+        return {b.id for b in self.settings.audio.bands} | {"volume", *ROLE_SOURCES}
+
+    def playlist_prompt(self, wish: str) -> str:
+        examples = [self.effects.get(k) for k in ("glut-drop-blitz", "kristallfunkeln") if self.effects.exists(k)]
+        library = self.effects.list()
+        presets = {e["id"]: [{"id": p["id"], "name": p["name"]} for p in self.preset_list(e["id"])] for e in library}
+        units = segments.build(self.devices, self.settings).units
+        return playlist_prompt.build_prompt(wish, library, presets, units, self.groups(), self.settings, examples)
+
+    def playlist_import(self, text: str) -> dict[str, Any]:
+        """KI-Antwort prüfen und als Vorschau liefern. Speichert nichts."""
+        library = {e["id"] for e in self.effects.list()}
+        presets = {k: set(self.presets.of(k)) for k in library}
+        try:
+            return playlist_prompt.read_answer(text, library, presets, self._sources_known())
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+
+    def playlist_accept(self, data: Any) -> tuple[str, list[str]]:
+        """Vorschau übernehmen: neue Effekte in einen Ordner „KI · <Name>“ speichern, dann die Playlist.
+        Liefert Playlist-ID und IDs der neuen Effekte."""
+        if not isinstance(data, dict) or not isinstance(data.get("playlist"), dict):
+            raise ConfigError("Playlist fehlt")
+        new = data.get("effects") or []
+        pl = data["playlist"]
+        # Erst alles prüfen, dann speichern: Effekte gültig, Verweise vollständig
+        effects = []
+        for item in new:
+            if not isinstance(item, dict) or not isinstance(item.get("effect"), dict) or not item.get("key"):
+                raise ConfigError("Neuer Effekt ohne key oder effect")
+            effects.append((str(item["key"]), self.parse_effect(item["effect"], lenient=False)[0]))
+        keys = {k for k, _ in effects}
+        library = {e["id"] for e in self.effects.list()}
+        try:
+            parsed = parse_playlist(pl)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        missing = sorted({r for r, _ in parsed.effect_refs() if r not in keys and r not in library})
+        if missing:
+            raise ConfigError(f"Effekt {', '.join(missing)} gibt es nicht")
+        mapping: dict[str, str] = {}
+        for key, eff in effects:
+            with self._lock:
+                mapping[key] = self.effects.save(eff)
+            self.engine.update_effect(mapping[key], self._variants(mapping[key]))
+        if mapping:
+            self._file_new_effects(f"KI · {parsed.name}", list(mapping.values()))
+            self._notify("effects")
+
+        def remap(obj: dict) -> dict:
+            return {**obj, "effect": mapping.get(obj["effect"], obj["effect"])}
+        pl = {**pl, "entries": [{**remap(e), "cues": {s: remap(c) for s, c in (e.get("cues") or {}).items()}}
+                                for e in pl["entries"]]}
+        key, _ = self.save_playlist(pl)
+        return key, list(mapping.values())
+
+    def _file_new_effects(self, name: str, keys: list[str]) -> None:
+        """Neue Effekte in einen eigenen Ordner auf oberster Ebene legen."""
+        layout = self.effect_folders()
+        items = [it for it in layout.items if not (isinstance(it, str) and it in keys)]
+        folder = fx_folders.Folder(id=fx_folders.new_folder_id(), name=name[:40], items=keys)
+        new = fx_folders.Layout(items=[*items, folder])
+        with self._lock:
+            self.store.write_json(fx_folders.FILE, fx_folders.dump(new), f"Ordner {name} angelegt")
 
     def _player_step(self, what: str, index: int | None = None) -> None:
         if not self.player.active:

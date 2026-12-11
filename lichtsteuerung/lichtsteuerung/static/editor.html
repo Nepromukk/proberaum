@@ -136,6 +136,24 @@
       </div>
       <div id="plEditor"></div>
     </div>
+    <div class="card">
+      <div class="card-head"><h2>Playlist mit KI bauen</h2></div>
+      <p class="muted small">Wunsch beschreiben, Prompt kopieren und in einen beliebigen KI-Chat einfügen. Der Prompt enthält eure Effekte, Bänder, Geräte und Gruppen. Die KI darf auch neue Effekte vorschlagen. Die Antwort hier einfügen und prüfen: Erst mit „Übernehmen“ wird etwas gespeichert.</p>
+      <div class="pl-ai-quick row wrap">
+        <label>Musik<select id="plAiGenre">
+          <option>Neurofunk / DnB</option><option>Dubstep</option><option>Hip-Hop</option><option>Rock</option><option>80s/90s Disco</option><option value="">egal</option>
+        </select></label>
+        <label>Einträge<input type="number" id="plAiCount" min="1" max="64" value="6"></label>
+        <label>Stimmung<input id="plAiMood" placeholder="z. B. düster, Fackeln, langsam steigern"></label>
+      </div>
+      <label class="block">Wunsch<textarea id="plAiWish" rows="2" placeholder="z. B. ruhig anfangen, ab Eintrag 3 bei jedem Drop Strobo als Ebene, im Breakdown Nebel, Übergänge vom Bass treiben lassen"></textarea></label>
+      <div class="row end"><button class="btn primary" id="plAiCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button></div>
+      <details id="plAiPromptBox"><summary class="small muted">Prompt anzeigen</summary>
+        <textarea id="plAiPrompt" rows="8" class="mono" readonly></textarea></details>
+      <label class="block">Antwort der KI<textarea id="plAiAnswer" rows="4" placeholder="Antwort hier einfügen (der JSON-Teil wird automatisch gefunden)"></textarea></label>
+      <div class="row end"><button class="btn" id="plAiCheck">Prüfen</button></div>
+      <div id="plAiPreview"></div>
+    </div>
   </section>
 
   <!-- ======================= Effekte ======================= -->

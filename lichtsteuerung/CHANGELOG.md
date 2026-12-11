@@ -15,6 +15,7 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 
 ### Playlists
 - **Neuer Tab „Playlists“:** Effekte nacheinander abspielen. Pro Eintrag legst du fest, was bei Breakdown, Build-up und Drop passiert: auf einen anderen Effekt wechseln oder eine Ebene draufsetzen, z. B. Strobo zum Drop. Danach geht es von selbst zurück zum Grund-Effekt. Weiter geht es per Knopf, nach einer Zahl Takten oder beim nächsten Drop. Steuern kannst du sie im Tab, in der Live-Ansicht (Taste N) und per MIDI.
+- **Playlist mit KI bauen:** Unten im Tab Playlists Musikrichtung, Anzahl und Stimmung wählen, Prompt kopieren, in eine beliebige KI einfügen, Antwort zurück. Die KI kennt eure Effekte, Bänder und Gruppen und darf neue Effekte vorschlagen. Du siehst erst eine Vorschau, gespeichert wird beim Übernehmen. Neue Effekte landen im Ordner „KI · Name der Playlist“.
 - **Übergänge per Frequenzband:** Unter „Band“ neben jeder Überblendzeit. „Tempo treibt“: viel Bass (oder ein anderes Band) = schnellere Überblendung, wenig = langsamer. „Warten auf“: der Wechsel startet erst, wenn ein Band laut genug ist, z. B. wenn die Hi-Hats wieder einsetzen, spätestens nach ein paar Takten.
 
 ### Live
