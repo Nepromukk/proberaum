@@ -9,5 +9,6 @@
       "target": "*",
       "effect": "aus"
     }
-  ]
+  ],
+  "faders": []
 }

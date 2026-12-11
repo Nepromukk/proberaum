@@ -4,6 +4,7 @@
   "layers": [
     {
       "generator": "fire",
+      "direction": "backward",
       "cooling": 0.55,
       "sparking": 0.6
     }

@@ -1,0 +1,25 @@
+{
+  "name": "Strobo-Streifen",
+  "description": "Schmale Streifen blitzen an zufälligen Stellen auf, im Achtel-Takt.",
+  "layers": [
+    {
+      "generator": "strobe",
+      "opacity": 0.0,
+      "sync": "1/4",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.27,
+          "release": 0.33
+        }
+      ],
+      "speed": 2.0,
+      "duration": 0.04,
+      "count": 3,
+      "width": 0.12,
+      "blur": 0.35
+    }
+  ]
+}

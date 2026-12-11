@@ -4,20 +4,11 @@
   "layers": [
     {
       "generator": "strobe",
-      "opacity": 0.44,
       "sync": "1/4",
-      "mods": [
-        {
-          "param": "speed",
-          "source": "bass",
-          "attack": 0.56,
-          "release": 0.08
-        }
-      ],
       "speed": 2.0,
       "duration": 0.04,
-      "count": 5,
-      "width": 0.32,
+      "count": 3,
+      "width": 0.12,
       "blur": 0.35
     }
   ]

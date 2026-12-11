@@ -1,0 +1,91 @@
+{
+  "name": "Violettes Glimmen mit Kick-Strobo",
+  "description": "Blau-violettes Glimmen, das im Takt atmet. Bei Drops und lauten Kicks verschwindet es, stattdessen laufen rot-blau wechselnde Strobo-Streifen nach oben.",
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.6,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "lfo",
+          "amount": 0.4,
+          "sync": "1"
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#1c0070",
+        "#4a0fa0",
+        "#10004a"
+      ],
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#ff0000",
+        "#0020ff"
+      ],
+      "speed": 12.0
+    },
+    {
+      "generator": "chase",
+      "blend": "mask",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "color": "#ffffff",
+      "count": 3,
+      "length": 0.1,
+      "tail": 0.0,
+      "speed": 0.8
+    }
+  ]
+}

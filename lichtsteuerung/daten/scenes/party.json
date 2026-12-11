@@ -9,5 +9,6 @@
       "target": "*",
       "effect": "glut-drop-blitz"
     }
-  ]
+  ],
+  "faders": []
 }

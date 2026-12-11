@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fps": 60,
+  "fps": 30,
   "preview_fps": 20,
   "naming": {
     "enabled": true,
@@ -61,12 +61,26 @@
   "room": {
     "width_m": 6.0,
     "depth_m": 4.0,
-    "height_m": 2.6
+    "height_m": 2.6,
+    "wall_names": [
+      "Wand 1",
+      "Wand 2",
+      "Wand 3",
+      "Wand 4"
+    ]
   },
   "audio": {
+    "source": "live",
+    "input_device": "Analogue 1 + 2 (Focusrite USB Audio)",
+    "output_device": null,
+    "play_output": false,
+    "gain_db": 3.0,
+    "wasapi_exclusive": false,
+    "asio": true,
     "bpm_min": 100.0,
     "bpm_max": 200.0,
     "default_bpm": 174.0,
+    "latency_comp_ms": 15.0,
     "level_attack_ms": 5.0,
     "level_release_ms": 150.0,
     "breakdown_ratio": 0.35,
@@ -76,13 +90,21 @@
     "noise_floor_db": -60.0
   },
   "setup": {
-    "realtime_timeout_s": 30.0,
+    "realtime_timeout_s": 2.5,
     "fallback_preset": 250,
     "fallback_color": "#ff5010",
-    "fallback_brightness": 0.05,
+    "fallback_brightness": 0.15,
     "fallback_effect": "solid"
   },
-  "git": {},
-  "web": {},
+  "git": {
+    "auto_commit": true
+  },
+  "web": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
+  "live": {
+    "strobe_effect": "strobo"
+  },
   "status_interval_s": 10.0
 }

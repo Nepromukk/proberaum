@@ -1,21 +1,26 @@
 {
   "name": "Drop-Strobo",
   "description": "Dunkelrote Glut, bei jedem Drop zwei Sekunden harter Strobo.",
+  "brightness": 0.67,
   "layers": [
     {
       "generator": "noise",
+      "direction": "center_out",
       "colors": [
         "#000000",
-        "#2a0300",
-        "#6a0a00"
+        "#000080",
+        "#0000ff"
       ],
-      "scale": 2.0,
-      "speed": 0.2
+      "scale": 8.3,
+      "speed": 1.9,
+      "flow": 1.66,
+      "contrast": 1.5
     },
     {
       "generator": "strobe",
       "blend": "add",
-      "opacity": 0.0,
+      "opacity": 0.13,
+      "direction": "backward",
       "mods": [
         {
           "param": "opacity",
@@ -25,8 +30,10 @@
           "release": 2.0
         }
       ],
-      "speed": 12.0,
-      "duration": 0.025
+      "speed": 15.1,
+      "count": 3,
+      "width": 0.98,
+      "blur": 0.12
     }
   ]
 }
