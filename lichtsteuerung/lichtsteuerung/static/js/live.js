@@ -183,13 +183,18 @@ let liveFx = new Map();      // Effekt-ID → Set der laufenden Presets ("" = oh
 let fxKey = "";
 let fxLiveKey = "";
 
+let fxAudio = "all";          // all | audio | calm, gemerkt pro Gerät
+try { fxAudio = JSON.parse(localStorage.getItem("licht.fxAudio")) || "all"; } catch { /* egal */ }
+const audioMatch = (e, f) => f === "all" || !!e.audio === (f === "audio");
+
 function renderFx() {
-  const fx = panel.effects || [];
+  const fx = (panel.effects || []).filter((e) => audioMatch(e, fxAudio));
   const q = $("#fxFilter").value.trim().toLowerCase();
-  const key = JSON.stringify(fx) + "|" + q;
+  const key = JSON.stringify(fx) + "|" + q + "|" + fxAudio;
+  for (const b of $$("#fxAudio [data-audio]")) b.setAttribute("aria-pressed", String(b.dataset.audio === fxAudio));
   if (key === fxKey) return paintFx();
   fxKey = key;
-  $("#fxBox").hidden = !fx.length;
+  $("#fxBox").hidden = !(panel.effects || []).length;
   const hits = q ? fx.filter((e) => [e.name, e.folder, ...(e.tags || []), ...e.presets.map((p) => p.name)]
     .some((t) => String(t).toLowerCase().includes(q))) : fx;
   const folders = new Map();
@@ -200,7 +205,7 @@ function renderFx() {
   const tile = (e) => `
     <div class="live-fx-tile" data-fx-tile="${esc(e.id)}">
       <button class="live-fx-main" data-fx="${esc(e.id)}" aria-pressed="false" title="${esc(e.name)} auf das Ziel setzen">
-        <span class="led" aria-hidden="true"></span><span>${esc(e.name)}</span></button>
+        <span class="led" aria-hidden="true"></span><span>${esc(e.name)}</span>${e.audio ? `<span class="live-fx-audio-mark" title="reagiert auf Musik" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</button>
       ${e.presets.length ? `<div class="live-fx-presets">${e.presets.map((p) =>
         `<button data-fx="${esc(e.id)}" data-preset="${esc(p.id)}" aria-pressed="false" title="${esc(e.name)} · ${esc(p.name)}">${esc(p.name)}</button>`).join("")}</div>` : ""}
     </div>`;
@@ -249,6 +254,13 @@ function pressFx(b) {
 function initFx() {
   $("#liveFx").addEventListener("click", (e) => { const b = e.target.closest("[data-fx]"); if (b) pressFx(b); });
   $("#fxFilter").addEventListener("input", renderFx);
+  $("#fxAudio").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-audio]");
+    if (!b) return;
+    fxAudio = b.dataset.audio;
+    try { localStorage.setItem("licht.fxAudio", JSON.stringify(fxAudio)); } catch { /* egal */ }
+    renderFx();
+  });
   $("#fxFilter").addEventListener("keydown", (e) => {
     e.stopPropagation();   // Tastenkürzel (1–9, B, F …) nicht beim Tippen auslösen
     if (e.key === "Escape") { e.target.value = ""; renderFx(); e.target.blur(); }
@@ -265,7 +277,8 @@ let padCols = 8;
 let padRows = 2;
 let groupRows = 0;
 let bank = "scenes";          // obere Pads: Szenen oder Effekte aus der Bibliothek
-try { if (localStorage.getItem("licht.padBank") === "effects") bank = "effects"; } catch { /* egal */ }
+try { const v = localStorage.getItem("licht.padBank"); if (v === "effects" || v === "audio") bank = v; } catch { /* egal */ }
+const isFxBank = () => bank === "effects" || bank === "audio";   // audio = nur musikreaktive Effekte
 
 // ---------- Gruppen: an/aus und Ziel für Flash/Strobo ----------
 
@@ -328,8 +341,8 @@ function renderPads() {
   const view = $("#padView");
   if (view.hidden) return;
   padCols = view.clientWidth < 600 ? 5 : 8;        // Handy hochkant 5, sonst 8 wie ein APC Mini
-  const fx = panel.effects || [];
-  const n = bank === "effects" ? fx.length : panel.scenes.length;
+  const fx = (panel.effects || []).filter((e) => bank !== "audio" || e.audio);
+  const n = isFxBank() ? fx.length : panel.scenes.length;
   padRows = Math.max(2, Math.ceil(n / padCols));
   const key = padCols + "|" + bank + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join()
     + "|" + fx.map((e) => e.id + e.name).join() + "|" + (panel.groups || []).join("|");
@@ -337,8 +350,8 @@ function renderPads() {
     padKey = key;
     const free = padRows * padCols - n;
     for (const b of $$("[data-bank]")) b.setAttribute("aria-pressed", String(b.dataset.bank === bank));
-    $("#padScenes").setAttribute("aria-label", bank === "effects" ? "Effekte" : "Szenen");
-    $("#padScenes").innerHTML = (bank === "effects"
+    $("#padScenes").setAttribute("aria-label", bank === "audio" ? "Musikreaktive Effekte" : bank === "effects" ? "Effekte" : "Szenen");
+    $("#padScenes").innerHTML = (isFxBank()
       ? fx.map((e) => `<button class="pad fx" data-fx="${esc(e.id)}" aria-pressed="false"
           title="${esc(e.folder ? `${e.folder} › ${e.name}` : e.name)}"><span class="lbl">${esc(e.name)}</span></button>`).join("")
       : panel.scenes.map((s, i) => `
@@ -434,7 +447,7 @@ function initPads() {
     if (b && e.detail === 0) runPad(b);
   });
   for (const b of $$("[data-bank]")) b.addEventListener("click", () => {
-    bank = b.dataset.bank === "effects" ? "effects" : "scenes";
+    bank = ["effects", "audio"].includes(b.dataset.bank) ? b.dataset.bank : "scenes";
     try { localStorage.setItem("licht.padBank", bank); } catch { /* egal */ }
     renderPads();
   });

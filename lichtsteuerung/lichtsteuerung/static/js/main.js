@@ -184,7 +184,7 @@ async function loadEffectOptions() {
     const r = await api("GET", "/api/effects");
     const sel = $("#assignEffect");
     const prev = sel.value;
-    sel.innerHTML = effectOptions(r.effects, r.folders, prev, (x) => x.name + (x.audio ? " (Musik)" : ""));
+    sel.innerHTML = effectOptions(r.effects, r.folders, prev);
     if (prev) sel.value = prev;
   } catch (e) { toast(e.message, true); }
 }

@@ -281,3 +281,11 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .live-pl-ctrl { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: var(--s2); }
 .live-pl-ctrl .live-btn { min-height: 56px; }
 .live-btn.pl-next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* Effekte nach Musik filtern */
+.live-fx-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.live-fx-tools .live-fx-filter { flex: 1 1 200px; margin: 0; }
+.live-fx-audio .btn { min-height: 44px; }
+.live-fx-audio .btn[aria-pressed="true"] { background: var(--card-3, #1a1d22); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.live-fx-audio-mark { display: inline-flex; margin-left: auto; color: var(--muted); }
+.live-fx-audio-mark .ic { width: 14px; height: 14px; }

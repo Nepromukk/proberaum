@@ -224,7 +224,10 @@ export function unitSelect(attrs, value) {
  * <option>s für Effekt-Auswahlfelder in der eigenen Reihenfolge der Bibliothek.
  * Effekte ohne Ordner zuerst, dann je Ordner eine Gruppe „Ordner / Unterordner“.
  */
-export function effectOptions(effects, folders, selected, label = (e) => e.name) {
+/** Name mit ♫, wenn der Effekt auf Musik oder Takt reagiert (für Auswahllisten, wo kein Symbol geht). */
+export const fxLabel = (e) => e.name + (e.audio ? " ♫" : "");
+
+export function effectOptions(effects, folders, selected, label = fxLabel) {
   const byId = new Map(effects.map((e) => [e.id, e]));
   const used = new Set();
   const opt = (e) => { used.add(e.id); return `<option value="${esc(e.id)}" ${e.id === selected ? "selected" : ""}>${esc(label(e))}</option>`; };
