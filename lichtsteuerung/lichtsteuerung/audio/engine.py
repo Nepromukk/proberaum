@@ -31,7 +31,7 @@ import numpy as np
 
 from ..effects.modulation import ModContext
 from ..models import AudioSettings
-from . import offline, sources
+from . import calibrate, offline, sources
 from .analysis import HOP, Analyzer, Snapshot, mono, aubio
 from .sources import FilePlayer, LiveInput, Recorder, list_devices, open_input
 from .tempo import TempoTracker
@@ -57,6 +57,7 @@ class AudioEngine:
         self.recorder: Recorder | None = None
         self._tempo_log: list[dict] | None = None
         self._song_lock = threading.Lock()
+        self._calib: tuple[str, str, dict] | None = None   # (Datei, Einstellungs-Schlüssel, Messung)
         self.faders = [0.0, 0.0, 0.0, 0.0]
         self.error: str | None = None
         self._lock = threading.RLock()
@@ -410,6 +411,58 @@ class AudioEngine:
                 "keys": song.get("keys", []), "names": song.get("names", {}),
                 "per_bar": song.get("per_bar", []), "structure": offline.song_structure(result),
                 "text": offline.song_log_text(result)}
+
+    # ---------- Pegel einmessen ----------
+
+    def _calib_key(self) -> str:
+        s = self.s
+        return json.dumps([[(b.id, b.lo_hz, b.hi_hz) for b in s.bands], s.gain_db, s.level_attack_ms,
+                           s.level_release_ms, s.noise_floor_db, s.section_bands, s.buildup_bands,
+                           s.breakdown_ratio, s.min_breakdown_s, s.min_breakdown_unit, s.drop_ratio])
+
+    def _measure(self, name: str) -> tuple[Path, dict]:
+        p = self._file_path(name)
+        key = self._calib_key()
+        with self._song_lock:
+            if self._calib is None or self._calib[:2] != (p.name, key):
+                self._calib = (p.name, key, calibrate.collect(p, self.s))
+            return p, self._calib[2]
+
+    def calibrate(self, name: str, punch: str = "normal", values: dict | None = None) -> dict:
+        """Pegel einmessen: Vorschlag (oder übergebene Werte) mit Vorschau vorher/nachher."""
+        punch = punch if punch in calibrate.PUNCH else "normal"
+        p, m = self._measure(name)
+        proposal = calibrate.suggest(m, self.s, punch)
+        try:
+            proposed = calibrate.merged(self.s, values if values is not None else proposal)
+        except ValueError as e:
+            raise AudioError(f"Werte ungültig: {e}") from None
+        shown = {"level_mode": "fixed", "bands": [b.model_dump(mode="json") for b in proposed.bands],
+                 "volume_range": proposed.volume_range.model_dump(mode="json"),
+                 **{k: getattr(proposed, k) for k in calibrate.SECTION_KEYS}}
+        with self._song_lock:
+            prev = calibrate.preview(p, m, self.s, proposed)
+        return {"file": p.name, "duration": m["duration"], "punch": punch, "keys": m["keys"], "names": m["names"],
+                "stats": calibrate.stats(m), "proposal": shown, "preview": prev,
+                "current": {"level_mode": self.s.level_mode, "bands": [b.model_dump(mode="json") for b in self.s.bands],
+                            "volume_range": self.s.volume_range.model_dump(mode="json"),
+                            **{k: getattr(self.s, k) for k in calibrate.SECTION_KEYS}}}
+
+    def calibrate_prompt(self, name: str, punch: str, wish: str) -> str:
+        _, m = self._measure(name)
+        punch = punch if punch in calibrate.PUNCH else "normal"
+        return calibrate.prompt_text(m, self.s, calibrate.suggest(m, self.s, punch), wish)
+
+    def calibrate_answer(self, name: str, text: str, punch: str = "normal") -> dict:
+        """KI-Antwort: was sie weglässt, kommt aus dem Programm-Vorschlag (den zeigt auch der Prompt)."""
+        _, m = self._measure(name)
+        punch = punch if punch in calibrate.PUNCH else "normal"
+        try:
+            base = calibrate.merged(self.s, calibrate.suggest(m, self.s, punch))
+            values, why, notes = calibrate.read_answer(text, base)
+        except ValueError as e:
+            raise AudioError(str(e)) from None
+        return self.calibrate(name, punch, values=values) | {"why": why, "notes": notes}
 
     def diagnose_zip(self, name: str) -> bytes:
         """Aufnahme plus Tempo-Protokoll als ZIP (zum Weitergeben, wenn die Erkennung spinnt)."""

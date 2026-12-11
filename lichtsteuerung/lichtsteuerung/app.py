@@ -583,6 +583,22 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_audio_song(name: str):
         return jsonify(core.audio.song(name))
 
+    @app.post("/api/audio/files/<path:name>/calibrate")
+    def api_audio_calibrate(name: str):
+        b = body()
+        values = b.get("values") if isinstance(b.get("values"), dict) else None
+        return jsonify(core.audio.calibrate(name, str(b.get("punch") or "normal"), values))
+
+    @app.post("/api/audio/files/<path:name>/calibrate/prompt")
+    def api_audio_calibrate_prompt(name: str):
+        b = body()
+        return jsonify(text=core.audio.calibrate_prompt(name, str(b.get("punch") or "normal"), str(b.get("wish") or "")[:500]))
+
+    @app.post("/api/audio/files/<path:name>/calibrate/answer")
+    def api_audio_calibrate_answer(name: str):
+        b = body()
+        return jsonify(core.audio.calibrate_answer(name, str(b.get("text") or "")[:20000], str(b.get("punch") or "normal")))
+
     @app.get("/api/audio/files/<path:name>/zip")
     def api_audio_zip(name: str):
         data = core.audio.diagnose_zip(name)
