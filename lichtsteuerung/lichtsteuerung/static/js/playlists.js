@@ -57,6 +57,7 @@ async function refresh() {
     playing = p.playing;
     effects = e.effects;
     effectFolders = e.folders;
+    renderAiFx();
     renderList();
     renderPlayer();
     $("#plEditList").innerHTML = `<option value="">Playlist zum Bearbeiten wählen …</option>` +
@@ -305,9 +306,31 @@ async function copyText(ta, text) {
 }
 
 function initAi() {
+  $("#plAiFxSearch").addEventListener("input", renderAiFx);
+  $("#plAiFxBox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-aifx]");
+    if (!b) return;
+    const shown = aiFxShown();
+    for (const x of shown) {
+      const on = b.dataset.aifx === "all" || (b.dataset.aifx === "audio" && x.audio);
+      if (on) aiOff.delete(x.id); else aiOff.add(x.id);
+    }
+    saveAiOff();
+    renderAiFx();
+  });
+  $("#plAiFxList").addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-aifx-id]");
+    if (!cb) return;
+    if (cb.checked) aiOff.delete(cb.dataset.aifxId); else aiOff.add(cb.dataset.aifxId);
+    saveAiOff();
+    renderAiCount();
+  });
   $("#plAiCopy").addEventListener("click", async () => {
     try {
-      const r = await api("POST", "/api/playlists/prompt", { wish: aiWish() });
+      const chosen = effects.filter((e) => !aiOff.has(e.id)).map((e) => e.id);
+      if (!chosen.length && !confirm("Kein Effekt angehakt: Die KI schlägt dann nur neue Effekte vor. Trotzdem?")) return;
+      const r = await api("POST", "/api/playlists/prompt",
+        chosen.length === effects.length ? { wish: aiWish() } : { wish: aiWish(), effects: chosen });
       $("#plAiPromptBox").open = true;
       const ok = await copyText($("#plAiPrompt"), r.text);
       toast(ok ? "Prompt kopiert. In einen KI-Chat einfügen, Antwort unten einfügen." : "Bitte den Prompt unten markieren und kopieren.");
@@ -379,4 +402,52 @@ function renderAiPreview() {
         <button class="btn small" data-ai="start">${icon("play")}Übernehmen und starten</button>
       </div>
     </div>`;
+}
+
+// ---------- Welche Effekte gehen im KI-Prompt mit ----------
+// Gemerkt werden die abgewählten, damit neue Effekte von selbst dabei sind.
+
+const AI_OFF_KEY = "pl.aiFxOff";
+const aiOff = new Set((() => {
+  try { const v = JSON.parse(localStorage.getItem(AI_OFF_KEY)); return Array.isArray(v) ? v : []; } catch { return []; }
+})());
+function saveAiOff() {
+  try { localStorage.setItem(AI_OFF_KEY, JSON.stringify([...aiOff].filter((id) => effects.some((e) => e.id === id)))); } catch { /* egal */ }
+}
+
+/** Effekte in Ordner-Reihenfolge: [{path, items}] */
+function effectsByFolder() {
+  const byId = new Map(effects.map((e) => [e.id, e]));
+  const used = new Set();
+  const out = [];
+  const walk = (items, path) => {
+    const here = items.filter((it) => typeof it === "string" && byId.has(it)).map((it) => { used.add(it); return byId.get(it); });
+    if (here.length) out.push({ path, items: here });
+    for (const it of items) if (it && typeof it === "object") walk(it.items || [], path ? `${path} / ${it.name}` : it.name);
+  };
+  walk((effectFolders && effectFolders.items) || [], "");
+  const rest = effects.filter((e) => !used.has(e.id));
+  if (rest.length) out.push({ path: "", items: rest });
+  return out;
+}
+
+function aiFxShown() {
+  const q = $("#plAiFxSearch").value.trim().toLowerCase();
+  return effects.filter((e) => !q || e.name.toLowerCase().includes(q) || (e.tags || []).some((t) => t.toLowerCase().includes(q)));
+}
+
+function renderAiCount() {
+  const n = effects.filter((e) => !aiOff.has(e.id)).length;
+  $("#plAiFxCount").textContent = n === effects.length ? `alle ${n}` : `${n} von ${effects.length}`;
+  $("#plAiFxBox").classList.toggle("partial", n !== effects.length);
+}
+
+function renderAiFx() {
+  const shown = new Set(aiFxShown().map((e) => e.id));
+  const groups = effectsByFolder().map((g) => ({ ...g, items: g.items.filter((e) => shown.has(e.id)) })).filter((g) => g.items.length);
+  $("#plAiFxList").innerHTML = groups.map((g) => `<div class="pl-ai-fx-group">${g.path ? `<div class="pl-ai-fx-folder">${icon("folder")}${esc(g.path)}</div>` : ""}
+    ${g.items.map((e) => `<label class="check"><input type="checkbox" data-aifx-id="${esc(e.id)}" ${aiOff.has(e.id) ? "" : "checked"}>
+      <span>${esc(e.name)}</span>${e.audio ? `<span class="badge" title="reagiert auf Musik oder Takt" aria-label="reagiert auf Musik">${icon("music")}</span>` : ""}</label>`).join("")}</div>`).join("")
+    || `<p class="muted small">Nichts gefunden.</p>`;
+  renderAiCount();
 }

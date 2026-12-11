@@ -431,6 +431,22 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
   .room-canvas { height: 380px; }
 }
 
+/* KI-Playlist: Auswahl der Effekte im Prompt */
+.pl-ai-fx { margin: var(--s2) 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; }
+.pl-ai-fx > summary { cursor: pointer; display: flex; gap: 6px; align-items: center; min-height: var(--control); color: var(--muted); }
+.pl-ai-fx > summary strong { color: var(--text); font-weight: 600; }
+.pl-ai-fx.partial > summary strong { color: var(--warn); }
+.pl-ai-fx-tools { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s2); }
+.pl-ai-fx-tools input { flex: 1 1 180px; min-width: 0; }
+.pl-ai-fx-list { display: grid; gap: var(--s3); max-height: 46vh; overflow: auto; }
+.pl-ai-fx-group { column-width: 220px; column-gap: var(--s4); }
+.pl-ai-fx-group > label.check { display: flex; break-inside: avoid; }
+.pl-ai-fx-folder { column-span: all; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 2px; }
+.pl-ai-fx-folder .ic { width: 14px; height: 14px; color: var(--accent-2); }
+.pl-ai-fx-list label.check { min-height: 32px; }
+.pl-ai-fx-list .badge { margin-left: 4px; }
+@media (pointer: coarse) { .pl-ai-fx-list label.check { min-height: 44px; } }
+
 /* ---------- Audio ---------- */
 .beat-dot { width: 10px; height: 10px; background: var(--accent); color: var(--accent); opacity: .25; box-shadow: var(--led); }
 .readout.bpm { color: var(--text); min-width: 5.5em; }

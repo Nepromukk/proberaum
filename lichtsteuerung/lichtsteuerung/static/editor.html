@@ -148,6 +148,19 @@
         <label>Stimmung<input id="plAiMood" placeholder="z. B. düster, Fackeln, langsam steigern"></label>
       </div>
       <label class="block">Wunsch<textarea id="plAiWish" rows="2" placeholder="z. B. ruhig anfangen, ab Eintrag 3 bei jedem Drop Strobo als Ebene, im Breakdown Nebel, Übergänge vom Bass treiben lassen"></textarea></label>
+      <details class="pl-ai-fx" id="plAiFxBox">
+        <summary><span>Effekte im Prompt:</span> <strong id="plAiFxCount">alle</strong></summary>
+        <p class="muted small">Nur angehakte Effekte schickt der Prompt mit. Die KI nimmt dann nur diese oder schlägt neue vor. Die Auswahl merkt sich dieser Browser, neue Effekte sind automatisch dabei.</p>
+        <div class="pl-ai-fx-tools">
+          <input type="search" id="plAiFxSearch" placeholder="Suchen …" aria-label="Effekte suchen">
+          <div class="seg" role="group" aria-label="Schnellauswahl">
+            <button type="button" class="btn small" data-aifx="all">Alle</button>
+            <button type="button" class="btn small" data-aifx="none">Keine</button>
+            <button type="button" class="btn small" data-aifx="audio" title="Nur Effekte, die auf Musik oder Takt reagieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg>Nur musikreaktive</button>
+          </div>
+        </div>
+        <div id="plAiFxList" class="pl-ai-fx-list"></div>
+      </details>
       <div class="row end"><button class="btn primary" id="plAiCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button></div>
       <details id="plAiPromptBox"><summary class="small muted">Prompt anzeigen</summary>
         <textarea id="plAiPrompt" rows="8" class="mono" readonly></textarea></details>
