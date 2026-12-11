@@ -131,7 +131,7 @@ export class RoomView {
     if (!this.w || !store.state) return;
     const c = this.ctx;
     c.clearRect(0, 0, this.w, this.h);
-    c.fillStyle = "#050406";
+    c.fillStyle = "#050607";
     c.fillRect(0, 0, this.w, this.h);
     if (this.mode === "top") this.drawTop();
     else if (this.mode === "wall") this.drawWall();
@@ -139,7 +139,7 @@ export class RoomView {
     if (!previewOn()) {
       c.save();
       c.font = "12px system-ui";
-      c.fillStyle = "#8a8294";
+      c.fillStyle = "#8a919c";
       c.textAlign = "right";
       c.fillText("3D-Vorschau aus (oben einschalten)", this.w - 10, 18);
       c.restore();
@@ -148,12 +148,12 @@ export class RoomView {
 
   pixelColor(f, i) {
     const lit = f && (f[i * 3] | f[i * 3 + 1] | f[i * 3 + 2]);
-    return lit ? `rgb(${f[i * 3]},${f[i * 3 + 1]},${f[i * 3 + 2]})` : "#2e2935";
+    return lit ? `rgb(${f[i * 3]},${f[i * 3 + 1]},${f[i * 3 + 2]})` : "#2b2f36";
   }
 
   selectionBox(xs) {
     const c = this.ctx;
-    c.strokeStyle = "#ff7a30"; c.setLineDash([4, 3]);
+    c.strokeStyle = "#5b9cff"; c.setLineDash([4, 3]);
     const minx = Math.min(...xs.map((p) => p[0])), maxx = Math.max(...xs.map((p) => p[0]));
     const miny = Math.min(...xs.map((p) => p[1])), maxy = Math.max(...xs.map((p) => p[1]));
     c.strokeRect(minx - 8, miny - 8, maxx - minx + 16, maxy - miny + 16);
@@ -172,26 +172,26 @@ export class RoomView {
     const c = this.ctx, r = this.room();
     const { s, toScreen } = this.topTransform();
     const [x0, y0] = toScreen(0, 0), [x1, y1] = toScreen(r.width_m, r.depth_m);
-    c.fillStyle = "#121015";
+    c.fillStyle = "#0f1114";
     c.fillRect(x0, y1, x1 - x0, y0 - y1);
     for (let gx = 0; gx <= r.width_m + 1e-6; gx += 0.5) {
       const [sx] = toScreen(gx, 0);
-      c.strokeStyle = Math.abs(gx % 1) < 1e-6 ? "#2c2733" : "#1c1921";
+      c.strokeStyle = Math.abs(gx % 1) < 1e-6 ? "#262a31" : "#181b20";
       c.beginPath(); c.moveTo(sx, y1); c.lineTo(sx, y0); c.stroke();
     }
     for (let gy = 0; gy <= r.depth_m + 1e-6; gy += 0.5) {
       const [, sy] = toScreen(0, gy);
-      c.strokeStyle = Math.abs(gy % 1) < 1e-6 ? "#2c2733" : "#1c1921";
+      c.strokeStyle = Math.abs(gy % 1) < 1e-6 ? "#262a31" : "#181b20";
       c.beginPath(); c.moveTo(x0, sy); c.lineTo(x1, sy); c.stroke();
     }
-    c.strokeStyle = "#4a4452";
+    c.strokeStyle = "#454b55";
     c.strokeRect(x0, y1, x1 - x0, y0 - y1);
-    c.fillStyle = "#6b6474";
+    c.fillStyle = "#6a717c";
     c.font = "11px system-ui";
     c.fillText(`${r.width_m.toFixed(1)} × ${r.depth_m.toFixed(1)} m (1 Kästchen = 0,5 m)`, x0, y0 + 16);
     // Wandnamen an den Seiten (im Uhrzeigersinn: oben, rechts, unten, links)
     const names = r.wall_names || ["Wand 1", "Wand 2", "Wand 3", "Wand 4"];
-    c.fillStyle = "#8f879a";
+    c.fillStyle = "#8e95a0";
     c.textAlign = "center";
     c.fillText(names[0], (x0 + x1) / 2, y1 - 10);
     c.textAlign = "right";
@@ -214,7 +214,7 @@ export class RoomView {
       const g = this.geometry(d);
       const [cx, cy] = toScreen(g.position[0], g.position[1]);
       if (d.id === this.selected) this.selectionBox(pts.map((p) => toScreen(p[0], p[1])));
-      c.fillStyle = d.id === this.selected ? "#ffb07a" : "#9a93a3";
+      c.fillStyle = d.id === this.selected ? "#8fbaff" : "#9aa1ac";
       // Geräte an der oberen Wand: Beschriftung nach innen, sonst liegt sie auf dem Wandnamen
       c.fillText(`${d.id} · ${g.position[2].toFixed(1)} m`, cx + 8, cy - y1 < 16 ? cy + 16 : cy - 8);
     }
@@ -235,28 +235,28 @@ export class RoomView {
     const { s, f, toScreen } = this.wallTransform();
     const L = f.length, H = r.height_m;
     const [x0, y0] = toScreen(0, 0), [x1, y1] = toScreen(L, H);
-    c.fillStyle = "#121015";
+    c.fillStyle = "#0f1114";
     c.fillRect(x0, y1, x1 - x0, y0 - y1);
     for (let a = 0; a <= L + 1e-6; a += 0.5) {
       const [sx] = toScreen(a, 0);
-      c.strokeStyle = Math.abs(a % 1) < 1e-6 ? "#2c2733" : "#1c1921";
+      c.strokeStyle = Math.abs(a % 1) < 1e-6 ? "#262a31" : "#181b20";
       c.beginPath(); c.moveTo(sx, y1); c.lineTo(sx, y0); c.stroke();
     }
     for (let z = 0; z <= H + 1e-6; z += 0.5) {
       const [, sy] = toScreen(0, z);
-      c.strokeStyle = Math.abs(z % 1) < 1e-6 ? "#2c2733" : "#1c1921";
+      c.strokeStyle = Math.abs(z % 1) < 1e-6 ? "#262a31" : "#181b20";
       c.beginPath(); c.moveTo(x0, sy); c.lineTo(x1, sy); c.stroke();
     }
-    c.strokeStyle = "#4a4452";
+    c.strokeStyle = "#454b55";
     c.strokeRect(x0, y1, x1 - x0, y0 - y1);
-    c.strokeStyle = "#6b6474";
+    c.strokeStyle = "#6a717c";
     c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();   // Boden
     const names = r.wall_names || ["Wand 1", "Wand 2", "Wand 3", "Wand 4"];
     const i = WALLS.indexOf(this.wall);
     c.font = "11px system-ui";
-    c.fillStyle = "#8f879a";
+    c.fillStyle = "#8e95a0";
     c.fillText(`${names[i]} von innen · ${L.toFixed(1)} × ${H.toFixed(1)} m (1 Kästchen = 0,5 m)`, x0, y1 - 10);
-    c.fillStyle = "#6b6474";
+    c.fillStyle = "#6a717c";
     c.fillText(`← ${names[(i + 3) % 4]}`, x0, y0 + 16);
     c.textAlign = "right";
     c.fillText(`${names[(i + 1) % 4]} →`, x1, y0 + 16);
@@ -274,18 +274,18 @@ export class RoomView {
         c.beginPath(); c.arc(pts[k][0], pts[k][1], dot, 0, 2 * Math.PI); c.fill();
       }
       if (pts.length) {   // Pixel 1 markieren, damit man die Richtung sieht
-        c.strokeStyle = "#9a93a3";
+        c.strokeStyle = "#9aa1ac";
         c.beginPath(); c.arc(pts[0][0], pts[0][1], dot + 3, 0, 2 * Math.PI); c.stroke();
       }
       if (d.id === this.selected && pts.length) this.selectionBox(pts);
       const g = this.geometry(d);
       const [a, z] = onWall(this.wall, r, g.position);
       const [cx, cy] = toScreen(a, z);
-      c.fillStyle = d.id === this.selected ? "#ffb07a" : "#9a93a3";
+      c.fillStyle = d.id === this.selected ? "#8fbaff" : "#9aa1ac";
       c.fillText(d.id, cx + 10, cy - 10);
     }
     if (!any) {
-      c.fillStyle = "#6b6474";
+      c.fillStyle = "#6a717c";
       c.textAlign = "center";
       c.fillText("Noch kein Gerät an dieser Wand. Gerät auswählen und rechts unter „Montage“ die Wand wählen.",
         (x0 + x1) / 2, (y0 + y1) / 2);
@@ -356,7 +356,7 @@ export class RoomView {
       c.beginPath(); c.arc(x, y, size, 0, 2 * Math.PI); c.fill();
     }
     c.globalCompositeOperation = "source-over";
-    c.fillStyle = "#6b6474";
+    c.fillStyle = "#6a717c";
     c.font = "11px system-ui";
     c.fillText(this.touch ? "Wischen = drehen, zwei Finger = zoomen" : "Ziehen = drehen, Mausrad = zoomen", 10, this.h - 10);
   }
