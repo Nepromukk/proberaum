@@ -26,6 +26,9 @@ def test_song_structure_from_analysis(tmp_path):
     parse({"name": "S", "detection": "bars", "structure": st, "entries": [{"effect": "a"}]})   # passt ins Modell
     text = offline.song_log_text(r)
     assert "Takt | Zeit" in text and "Erkannter Aufbau" in text and len(text.splitlines()) > 80
+    # IDs der Bänder für drive/wait_band, Zusammenfassung je Abschnitt, Skala wie live
+    assert "Bass (bass)" in text and "Typische Pegel je Abschnitt" in text and "\nDrop | " in text
+    assert "Pegelmodus automatisch" in text
 
 
 def test_song_api(setup, tmp_path):
@@ -46,4 +49,5 @@ def test_ai_prompt_with_song_log(setup):
     _, c, _ = setup
     text = c.post("/api/playlists/prompt", json={"wish": "düster", "song": "Datei: x.wav\n1 | 0.0 | normal | 40/80"}).json["text"]
     assert "# Song-Log" in text and "1 | 0.0 | normal | 40/80" in text and "`detection` auf `bars`" in text
+    assert "nur sie gilt in `drive`/`wait_band`" in text and "geteilt durch 100" in text
     assert "# Song-Log" not in c.post("/api/playlists/prompt", json={"wish": "x"}).json["text"]
