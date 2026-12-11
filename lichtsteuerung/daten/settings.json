@@ -70,17 +70,9 @@
     ]
   },
   "audio": {
-    "source": "live",
-    "input_device": "Analogue 1 + 2 (Focusrite USB Audio)",
-    "output_device": null,
-    "play_output": false,
-    "gain_db": 3.0,
-    "wasapi_exclusive": false,
-    "asio": true,
     "bpm_min": 100.0,
     "bpm_max": 200.0,
     "default_bpm": 174.0,
-    "latency_comp_ms": 15.0,
     "level_attack_ms": 5.0,
     "level_release_ms": 150.0,
     "breakdown_ratio": 0.35,
@@ -96,13 +88,8 @@
     "fallback_brightness": 0.15,
     "fallback_effect": "solid"
   },
-  "git": {
-    "auto_commit": true
-  },
-  "web": {
-    "host": "0.0.0.0",
-    "port": 8080
-  },
+  "git": {},
+  "web": {},
   "live": {
     "strobe_effect": "strobo"
   },
