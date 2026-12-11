@@ -272,3 +272,12 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .pad-bank { justify-self: start; }
 .pad-bank .btn { min-width: 72px; min-height: 40px; }
 .pad.fx { --c: var(--ok); --on: #06140a; }
+
+/* ---------- Playlist ---------- */
+.live-pl { display: grid; gap: var(--s3); margin-bottom: var(--s3); padding: var(--s3); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: var(--radius); }
+.live-pl-info { display: flex; align-items: center; gap: var(--s2); font-weight: 600; overflow-wrap: anywhere; }
+.live-pl-info .sub { font-weight: 400; color: var(--muted); }
+.live-pl-ctrl { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: var(--s2); }
+.live-pl-ctrl .live-btn { min-height: 56px; }
+.live-btn.pl-next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

@@ -33,6 +33,8 @@ from .models import (Device, Geometry, Psu, Settings, check_segments, device_col
                      device_max_brightness)
 from . import midi as midi_mod
 from .wishes import Wishes
+from .playlists import Playlist, PlaylistLibrary, PlaylistPlayer
+from .playlists import parse as parse_playlist
 from .bandprofiles import BandProfiles, merged as merge_band_profile
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
@@ -78,6 +80,7 @@ class Core:
         self.effects = EffectLibrary(self.store)
         self.presets = PresetStore(self.store)
         self.scenes = SceneLibrary(self.store)
+        self.playlists = PlaylistLibrary(self.store)
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
         self.monitor.set_devices(segments.controllers(self.devices))
         runtime = self.store.load_runtime()
@@ -103,12 +106,18 @@ class Core:
         self._stop = threading.Event()
         self._saver = threading.Thread(target=self._save_runtime_loop, name="runtime-saver", daemon=True)
 
+        self.player = PlaylistPlayer(self._playlist_apply, self.effect_variant, lambda: self.audio.tracker.bpm,
+                                     label=self._effect_label)
+        self._player_wake = threading.Event()
+        self._player_thread = threading.Thread(target=self._playlist_loop, name="playlist", daemon=True)
+
     # ---------- Lebenszyklus ----------
 
     def start(self) -> None:
         self.monitor.start()
         self.engine.start()
         self._saver.start()
+        self._player_thread.start()
         self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
         self.midi.start()
         self.midi.connect(self.settings.midi.input, self.settings.midi.output)
@@ -121,6 +130,7 @@ class Core:
     def stop(self) -> None:
         self._stop.set()
         self._runtime_dirty.set()
+        self._player_wake.set()
         self._saver.join(timeout=3)
         self.midi.stop()
         self.audio.shutdown()
@@ -154,7 +164,7 @@ class Core:
     def midi_info(self) -> dict[str, Any]:
         scenes = self.scenes.list()
         return {"config": self.midi.config_dict(), "status": self.midi.status(), "ports": self.midi.ports(),
-                "functions": midi_mod.functions(scenes, self.groups()),
+                "functions": midi_mod.functions(scenes, self.groups(), self.playlists.list()),
                 "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
                 "scenes": [{"id": s["id"], "name": s["name"]} for s in scenes],
                 "settings": self.settings.midi.model_dump(mode="json")}
@@ -886,6 +896,7 @@ class Core:
     def activate_scene(self, scene_id: str, fade_s: float | None = None) -> list[str]:
         """Szene aktivieren, mit Überblendung. Liefert Hinweise (z. B. fehlende Effekte)."""
         scene = self.scenes.get(scene_id)
+        self.player.stop()   # Szene von Hand: die Playlist würde sie sonst gleich wieder überschreiben
         assignments: dict[str, tuple[dict, Effect]] = {}
         warnings: list[str] = []
         for e in scene.entries:
@@ -908,6 +919,98 @@ class Core:
         self.active_scene, self.scene_modified = scene_id, False
         self._runtime_changed()
         return warnings
+
+    # ---------- Playlists ----------
+
+    def _effect_label(self, effect_id: str) -> str:
+        try:
+            return self.effects.get(effect_id).name
+        except EffectNotFound:
+            return effect_id
+
+    def _music_position(self) -> tuple[float, str]:
+        """Position in Takten und Abschnitt der Analyse (ohne Audio: normal)."""
+        au = self.audio
+        bar = au.tracker.bar_position(au.audio_now())
+        a = au.analyzer
+        return bar, (a.snapshot().section if a is not None else "normal")
+
+    def _playlist_apply(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float) -> None:
+        self.engine.set_assignments(assignments, fade_s)
+        self.engine.set_freeze(False)
+        with self._pad_lock:
+            self._pads.clear()
+        self.active_scene, self.scene_modified = None, False
+        self._runtime_changed()
+
+    def _playlist_loop(self) -> None:
+        """Abschnitte und Takte verfolgen, solange eine Playlist läuft (25-mal pro Sekunde)."""
+        while not self._stop.is_set():
+            if not self.player.active:
+                self._player_wake.wait(1.0)
+                self._player_wake.clear()
+                continue
+            try:
+                bar, section = self._music_position()
+                if self.player.tick(bar, section):
+                    self._notify("runtime")
+            except Exception:
+                log.exception("Playlist: Fehler beim Weiterschalten")
+            self._stop.wait(0.04)
+
+    def _check_playlist(self, pl: Playlist) -> None:
+        refs = pl.effect_refs()
+        missing = sorted({e for e, _ in refs if not self.effects.exists(e)})
+        if missing:
+            raise ConfigError(f"Effekt {', '.join(missing)} gibt es nicht")
+        bad = sorted({f"{p} ({e})" for e, p in refs if p and not self.presets.exists(e, p)})
+        if bad:
+            raise ConfigError(f"Preset {', '.join(bad)} gibt es nicht")
+
+    def save_playlist(self, data: Any, playlist_id: str | None = None) -> tuple[str, Playlist]:
+        try:
+            pl = parse_playlist(data)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        self._check_playlist(pl)
+        if playlist_id is not None:
+            self.playlists.get(playlist_id)
+        with self._lock:
+            key = self.playlists.save(pl, playlist_id)
+        if self.player.playlist_id == key:
+            self.player.replace(pl)
+        self._notify("playlists")
+        return key, pl
+
+    def delete_playlist(self, playlist_id: str) -> None:
+        with self._lock:
+            self.playlists.delete(playlist_id)
+        if self.player.playlist_id == playlist_id:
+            self.player.stop()
+        self._notify("playlists")
+
+    def start_playlist(self, playlist_id: str, index: int = 0) -> None:
+        pl = self.playlists.get(playlist_id)
+        self._check_playlist(pl)
+        bar, section = self._music_position()
+        self.player.start(playlist_id, pl, int(index), bar, section)
+        self._player_wake.set()
+        self._notify("runtime")
+
+    def _player_step(self, what: str, index: int | None = None) -> None:
+        if not self.player.active:
+            raise ConfigError("Keine Playlist läuft")
+        bar, _ = self._music_position()
+        if what == "next":
+            self.player.next(bar)
+        elif what == "prev":
+            self.player.prev(bar)
+        else:
+            try:
+                self.player.goto(int(index or 0), bar)
+            except ValueError as e:
+                raise ConfigError(str(e)) from None
+        self._notify("runtime")
 
     # ---------- Effekt-Pads der Szene ----------
 
@@ -1114,6 +1217,7 @@ class Core:
                 "effects": self.effect_list(),
                 "effect_folders": fx_folders.dump(self.effect_folders()),
                 "scenes": self.scenes.list(),
+                "playlists": self.playlists.list(),
                 "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),
                 "git": self.store.git_enabled,
@@ -1145,7 +1249,11 @@ class Core:
             scenes.append({"id": s["id"], "name": s["name"], "description": s["description"], "color": s["color"],
                            "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
                                        or f"Fader {i}"} for i in idx], "pads": pads})
+        playlists = [{"id": p["id"], "name": p["name"], "color": p["color"], "count": len(p["entries"]),
+                      "entries": [e.get("name") or self._effect_label(e["effect"]) for e in p["entries"]]}
+                     for p in self.playlists.list()]
         return {"scenes": scenes, "groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect,
+                "playlists": playlists,
                 "effects": self._live_effects()}
 
     def _live_effects(self) -> list[dict[str, Any]]:
@@ -1181,6 +1289,7 @@ class Core:
     def live(self) -> dict[str, Any]:
         return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status(),
                 "scene": {"active": self.active_scene, "modified": self.scene_modified, "pads": self.active_pads()},
+                "playlist": self.player.status(),
                 "calibration": None if self.calibration is None else
                 {k: v for k, v in self.calibration.items() if k != "backup"}}
 
@@ -1235,6 +1344,28 @@ class Core:
             "effect": {"type": "str"}, "preset": {"type": "str", "default": None}})
         def _live_effect(effect: str, preset):
             self.press_effect(str(effect), str(preset) if preset else None)
+
+        @reg.register("playlist.start", "Playlist starten", "button", {
+            "playlist": {"type": "str"}, "index": {"type": "int", "default": 0, "min": 0, "max": 63}})
+        def _pl_start(playlist: str, index: int):
+            self.start_playlist(str(playlist), int(index))
+
+        @reg.register("playlist.next", "Playlist: nächster Eintrag", "button")
+        def _pl_next():
+            self._player_step("next")
+
+        @reg.register("playlist.prev", "Playlist: voriger Eintrag", "button")
+        def _pl_prev():
+            self._player_step("prev")
+
+        @reg.register("playlist.goto", "Playlist: zu Eintrag springen", "command", {
+            "index": {"type": "int", "min": 0, "max": 63}})
+        def _pl_goto(index: int):
+            self._player_step("goto", int(index))
+
+        @reg.register("playlist.stop", "Playlist anhalten (Licht bleibt)", "button")
+        def _pl_stop():
+            self.player.stop()
 
         @reg.register("tempo.tap", "Tap-Tempo", "button")
         def _tap():

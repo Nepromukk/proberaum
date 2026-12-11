@@ -16,6 +16,7 @@ export function initMidi() {
     poll = setInterval(pollStatus, 500);
   });
   on("ws:scenes", () => { stale = true; if (active) load(); });
+  on("ws:playlists", () => { stale = true; if (active) load(); });
   on("state", () => { stale = true; if (active) load(); });
 
   $("#midiRefresh").addEventListener("click", load);

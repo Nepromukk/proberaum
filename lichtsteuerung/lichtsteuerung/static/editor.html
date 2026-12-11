@@ -26,6 +26,7 @@
   <nav class="tabs" aria-label="Bereiche">
     <button data-tab="raum"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg>Raum</button>
     <button data-tab="szenen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg>Szenen</button>
+    <button data-tab="playlists"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#list"></use></svg>Playlists</button>
     <button data-tab="effekte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg>Effekte</button>
     <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
     <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
@@ -116,6 +117,24 @@
         </div>
       </div>
       <div id="sceneEditor"></div>
+    </div>
+  </section>
+
+  <!-- ======================= Playlists ======================= -->
+  <section id="tab-playlists" class="tab" hidden>
+    <div class="card">
+      <div class="card-head"><h2>Playlists</h2><span class="muted small">Antippen startet von vorn</span></div>
+      <div id="plList" class="scene-buttons"></div>
+      <div id="plPlayer" class="pl-player"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Playlist bearbeiten</h2>
+        <div class="row wrap">
+          <select id="plEditList" aria-label="Playlist zum Bearbeiten"></select>
+          <button class="btn small primary" id="plNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
+        </div>
+      </div>
+      <div id="plEditor"></div>
     </div>
   </section>
 

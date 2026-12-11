@@ -95,7 +95,7 @@ def new_id() -> str:
 
 # ---------- Was sich per MIDI steuern lässt ----------
 
-def functions(scenes: list[dict], groups: list[str]) -> list[dict[str, Any]]:
+def functions(scenes: list[dict], groups: list[str], playlists: list[dict] | None = None) -> list[dict[str, Any]]:
     """Wählbare Funktionen für Zuordnungen: Aktion, Parameter, Anzeige, Art (pad/hold/fader)."""
     out: list[dict[str, Any]] = []
 
@@ -115,6 +115,11 @@ def functions(scenes: list[dict], groups: list[str]) -> list[dict[str, Any]]:
         add("Fader", f"Fader {i}", "fader.set", "fader", {"index": i})
     for g in groups:
         add("Gruppen", f"Gruppe „{g}“ an/aus", "group.toggle", "pad", {"group": g})
+    for p in playlists or []:
+        add("Playlists", f"Playlist „{p['name']}“ starten", "playlist.start", "pad", {"playlist": p["id"], "index": 0})
+    add("Playlists", "Playlist: weiter", "playlist.next", "pad")
+    add("Playlists", "Playlist: zurück", "playlist.prev", "pad")
+    add("Playlists", "Playlist anhalten", "playlist.stop", "pad")
     add("Tempo", "Tap", "tempo.tap", "pad")
     add("Tempo", "Tempo automatisch erkennen", "tempo.auto", "pad")
     add("Wiedergabe", "Wiedergabe an/aus", "audio.toggle", "pad")

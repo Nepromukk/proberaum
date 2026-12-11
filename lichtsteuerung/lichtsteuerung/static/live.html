@@ -46,6 +46,18 @@
 </div>
 
 <main class="live-main" id="liveView">
+  <section id="plBox" aria-labelledby="plTitle" hidden>
+    <h2 class="live-h" id="plTitle">Playlist <span class="muted small" id="plState"></span></h2>
+    <div class="live-pl" id="plNow" hidden>
+      <div class="live-pl-info"><span class="led ok" aria-hidden="true"></span><span id="plNowText"></span></div>
+      <div class="live-pl-ctrl">
+        <button class="live-btn" id="plPrev"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rewind"></use></svg><span>Zurück</span></button>
+        <button class="live-btn pl-next" id="plNext"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#skip-forward"></use></svg><span>Weiter</span></button>
+        <button class="live-btn" id="plStop" title="Automatik aus, das Licht bleibt"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#pause"></use></svg><span>Anhalten</span></button>
+      </div>
+    </div>
+    <div class="chips live-chips" id="plStart"></div>
+  </section>
   <section aria-labelledby="scenesTitle">
     <h2 class="live-h" id="scenesTitle">Szenen <span class="muted small" id="sceneState"></span></h2>
     <div class="live-scenes" id="scenes"></div>
@@ -69,7 +81,7 @@
     <h2 class="live-h live-h2">Ziel für Flash, Strobo und Effekt-Pads <span class="muted small">nichts gewählt = alle</span></h2>
     <div class="chips live-chips" id="liveHold"></div>
   </section>
-  <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+  <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
 </main>
 
 <!-- Pad-Ansicht: Raster wie ein MIDI-Controller. Pads lösen beim Drücken aus, nicht erst beim Loslassen -->

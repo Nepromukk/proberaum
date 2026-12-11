@@ -33,6 +33,7 @@ LIVE_ACTIONS = frozenset({
     "tempo.tap", "tempo.auto", "tempo.set", "fader.set",
     "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle", "live.hold_groups",
     "group.set", "group.toggle", "live.effect",
+    "playlist.start", "playlist.next", "playlist.prev", "playlist.goto", "playlist.stop",
 })
 OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/ws"})
 
@@ -88,7 +89,7 @@ class Hub:
             self.send(ws, msg)
 
     def _on_change(self, what: str) -> None:
-        if what in ("config", "effects", "scenes"):
+        if what in ("config", "effects", "scenes", "playlists"):
             self.broadcast({"t": what})
 
     def _run(self) -> None:
@@ -467,6 +468,27 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_scene_capture():
         scene, warnings = core.capture_scene()
         return jsonify(scene=scene, warnings=warnings)
+
+    # ---------- Playlists ----------
+
+    @app.get("/api/playlists")
+    def api_playlists():
+        return jsonify(playlists=core.playlists.list(), errors=core.playlists.errors, playing=core.player.status())
+
+    @app.post("/api/playlists")
+    def api_playlist_create():
+        key, pl = core.save_playlist(body().get("playlist"))
+        return jsonify(id=key, playlist=pl.model_dump(mode="json")), 201
+
+    @app.put("/api/playlists/<key>")
+    def api_playlist_save(key: str):
+        key, pl = core.save_playlist(body().get("playlist"), key)
+        return jsonify(id=key, playlist=pl.model_dump(mode="json"))
+
+    @app.delete("/api/playlists/<key>")
+    def api_playlist_delete(key: str):
+        core.delete_playlist(key)
+        return "", 204
 
     # ---------- Raum ----------
 
