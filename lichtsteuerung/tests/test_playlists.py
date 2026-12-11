@@ -15,12 +15,12 @@ def _fx(name, layers=1):
 class Rig:
     def __init__(self):
         self.applied = []
-        self.player = PlaylistPlayer(lambda a, fade: self.applied.append(({k: (s, e.name) for k, (s, e) in a.items()}, fade)),
+        self.player = PlaylistPlayer(lambda a, fade, drive=None: self.applied.append(({k: (s, e.name) for k, (s, e) in a.items()}, fade, drive)),
                                      lambda eid, preset: _fx(eid + (f"/{preset}" if preset else ""), 2 if eid == "basis" else 1),
                                      lambda: 120.0)
 
     def last(self):
-        assign, fade = self.applied[-1]
+        assign, fade, _ = self.applied[-1]
         return next(iter(assign.values())), fade
 
 
@@ -118,3 +118,42 @@ def test_playlist_api_and_actions(setup):
     assert core.live()["playlist"] is None
     assert c.post("/api/action/playlist.next").status_code == 400
     assert c.delete(f"/api/playlists/{pid}").status_code == 204
+
+
+def test_transition_waits_for_band_and_drive():
+    r = Rig()
+    pl = parse({"name": "B", "entries": [
+        {"effect": "eins"},
+        {"effect": "zwei", "transition": {"fade": 4, "unit": "beats", "drive": "bass",
+                                          "wait_band": "sub", "wait_level": 0.7, "wait_max_bars": 2}},
+        {"effect": "drei", "transition": {"fade": 1, "unit": "bars", "wait_band": "sub", "wait_level": 0.7, "wait_max_bars": 2}},
+    ]})
+    r.player.start("b", pl, 0, bar=0.0, section="normal")
+    n = len(r.applied)
+    r.player.next(1.0)
+    assert r.player.index == 1 and len(r.applied) == n and r.player.status()["waiting"] == "sub"
+    assert not r.player.tick(1.5, "normal", {"sub": 0.4})            # zu leise: wartet weiter
+    assert r.player.tick(1.6, "normal", {"sub": 0.8})                # Schwelle erreicht: jetzt
+    assign, fade, drive = r.applied[-1]
+    assert next(iter(assign.values()))[0] == {"effect": "zwei"} and fade == pytest.approx(2.0) and drive == "bass"
+    assert r.player.status()["waiting"] is None
+    # Spätestens nach wait_max_bars
+    r.player.next(5.0)
+    assert not r.player.tick(6.0, "normal", {"sub": 0.0})
+    assert r.player.tick(7.0, "normal", {"sub": 0.0})
+    assert next(iter(r.applied[-1][0].values()))[0] == {"effect": "drei"}
+
+
+def test_engine_fade_rate():
+    from lichtsteuerung.engine import fade_rate
+    assert fade_rate(0) == pytest.approx(0.15) and fade_rate(1) == pytest.approx(2.0)
+    assert 0.9 < fade_rate(0.5) < 1.2 and fade_rate(5) == fade_rate(1)
+
+
+def test_playlist_rejects_unknown_band(setup):
+    core, c, _ = setup
+    body = {"name": "X", "entries": [{"effect": "glut", "transition": {"drive": "gibtsnicht"}}]}
+    r = c.post("/api/playlists", json={"playlist": body})
+    assert r.status_code == 400 and "gibtsnicht" in r.json["error"]
+    body["entries"][0]["transition"] = {"drive": "bass", "wait_band": "hihat"}   # Band und Rolle gehen
+    assert c.post("/api/playlists", json={"playlist": body}).status_code == 201

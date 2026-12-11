@@ -36,11 +36,24 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+SOURCE_PATTERN = r"^[a-z][a-z0-9_]{0,15}$"
+
+
 class Transition(_Strict):
-    """Übergang: Überblendzeit in Sekunden, Beats oder Takten."""
+    """Übergang: Überblendzeit in Sekunden, Beats oder Takten, optional von einem Frequenzband gesteuert."""
 
     fade: float = Field(2.0, ge=0, le=64, description="Länge der Überblendung, 0 = harter Schnitt")
     unit: TimeUnit = Field("beats", description="s, beats oder bars")
+    drive: str | None = Field(None, pattern=SOURCE_PATTERN,
+                              description="Band (oder Rolle, volume), das das Tempo der Überblendung treibt: "
+                                          "still = sehr langsam, halber Pegel = normal, voll = doppelt so schnell")
+    wait_band: str | None = Field(None, pattern=SOURCE_PATTERN,
+                                  description="Übergang startet erst, wenn dieses Band den Pegel wait_level erreicht")
+    wait_level: float = Field(0.6, ge=0.05, le=1.0, description="Schwelle für wait_band, 0–1")
+    wait_max_bars: float = Field(4.0, ge=0.25, le=64, description="Spätestens nach so vielen Takten trotzdem starten")
+
+    def sources(self) -> list[str]:
+        return [x for x in (self.drive, self.wait_band) if x]
 
 
 class Cue(_Strict):
@@ -83,6 +96,15 @@ class Playlist(_Strict):
             out.extend((c.effect, c.preset) for c in e.cues.values())
         return out
 
+    def sources(self) -> set[str]:
+        """Pegel-Quellen, die Übergänge nutzen (zum Prüfen gegen die vorhandenen Bänder)."""
+        out: set[str] = set()
+        for e in self.entries:
+            out.update(e.transition.sources())
+            for c in e.cues.values():
+                out.update(c.transition.sources())
+        return out
+
 
 def parse(data: Any) -> Playlist:
     try:
@@ -114,7 +136,7 @@ def overlay(base: Effect, extra: Effect, blend: str) -> tuple[Effect, bool]:
 
 
 Assignments = dict[str, tuple[dict, Effect]]
-Apply = Callable[[Assignments, float], None]
+Apply = Callable[[Assignments, float, "str | None"], None]   # Zuweisungen, Überblendung (s), treibende Quelle
 Resolve = Callable[[str, "str | None"], Effect]
 
 
@@ -136,6 +158,8 @@ class PlaylistPlayer:
         self._applied: str | None = None   # Abschnitt, dessen Regel gerade läuft (None = Grund-Effekt)
         self.warnings: list[str] = []
         self.ended = False
+        self._pending: tuple[Transition, float] | None = None   # Übergang wartet auf ein Band: (Übergang, seit Takt)
+        self._bar = 0.0
 
     # ---------- Steuerung ----------
 
@@ -153,6 +177,7 @@ class PlaylistPlayer:
         with self._lock:
             self.playlist_id = self.playlist = None
             self._applied = None
+            self._pending = None
             self.ended = False
 
     def replace(self, playlist: Playlist) -> None:
@@ -162,7 +187,8 @@ class PlaylistPlayer:
                 return
             self.playlist = playlist
             self.index = min(self.index, len(playlist.entries) - 1)
-            self._apply_current(fade=0.0)
+            self._pending = None
+            self._apply_current(Transition(fade=0))
 
     def next(self, bar: float) -> None:
         with self._lock:
@@ -190,11 +216,19 @@ class PlaylistPlayer:
 
     # ---------- Zeit ----------
 
-    def tick(self, bar: float, section: str) -> bool:
-        """Liefert True, wenn sich etwas geändert hat (Eintrag oder Abschnitts-Regel)."""
+    def tick(self, bar: float, section: str, levels: dict[str, float] | None = None) -> bool:
+        """Liefert True, wenn sich etwas geändert hat (Eintrag, Abschnitts-Regel, wartender Übergang).
+        levels: Pegel der Bänder 0–1, für Übergänge, die auf ein Band warten."""
         with self._lock:
             if self.playlist is None:
                 return False
+            self._bar = bar
+            if self._pending is not None:
+                t, since = self._pending
+                if (levels or {}).get(t.wait_band or "", 0.0) >= t.wait_level or bar - since >= t.wait_max_bars:
+                    self._pending = None
+                    self._apply_current(t)
+                    return True
             entry = self.playlist.entries[self.index]
             prev, self._section = self._section, section
             entered = section != prev
@@ -212,8 +246,7 @@ class PlaylistPlayer:
                 old = self._applied
                 self._applied = want
                 cue = entry.cues.get(want or old or "")
-                fade = self._seconds(cue.transition) if cue else 0.0
-                self._apply_current(fade)
+                self._transition(cue.transition if cue else Transition(fade=0))
                 return True
             return False
 
@@ -225,12 +258,21 @@ class PlaylistPlayer:
     def _enter(self, index: int, bar: float) -> None:
         self.index = index
         self._start_bar = bar
+        self._bar = bar
         self.ended = False
         entry = self.playlist.entries[index]
         self._applied = self._section if self._section in entry.cues else None
-        self._apply_current(self._seconds(entry.transition))
+        self._transition(entry.transition)
 
-    def _apply_current(self, fade: float) -> None:
+    def _transition(self, t: Transition) -> None:
+        """Übergang jetzt ausführen oder, wenn er auf ein Band wartet, vormerken (der neueste gewinnt)."""
+        if t.wait_band:
+            self._pending = (t, self._bar)
+        else:
+            self._pending = None
+            self._apply_current(t)
+
+    def _apply_current(self, t: Transition) -> None:
         entry = self.playlist.entries[self.index]
         self.warnings = []
         spec: dict[str, Any] = {"effect": entry.effect, **({"preset": entry.preset} if entry.preset else {})}
@@ -246,7 +288,7 @@ class PlaylistPlayer:
                 spec = {**spec, "layer": cue.effect}
                 if cut:
                     self.warnings.append(f"Ebene {extra.name}: höchstens {MAX_LAYERS} Ebenen, Rest weggelassen")
-        self._apply({entry.target: (spec, effect)}, fade)
+        self._apply({entry.target: (spec, effect)}, self._seconds(t), t.drive)
 
     def status(self) -> dict[str, Any] | None:
         with self._lock:
@@ -259,4 +301,5 @@ class PlaylistPlayer:
                     "entry": e.name or self._label(e.effect),
                     "next": None if nxt is None else (entries[nxt].name or self._label(entries[nxt].effect)),
                     "cue": self._applied, "advance": e.advance, "advance_bars": e.advance_bars,
-                    "start_bar": self._start_bar, "ended": self.ended, "warnings": list(self.warnings)}
+                    "start_bar": self._start_bar, "ended": self.ended, "warnings": list(self.warnings),
+                    "waiting": self._pending[0].wait_band if self._pending else None}

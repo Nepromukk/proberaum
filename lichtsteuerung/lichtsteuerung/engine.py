@@ -78,6 +78,12 @@ def _fallback_context() -> ContextProvider:
     return provider
 
 
+def fade_rate(level: float) -> float:
+    """Tempo einer Überblendung, die ein Pegel treibt: still = 0,15-fach (nie ganz stehen),
+    halber Pegel = etwa normal, voller Pegel = doppelt so schnell."""
+    return 0.15 + 1.85 * max(0.0, min(1.0, level))
+
+
 class Engine:
     def __init__(self, settings: Settings, devices: list[Device], psus: list[Psu],
                  resolve: Resolver, runtime: dict[str, Any] | None = None,
@@ -113,6 +119,7 @@ class Engine:
         self._fade_from: dict[str, Assignment] | None = None  # Überblendung (Phase 4)
         self._fade_t = 0.0
         self._fade_len = 0.0
+        self._fade_drive: str | None = None   # Pegel-Quelle, die das Tempo der Überblendung treibt
         self._draft: tuple[str, CompiledEffect] | None = None
         self._identify: dict[str, float] = {}
         # Live-Knöpfe: Flash/Strobo bis zu dieser Zeit (monotonic), Freeze hält das letzte Effektbild
@@ -173,9 +180,11 @@ class Engine:
     def unassign(self, target: str) -> None:
         self._cmds.put(("unassign", target))
 
-    def set_assignments(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float = 0.0) -> None:
-        """Alle Zuweisungen auf einmal ersetzen (Szene), optional mit Überblendung."""
-        self._cmds.put(("assign_all", (assignments, fade_s)))
+    def set_assignments(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float = 0.0,
+                        drive: str | None = None) -> None:
+        """Alle Zuweisungen auf einmal ersetzen (Szene), optional mit Überblendung.
+        drive: Pegel-Quelle (Band, Rolle oder volume), die das Tempo der Überblendung treibt."""
+        self._cmds.put(("assign_all", (assignments, fade_s, drive)))
 
     def update_effect(self, effect_id: str, variants: "Effect | dict[str | None, Effect]") -> None:
         """Bibliotheks-Effekt oder eins seiner Presets wurde gespeichert: laufende Zuweisungen übernehmen
@@ -403,10 +412,11 @@ class Engine:
                 for k in self._expand(arg):
                     self._assign.pop(k, None)
             elif cmd == "assign_all":
-                assignments, fade_s = arg
+                assignments, fade_s, drive = arg
                 new = self._expanded(assignments, self._assign)
                 if fade_s > 0:
                     self._fade_from, self._fade_t, self._fade_len = self._assign, 0.0, fade_s
+                    self._fade_drive = drive
                 self._assign = new
             elif cmd == "update_effect":
                 effect_id, variants = arg
@@ -556,7 +566,7 @@ class Engine:
                 f = old * (1.0 - k) + f * k
             frames[d.id] = f
         if self._fade_from is not None and frozen is None:
-            self._fade_t += dt
+            self._fade_t += dt * fade_rate(ctx.levels.get(self._fade_drive, 0.0)) if self._fade_drive else dt
             if self._fade_t >= self._fade_len:
                 self._fade_from = None
         if self._frozen and frozen is None:
