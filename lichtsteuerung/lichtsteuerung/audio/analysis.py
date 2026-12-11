@@ -45,6 +45,8 @@ TEMPO_HOP = 512    # aubio intern: Beat-Erkennung ist nicht latenzkritisch (die 
 TRANSIENT = 0.12   # Pegelsprung pro Block, ab dem die Render-Schleife sofort geweckt wird
 SECTIONS = ("silence", "normal", "breakdown", "buildup", "drop")
 FLOOR_DB = -120.0
+SPECTRUM_N = 4096        # Samples für die Spektrum-Anzeige
+SPECTRUM_BINS = 48
 
 
 @dataclass
@@ -133,6 +135,8 @@ class Analyzer:
         self._onset_sos = [butter(2, [lo, min(hi, nyq * 0.9)], "bandpass", fs=samplerate, output="sos")
                            for lo, hi in ((30, 150), (150, 1000), (1000, 4000), (4000, 12000)) if lo < nyq * 0.8]
         self._onset_zi = [sosfilt_zi(s) * 0.0 for s in self._onset_sos]
+        # Letzte Blöcke für die Spektrum-Anzeige (nur Anzeige, rechnet erst beim Abholen)
+        self._recent: deque = deque(maxlen=SPECTRUM_N // HOP)
         self._onset_prev: np.ndarray | None = None
         self._tempo_t0 = 0.0
         self._tempo_buf = np.zeros(0, np.float32)
@@ -259,6 +263,27 @@ class Analyzer:
             self._snap = Snapshot(levels=dict(self._snap.levels), section=self._section,
                                   buildup=self._buildup, drops=self._drops, audio_t=t)
 
+    def spectrum(self, bins: int = SPECTRUM_BINS) -> list[float]:
+        """Spektrum der letzten ca. 85 ms in dBFS, log-verteilt von 20 Hz bis 20 kHz (für die Band-Anzeige)."""
+        with self._lock:
+            blocks = list(self._recent)
+        if not blocks:
+            return []
+        x = np.concatenate(blocks)[-SPECTRUM_N:]
+        if len(x) < 256:
+            return []
+        w = np.hanning(len(x))
+        mag = np.abs(np.fft.rfft(x * w)) * 2 / np.sum(w)
+        freqs = np.fft.rfftfreq(len(x), 1 / self.sr)
+        edges = np.geomspace(20, min(20000, self.sr / 2), bins + 1)
+        out = []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            sel = mag[(freqs >= lo) & (freqs < hi)]
+            if not len(sel):   # unten schmaler als ein FFT-Schritt: nächster Wert
+                sel = mag[[min(len(mag) - 1, int(round((lo + hi) / 2 / (freqs[1] or 1))))]]
+            out.append(round(max(-100.0, 20 * math.log10(float(sel.max()) + 1e-9)), 1))
+        return out
+
     def snapshot(self) -> Snapshot:
         with self._lock:
             return self._snap
@@ -272,6 +297,7 @@ class Analyzer:
         x = (block * gain).astype(np.float32)
         with self._lock:
             self._process(x, n)
+            self._recent.append(x)
 
     def _process(self, x: np.ndarray, n: int) -> None:
         s = self.s

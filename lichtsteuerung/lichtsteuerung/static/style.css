@@ -883,7 +883,44 @@ dialog { max-height: 92dvh; overflow: auto; }
 .band-profiles { align-items: flex-end; margin-bottom: var(--s1); }
 .band-profile-pick { display: grid; gap: 4px; min-width: 200px; flex: 1 1 200px; max-width: 320px; }
 #bandProfileInfo { margin: 0 0 var(--s3); }
-.band-viz { position: relative; margin: 0 0 var(--s3); padding-top: 16px; }
+.band-viz { position: relative; margin: 0 0 var(--s2); padding-top: 16px; touch-action: none; user-select: none; }
+.band-spec { position: absolute; left: 0; right: 0; top: 30px; bottom: 0; width: 100%; height: calc(100% - 30px); pointer-events: none; }
+.band-viz .lane { background: transparent !important; border-bottom: 1px solid var(--line); }
+.band-viz .lane i { cursor: grab; }
+.band-viz .lane { height: 22px; }
+.band-viz .spec-room { height: 96px; border-bottom: 1px solid var(--line); }
+@media (max-width: 700px) { .band-viz .spec-room { height: 64px; } }
+.band-viz .lane i { line-height: 20px; }
+.band-viz .lane i.dragging { background: color-mix(in srgb, var(--accent) 70%, transparent) !important; cursor: grabbing; }
+.dbm-track { cursor: pointer; touch-action: none; }
+.dbm.dragging .dbm-track { outline: 1px solid var(--accent); }
+.dbm-track > .mark { width: 4px; margin-left: -2px; }
+/* Audio: Live-Leiste oben fest. Leitfrage: hört die Analyse die Musik richtig? */
+.audio-live { position: sticky; top: calc(var(--topbar-h, 64px) + 4px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5, 28px);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 16px; box-shadow: 0 -12px 0 var(--bg, #0a0b0d); }
+.al-tempo { display: flex; align-items: center; gap: 14px; }
+.al-tempo .bpm-big { font-size: 40px; min-width: 4.2ch; }
+.al-tempo-side { display: grid; gap: 6px; }
+.al-tempo-side .beat-cell { width: 20px; height: 20px; }
+.al-tempo-side #tempoMode { max-width: 230px; }
+.al-sec { display: grid; gap: 6px; justify-items: start; }
+.al-sec .section-badge { font-size: 14px; padding: 5px 12px; }
+.al-bands { display: flex; gap: 6px; align-items: flex-end; flex: 1 1 200px; min-width: 0; }
+.al-band { display: grid; gap: 3px; justify-items: center; flex: 1 1 0; min-width: 22px; max-width: 64px; }
+.al-band-track { position: relative; width: 100%; height: 44px; background: var(--line); }
+.al-band-track > i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--ok); transition: height .2s; }
+.al-band-name { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-input { display: grid; grid-template-columns: auto 120px auto; align-items: center; gap: 4px 8px; }
+.al-input .meter { margin: 0; height: 10px; }
+.al-input .badge { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 700px) {
+  .audio-live { gap: var(--s2) var(--s3); padding: 8px 10px; }
+  .al-tempo .bpm-big { font-size: 30px; }
+  .al-tempo-side #tempoMode { display: none; }
+  .al-bands { order: 5; flex-basis: 100%; }
+  .al-band-track { height: 28px; }
+  .al-input { grid-template-columns: auto 80px auto; }
+}
 .band-viz .axis { position: relative; height: 14px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .band-viz .axis span { position: absolute; transform: translateX(-50%); }
 .band-viz .lane { position: relative; height: 16px; margin-bottom: 3px; background: var(--card-2); border-radius: 0; }

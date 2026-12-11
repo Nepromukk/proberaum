@@ -106,6 +106,8 @@ export function initAudio() {
     if (b) saveAudio({ level_mode: b.dataset.mode });
   });
   bindBands();
+  bindLaneDrag();
+  bindDbDrag();
   bindProfiles();
   requestAnimationFrame(animate);
 }
@@ -126,6 +128,8 @@ function buildMeters() {
     `<label title="${esc(title)}">${esc(name)}<span class="meter"><i data-lvl="${esc(id)}"></i></span></label>`;
   const roleRows = SOURCE_ROLES.map((r) => lvlRow(r.key, r.label,
     `Rolle aus: ${bandNames(a, a[r.setting]) || "kein Band (liefert 0)"}`)).join("");
+  $("#liveBands").innerHTML = rows.map((r) =>
+    `<span class="al-band" title="${esc(r.name)}"><span class="al-band-track"><i data-lvl="${esc(r.id)}" data-vert></i></span><span class="al-band-name">${esc(r.name)}</span></span>`).join("");
   $("#autoMeters").innerHTML = rows.map((r) => lvlRow(r.id, r.name)).join("")
     + `<h4 class="meters-sub">Rollen</h4>` + roleRows;
   const row = (key, label, title, inner) => `
@@ -140,7 +144,7 @@ function buildMeters() {
     + `<h4>Rollen</h4><div class="meters">${roleRows}</div>`
     + `<h4>Abschnitte</h4>`
     + SECTION_ROWS.map((r) => row(r.key, r.label(bass, hm), r.title, `<i class="mark ${r.mark}"></i>`)).join("")
-    + `<p class="muted small">Grau = Bereich für 0–100 %. Striche = Schwellen: blau ruhige Stelle, gelb Build-up, rot Drop. Der Balken färbt sich, wenn die Schwelle gerade greift. Einstellen unter „Feineinstellung“ und „Frequenzbänder“.</p>`;
+    + `<p class="muted small">Grau = Bereich für 0–100 %. Striche = Schwellen: blau ruhige Stelle, gelb Build-up, rot Drop. Der Balken färbt sich, wenn die Schwelle gerade greift. Ziehen stellt ein: Strich = Schwelle, Rand des grauen Bereichs = 0 % oder 100 %. Gespeichert wird beim Loslassen.</p>`;
 }
 
 function renderDbMeters(a) {
@@ -149,8 +153,7 @@ function renderDbMeters(a) {
     const el = $(`[data-dbm="${CSS.escape(r.id)}"]`);
     if (!el) continue;
     const db = a.db && a.db[r.id] != null ? a.db[r.id] : DB_MIN;
-    el.querySelector(".range").style.left = dbPos(r.lo_db);
-    el.querySelector(".range").style.width = `calc(${dbPos(r.hi_db)} - ${dbPos(r.lo_db)})`;
+    if (!dbDrag || dbDrag.key !== r.id) setRange(el, r.lo_db, r.hi_db);
     el.querySelector(".bar").style.width = dbPos(db);
     el.querySelector(".readout").textContent = db <= -119 ? "–" : `${db.toFixed(0)} dB · ${Math.round((a.levels[r.id] || 0) * 100)} %`;
   }
@@ -162,12 +165,84 @@ function renderDbMeters(a) {
     if (!el) continue;
     const db = a[r.key] ?? DB_MIN, th = st[r.setting];
     const bar = el.querySelector(".bar");
-    el.querySelector(".mark").style.left = dbPos(th);
+    if (!dbDrag || dbDrag.key !== r.key) el.querySelector(".mark").style.left = dbPos(th);
     bar.style.width = dbPos(db);
     const hit = counts[r.mark] && db > -119 && (r.below ? db < th : db > th);
     bar.className = `bar${hit ? ` hit-${r.mark}` : ""}`;
     el.querySelector(".readout").textContent = fmtDb(db);
   }
+}
+
+function setRange(el, lo, hi) {
+  const r = el.querySelector(".range");
+  r.style.left = dbPos(lo);
+  r.style.width = `calc(${dbPos(hi)} - ${dbPos(lo)})`;
+}
+
+// Ziehen an den Pegelbalken: Schwellen-Striche und Ränder der grauen Bereiche. Gespeichert wird beim Loslassen.
+let dbDrag = null;
+function bindDbDrag() {
+  const box = $("#dbMeters");
+  const dbAt = (track, x) => {
+    const b = track.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (x - b.left) / b.width));
+    return Math.round((DB_MIN + f * (DB_MAX - DB_MIN)) * 2) / 2;
+  };
+  box.addEventListener("pointerdown", (ev) => {
+    const track = ev.target.closest(".dbm-track");
+    const row = track && track.closest("[data-dbm]");
+    if (!row || ev.button > 0) return;
+    const st = store.state.settings.audio;
+    const key = row.dataset.dbm;
+    const sec = SECTION_ROWS.find((r) => r.key === key);
+    const db = dbAt(track, ev.clientX);
+    if (sec) {
+      dbDrag = { key, row, track, sec, value: st[sec.setting] };
+    } else {
+      const r = levelRows(st).find((x) => x.id === key);
+      if (!r) return;
+      const edge = Math.abs(db - r.lo_db) <= Math.abs(db - r.hi_db) ? "lo" : "hi";
+      dbDrag = { key, row, track, edge, lo: r.lo_db, hi: r.hi_db };
+    }
+    ev.preventDefault();
+    track.setPointerCapture(ev.pointerId);
+    row.classList.add("dragging");
+    moveDb(ev);
+  });
+  const moveDb = (ev) => {
+    if (!dbDrag) return;
+    const v = dbAt(dbDrag.track, ev.clientX);
+    if (dbDrag.sec) {
+      dbDrag.value = v;
+      dbDrag.row.querySelector(".mark").style.left = dbPos(v);
+      dbDrag.row.querySelector(".readout").textContent = `Schwelle ${v} dB`;
+    } else {
+      if (dbDrag.edge === "lo") dbDrag.lo = Math.min(v, dbDrag.hi - 1);
+      else dbDrag.hi = Math.max(v, dbDrag.lo + 1);
+      setRange(dbDrag.row, dbDrag.lo, dbDrag.hi);
+      dbDrag.row.querySelector(".readout").textContent = `0 % ${dbDrag.lo} · 100 % ${dbDrag.hi}`;
+    }
+  };
+  box.addEventListener("pointermove", moveDb);
+  const end = async () => {
+    if (!dbDrag) return;
+    const d = dbDrag;
+    dbDrag = null;
+    d.row.classList.remove("dragging");
+    const st = store.state.settings.audio;
+    let patch;
+    if (d.sec) {
+      if (d.value === st[d.sec.setting]) return;
+      patch = { [d.sec.setting]: d.value };
+    } else if (d.key === "volume") {
+      patch = { volume_range: { lo_db: d.lo, hi_db: d.hi } };
+    } else {
+      patch = { bands: st.bands.map((b) => (b.id === d.key ? { ...b, lo_db: d.lo, hi_db: d.hi } : b)) };
+    }
+    await saveAudio(patch);
+  };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
 }
 
 // ---------- Frequenzbänder ----------
@@ -205,8 +280,11 @@ function renderBands() {
   const fixed = store.state.settings.audio.level_mode === "fixed";
   const d = bandDraft;
   const ticks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
-  $("#bandViz").innerHTML = `<div class="axis">${ticks.map((t) => `<span style="left:${hzPos(t)}">${fmtHz(t)}</span>`).join("")}</div>`
-    + d.bands.map((b) => `<div class="lane"><i style="left:${hzPos(b.lo_hz)};width:calc(${hzPos(b.hi_hz)} - ${hzPos(b.lo_hz)})">${esc(b.name)}</i></div>`).join("");
+  $("#bandViz").innerHTML = `<canvas id="bandSpec" class="band-spec" aria-hidden="true"></canvas>`
+    + `<div class="axis">${ticks.map((t) => `<span style="left:${hzPos(t)}">${fmtHz(t)}</span>`).join("")}</div>`
+    + `<div class="spec-room"></div>`
+    + d.bands.map((b, i) => `<div class="lane"><i data-lane="${i}" style="left:${hzPos(b.lo_hz)};width:calc(${hzPos(b.hi_hz)} - ${hzPos(b.lo_hz)})"
+        title="${esc(b.name)}: ${fmtHz(b.lo_hz)}–${fmtHz(b.hi_hz)} Hz. Rand ziehen = Grenze, Mitte ziehen = verschieben">${esc(b.name)}</i></div>`).join("");
   const num = (i, k, label, step, min, max) =>
     `<label>${label}<input type="number" data-band="${i}" data-k="${k}" step="${step}" min="${min}" max="${max}" value="${d.bands[i][k]}"></label>`;
   $("#bandRows").innerHTML = d.bands.map((b, i) => `
@@ -231,8 +309,7 @@ function bindBands() {
     if (el.dataset.k === "name") b.name = el.value;
     else if (el.dataset.k) b[el.dataset.k] = parseFloat(el.value);
     if (el.dataset.k === "lo_hz" || el.dataset.k === "hi_hz" || el.dataset.k === "name") {
-      $("#bandViz").querySelectorAll(".lane i")[i].outerHTML =
-        `<i style="left:${hzPos(b.lo_hz)};width:calc(${hzPos(b.hi_hz)} - ${hzPos(b.lo_hz)})">${esc(b.name)}</i>`;
+      placeLane(i);
     }
   });
   rows.addEventListener("change", (e) => {
@@ -262,6 +339,96 @@ function bindBands() {
   });
   $("#bandReset").addEventListener("click", () => { bandDirty = false; renderBands(); });
   $("#bandSave").addEventListener("click", saveBands);
+}
+
+function placeLane(i) {
+  const b = bandDraft.bands[i];
+  const el = $(`#bandViz [data-lane="${i}"]`);
+  if (!el) return;
+  el.style.left = hzPos(b.lo_hz);
+  el.style.width = `calc(${hzPos(b.hi_hz)} - ${hzPos(b.lo_hz)})`;
+  el.textContent = b.name;
+}
+
+const roundHz = (hz) => (hz < 100 ? Math.round(hz) : hz < 1000 ? Math.round(hz / 5) * 5 : Math.round(hz / 50) * 50);
+
+// Bänder im Spektrum ziehen: Rand = Grenze, Mitte = ganzes Band verschieben (Breite in Oktaven bleibt)
+function bindLaneDrag() {
+  const viz = $("#bandViz");
+  let drag = null;
+  const fracAt = (x) => { const r = viz.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)); };
+  const hzAt = (f) => HZ_MIN * Math.pow(HZ_MAX / HZ_MIN, f);
+  viz.addEventListener("pointerdown", (ev) => {
+    const lane = ev.target.closest("[data-lane]");
+    if (!lane || ev.button > 0) return;
+    const i = +lane.dataset.lane, b = bandDraft.bands[i];
+    const r = lane.getBoundingClientRect();
+    const edge = ev.clientX - r.left < 10 ? "lo" : r.right - ev.clientX < 10 ? "hi" : "move";
+    drag = { i, edge, f0: fracAt(ev.clientX), lo: b.lo_hz, hi: b.hi_hz };
+    ev.preventDefault();
+    lane.setPointerCapture(ev.pointerId);
+    lane.classList.add("dragging");
+  });
+  viz.addEventListener("pointermove", (ev) => {
+    const lane = ev.target.closest("[data-lane]");
+    if (!drag) {   // Cursor zeigt, was passiert
+      if (lane) {
+        const r = lane.getBoundingClientRect();
+        lane.style.cursor = ev.clientX - r.left < 10 || r.right - ev.clientX < 10 ? "ew-resize" : "grab";
+      }
+      return;
+    }
+    const b = bandDraft.bands[drag.i];
+    const f = fracAt(ev.clientX);
+    if (drag.edge === "lo") b.lo_hz = Math.min(roundHz(hzAt(f)), Math.floor(b.hi_hz / 1.1));
+    else if (drag.edge === "hi") b.hi_hz = Math.max(roundHz(hzAt(f)), Math.ceil(b.lo_hz * 1.1));
+    else {
+      const k = Math.pow(HZ_MAX / HZ_MIN, f - drag.f0);
+      const lo = Math.max(10, drag.lo * k), hi = Math.min(24000, drag.hi * k);
+      if (hi / lo >= (drag.hi / drag.lo) * 0.99) { b.lo_hz = roundHz(lo); b.hi_hz = roundHz(hi); }
+    }
+    b.lo_hz = Math.max(10, b.lo_hz); b.hi_hz = Math.min(24000, b.hi_hz);
+    bandDirty = true;
+    placeLane(drag.i);
+    for (const k of ["lo_hz", "hi_hz"]) {
+      const inp = $(`#bandRows input[data-band="${drag.i}"][data-k="${k}"]`);
+      if (inp) inp.value = b[k];
+    }
+  });
+  const end = () => {
+    if (!drag) return;
+    $$("#bandViz [data-lane]").forEach((el) => el.classList.remove("dragging"));
+    drag = null;
+  };
+  viz.addEventListener("pointerup", end);
+  viz.addEventListener("pointercancel", end);
+}
+
+// Live-Spektrum hinter den Bändern (Status kommt 4× pro Sekunde, dazwischen weich nachziehen)
+let specCur = [];
+function drawSpectrum() {
+  const c = $("#bandSpec");
+  if (!c || !active) return;
+  const target = (audio && audio.spectrum) || [];
+  if (specCur.length !== target.length) specCur = target.map(() => -100);
+  for (let i = 0; i < target.length; i++) specCur[i] += (target[i] - specCur[i]) * 0.2;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const n = specCur.length;
+  if (!n) return;
+  // Die Bins sind log-verteilt von 20 Hz bis 20 kHz, genau wie die Achse
+  const bw = w / n;
+  g.fillStyle = "rgba(91, 156, 255, 0.35)";
+  for (let i = 0; i < n; i++) {
+    const v = Math.min(1, Math.max(0, (specCur[i] + 84) / 84));
+    const bh = v * h;
+    g.fillRect(i * bw + 0.5, h - bh, Math.max(1, bw - 1), bh);
+  }
 }
 
 async function saveBands() {
@@ -561,6 +728,7 @@ function renderStatus() {
     buildMeters();
     if (store.state.settings.audio.level_mode === "fixed") renderDbMeters(a);
     $$("#autoMeters [data-lvl], #dbMeters [data-lvl]").forEach((el) => bar(el, a.levels[el.dataset.lvl] || 0));
+    $$("#liveBands [data-lvl]").forEach((el) => { el.style.height = `${Math.round(Math.min(1, Math.max(0, a.levels[el.dataset.lvl] || 0)) * 100)}%`; });
   }
   bar($("#lvl-db"), (a.level_db + 60) / 60);
   $("#dbVal").textContent = a.level_db > -119 ? `${a.level_db.toFixed(0)} dB` : "–";
@@ -617,6 +785,7 @@ function animate() {
     el.style.opacity = i === beat ? 0.4 + 0.6 * flash : 1;
   });
   if (active && audio.source.kind === "file") drawTimeline();
+  if (active) drawSpectrum();
 }
 
 // ---------- Dateien ----------

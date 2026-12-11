@@ -158,7 +158,7 @@
         <label>Stimmung<input id="plAiMood" placeholder="z. B. düster, Fackeln, langsam steigern"></label>
       </div>
       <label class="block">Wunsch<textarea id="plAiWish" rows="2" placeholder="z. B. ruhig anfangen, ab Eintrag 3 bei jedem Drop Strobo als Ebene, im Breakdown Nebel, Übergänge vom Bass treiben lassen"></textarea></label>
-      <label class="check" id="plAiSongBox" hidden><input type="checkbox" id="plAiSong" checked> Song-Log mitschicken: <b id="plAiSongName"></b> (Playlist für genau diesen Song, Aufbau nach Takten)</label>
+      <label class="check" id="plAiSongBox"><input type="checkbox" id="plAiSong" disabled> Song-Log mitschicken: <b id="plAiSongName">kein Song analysiert</b> <span id="plAiSongHint" class="muted">(erst oben in „Song analysieren“ einen Song analysieren, dann baut die KI die Playlist genau für diesen Song)</span></label>
       <details class="pl-ai-fx" id="plAiFxBox">
         <summary><span>Effekte im Prompt:</span> <strong id="plAiFxCount">alle</strong></summary>
         <p class="muted small">Nur angehakte Effekte schickt der Prompt mit. Die KI nimmt dann nur diese oder schlägt neue vor. Die Auswahl merkt sich dieser Browser, neue Effekte sind automatisch dabei.</p>
@@ -305,6 +305,23 @@
 
   <!-- ======================= Audio ======================= -->
   <section id="tab-audio" class="tab" hidden>
+    <div class="audio-live" id="audioLive" aria-label="Was die Analyse gerade hört">
+      <div class="al-tempo">
+        <div class="bpm-big" id="bpmBig">–</div>
+        <div class="al-tempo-side">
+          <div class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
+          <span class="muted small" id="tempoMode"></span>
+        </div>
+      </div>
+      <div class="al-sec"><span class="section-badge" id="section">–</span><span class="small muted">Drops <b id="drops">0</b></span></div>
+      <div class="al-bands" id="liveBands" aria-hidden="true"></div>
+      <div class="al-input">
+        <span class="small muted">Eingang</span>
+        <span class="meter"><i id="lvl-db"></i></span>
+        <span class="readout" id="dbVal"></span>
+        <span class="badge bad" id="clip" hidden>Übersteuert</span>
+      </div>
+    </div>
     <div class="audio-grid">
       <div class="card">
         <div class="card-head"><h2>Quelle</h2>
@@ -326,11 +343,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Tempo</h2><span class="muted small" id="tempoMode"></span></div>
-        <div class="tempo-row">
-          <div class="bpm-big" id="bpmBig">–</div>
-          <div class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
-        </div>
+        <div class="card-head"><h2>Tempo</h2><span class="muted small">Anzeige oben in der Leiste</span></div>
         <div class="row wrap">
           <button class="btn primary tap-big" id="bigTap"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>TAP</button>
           <button class="btn" id="tempoAuto">Automatisch</button>
@@ -340,7 +353,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Analyse</h2><span class="section-badge" id="section">–</span></div>
+        <div class="card-head"><h2>Analyse</h2><span class="muted small">Abschnitt und Eingang oben in der Leiste</span></div>
         <div class="row wrap mode-row">
           <span class="muted small">Pegel</span>
           <div class="seg" id="levelMode">
@@ -351,10 +364,8 @@
         <div class="meters" id="autoMeters"></div>
         <div id="dbMeters" class="db-meters" hidden></div>
         <div class="meters">
-          <label>Eingang<span class="meter"><i id="lvl-db"></i></span><span class="readout" id="dbVal"></span><span class="badge bad" id="clip" hidden>Übersteuert</span></label>
           <label>Build-up<span class="meter"><i id="buildupBar"></i></span></label>
         </div>
-        <p class="small">Drops erkannt: <b id="drops">0</b></p>
         <p class="small muted" id="latencyInfo"></p>
       </div>
 
@@ -370,7 +381,8 @@
           <button class="btn small icon danger" id="bandProfileDelete" title="Eigenes Profil löschen" aria-label="Profil löschen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
         </div>
         <p class="muted small" id="bandProfileInfo"></p>
-        <div id="bandViz" class="band-viz" aria-hidden="true"></div>
+        <div id="bandViz" class="band-viz"><canvas id="bandSpec" class="band-spec" aria-hidden="true"></canvas></div>
+        <p class="muted small">Im Spektrum ziehen: Rand eines Bands = Frequenz ändern, Mitte = ganzes Band verschieben. Danach „Speichern“.</p>
         <div id="bandRows" class="band-rows"></div>
         <div class="row wrap">
           <button class="btn small" id="bandAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Band</button>
