@@ -1,6 +1,6 @@
 // Einstieg: Tabs, Kopfzeile, Tab „Raum" (Ansicht, Positionen, Zuweisungen).
 
-import { $, $$, action, api, connect, effectOptions, emit, esc, icon, initDialog, keepAwake, on, previewOn, setPreview, store, targetLabel, targetOptions, toast } from "./core.js";
+import { $, $$, action, api, connect, effectOptions, emit, esc, icon, initDialog, keepAwake, on, previewOn, setPreview, store, targetLabel, targetOptions, showVersion, toast } from "./core.js";
 import { initAudio } from "./audio.js";
 import { initDevices } from "./devices.js";
 import { initEffects } from "./effects.js";
@@ -391,4 +391,5 @@ showTab(location.hash.slice(1) || "raum");
 keepAwake();
 initNews();
 initUpdate();
+showVersion();
 initWishes();

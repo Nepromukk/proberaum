@@ -2,7 +2,7 @@
 // Zwei Darstellungen: "Live" (Kacheln, Knopfleiste) und "Pad" (Raster wie ein MIDI-Controller).
 // Läuft ohne PIN, nutzt nur die Live-Aktionen.
 
-import { $, $$, action, api, connect, esc, icon, keepAwake, on, toast } from "./core.js";
+import { $, $$, action, api, connect, esc, icon, keepAwake, on, showVersion, toast } from "./core.js";
 
 let panel = { scenes: [] };
 let live = null;          // letzter Live-Status
@@ -757,6 +757,7 @@ on("live", onLive);
 on("ws:scenes", loadPanel);
 on("ws:playlists", loadPanel);
 on("effects-changed", loadPanel);
+showVersion();
 initMaster();
 initButtons();
 initPads();

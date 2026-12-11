@@ -4,11 +4,16 @@ Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt d
 
 <!--
 Pflege: Mit jeder Änderung oben im neuesten Abschnitt einen Punkt ergänzen (neuer Tag = neuer Abschnitt).
-Aufbau: „## <Datum> – <kurze Überschrift>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
+Version: steht in lichtsteuerung/__init__.py (__version__) und am Ende der obersten Überschrift, beide gleich.
+Neue Funktionen = zweite Zahl hoch (0.3.0), nur Fehlerbehebungen = dritte Zahl (0.2.1). 0.x = Pre-Alpha.
+Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile
+## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile · v0.2.0-pre-alpha
+
+### Allgemein
+- **Versionsnummer:** Oben neben „Lichtsteuerung“ (und in der Live-Ansicht) steht jetzt die Version, gerade v0.2.0 Pre-Alpha. Fährst du mit der Maus darüber, siehst du den genauen Stand und das Datum. In den Neuigkeiten steht bei jedem Abschnitt, zu welcher Version er gehört.
 
 ### Audio
 - **Tempo-Erkennung neu:** Die BPM-Anzeige blieb oft auf 174 stehen, weil die alte Erkennung (aubio) unter lautem Bass nie sicher genug war. Jetzt erkennt das Programm das Tempo selbst aus Kick, Snare und Hi-Hats der letzten 8 Sekunden. Nach 4 bis 6 Sekunden Musik stimmt es auf etwa 0,2 BPM, auch bei 165 oder 140 BPM. In Breakdowns bleibt das Tempo stehen. Takt-Effekte und Playlists nach Takten laufen damit im richtigen Tempo.
@@ -98,7 +103,7 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Handy und Tablet:** passendes Layout, größere Knöpfe, lässt sich auf den Startbildschirm legen.
 - **Neues Design** mit eigenen Schriften und Symbolen.
 
-## 25. November 2026 – Erste Version
+## 25. November 2026 – Erste Version · v0.1.0
 
 ### Grundlage
 - **Geräte finden und direkt ansteuern:** WLED-Geräte im Netz suchen, der Rechner schickt die Bilder direkt an die Lampen. Strom- und Helligkeitsgrenze pro Gerät und Netzteil.

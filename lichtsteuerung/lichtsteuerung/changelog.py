@@ -1,6 +1,6 @@
 """Neuigkeiten: CHANGELOG.md (neben dem README) für das Fenster im Editor aufbereiten.
 
-Aufbau der Datei: „## <Datum> – <Überschrift>“, darunter „### <Bereich>“ und Punkte „- …“.
+Aufbau der Datei: „## <Datum> – <Überschrift> · v<Version>“ (Version optional), darunter „### <Bereich>“ und Punkte „- …“.
 Text direkt unter „##“ wird zur Einleitung, HTML-Kommentare werden übersprungen.
 """
 
@@ -22,8 +22,12 @@ def parse(text: str) -> list[dict[str, Any]]:
         line = raw.rstrip()
         if line.startswith("## "):
             head = line[3:].strip()
+            m = re.search(r"\s+·\s+v(\S+)$", head)
+            version = m.group(1) if m else None
+            if m:
+                head = head[:m.start()]
             date, _, title = head.partition(" – ")
-            entry = {"date": date.strip(), "title": title.strip(), "intro": "", "groups": []}
+            entry = {"date": date.strip(), "title": title.strip(), "version": version, "intro": "", "groups": []}
             entries.append(entry)
             group = None
         elif entry is None:

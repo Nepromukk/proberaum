@@ -27,6 +27,17 @@ export function emit(name, data) {
 
 export const store = { state: null, live: null, frames: {}, dframes: null };
 
+/** Versionsnummer in die Kopfleiste (#appVersion), Stand im Tooltip */
+export async function showVersion() {
+  const el = document.getElementById("appVersion");
+  if (!el) return;
+  try {
+    const v = await api("GET", "/api/version");
+    el.textContent = v.label;
+    el.title = `Version ${v.version}${v.commit ? ` · Stand ${v.commit} vom ${v.date}` : ""}`;
+  } catch { /* ohne Anzeige weiter */ }
+}
+
 export async function api(method, url, body) {
   const r = await fetch(url, {
     method,
