@@ -484,7 +484,11 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.post("/api/playlists/prompt")
     def api_playlist_prompt():
-        return jsonify(text=core.playlist_prompt(str(body().get("wish", ""))))
+        b = body()
+        only = b.get("effects")
+        if only is not None and (not isinstance(only, list) or not all(isinstance(x, str) for x in only)):
+            raise ConfigError("effects: Liste von Effekt-IDs erwartet")
+        return jsonify(text=core.playlist_prompt(str(b.get("wish", "")), only))
 
     @app.post("/api/playlists/import")
     def api_playlist_import():

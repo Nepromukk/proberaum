@@ -187,3 +187,15 @@ def test_ai_playlist_prompt_import_accept(setup):
     assert pl.entries[0].cues["drop"].effect == new_id
     folders = [it for it in core.effect_folders().items if not isinstance(it, str)]
     assert any(f.name == "KI · Dungeon-Abend" and new_id in f.items for f in folders)
+
+
+def test_ai_playlist_prompt_only_selected_effects(setup):
+    _, c, _ = setup
+    full = c.post("/api/playlists/prompt", json={"wish": "x"}).json["text"]
+    assert "`glut`" in full and "`nebel`" in full and "Ausgewählt:" not in full
+    text = c.post("/api/playlists/prompt", json={"wish": "x", "effects": ["glut", "gibtsnicht"]}).json["text"]
+    lib = text.split("# Effekte in der Bibliothek")[1].split("# Geräte")[0]
+    assert "`glut`" in lib and "`nebel`" not in lib and "Ausgewählt: 1 von" in lib
+    none = c.post("/api/playlists/prompt", json={"wish": "x", "effects": []}).json["text"]
+    assert "nur neue Effekte" in none
+    assert c.post("/api/playlists/prompt", json={"effects": "glut"}).status_code == 400

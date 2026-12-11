@@ -82,7 +82,9 @@ Abschnitte erkennt die Audio-Analyse live: Breakdown (Bass fällt weg), Build-up
 
 
 def build_prompt(wish: str, library: list[dict[str, Any]], presets: dict[str, list[dict[str, str]]],
-                 devices: list[Device], groups: list[str], settings: Settings, examples: list[Effect]) -> str:
+                 devices: list[Device], groups: list[str], settings: Settings, examples: list[Effect],
+                 left_out: int = 0) -> str:
+    """left_out: so viele Effekte der Bibliothek hat der Nutzer bewusst nicht mitgeschickt."""
     lib = []
     for e in library:
         extra = []
@@ -112,7 +114,9 @@ def build_prompt(wish: str, library: list[dict[str, Any]], presets: dict[str, li
         "",
         "# Effekte in der Bibliothek",
         "",
-        *(lib or ["(noch keine)"]),
+        *([f"Ausgewählt: {len(lib)} von {len(lib) + left_out} Effekten. Nimm für die Einträge nur diese oder schlage "
+           "neue vor (`effects`), keine anderen aus der Bibliothek.", ""] if left_out else []),
+        *(lib or ["(keine ausgewählt: bitte nur neue Effekte vorschlagen)" if left_out else "(noch keine)"]),
         "",
         "# Geräte und Gruppen",
         "",
