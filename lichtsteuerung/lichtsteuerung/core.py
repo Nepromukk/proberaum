@@ -33,6 +33,7 @@ from .models import (Device, Geometry, Psu, Settings, check_segments, device_col
                      device_max_brightness)
 from . import midi as midi_mod
 from .wishes import Wishes
+from .bandprofiles import BandProfiles, merged as merge_band_profile
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
 from .scenes import Scene, SceneEntry, SceneLibrary
@@ -94,6 +95,7 @@ class Core:
         self.actions.on_run(self._after_action)
         self.midi = midi_mod.Midi(self.store, self.actions.run, self._midi_state, self._midi_tempo)
         self.wishes = Wishes(self.store)
+        self.band_profiles = BandProfiles(self.store)
         self._pads: dict[int, dict[str, Any]] = {}   # aktive Effekt-Pads (Halten/Umschalten): Platz → {"prev": {Einheit: Spec|None}}
         self._pad_lock = threading.RLock()
 
@@ -549,6 +551,18 @@ class Core:
             self._apply("Einstellungen geändert", "settings")
         self.midi.connect(self.settings.midi.input, self.settings.midi.output)
         return self.settings
+
+    def apply_band_profile(self, pid: str) -> Settings:
+        """Band-Profil laden: seine Werte in die Audio-Einstellungen übernehmen."""
+        try:
+            prof = self.band_profiles.get(pid)
+        except KeyError:
+            raise NotFound(f"Band-Profil {pid} gibt es nicht") from None
+        try:
+            audio = merge_band_profile(self.settings.audio, prof["audio"])
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        return self.update_settings({"audio": audio.model_dump(mode="json")})
 
     def set_asio(self, enable: bool) -> dict[str, Any]:
         st = self.audio.check_asio(enable)   # wirft bei Problemen, dann bleibt die Einstellung unverändert

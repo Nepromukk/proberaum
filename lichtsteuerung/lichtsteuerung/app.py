@@ -535,6 +535,52 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_band_usage():
         return jsonify(core.band_usage())
 
+    # ---------- Band-Profile ----------
+
+    @app.get("/api/audio/profiles")
+    def api_band_profiles():
+        return jsonify(items=core.band_profiles.list())
+
+    @app.post("/api/audio/profiles")
+    def api_band_profile_save():
+        try:
+            pid = core.band_profiles.save_current(body().get("name"), body().get("description"), core.settings.audio)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        return jsonify(id=pid, items=core.band_profiles.list()), 201
+
+    @app.post("/api/audio/profiles/import")
+    def api_band_profile_import():
+        data = request.get_json(silent=True)
+        if isinstance(data, dict) and isinstance(data.get("text"), str):
+            data = data["text"]
+        try:
+            pid, notes = core.band_profiles.import_data(data, core.settings.audio)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        return jsonify(id=pid, notes=notes, items=core.band_profiles.list()), 201
+
+    @app.post("/api/audio/profiles/<path:pid>/apply")
+    def api_band_profile_apply(pid: str):
+        return jsonify(core.apply_band_profile(pid).model_dump(mode="json"))
+
+    @app.get("/api/audio/profiles/<path:pid>")
+    def api_band_profile_get(pid: str):
+        try:
+            return jsonify(core.band_profiles.export(pid))
+        except KeyError:
+            raise NotFound(f"Band-Profil {pid} gibt es nicht") from None
+
+    @app.delete("/api/audio/profiles/<path:pid>")
+    def api_band_profile_delete(pid: str):
+        try:
+            core.band_profiles.delete(pid)
+        except KeyError:
+            raise NotFound(f"Band-Profil {pid} gibt es nicht") from None
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        return "", 204
+
     @app.post("/api/audio/open")
     def api_audio_open():
         return jsonify(core.audio.open_file(str(body().get("name", ""))))

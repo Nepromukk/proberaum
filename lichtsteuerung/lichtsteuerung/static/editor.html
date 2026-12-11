@@ -260,6 +260,16 @@
 
       <div class="card wide">
         <div class="card-head"><h2>Frequenzbänder</h2><span class="muted small">Pegel-Quellen für die Effekte</span></div>
+        <div class="row wrap band-profiles">
+          <label class="band-profile-pick">Profil<select id="bandProfile" aria-describedby="bandProfileInfo"></select></label>
+          <button class="btn small primary" id="bandProfileLoad" title="Bänder, Rollen und Erkennung aus dem Profil übernehmen">Laden</button>
+          <button class="btn small" id="bandProfileSave" title="Aktuelle Bänder, Rollen und Erkennung als eigenes Profil speichern"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#save"></use></svg>Speichern als …</button>
+          <button class="btn small" id="bandProfileExport" title="Profil als Datei herunterladen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Export</button>
+          <button class="btn small" id="bandProfileImport" title="Profil-Datei einlesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
+          <input type="file" id="bandProfileFile" accept=".json,application/json" hidden>
+          <button class="btn small icon danger" id="bandProfileDelete" title="Eigenes Profil löschen" aria-label="Profil löschen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
+        </div>
+        <p class="muted small" id="bandProfileInfo"></p>
         <div id="bandViz" class="band-viz" aria-hidden="true"></div>
         <div id="bandRows" class="band-rows"></div>
         <div class="row wrap">
@@ -268,7 +278,7 @@
           <button class="btn small" id="bandReset">Zurücksetzen</button>
           <button class="btn small primary" id="bandSave">Speichern</button>
         </div>
-        <p class="muted small">Bis zu 8 Bänder, Bereiche dürfen sich überlappen. „Bass“ = zählt für ruhige Stelle und Drop, „Build-up“ = zählt für den Build-up. „Synth“, „Vocal“, „Hi-Hats“ sind eigene Quellen für Effekte (Pegel des lautesten angehakten Bands). Bänder trennen nur nach Frequenz: Ein Vocal-Band hört auch alles andere in seinem Bereich. In Effekten heißt ein Band wie die ID unter dem Namen. Löschst du ein Band, das Effekte nutzen, liefern diese Modulationen 0.</p>
+        <p class="muted small">Bis zu 8 Bänder, Bereiche dürfen sich überlappen. „Bass“ = zählt für ruhige Stelle und Drop, „Build-up“ = zählt für den Build-up. „Synth“, „Vocal“, „Hi-Hats“ sind eigene Quellen für Effekte (Pegel des lautesten angehakten Bands). Bänder trennen nur nach Frequenz: Ein Vocal-Band hört auch alles andere in seinem Bereich. In Effekten heißt ein Band wie die ID unter dem Namen. Löschst du ein Band, das Effekte nutzen, liefern diese Modulationen 0. Profile enthalten Bänder, Rollen, Abschnitts- und Beat-Erkennung, aber keine Soundkarte und keinen Vorlauf. Die fertigen Profile behalten die Quellen bass, mid und high, damit vorhandene Effekte weiter reagieren.</p>
       </div>
 
       <div class="card">

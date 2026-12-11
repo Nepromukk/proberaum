@@ -8,7 +8,10 @@ Aufbau: „## <Datum> – <kurze Überschrift>“, darunter „### <Bereich>“ 
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug
+## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile
+
+### Audio
+- **Band-Profile:** In der Karte „Frequenzbänder“ wählst du oben ein Profil und tippst „Laden“. Fertig dabei: Neurofunk/DnB, Dubstep, Hip-Hop, Rock und 80s/90s Disco, jeweils mit passenden Bändern, Rollen und Tempo-Bereich. Deine eigene Einstellung sicherst du mit „Speichern als …“. „Export“ lädt ein Profil als Datei herunter, „Import“ liest so eine Datei ein, z. B. vom anderen Rechner. Soundkarte und Vorlauf bleiben beim Laden, wie sie sind. Die fertigen Profile behalten die Quellen Bass, Mitten und Höhen, deine Effekte reagieren also weiter.
 
 ### Bedienung
 - **Sehen, was live läuft:** Über der Effekt-Bibliothek steht „Läuft gerade“ mit Effekt und Ziel, antippen öffnet ihn. In der Liste leuchtet bei laufenden Effekten ein grüner Punkt, auch an zugeklappten Ordnern. Der offene Effekt zeigt „LIVE“ neben dem Namen. Nach dem Neuladen öffnet die Seite den Effekt, der gerade läuft.
