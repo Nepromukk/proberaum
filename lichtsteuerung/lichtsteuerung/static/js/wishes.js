@@ -1,13 +1,93 @@
 // Wunschliste: Ideen schnell eintragen, abhaken, später abarbeiten. Liegt als wuensche.md im Datenordner.
+// Jeder Wunsch kann einen Bezug haben („Effekte › Ebenen“), vorgewählt ist, wo man gerade ist.
 
-import { $, api, esc, icon, toast } from "./core.js";
+import { $, $$, api, esc, icon, toast } from "./core.js";
 
 let items = [];        // Reihenfolge wie in der Datei (älteste zuerst)
 let editing = -1;
 
+const SEP = " › ";
+const OTHER = "__anderes__";   // Wert der Auswahl „Anderes …“
+const NONE = "";
+// Bereiche und ihre Teile, in der Reihenfolge der Oberfläche. Schlüssel = data-tab bzw. eigener Name.
+const AREAS = [
+  ["raum", "Raum", ["Raumansicht", "Effekt zuweisen", "Position"]],
+  ["szenen", "Szenen", ["Szenen-Knöpfe", "Szene bearbeiten", "Effekt-Pads"]],
+  ["effekte", "Effekte", ["Bibliothek", "Vorschau", "Presets", "Ebenen", "Farben", "Modulation", "Mit KI bauen"]],
+  ["audio", "Audio", ["Quelle", "Tempo", "Analyse", "Frequenzbänder", "Aufnahme", "Dateien & Zeitleiste", "Fader", "Feineinstellung"]],
+  ["midi", "MIDI", ["Anschlüsse", "Steuern per Controller", "An andere Programme senden"]],
+  ["geraete", "Geräte", ["Geräteliste", "Einrichtung", "Segmente", "Gruppen", "Farbabgleich", "Netzteile"]],
+  ["einstellungen", "Einstellungen", ["Zugang"]],
+  ["live", "Live-Ansicht", ["Szenen", "Effekt-Pads", "Flash & Strobo", "Gruppen", "Pad-Ansicht"]],
+  ["kopf", "Kopfleiste", ["Tap & Tempo", "Ausgabe", "Master", "Blackout"]],
+  ["sonst", "Programm", ["Start & Update", "Beenden & Sichern", "Neuigkeiten", "Wunschliste", "Handy & Tablet", "Design & Bedienung"]],
+];
+
+function currentTab() {
+  const b = $$("[data-tab]").find((x) => x.classList.contains("active"));
+  return b ? b.dataset.tab : "";
+}
+
+// Was gerade offen ist: Bereich und, wenn erkennbar, das bearbeitete Ding (Effekt, Szene).
+function here() {
+  const tab = currentTab();
+  const area = AREAS.find(([k]) => k === tab);
+  if (!area) return { area: null, item: "" };
+  let item = "";
+  if (tab === "effekte") {
+    const t = ($("#fxTitle")?.textContent || "").trim();
+    if (t && t !== "Effekt") item = `Effekt „${t.replace(/\s*•$/, "")}“`;
+  } else if (tab === "szenen") {
+    const sel = $("#sceneEditList");
+    const t = sel && sel.selectedIndex >= 0 ? (sel.options[sel.selectedIndex].textContent || "").trim() : "";
+    if (t) item = `Szene „${t}“`;
+  }
+  return { area, item };
+}
+
+const opt = (value, label, selected = false) =>
+  `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
+
+function fillContext() {
+  const { area, item } = here();
+  let html = "";
+  if (area) {
+    const [, name, parts] = area;
+    html += `<optgroup label="Hier">`
+      + (item ? opt(item, item, true) : "")
+      + opt(name, `${name} allgemein`, !item)
+      + parts.map((p) => opt(name + SEP + p, `${name} › ${p}`)).join("")
+      + `</optgroup>`;
+  }
+  html += opt(NONE, "Ohne Bezug", !area);
+  for (const [k, name, parts] of AREAS) {
+    if (area && area[0] === k) continue;
+    html += `<optgroup label="${esc(name)}">` + opt(name, `${name} allgemein`)
+      + parts.map((p) => opt(name + SEP + p, `${name} › ${p}`)).join("") + `</optgroup>`;
+  }
+  html += opt(OTHER, "Anderes … (selbst eintippen)");
+  $("#wishContext").innerHTML = html;
+  syncFree();
+}
+
+function syncFree() {
+  const free = $("#wishContext").value === OTHER;
+  $("#wishFreeRow").hidden = !free;
+  return free;
+}
+
+function chosenContext() {
+  const v = $("#wishContext").value;
+  return v === OTHER ? $("#wishContextFree").value.trim() : v;
+}
+
 export async function initWishes() {
   $("#wishBtn").addEventListener("click", open);
   $("#wishAdd").addEventListener("click", add);
+  $("#wishContext").addEventListener("change", () => { if (syncFree()) $("#wishContextFree").focus(); });
+  $("#wishContextFree").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("#wishText").focus(); }
+  });
   $("#wishText").addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); add(); }
   });
@@ -49,6 +129,7 @@ async function load() {
 
 async function open() {
   editing = -1;
+  fillContext();
   await load();
   $("#wishDialog").showModal();
   if (!window.matchMedia("(pointer: coarse)").matches) $("#wishText").focus();
@@ -57,8 +138,9 @@ async function open() {
 async function add() {
   const text = $("#wishText").value.trim();
   if (!text) return;
+  const context = chosenContext();
   try {
-    items = (await api("POST", "/api/wishes", { text })).items;
+    items = (await api("POST", "/api/wishes", { text, context })).items;
     $("#wishText").value = "";
     render();
   } catch (e) { toast(e.message, true); }
@@ -87,9 +169,10 @@ function row(it, i) {
   const text = editing === i
     ? `<input id="wishEdit" maxlength="500" value="${esc(it.text)}" aria-label="Wunsch bearbeiten">`
     : `<span class="wish-text" data-edit="${i}" title="Antippen zum Bearbeiten">${esc(it.text)}</span>`;
+  const ctx = it.context ? `<span class="wish-ctx">${esc(it.context)}</span>` : "";
   return `<div class="wish-row ${it.done ? "done" : ""}">
     <input type="checkbox" data-done="${i}" ${it.done ? "checked" : ""} aria-label="Erledigt">
-    ${text}
+    <div class="wish-body">${ctx}${text}</div>
     <span class="wish-date muted small">${fmtDate(it.date)}</span>
     <button type="button" class="btn small icon" data-del="${i}" title="Löschen" aria-label="Wunsch löschen">${icon("x")}</button>
   </div>`;
