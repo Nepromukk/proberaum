@@ -21,7 +21,7 @@ from .effects.docs import reference_markdown
 from .effects.model import Effect, compact
 from .effects.validate import EffectError, extract_json, validate_effect
 from .models import Device, Settings
-from .playlists import (ADVANCE_LABELS, GENRES, MAX_ENTRIES, MAX_SEGMENTS, SECTION_LABELS, SEGMENT_KINDS, Playlist,
+from .playlists import (ADVANCE_LABELS, GENRES, MAX_ENTRIES, MAX_SEGMENTS, MAX_VARIANTS, SECTION_LABELS, SEGMENT_KINDS, Playlist,
                         Segment, parse)
 
 MAX_NEW_EFFECTS = 12
@@ -39,7 +39,8 @@ EXAMPLE = {
              "advance": "bars", "advance_bars": 64},
             {"name": "Peak", "effect": "fackelfeuer",
              "transition": {"fade": 4, "unit": "bars", "drive": "bass", "wait_band": "high", "wait_level": 0.6, "wait_max_bars": 4},
-             "cues": {"drop": {"action": "layer", "effect": "drop-strobo", "blend": "add"}},
+             "cues": {"drop": {"action": "layer", "effect": "drop-strobo", "blend": "add",
+                               "variants": [{"effect": "neu-blitzfeuer"}], "pick": "random"}},
              "advance": "drop"},
         ],
     },
@@ -75,6 +76,7 @@ def _format_doc() -> str:
       - `effect`, `preset` wie oben, `blend` (nur bei layer): `add` (Licht addieren, Standard), `normal`, `multiply`, `mask`
       - `transition`: Übergang hinein und wieder heraus. Bei Drops meist `{{"fade": 0}}` (harter Schnitt)
       Endet der Abschnitt, läuft automatisch wieder der Grund-Effekt.
+    - `variants` (optional, bei Eintrag und Regel): bis {MAX_VARIANTS - 1} weitere `{{"effect", "preset"}}` für dieselbe Stelle. Bei jedem Durchlauf (Eintrag beginnt neu, z. B. mit `loop`, oder der Abschnitt kommt wieder, z. B. jeder Drop) läuft ein anderer. `pick`: `order` = der Reihe nach (Standard), `random` = Zufall, nie zweimal hintereinander derselbe. Gut für Abwechslung bei vielen Drops oder langen Sets
     - `advance`: wann es automatisch weitergeht: {adv}. Per Knopf geht es immer.
     - `advance_bars`: nur bei `bars`, 1–512 Takte (ein Takt = 4 Beats). `song` = nach der Länge von `structure`
 - `effects`: neue Effekte, die es noch nicht gibt (höchstens {MAX_NEW_EFFECTS}, leer lassen, wenn die Bibliothek reicht).
@@ -254,6 +256,23 @@ def read_answer(text: str, known_effects: set[str], known_presets: dict[str, set
                 warnings.append(f"{where}: Band „{t[k]}“ gibt es nicht, weggelassen")
                 t.pop(k)
 
+    def check_variants(obj: dict, where: str) -> None:
+        raw = obj.get("variants")
+        if raw is None:
+            return
+        if not isinstance(raw, list):
+            warnings.append(f"{where}: „variants“ ist keine Liste, weggelassen")
+            obj.pop("variants")
+            return
+        good = []
+        for j, v in enumerate(raw):
+            if isinstance(v, dict) and len(good) < MAX_VARIANTS - 1 and check_ref(v := dict(v), f"{where}, Variante {j + 1}"):
+                good.append({k: v[k] for k in ("effect", "preset") if v.get(k)})
+        obj["variants"] = good
+        if obj.get("pick") not in (None, "order", "random"):
+            warnings.append(f"{where}: „pick“ muss order oder random sein, der Reihe nach")
+            obj["pick"] = "order"
+
     for i, raw in enumerate(entries[:MAX_ENTRIES]):
         if not isinstance(raw, dict):
             warnings.append(f"Eintrag {i + 1}: kein Objekt, ausgelassen")
@@ -263,6 +282,7 @@ def read_answer(text: str, known_effects: set[str], known_presets: dict[str, set
         if not check_ref(e, where):
             continue
         check_transition(e, where)
+        check_variants(e, where)
         cues = e.get("cues") or {}
         if isinstance(cues, dict):
             good = {}
@@ -273,6 +293,7 @@ def read_answer(text: str, known_effects: set[str], known_presets: dict[str, set
                 cue = dict(cue)
                 if check_ref(cue, f"{where}, {SECTION_LABELS[sec]}"):
                     check_transition(cue, f"{where}, {SECTION_LABELS[sec]}")
+                    check_variants(cue, f"{where}, {SECTION_LABELS[sec]}")
                     good[sec] = cue
             e["cues"] = good
         fixed.append(e)

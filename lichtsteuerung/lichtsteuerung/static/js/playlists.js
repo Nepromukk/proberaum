@@ -175,7 +175,7 @@ function renderPlayer() {
   box.innerHTML = `
     <div class="pl-now">
       <span class="led ok" aria-hidden="true"></span>
-      <span class="pl-now-name">${esc(playing.name)} · <b>${playing.index + 1}/${playing.count}</b> ${esc(playing.entry)}</span>
+      <span class="pl-now-name">${esc(playing.name)} · <b>${playing.index + 1}/${playing.count}</b> ${esc(playing.entry)}${playing.variant ? ` <small class="muted" title="Variante dieses Durchlaufs">${esc(playing.effect)} · ${playing.variant.n}/${playing.variant.of}</small>` : ""}</span>
       ${playing.cue ? `<span class="badge warn">${esc(SECTIONS.find(([k]) => k === playing.cue)[1])}-Regel</span>` : ""}
       ${playing.ended ? `<span class="badge">Ende</span>` : ""}
       ${playing.waiting ? `<span class="badge">wartet auf ${esc(srcName(playing.waiting))}</span>` : ""}
@@ -243,6 +243,22 @@ function renderEditor() {
   const pl = cur.pl;
   const effOpts = (sel) => effectOptions(effects, effectFolders, sel)
     + (effects.some((e) => e.id === sel) ? "" : `<option value="${esc(sel)}" selected>${esc(sel)} (fehlt!)</option>`);
+  // Varianten: weitere Effekte für dieselbe Stelle, pro Durchlauf wird gewechselt
+  const varBlock = (o, key, what) => {
+    const vs = o.variants || [];
+    return `<div class="pl-vars">
+      ${vs.map((v, j) => `<span class="pl-var"><span class="pl-var-n mono">${j + 2}</span>
+        <select data-var-effect="${key}:${j}" aria-label="${what}: Variante ${j + 2}">${effOpts(v.effect)}</select>
+        ${presetSelect(v.effect, v.preset, `data-var-preset="${key}:${j}"`)}
+        <button class="btn small icon danger" data-var-del="${key}:${j}" title="Variante entfernen" aria-label="Variante ${j + 2} entfernen">${icon("x")}</button></span>`).join("")}
+      <span class="pl-var-tools">
+        <button class="btn small" data-var-add="${key}" ${vs.length >= 7 ? "disabled" : ""} title="Weiteren Effekt für diese Stelle: bei jedem Durchlauf läuft ein anderer">${icon("plus")}Variante</button>
+        ${vs.length ? `<select data-var-pick="${key}" aria-label="${what}: Wechsel" title="Wie pro Durchlauf gewechselt wird">
+          <option value="order" ${(o.pick || "order") === "order" ? "selected" : ""}>der Reihe nach</option>
+          <option value="random" ${o.pick === "random" ? "selected" : ""}>Zufall</option></select>` : ""}
+      </span>
+    </div>`;
+  };
   const groups = [...new Set(store.state.devices.flatMap((d) => d.groups))];
   const known = new Set(["*", ...store.state.devices.map((d) => d.id), ...groups.map((g) => "group:" + g)]);
   const cueRow = (e, i, [sec, label]) => {
@@ -258,7 +274,8 @@ function renderEditor() {
       ${c ? `<select data-cue-effect="${i}:${sec}" aria-label="${label}: Effekt">${effOpts(c.effect)}</select>
         ${presetSelect(c.effect, c.preset, `data-cue-preset="${i}:${sec}"`)}
         ${c.action === "layer" ? `<select data-cue-blend="${i}:${sec}" aria-label="Mischmodus">${Object.entries(BLEND).map(([k, l]) => `<option value="${k}" ${k === (c.blend || "add") ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}
-        ${transitionFields(c.transition, `c:${i}:${sec}`, "Übergang hinein und wieder heraus, 0 = harter Schnitt")}` : ""}
+        ${transitionFields(c.transition, `c:${i}:${sec}`, "Übergang hinein und wieder heraus, 0 = harter Schnitt")}
+        ${varBlock(c, `c:${i}:${sec}`, label)}` : ""}
     </div>`;
   };
   if (!pl.structure) pl.structure = genreStructure(pl.genre || "");
@@ -322,6 +339,7 @@ function renderEditor() {
           ${presetSelect(e.effect, e.preset, `data-e-preset="${i}"`)}
           <span class="pl-tr">${transitionFields(e.transition, `e:${i}`, "Überblendung beim Start des Eintrags")}</span>
         </div>
+        ${varBlock(e, `e:${i}`, "Grund-Effekt")}
         <div class="pl-cues">${SECTIONS.map((s) => cueRow(e, i, s)).join("")}</div>
         <div class="pl-adv">
           <span class="muted small">Weiter</span>
@@ -332,6 +350,7 @@ function renderEditor() {
     </ol>
     <div class="row wrap"><button class="btn small" id="plEntryAdd" ${pl.entries.length >= 64 ? "disabled" : ""}>${icon("plus")}Eintrag</button></div>
     <p class="muted small">Pro Eintrag läuft der Grund-Effekt. In Breakdown, Build-up und Drop (erkannt von der Audio-Analyse) wechselt er auf einen anderen Effekt oder bekommt eine Ebene drauf, danach geht es zurück. Weiter geht es per Knopf (Live-Ansicht, MIDI) und je Eintrag optional automatisch. Eine Szene von Hand beendet die Playlist.
+      „+ Variante“ setzt weitere Effekte an dieselbe Stelle: Bei jedem Durchlauf (Eintrag beginnt neu, z. B. in der Schleife, oder der Drop kommt wieder) läuft ein anderer, der Reihe nach oder per Zufall (nie zweimal hintereinander derselbe).
       Unter „Band“ steuert ein Frequenzband den Übergang: „Tempo treibt“ macht die Überblendung bei viel Pegel schneller und bei wenig langsamer, „Warten auf“ startet sie erst, wenn das Band laut genug ist (spätestens nach den eingestellten Takten).</p>
     <div class="row end">
       ${cur.id ? '<button class="btn small danger" id="plDelete">Löschen</button>' : ""}
@@ -399,6 +418,25 @@ function bindEditor(box, pl) {
   all("[data-cue-effect]", "change", (el) => { const [e, sec] = at(el.dataset.cueEffect); e.cues[sec].effect = el.value; delete e.cues[sec].preset; renderEditor(); });
   all("[data-cue-preset]", "change", (el) => { const [e, sec] = at(el.dataset.cuePreset); if (el.value) e.cues[sec].preset = el.value; else delete e.cues[sec].preset; });
   all("[data-cue-blend]", "change", (el) => { const [e, sec] = at(el.dataset.cueBlend); e.cues[sec].blend = el.value; });
+  const spotOf = (key) => {   // "e:3" = Eintrag, "c:3:drop" = Regel; bei Varianten noch ":j" dahinter
+    const [kind, i, a, b] = key.split(":");
+    const e = pl.entries[+i];
+    return kind === "e" ? [e, a] : [e.cues[a], b];
+  };
+  all("[data-var-add]", "click", (el) => {
+    const [o] = spotOf(el.dataset.varAdd);
+    (o.variants || (o.variants = [])).push({ effect: o.effect });
+    renderEditor();
+  });
+  all("[data-var-del]", "click", (el) => {
+    const [o, j] = spotOf(el.dataset.varDel);
+    o.variants.splice(+j, 1);
+    if (!o.variants.length) { delete o.variants; delete o.pick; }
+    renderEditor();
+  });
+  all("[data-var-effect]", "change", (el) => { const [o, j] = spotOf(el.dataset.varEffect); o.variants[+j] = { effect: el.value }; renderEditor(); });
+  all("[data-var-preset]", "change", (el) => { const [o, j] = spotOf(el.dataset.varPreset); if (el.value) o.variants[+j].preset = el.value; else delete o.variants[+j].preset; });
+  all("[data-var-pick]", "change", (el) => { const [o] = spotOf(el.dataset.varPick); o.pick = el.value; });
   $("#plEntryAdd").addEventListener("click", () => { pl.entries.push(newEntry()); renderEditor(); });
   $("#plSave").addEventListener("click", () => save(false));
   if (cur.id) {
