@@ -31,7 +31,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Sicherheit** | Strombegrenzung pro Gerät (Standard 4 A) und pro Netzteil (80 %), proportional statt abgeschnitten. Helligkeitsgrenze pro Gerät/Typ (Floor nicht überstrahlen) |
 | **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 11 Generatoren: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln, Strobo (Tempo, Blitzdauer, Streifenbreite, Anzahl, Unschärfe) sowie die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter. 19 Beispiel-Effekte, neue Beispiele kommen bei Updates automatisch dazu. Presets: Varianten eines Effekts (z. B. ruhig, wild), in Szenen pro Eintrag wählbar |
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
-| **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO) oder Ausgang mithören (was auf den Lautsprechern läuft), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. Beat-Erkennung mit aubio, Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
+| **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO) oder Ausgang mithören (was auf den Lautsprechern läuft), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. eigene Tempo-Erkennung (aubio optional für die Phase), Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
 | **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Szenen, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
@@ -74,7 +74,7 @@ conda activate licht
 pip install -r requirements.txt
 ```
 
-Ohne aubio läuft alles außer der automatischen Beat-Erkennung (Tap-Tempo und feste BPM gehen trotzdem).
+Ohne aubio läuft alles, auch die automatische Tempo-Erkennung. aubio zieht nur zusätzlich die Phase nach.
 
 Außerdem einmalig `git config --global pull.rebase true` (Grund siehe „Datenordner und Git“).
 
@@ -256,7 +256,7 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 
 **Längen in Beats und Takten:** Überblendzeit der Szenen, Anstieg und Abklingen von Modulationen sowie „Ruhige Stelle mindestens“ und „Drop-Phase“ haben eine Auswahl Sekunden / Beats / Takte. Beats und Takte richten sich nach dem aktuellen Tempo der Taktuhr. Takt-Sync von Ebenen, LFO und Zufall geht von ½ Schlag bis 16 Takte.
 
-**BPM-Anzeige bleibt stehen:** Die Beat-Erkennung hört ab Werk nur oberhalb von 1000 Hz (Snare, Hi-Hats). Ein lauter Dauer-Bass wie in Neurofunk macht sie auf dem ganzen Signal so unsicher, dass alle Beats verworfen werden. Bei „Tempo“ steht die aktuelle Sicherheit. Bleibt sie unter der Schwelle, unter Feineinstellung „Beat: Mindest-Sicherheit“ senken oder „Beat-Erkennung ab (Hz)“ anpassen. Notfalls Tap-Tempo.
+**BPM stimmt nicht:** Das Tempo erkennt das Programm selbst aus den Einsätzen von Kick, Snare und Hi-Hats der letzten 8 Sekunden, nach 4 bis 6 Sekunden Musik steht es. Bei „Tempo“ steht die Sicherheit (Musik mit Beat meist 0,6–1,8, zählt ab „Tempo: Mindest-Sicherheit“, Standard 0,4). Liegt das Tempo außerhalb von „BPM min/max“, wird halbes oder doppeltes Tempo gewählt: Bereich anpassen oder passendes Band-Profil laden. Zum Nachvollziehen im Tab Audio ca. 60 s aufnehmen und die Datei per Download-Knopf als ZIP holen: Es enthält ein Tempo-Protokoll. Notfalls Tap-Tempo.
 
 **Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
 

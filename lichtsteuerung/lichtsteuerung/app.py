@@ -12,7 +12,7 @@ from typing import Any
 
 from datetime import timedelta
 
-from flask import Flask, jsonify, redirect, request, send_from_directory, session
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory, session
 from flask_sock import Sock
 
 from .access import LOCAL_ADDRS, PinError
@@ -573,6 +573,12 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         if f is None or not f.filename:
             raise ConfigError("Keine Datei hochgeladen")
         return jsonify(name=core.audio.save_upload(f.filename, f)), 201
+
+    @app.get("/api/audio/files/<path:name>/zip")
+    def api_audio_zip(name: str):
+        data = core.audio.diagnose_zip(name)
+        return Response(data, mimetype="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{Path(name).stem}.zip"'})
 
     @app.delete("/api/audio/files/<path:name>")
     def api_audio_delete(name: str):

@@ -77,14 +77,45 @@ def test_analyzer_tempo_and_drop(bpm):
     assert "buildup" in [e.kind for e in a.events]
 
 
-@needs_aubio
-def test_tempo_follows_under_loud_reese_bass():
-    """Lauter Dauer-Bass: aubio ist auf dem ganzen Signal unsicher (< 1), alle Beats würden verworfen
-    und die Anzeige bliebe bei 174 stehen. Mit Hochpass hört die Erkennung Snare und Hi-Hats."""
-    sig = neuro(bpm=185, seconds=40)
-    assert analyze(sig, AudioSettings(beat_hp_hz=0)).tracker.bpm == 174.0
-    a = analyze(sig)
-    assert a.tracker.bpm == pytest.approx(185, abs=0.5) and a.tracker.confidence > 1.5
+@pytest.mark.parametrize("with_aubio", [False, True])
+def test_tempo_follows_under_loud_reese_bass(with_aubio, monkeypatch):
+    """Lauter Dauer-Bass: früher war aubio dabei so unsicher, dass die Anzeige bei 174 stehen blieb.
+    Die eigene Tempo-Erkennung braucht aubio nicht und rastet nach wenigen Sekunden ein."""
+    if with_aubio and aubio is None:
+        pytest.skip("aubio nicht installiert")
+    if not with_aubio:
+        monkeypatch.setattr("lichtsteuerung.audio.analysis.aubio", None)
+    sig = neuro(bpm=185, seconds=20)
+    for hp in (0, 1000):
+        a = analyze(sig, AudioSettings(beat_hp_hz=hp))
+        assert a.tracker.bpm == pytest.approx(185, abs=0.5) and a.tracker.source == "auto"
+        assert a.tracker.tempo_confidence > 0.4
+    # Nach 8 Sekunden ist das Tempo schon da
+    a = analyze(sig[: SR * 8])
+    assert a.tracker.bpm == pytest.approx(185, abs=1.0)
+
+
+@pytest.mark.parametrize("bpm,lo,hi", [(140, 100, 200), (172, 160, 185), (90, 70, 110), (128, 100, 200)])
+def test_tempo_estimator_genres(bpm, lo, hi, monkeypatch):
+    """Gerade Beats in verschiedenen Tempi, ohne aubio: Tempo auf 0,5 BPM, auch ohne Start bei 174."""
+    monkeypatch.setattr("lichtsteuerung.audio.analysis.aubio", None)
+    sig, _, _ = track(bpm=bpm, intro_bars=12, breakdown_bars=0, drop_bars=0)
+    a = analyze(sig, AudioSettings(bpm_min=lo, bpm_max=hi, default_bpm=(lo + hi) / 2))
+    assert a.tracker.bpm == pytest.approx(bpm, abs=0.5)
+
+
+def test_tempo_holds_in_silence_and_phase_locks(monkeypatch):
+    """Stille nach Musik: Tempo bleibt. Taktuhr liegt auf den Schlägen (Phase < 0,1 Beat)."""
+    monkeypatch.setattr("lichtsteuerung.audio.analysis.aubio", None)
+    sig = neuro(bpm=174, seconds=16)
+    a = analyze(np.concatenate([sig, np.zeros(SR * 4, np.float32)]))
+    assert a.tracker.bpm == pytest.approx(174, abs=0.5)
+    b = analyze(sig)
+    pos = b.tracker.position(b.t)
+    beat = 60.0 / 174
+    # Wo liegt der nächste Kick laut Signal? neuro() setzt Kicks auf ganze Beats ab t=0
+    expect = b.t / beat
+    assert abs((pos - expect) - round(pos - expect)) < 0.1
 
 
 def test_analyzer_levels_and_silence():
@@ -579,6 +610,15 @@ def test_live_input_prefers_wasapi_records_and_measures(tmp_path, monkeypatch):
     assert eng.stop_recording() == name
     data, sr = sf.read(tmp_path / name)
     assert sr == SR and data.shape[1] == 2 and len(data) > SR * 0.5
+    # Tempo-Protokoll daneben, als ZIP zusammen mit der Aufnahme
+    import json
+    import zipfile
+    info = json.loads((tmp_path / (name + ".tempo.json")).read_text(encoding="utf-8"))
+    assert info["log"] and {"t", "bpm", "conf", "src"} <= set(info["log"][0]) and info["settings"]["bpm_min"] == 100
+    z = zipfile.ZipFile(io.BytesIO(eng.diagnose_zip(name)))
+    assert sorted(z.namelist()) == sorted([name, name + ".tempo.json"])
+    eng.delete_file(name)
+    assert not (tmp_path / (name + ".tempo.json")).exists()
     eng.shutdown()
 
 

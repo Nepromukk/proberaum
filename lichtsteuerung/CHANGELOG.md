@@ -11,6 +11,8 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile
 
 ### Audio
+- **Tempo-Erkennung neu:** Die BPM-Anzeige blieb oft auf 174 stehen, weil die alte Erkennung (aubio) unter lautem Bass nie sicher genug war. Jetzt erkennt das Programm das Tempo selbst aus Kick, Snare und Hi-Hats der letzten 8 Sekunden. Nach 4 bis 6 Sekunden Musik stimmt es auf etwa 0,2 BPM, auch bei 165 oder 140 BPM. In Breakdowns bleibt das Tempo stehen. Takt-Effekte und Playlists nach Takten laufen damit im richtigen Tempo.
+- **Tempo-Protokoll:** Eine Aufnahme im Tab Audio speichert jetzt mit, was die Tempo-Erkennung jede halbe Sekunde gemeint hat. Der neue Download-Knopf bei der Datei holt beides als ZIP, zum Weitergeben, wenn das Tempo mal nicht stimmt.
 - **Band-Profile:** In der Karte „Frequenzbänder“ wählst du oben ein Profil und tippst „Laden“. Fertig dabei: Neurofunk/DnB, Dubstep, Hip-Hop, Rock und 80s/90s Disco, jeweils mit passenden Bändern, Rollen und Tempo-Bereich. Deine eigene Einstellung sicherst du mit „Speichern als …“. „Export“ lädt ein Profil als Datei herunter, „Import“ liest so eine Datei ein, z. B. vom anderen Rechner. Soundkarte und Vorlauf bleiben beim Laden, wie sie sind. Die fertigen Profile behalten die Quellen Bass, Mitten und Höhen, deine Effekte reagieren also weiter.
 
 ### Playlists

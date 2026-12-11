@@ -303,7 +303,6 @@
         <p class="muted small">Eingang, Ausgabe, Verstärkung, ASIO/Exklusiv-Modus, Licht-Vorlauf und „Live-Eingang beim Start“ gelten nur für diesen Rechner und wandern nicht über GitHub mit.</p>
         <p class="error small" id="audioError"></p>
         <p class="error small" id="deviceError"></p>
-        <p class="warnings small" id="aubioHint" hidden>aubio ist nicht installiert: keine automatische Beat-Erkennung, Tempo per Tap oder von Hand. Installation siehe README.</p>
       </div>
 
       <div class="card">
@@ -366,6 +365,7 @@
         <div class="card-head"><h2>Aufnahme</h2></div>
         <button class="btn" id="recBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Aufnahme starten</span></button>
         <p class="small muted" id="recInfo"></p>
+        <p class="small muted">Tempo stimmt nicht? Bei laufender Musik etwa 60 s aufnehmen. Die Aufnahme speichert ein Tempo-Protokoll mit. Danach bei der Datei auf <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg> tippen: Das ZIP enthält beides zum Weitergeben.</p>
         <p class="muted small">Nimmt den Live-Eingang als FLAC auf. Die Aufnahme erscheint unten bei den Dateien und lässt sich zu Hause abspielen.</p>
       </div>
 
