@@ -135,6 +135,7 @@
           </select>
           <button class="btn small icon" id="fxNewFolder" title="Neuer Ordner" aria-label="Neuer Ordner"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#folder-plus"></use></svg></button>
         </div>
+        <div id="fxLiveNow" class="fx-live-now"></div>
         <div id="fxTags" class="fx-tags" hidden></div>
         <div id="fxList" class="fx-items"></div>
         <div id="fxErrors"></div>
@@ -142,7 +143,7 @@
       <div class="fx-main">
         <div class="card">
           <div class="card-head">
-            <h2 id="fxTitle">Effekt</h2>
+            <div class="row"><h2 id="fxTitle">Effekt</h2><span class="badge ok" id="fxLiveBadge" hidden><span class="led ok" aria-hidden="true"></span>LIVE</span></div>
             <div class="row wrap">
               <button class="btn small" id="fxRevert" title="Letzten gespeicherten Stand laden">Verwerfen</button>
               <button class="btn small" id="fxDuplicate">Duplizieren</button>

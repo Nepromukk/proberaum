@@ -2,7 +2,7 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, store, targetOptions, toast, unitSelect } from "./core.js";
+import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
 import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
 
@@ -23,6 +23,10 @@ function savePref(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* egal: dann merkt es sich der Browser nicht */ }
 }
 let target = "*";
+// Was gerade auf den Lampen läuft: Effekt-ID → [{target, preset}]; dazu ungespeicherte Stände aus dem Editor
+let liveFx = new Map();
+let liveInline = [];
+let liveKey = "";
 let liveEdit = false;
 let active = false;
 let room = null;
@@ -37,6 +41,11 @@ export async function initEffects() {
   }));
   on("state", () => { $("#fxTarget").innerHTML = targetOptions(target); });
   on("effects-changed", refreshList);
+  on("live", onLive);
+  $("#fxLiveNow").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fx-open]");
+    if (b) openEffect(b.dataset.fxOpen);
+  });
   on("preview", () => pushDraft());
   on("tab", (name) => {
     active = name === "effekte";
@@ -113,8 +122,115 @@ export async function initEffects() {
 
   catalog = (await api("GET", "/api/effects/schema")).catalog;
   await refreshList();
-  const first = list.find((x) => x.id === "glut") || list[0];
-  if (first) await openEffect(first.id, true);
+  // Der Zustand vom Server kann noch unterwegs sein: kurz darauf warten, damit das Richtige aufgeht
+  if (!store.live) {
+    await new Promise((resolve) => {
+      on("live", resolve);
+      setTimeout(resolve, 3000);
+    });
+  }
+  onLive(store.live);
+  // Nach dem Laden zuerst das öffnen, was gerade live läuft (alle Geräte vor einzelnen Zielen)
+  const running = liveOrder().map(([id]) => list.find((x) => x.id === id)).find(Boolean);
+  const first = running || list.find((x) => x.id === "glut") || list[0];
+  if (first) {
+    const pre = running ? (liveFx.get(running.id)[0] || {}).preset : null;
+    if (pre && presetsOf(running.id).some((p) => p.id === pre)) await openPreset(running.id, pre, true);
+    else await openEffect(first.id, true);
+  }
+}
+
+// ---------- Was läuft gerade ----------
+
+const byTarget = (a, b) => (a === "*" ? -1 : b === "*" ? 1 : a.localeCompare(b));
+
+function onLive(l) {
+  const eng = (l && l.engine) || {};
+  const assign = (eng.runtime || {}).assignments || {};
+  const names = eng.assignment_names || {};
+  const fx = new Map();
+  const inline = [];
+  for (const t of Object.keys(assign).sort(byTarget)) {
+    const a = assign[t] || {};
+    if (a.effect) {
+      if (!fx.has(a.effect)) fx.set(a.effect, []);
+      fx.get(a.effect).push({ target: t, preset: a.preset || null });
+    } else inline.push({ target: t, name: names[t] || "ungespeichert" });
+  }
+  const key = JSON.stringify([[...fx], inline]);
+  if (key === liveKey) return;
+  liveKey = key;
+  liveFx = fx;
+  liveInline = inline;
+  renderLiveNow();
+  applyLiveMarks();
+  if (cur) renderLiveBadge();
+}
+
+/** Laufende Effekte, „Alle Geräte“ zuerst. */
+function liveOrder() {
+  return [...liveFx].sort((a, b) => byTarget(a[1][0].target, b[1][0].target));
+}
+
+function liveTitle(id) {
+  const ps = presetsOf(id);
+  return (liveFx.get(id) || []).map((u) => {
+    const p = u.preset && ps.find((x) => x.id === u.preset);
+    return targetLabel(u.target) + (p ? ` (Preset ${p.name})` : "");
+  }).join(", ");
+}
+
+// Leiste über der Bibliothek: was gerade auf den Lampen ist, antippen öffnet den Effekt
+function renderLiveNow() {
+  const box = $("#fxLiveNow");
+  const rows = liveOrder().map(([id]) => {
+    const x = list.find((e) => e.id === id);
+    return `<button type="button" class="fx-live-row" data-fx-open="${esc(id)}" title="Öffnen">
+      <span class="led ok" aria-hidden="true"></span><span class="fx-live-name">${esc(x ? x.name : id)}</span>
+      <span class="fx-live-target">${esc(liveTitle(id))}</span></button>`;
+  }).concat(liveInline.map((u) => `<div class="fx-live-row" title="Nicht gespeicherter Stand aus dem Editor">
+      <span class="led warn" aria-hidden="true"></span><span class="fx-live-name">${esc(u.name)}</span>
+      <span class="fx-live-target">${esc(targetLabel(u.target))} · ungespeichert</span></div>`));
+  box.innerHTML = `<div class="fx-live-head">Läuft gerade</div>` + (rows.length ? rows.join("") : `<p class="muted small fx-live-none">Nichts: alles schwarz.</p>`);
+}
+
+function setMark(holder, on, before, title) {
+  let mark = holder.querySelector(".fx-live-mark");
+  if (on && !mark) {
+    mark = document.createElement("span");
+    mark.className = "led ok fx-live-mark";
+    mark.setAttribute("role", "img");
+    before.before(mark);
+  } else if (!on && mark) {
+    mark.replaceWith();
+    mark = null;
+  }
+  if (mark) { mark.title = title; mark.setAttribute("aria-label", title); }
+}
+
+// Markierung in der Liste, ohne sie neu aufzubauen (sonst stört es beim Ziehen)
+function applyLiveMarks() {
+  for (const el of $$("#fxList [data-fx]")) {
+    const id = el.dataset.fx;
+    const on = liveFx.has(id);
+    el.classList.toggle("is-live", on);
+    setMark(el, on, el.querySelector(".fx-name"), "Läuft live: " + liveTitle(id));
+  }
+  // Zugeklappte Ordner zeigen, dass darin etwas läuft
+  for (const head of $$("#fxList .fx-folder:not(.open) > .fx-folder-head")) {
+    const ids = [];
+    const walk = (items) => items.forEach((it) => (isFolder(it) ? walk(it.items) : ids.push(it)));
+    walk(itemsOf(folders, head.dataset.toggle) || []);
+    setMark(head, ids.some((id) => liveFx.has(id)), head.querySelector(".fx-count"), "Darin läuft gerade ein Effekt");
+  }
+}
+
+// Kennzeichen im Editor-Kopf: der offene Effekt läuft gerade
+function renderLiveBadge() {
+  const b = $("#fxLiveBadge");
+  const uses = cur && cur.id ? liveFx.get(cur.id) : null;
+  b.hidden = !uses;
+  if (uses) b.title = "Läuft live: " + liveTitle(cur.id);
 }
 
 // ---------- Bibliothek ----------
@@ -199,6 +315,7 @@ function renderList() {
   }).join("");
   $("#fxList").classList.toggle("can-drag", canDrag);
   $("#fxList").innerHTML = render(folders.items) || `<p class="muted small">Keine Treffer</p>`;
+  applyLiveMarks();
 }
 
 function toggleFolder(id) {
@@ -378,6 +495,7 @@ const pushLive = debounce(async () => {
 
 function changed(send = true) {
   $("#fxTitle").textContent = (cur.effect.name || "Effekt") + (isDirty() ? " •" : "");
+  renderLiveBadge();
   $("#fxSave").disabled = !isDirty();
   $("#fxRevert").disabled = !cur.id || !isDirty();
   $("#fxDelete").disabled = !cur.id;
