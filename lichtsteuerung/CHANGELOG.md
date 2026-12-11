@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Playlists: mehrere Effekte an einer Stelle · v0.6.0
+
+### Playlists
+- **Varianten:** Mit „+ Variante“ stellst du an eine Stelle der Playlist mehrere Effekte, beim Grund-Effekt und bei Breakdown, Build-up und Drop. Bei jedem Durchlauf läuft ein anderer, wahlweise der Reihe nach oder per Zufall (nie zweimal hintereinander derselbe). So sieht nicht jeder Drop gleich aus.
+- **Anzeige:** Beim laufenden Eintrag steht, welche Variante gerade dran ist (z. B. „2/3“), auch in der Live-Ansicht.
+- **KI:** Der Playlist-Prompt erklärt Varianten, die KI kann sie selbst setzen.
+
 ## 11. Dezember 2026 – Audio-Seite: Live-Leiste und Ziehen · v0.5.0
 
 ### Audio

@@ -19,6 +19,7 @@ meldet Zuweisungen über eine Funktion zurück. So ist er ohne Audio und ohne En
 
 from __future__ import annotations
 
+import random
 import threading
 from typing import Annotated, Any, Callable, Literal
 
@@ -96,7 +97,28 @@ class Transition(_Strict):
         return [x for x in (self.drive, self.wait_band) if x]
 
 
-class Cue(_Strict):
+MAX_VARIANTS = 8
+PICK_MODES = {"order": "der Reihe nach", "random": "Zufall"}
+
+
+class Variant(_Strict):
+    """Weiterer Effekt für eine Stelle: pro Durchlauf wird zwischen Haupt-Effekt und Varianten gewechselt."""
+
+    effect: str = Field(min_length=1, description="Effekt-ID aus der Bibliothek")
+    preset: str | None = Field(None, min_length=1, max_length=63)
+
+
+class _Varied(_Strict):
+    variants: list[Variant] = Field(default_factory=list, max_length=MAX_VARIANTS - 1,
+                                    description="Weitere Effekte für diese Stelle, pro Durchlauf wird gewechselt")
+    pick: Literal["order", "random"] = Field(
+        "order", description="order = der Reihe nach, random = Zufall (nie zweimal hintereinander derselbe)")
+
+    def choices(self) -> list[tuple[str, str | None]]:
+        return [(self.effect, self.preset), *((v.effect, v.preset) for v in self.variants)]
+
+
+class Cue(_Varied):
     """Was in einem Abschnitt passiert."""
 
     action: Literal["switch", "layer"] = Field(
@@ -108,7 +130,7 @@ class Cue(_Strict):
                                    description="Übergang hinein und wieder heraus")
 
 
-class PlaylistEntry(_Strict):
+class PlaylistEntry(_Varied):
     name: str = Field("", max_length=60, description="Track oder Notiz, leer = Name des Effekts")
     effect: str = Field(min_length=1, description="Grund-Effekt, Effekt-ID aus der Bibliothek")
     preset: str | None = Field(None, min_length=1, max_length=63)
@@ -191,8 +213,9 @@ class Playlist(_Strict):
     def effect_refs(self) -> list[tuple[str, str | None]]:
         out = []
         for e in self.entries:
-            out.append((e.effect, e.preset))
-            out.extend((c.effect, c.preset) for c in e.cues.values())
+            out.extend(e.choices())
+            for c in e.cues.values():
+                out.extend(c.choices())
         return out
 
     def sources(self) -> set[str]:
@@ -261,6 +284,9 @@ class PlaylistPlayer:
         self.ended = False
         self._pending: tuple[Transition, float] | None = None   # Übergang wartet auf ein Band: (Übergang, seit Takt)
         self._bar = 0.0
+        self._passes: dict[str, int] = {}   # Durchläufe pro Stelle ("3" = Eintrag 3, "3:drop" = Drop-Regel)
+        self._last: dict[str, int] = {}     # zuletzt gewählte Variante pro Stelle
+        self._rng = random.Random()
 
     # ---------- Steuerung ----------
 
@@ -272,6 +298,7 @@ class PlaylistPlayer:
         with self._lock:
             self.playlist_id, self.playlist = playlist_id, playlist
             self._section = section
+            self._passes, self._last = {}, {}
             self._enter(max(0, min(index, len(playlist.entries) - 1)), bar)
 
     def stop(self) -> None:
@@ -352,6 +379,8 @@ class PlaylistPlayer:
             if want != self._applied:
                 old = self._applied
                 self._applied = want
+                if want:
+                    self._choose(f"{self.index}:{want}")
                 cue = entry.cues.get(want or old or "")
                 self._transition(cue.transition if cue else Transition(fade=0))
                 return True
@@ -392,7 +421,36 @@ class PlaylistPlayer:
         if self.playlist.detection == "bars":
             self._section = self._bar_section(bar)
         self._applied = self._section if self._section in entry.cues else None
+        self._choose(str(index))
+        if self._applied:
+            self._choose(f"{index}:{self._applied}")
         self._transition(entry.transition)
+
+    def _spot(self, key: str) -> "_Varied | None":
+        """Stelle zu einem Schlüssel: Eintrag ("3") oder Regel ("3:drop")."""
+        i, _, sec = key.partition(":")
+        if self.playlist is None or int(i) >= len(self.playlist.entries):
+            return None
+        e = self.playlist.entries[int(i)]
+        return e.cues.get(sec) if sec else e
+
+    def _choose(self, key: str) -> None:
+        """Neuer Durchlauf an dieser Stelle: nächste Variante (Reihe) oder eine zufällige andere."""
+        spot = self._spot(key)
+        n = len(spot.choices()) if spot else 1
+        k = self._passes.get(key, 0)
+        self._passes[key] = k + 1
+        if n <= 1:
+            self._last[key] = 0
+        elif spot.pick == "random":
+            last = self._last.get(key)
+            self._last[key] = self._rng.choice([j for j in range(n) if j != last])
+        else:
+            self._last[key] = k % n
+
+    def _chosen(self, key: str, spot: "_Varied") -> tuple[str, str | None]:
+        ch = spot.choices()
+        return ch[min(self._last.get(key, 0), len(ch) - 1)]
 
     def _transition(self, t: Transition) -> None:
         """Übergang jetzt ausführen oder, wenn er auf ein Band wartet, vormerken (der neueste gewinnt)."""
@@ -405,17 +463,19 @@ class PlaylistPlayer:
     def _apply_current(self, t: Transition) -> None:
         entry = self.playlist.entries[self.index]
         self.warnings = []
-        spec: dict[str, Any] = {"effect": entry.effect, **({"preset": entry.preset} if entry.preset else {})}
-        effect = self._resolve(entry.effect, entry.preset)
+        eff_id, preset = self._chosen(str(self.index), entry)
+        spec: dict[str, Any] = {"effect": eff_id, **({"preset": preset} if preset else {})}
+        effect = self._resolve(eff_id, preset)
         cue = entry.cues.get(self._applied) if self._applied else None
         if cue is not None:
-            extra = self._resolve(cue.effect, cue.preset)
+            cue_id, cue_preset = self._chosen(f"{self.index}:{self._applied}", cue)
+            extra = self._resolve(cue_id, cue_preset)
             if cue.action == "switch":
-                spec = {"effect": cue.effect, **({"preset": cue.preset} if cue.preset else {})}
+                spec = {"effect": cue_id, **({"preset": cue_preset} if cue_preset else {})}
                 effect = extra
             else:
                 effect, cut = overlay(effect, extra, cue.blend)
-                spec = {**spec, "layer": cue.effect}
+                spec = {**spec, "layer": cue_id}
                 if cut:
                     self.warnings.append(f"Ebene {extra.name}: höchstens {MAX_LAYERS} Ebenen, Rest weggelassen")
         self._apply({entry.target: (spec, effect)}, self._seconds(t), t.drive)
@@ -427,8 +487,12 @@ class PlaylistPlayer:
             entries = self.playlist.entries
             e = entries[self.index]
             nxt = self.index + 1 if self.index + 1 < len(entries) else (0 if self.playlist.loop else None)
+            key = str(self.index)
+            now_effect = self._chosen(key, e)[0]
+            variant = {"n": self._last.get(key, 0) + 1, "of": len(e.choices())} if e.variants else None
             return {"id": self.playlist_id, "name": self.playlist.name, "index": self.index, "count": len(entries),
-                    "entry": e.name or self._label(e.effect),
+                    "entry": e.name or self._label(now_effect),
+                    "effect": self._label(now_effect), "variant": variant,
                     "next": None if nxt is None else (entries[nxt].name or self._label(entries[nxt].effect)),
                     "cue": self._applied, "advance": e.advance, "advance_bars": e.advance_bars,
                     "start_bar": self._start_bar, "ended": self.ended, "warnings": list(self.warnings),

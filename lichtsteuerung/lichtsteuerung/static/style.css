@@ -676,6 +676,13 @@ label.upload { cursor: pointer; }
 .pl-cue { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .pl-cue-sec { width: 84px; font-size: 13px; color: var(--muted); }
 .pl-cue select { width: auto; max-width: 100%; }
+.pl-vars { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.pl-cue .pl-vars { flex-basis: 100%; padding-left: calc(84px + var(--s2)); }
+.pl-var { display: inline-flex; gap: 6px; align-items: center; padding: 2px 4px 2px 6px; border: 1px solid var(--line); background: var(--card-2); }
+.pl-var select { width: auto; max-width: 220px; }
+.pl-var-n { font-size: 11px; color: var(--muted); }
+.pl-var-tools { display: inline-flex; gap: var(--s2); align-items: center; }
+.pl-var-tools select { width: auto; }
 .pl-tr { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; grid-column: 1 / -1; }
 .pl-band { display: inline-block; }
 .pl-band > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; cursor: pointer;
@@ -698,6 +705,7 @@ label.upload { cursor: pointer; }
 .pl-bars { width: 80px; }
 @media (max-width: 720px) {
   .pl-entry-main { grid-template-columns: minmax(0, 1fr); }
+  .pl-cue .pl-vars { padding-left: 0; }
 }
 .scene-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s3); }
 .scene-btn { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); min-height: 92px; padding: 14px;

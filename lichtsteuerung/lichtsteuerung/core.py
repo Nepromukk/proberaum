@@ -1070,7 +1070,10 @@ class Core:
             self._notify("effects")
 
         def remap(obj: dict) -> dict:
-            return {**obj, "effect": mapping.get(obj["effect"], obj["effect"])}
+            out = {**obj, "effect": mapping.get(obj["effect"], obj["effect"])}
+            if isinstance(obj.get("variants"), list):
+                out["variants"] = [remap(v) for v in obj["variants"]]
+            return out
         pl = {**pl, "entries": [{**remap(e), "cues": {s: remap(c) for s, c in (e.get("cues") or {}).items()}}
                                 for e in pl["entries"]]}
         key, _ = self.save_playlist(pl)

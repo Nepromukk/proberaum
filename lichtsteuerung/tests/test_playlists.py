@@ -81,6 +81,38 @@ def test_player_starts_inside_section_and_loops():
     assert r.player.index == 0                            # Schleife
 
 
+def test_variants_in_order_and_random():
+    r = Rig()
+    pl = parse({"name": "V", "loop": True, "entries": [
+        {"effect": "a", "variants": [{"effect": "b"}, {"effect": "c", "preset": "p"}],
+         "cues": {"drop": {"action": "switch", "effect": "d", "pick": "random",
+                           "variants": [{"effect": "e"}, {"effect": "f"}]}}},
+        {"effect": "z"}]})
+    assert ("c", "p") in pl.effect_refs() and ("f", None) in pl.effect_refs()
+    r.player.start("v", pl, 0, bar=0.0, section="normal")
+    seen = [r.last()[0][0]]
+    st = r.player.status()
+    assert st["variant"] == {"n": 1, "of": 3} and st["effect"] == "a"
+    for k in range(5):            # jeder Durchlauf der Schleife: nächste Variante
+        r.player.next(1.0 + k)
+        r.player.next(1.5 + k)
+        seen.append(r.last()[0][0])
+    assert seen == [{"effect": "a"}, {"effect": "b"}, {"effect": "c", "preset": "p"}, {"effect": "a"}, {"effect": "b"}, {"effect": "c", "preset": "p"}]
+    # Drop per Zufall: nie zweimal hintereinander derselbe, alle kommen vor
+    drops = []
+    for k in range(40):
+        r.player.tick(10.0 + k, "drop")
+        drops.append(r.last()[0][0]["effect"])
+        r.player.tick(10.5 + k, "normal")
+    assert set(drops) == {"d", "e", "f"} and all(x != y for x, y in zip(drops, drops[1:]))
+    # Nur ein Effekt: wie bisher
+    assert r.player.status()["variant"] is not None
+    r.player.next(60.0)
+    assert r.player.status()["variant"] is None
+    with pytest.raises(ValueError):
+        parse({"name": "X", "entries": [{"effect": "a", "variants": [{"effect": "b"}] * 8}]})
+
+
 def test_overlay_limits_layers():
     eff, cut = overlay(_fx("a", 6), _fx("b", 3), "add")
     assert len(eff.layers) == 8 and cut and eff.layers[6].blend == "add"
@@ -192,6 +224,7 @@ def test_ai_playlist_prompt_import_accept(setup):
     assert core.effects.exists(new_id)
     pl = core.playlists.get(r.json["id"])
     assert pl.entries[0].cues["drop"].effect == new_id
+    assert pl.entries[1].cues["drop"].variants[0].effect == new_id and pl.entries[1].cues["drop"].pick == "random"
     folders = [it for it in core.effect_folders().items if not isinstance(it, str)]
     assert any(f.name == "KI · Dungeon-Abend" and new_id in f.items for f in folders)
 
