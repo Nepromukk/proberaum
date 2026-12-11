@@ -214,6 +214,8 @@ class AudioSettings(_Model):
     beat_hp_hz: float = Field(default=1000.0, ge=0, le=8000)
     # Erkannte Beats zählen erst ab dieser Sicherheit (aubio: sichere Beats meist 2–3)
     beat_min_confidence: float = Field(default=1.0, ge=0, le=5)
+    # Eigene Tempo-Erkennung: Schätzungen zählen erst ab dieser Sicherheit (Musik mit Beat meist 0,6–1,8)
+    tempo_min_confidence: float = Field(default=0.4, ge=0, le=3)
     bpm_min: float = Field(default=100.0, ge=40, le=250)
     bpm_max: float = Field(default=200.0, ge=60, le=300)
     default_bpm: float = Field(default=174.0, ge=40, le=300)

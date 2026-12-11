@@ -14,6 +14,10 @@ LED-Ausgabe). Um so viel früher wird gerechnet:
 from __future__ import annotations
 
 import bisect
+import io
+import json
+import platform
+import zipfile
 import logging
 import math
 import re
@@ -51,6 +55,7 @@ class AudioEngine:
         self.analyzer: Analyzer | None = None
         self.source: LiveInput | FilePlayer | None = None
         self.recorder: Recorder | None = None
+        self._tempo_log: list[dict] | None = None
         self.faders = [0.0, 0.0, 0.0, 0.0]
         self.error: str | None = None
         self._lock = threading.RLock()
@@ -198,6 +203,12 @@ class AudioEngine:
         rec = self.recorder
         if rec is not None:
             rec.write(block)
+            tlog = self._tempo_log
+            if tlog is not None and (not tlog or a.t - tlog[-1]["t"] >= 0.5):
+                tr, snap = self.tracker, a.snapshot()
+                tlog.append({"t": round(a.t, 2), "bpm": round(tr.bpm, 2), "conf": round(tr.tempo_confidence, 2),
+                            "src": tr.source, "manual": tr.manual, "aubio_conf": round(tr.confidence, 2),
+                            "db": round(snap.level_db, 1), "section": snap.section})
 
     # ---------- Datei-Steuerung ----------
 
@@ -242,14 +253,25 @@ class AudioEngine:
                 return self.recorder.path.name
             name = datetime.now().strftime("aufnahme-%Y-%m-%d-%H%M%S.flac")
             self.recorder = Recorder(self.files_dir / name, self.source.sr, self.source.channels)
+            self._tempo_log = []
             return name
 
     def stop_recording(self) -> str | None:
         with self._lock:
             rec, self.recorder = self.recorder, None
+            tlog, self._tempo_log = self._tempo_log, None
         if rec is None:
             return None
         rec.close()
+        # Tempo-Protokoll neben der Aufnahme: damit lässt sich die Erkennung später genau nachvollziehen
+        info = {"file": rec.path.name, "samplerate": rec.sr, "aubio": aubio is not None,
+                "python": platform.python_version(), "system": platform.platform(),
+                "settings": self.s.model_dump(mode="json"), "log": tlog or []}
+        try:
+            rec.path.with_name(rec.path.name + ".tempo.json").write_text(json.dumps(info, ensure_ascii=False, indent=1),
+                                                                         encoding="utf-8")
+        except OSError:
+            log.exception("Tempo-Protokoll nicht geschrieben")
         return rec.path.name
 
     # ---------- Tempo & Fader ----------
@@ -336,7 +358,9 @@ class AudioEngine:
             "aubio": aubio is not None,
             "bpm": round(self.tracker.bpm, 2),
             "manual": self.tracker.manual,
-            "confidence": round(self.tracker.confidence, 2),
+            "confidence": round(self.tracker.tempo_confidence, 2),
+            "beat_confidence": round(self.tracker.confidence, 2),
+            "tempo_source": self.tracker.source,
             "beat_pos": round(self.tracker.bar_position(now) * 4.0, 4),
             "levels": snap.levels,
             "level_mode": self.s.level_mode,
@@ -375,6 +399,17 @@ class AudioEngine:
             raise AudioError(f"Datei '{name}' gibt es nicht")
         return p
 
+    def diagnose_zip(self, name: str) -> bytes:
+        """Aufnahme plus Tempo-Protokoll als ZIP (zum Weitergeben, wenn die Erkennung spinnt)."""
+        p = self._file_path(name)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+            z.write(p, p.name)
+            extra = p.with_name(p.name + ".tempo.json")
+            if extra.is_file():
+                z.write(extra, extra.name)
+        return buf.getvalue()
+
     def list_files(self) -> list[dict]:
         if not self.files_dir.is_dir():
             return []
@@ -406,6 +441,7 @@ class AudioEngine:
             self.stop_source()
         p.unlink()
         offline.cache_path(p).unlink(missing_ok=True)
+        p.with_name(p.name + ".tempo.json").unlink(missing_ok=True)
 
     def timeline(self) -> dict | None:
         """Zeitleiste für die Oberfläche (ohne die internen Analysezustände)."""

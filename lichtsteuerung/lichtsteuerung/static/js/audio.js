@@ -487,8 +487,9 @@ function renderSettings() {
     ${num("bpm_min", "BPM min", a.bpm_min, 1, "Erkanntes halbes/doppeltes Tempo wird in diesen Bereich gefaltet")}
     ${num("bpm_max", "BPM max", a.bpm_max, 1)}
     ${num("default_bpm", "Standard-BPM", a.default_bpm, 1, "Tempo ohne Musik")}
-    ${num("beat_hp_hz", "Beat-Erkennung ab (Hz)", a.beat_hp_hz, 50, "Hört nur oberhalb: Snare und Hi-Hats statt Dauer-Bass. 0 = ganzes Signal")}
-    ${num("beat_min_confidence", "Beat: Mindest-Sicherheit", a.beat_min_confidence, 0.1, "Beats darunter werden ignoriert. Sicherheit steht oben bei „Tempo“")}
+    ${num("beat_hp_hz", "aubio hört ab (Hz)", a.beat_hp_hz, 50, "Nur mit aubio: hört oberhalb (Snare, Hi-Hats) statt auf den Dauer-Bass. 0 = ganzes Signal")}
+    ${num("tempo_min_confidence", "Tempo: Mindest-Sicherheit", a.tempo_min_confidence, 0.1, "Tempo-Schätzungen darunter werden ignoriert (Musik mit Beat meist 0,6–1,8). Sicherheit steht oben bei „Tempo“")}
+    ${num("beat_min_confidence", "aubio: Mindest-Sicherheit", a.beat_min_confidence, 0.1, "Nur mit aubio: erkannte Beats darunter ziehen die Phase nicht nach")}
     ${num("latency_comp_ms", "Licht-Vorlauf (ms)", a.latency_comp_ms, 1, "So lange braucht ein Bild bis zu den LEDs (WLAN, WLED). Takt-Effekte und Dateien kommen um so viel früher. Messen: Geräte → Latenz messen")}
     ${num("level_attack_ms", "Pegel Anstieg (ms)", a.level_attack_ms, 1)}
     ${num("level_release_ms", "Pegel Abklingen (ms)", a.level_release_ms, 10)}
@@ -503,7 +504,7 @@ async function saveTuning(ev) {
   const patch = {};
   for (const k of ["bpm_min", "bpm_max", "default_bpm", "latency_comp_ms", "level_attack_ms", "level_release_ms",
     "breakdown_ratio", "min_breakdown_s", "drop_ratio", "drop_hold_s", "noise_floor_db", "quiet_db", "buildup_db", "drop_db",
-    "beat_hp_hz", "beat_min_confidence"]) {
+    "beat_hp_hz", "beat_min_confidence", "tempo_min_confidence"]) {
     if (f.has(k)) patch[k] = parseFloat(f.get(k));
   }
   for (const k of ["min_breakdown_unit", "drop_hold_unit"]) if (f.has(k)) patch[k] = f.get(k);
@@ -542,9 +543,11 @@ function renderStatus() {
   renderAsio();
   $("#bpmHead").innerHTML = `${a.bpm.toFixed(1)}<span class="unit"> BPM</span>`;
   $("#bpmBig").textContent = a.bpm.toFixed(1);
-  const minConf = store.state ? store.state.settings.audio.beat_min_confidence : 1;
+  const minConf = store.state ? store.state.settings.audio.tempo_min_confidence : 0.4;
+  const quiet = a.source.kind === "off";
   $("#tempoMode").textContent = a.manual ? "manuell (Tap)"
-    : a.aubio ? `automatisch · Sicherheit ${a.confidence.toFixed(1)}${a.confidence < minConf ? ` (zählt erst ab ${minConf})` : ""}` : "fest (aubio fehlt)";
+    : quiet ? "automatisch · keine Quelle"
+    : `automatisch${a.tempo_source === "auto" ? "" : " · sucht noch"} · Sicherheit ${a.confidence.toFixed(1)}${a.confidence < minConf ? ` (zählt erst ab ${minConf})` : ""}`;
   if (document.activeElement !== $("#bpmSet")) $("#bpmSet").value = a.bpm.toFixed(1);
   const src = a.source;
   $("#srcOff").classList.toggle("active", src.kind === "off");
@@ -554,7 +557,6 @@ function renderStatus() {
   if (src.kind === "file") info = `Datei: ${src.file} · ${src.audible ? "hörbar" : "stumm"}${src.output_error ? ` (${src.output_error})` : ""}`;
   $("#srcInfo").textContent = info;
   $("#audioError").textContent = a.error || "";
-  $("#aubioHint").hidden = a.aubio;
   if (store.state) {
     buildMeters();
     if (store.state.settings.audio.level_mode === "fixed") renderDbMeters(a);
@@ -628,6 +630,7 @@ async function loadFiles() {
         <span class="muted small">${fmtTime(f.duration)}${f.bpm ? ` · ${f.bpm} BPM` : ""}${f.drops != null ? ` · ${f.drops} Drops` : ""} · ${(f.size / 1e6).toFixed(1)} MB</span>
         <span class="spacer"></span>
         <button class="btn small ${f.open ? "active" : ""}" data-file="${esc(f.name)}" data-act="open">${f.open ? "Geöffnet" : "Öffnen"}</button>
+        <a class="btn small icon" href="/api/audio/files/${encodeURIComponent(f.name)}/zip" download title="Als ZIP herunterladen (mit Tempo-Protokoll, falls aufgenommen)" aria-label="${esc(f.name)} herunterladen">${icon("download")}</a>
         <button class="btn small icon danger" data-file="${esc(f.name)}" data-act="delete" title="Datei löschen" aria-label="${esc(f.name)} löschen">${icon("trash-2")}</button>
       </div>`).join("") : `<p class="muted small">Noch keine Dateien. Set-Mitschnitt hochladen oder im Proberaum aufnehmen.</p>`;
   } catch (e) { toast(e.message, true); }
