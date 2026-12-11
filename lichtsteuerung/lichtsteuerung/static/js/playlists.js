@@ -203,7 +203,7 @@ function renderEditor() {
     const c = e.cues[sec];
     const kind = c ? c.action : "";
     return `<div class="pl-cue">
-      <span class="pl-cue-sec">${label}${det === "bars" ? `<small>${esc(usedBy(sec).join(", ") || "kommt nicht vor")}</small>` : ""}</span>
+      <span class="pl-cue-sec">${label}${det === "bars" && usedBy(sec) ? `<small>${esc(usedBy(sec))}</small>` : ""}</span>
       <select data-cue-kind="${i}:${sec}" aria-label="${label}: was passiert">
         <option value="" ${!kind ? "selected" : ""}>nichts</option>
         <option value="switch" ${kind === "switch" ? "selected" : ""}>wechseln auf</option>
@@ -217,15 +217,20 @@ function renderEditor() {
   };
   if (!pl.structure) pl.structure = genreStructure(pl.genre || "");
   const det = pl.detection || "auto";
-  const usedBy = (sec) => [...new Set(pl.structure.filter((s) => s.on !== false && segSection(s.kind) === sec).map((s) => segLabel(s.kind)))];
+  const usedBy = (sec) => {
+    const names = [...new Set(pl.structure.filter((s) => s.on !== false && segSection(s.kind) === sec).map((s) => s.kind))];
+    if (!names.length) return "kommt nicht vor";
+    const other = names.filter((k) => k !== sec).map(segLabel);
+    return other.length ? `auch ${other.join(", ")}` : "";
+  };
   const counts = {};
   box.innerHTML = `
     <div class="pl-song">
       <div class="pl-song-head">
         <label>Genre<select data-pl-genre aria-label="Genre">${meta.genres.map((g) => `<option value="${esc(g.id)}" ${g.id === (pl.genre || "") ? "selected" : ""}>${esc(g.label)}</option>`).join("")}</select></label>
         <div class="seg" role="group" aria-label="Erkennung der Song-Teile">
-          <button class="btn small" data-pl-det="auto" aria-pressed="${det === "auto"}" title="Breakdown, Build-up und Drop erkennt die Audio-Analyse">Automatisch</button>
-          <button class="btn small" data-pl-det="bars" aria-pressed="${det === "bars"}" title="Teile laufen nach Takten laut Song-Aufbau, ab Start des Eintrags">Nach Takten</button>
+          <button class="btn small ${det === "auto" ? "active" : ""}" data-pl-det="auto" aria-pressed="${det === "auto"}" title="Breakdown, Build-up und Drop erkennt die Audio-Analyse">Automatisch</button>
+          <button class="btn small ${det === "bars" ? "active" : ""}" data-pl-det="bars" aria-pressed="${det === "bars"}" title="Teile laufen nach Takten laut Song-Aufbau, ab Start des Eintrags">Nach Takten</button>
         </div>
         <span class="pl-song-total mono" id="plSongTotal">${songBars(pl)} Takte</span>
         <button class="btn small" data-pl-struct-reset title="Song-Aufbau auf die Vorlage des Genres zurücksetzen">${icon("rotate-ccw")}Vorlage</button>
