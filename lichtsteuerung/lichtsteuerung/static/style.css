@@ -482,6 +482,28 @@ label.upload { cursor: pointer; }
 .rec-dot { color: var(--danger); }
 
 /* ---------- Szenen, Einrichtung, Farbabgleich ---------- */
+/* Playlists */
+.pl-player { margin-top: var(--s4); display: grid; gap: var(--s2); }
+.pl-now { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.pl-now-name { font-weight: 600; }
+.pl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-steps .btn.active { border-color: var(--accent); color: var(--accent-2); box-shadow: inset 0 -2px 0 var(--accent); }
+.warn-text { color: var(--warn); }
+.pl-entries { list-style: none; margin: var(--s4) 0 var(--s3); padding: 0; display: grid; gap: var(--s3); }
+.pl-entry { display: grid; gap: var(--s2); padding: var(--s3); background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.pl-entry-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: var(--s2); align-items: center; }
+.pl-num { font-family: var(--mono); font-weight: 600; color: var(--accent-2); min-width: 2ch; text-align: right; }
+.pl-entry-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .8fr) auto; gap: var(--s2); align-items: center; }
+.pl-cues { display: grid; gap: 6px; }
+.pl-cue { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.pl-cue-sec { width: 84px; font-size: 13px; color: var(--muted); }
+.pl-cue select { width: auto; max-width: 100%; }
+.pl-adv { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.pl-adv select { width: auto; }
+.pl-bars { width: 80px; }
+@media (max-width: 720px) {
+  .pl-entry-main { grid-template-columns: minmax(0, 1fr); }
+}
 .scene-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s3); }
 .scene-btn { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); min-height: 92px; padding: 14px;
   border-radius: var(--radius); border: 1px solid var(--line); border-left: 6px solid var(--c); background: var(--card-2); color: var(--text);

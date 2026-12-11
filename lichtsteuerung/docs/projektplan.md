@@ -307,7 +307,7 @@ Ziel: ein komplettes DJ-Set mit vorbereitetem Lichtablauf abdecken.
 | **5 – Live & App** ✅ | `/live`-Oberfläche als PWA, Makros, Tap-Tempo, Blackout/Flash/Freeze, PIN-Schutz, neues Design | Bedienbar per Tablet/Handy, während Musik läuft |
 | | **→ Version 1 fertig. Danach neu priorisieren.** | |
 | **6 – MIDI** ✅ | MIDI-Eingang, MIDI-Learn, Pad-Verhalten, LED-Rückmeldung, Ausgang an andere Programme | Bedienung mit echten Pads und Fadern |
-| **7 – Sets Stufe 1** | Setlisten, Weiterschalten, Grundstimmung pro Set | Ganze Sets vorbereitet abfahren |
+| **7 – Sets Stufe 1** ✅ (als Playlists, Dez. 2026) | Setlisten, Weiterschalten, Grundstimmung pro Set | Ganze Sets vorbereitet abfahren |
 | **8 – Einfacher Editor + KI** | Vorlagen, vereinfachte Regler, Variieren, KI per API (Anbieter wählbar), Nachbessern per Text, optional MCP-Server | Schnelles Effektebauen, auch per KI |
 | **9 – Sets Stufe 2** | Automatische Abschnittswechsel, Regeln je Set | Set läuft weitgehend von selbst |
 | **10 – Raum-Effekte** | Effekte im Raum rechnen und über mehrere Geräte verteilen | Installation statt einzelner Lichter |

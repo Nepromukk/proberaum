@@ -19,6 +19,7 @@ async function loadPanel() {
     renderGroups();
     renderEffPads();
     renderFx();
+    renderPlaylists();
     renderPads();
     renderFaders(true);
   } catch (e) { toast("Szenen nicht geladen: " + e.message, true); }
@@ -142,6 +143,39 @@ function initEffPads() {
 }
 let padsLocalAt = 0;
 let effRows = 0;
+
+// ---------- Playlist ----------
+
+let plKey = "";
+
+function renderPlaylists() {
+  const pls = panel.playlists || [];
+  $("#plBox").hidden = !pls.length;
+  const pl = live && live.playlist;
+  const key = JSON.stringify([pls.map((p) => [p.id, p.name, p.color]), pl && [pl.id, pl.index, pl.entry, pl.next, pl.cue, pl.ended]]);
+  if (key === plKey) return;
+  plKey = key;
+  $("#plStart").innerHTML = pls.map((p) => `<button class="chip ${pl && pl.id === p.id ? "on" : ""}" data-pl="${esc(p.id)}"
+    aria-pressed="${!!(pl && pl.id === p.id)}" style="--c:${esc(p.color)}" title="Von vorn starten">${icon("play")}${esc(p.name)}</button>`).join("");
+  $("#plNow").hidden = !pl;
+  $("#plState").textContent = pl ? `· ${pl.name}` : "";
+  if (pl) {
+    $("#plNowText").innerHTML = `${pl.index + 1}/${pl.count} ${esc(pl.entry)}`
+      + `${pl.cue ? ` <span class="sub">· ${esc({ drop: "Drop", buildup: "Build-up", breakdown: "Breakdown" }[pl.cue])}</span>` : ""}`
+      + ` <span class="sub">${pl.ended ? "· Ende" : pl.next ? `· danach ${esc(pl.next)}` : ""}</span>`;
+    $("#plNext").disabled = !!pl.ended && !pl.next;
+  }
+}
+
+function initPlaylists() {
+  $("#plStart").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pl]");
+    if (b) action("playlist.start", { playlist: b.dataset.pl, index: 0 });
+  });
+  $("#plNext").addEventListener("click", () => action("playlist.next"));
+  $("#plPrev").addEventListener("click", () => action("playlist.prev"));
+  $("#plStop").addEventListener("click", () => action("playlist.stop"));
+}
 
 // ---------- Effekte aus der Bibliothek ----------
 
@@ -590,6 +624,7 @@ function initKeys() {
     else if (k === "b") action("blackout.toggle");
     else if (k === "e") action("live.freeze_toggle");
     else if (/^[1-9]$/.test(k) && panel.scenes[+k - 1]) activate(panel.scenes[+k - 1].id);
+    else if (k === "n" && live && live.playlist) action("playlist.next");
     else if (k === "/" && mode === "live" && !$("#fxBox").hidden) { e.preventDefault(); $("#fxFilter").focus(); }
   });
   document.addEventListener("keyup", (e) => {
@@ -631,6 +666,7 @@ function onLive(l) {
   serverHold["live.strobe"] = !!st.strobe;
   holdEls.forEach(paintHold);
   onLiveFx(rt);
+  renderPlaylists();
   const a = l.audio || {};
   $("#bpm").textContent = a.bpm ? Math.round(a.bpm) : "–";
   const scene = l.scene ? l.scene.active : null;
@@ -693,12 +729,14 @@ setInterval(async () => {
 }, 1000);
 on("live", onLive);
 on("ws:scenes", loadPanel);
+on("ws:playlists", loadPanel);
 on("effects-changed", loadPanel);
 initMaster();
 initButtons();
 initPads();
 initEffPads();
 initFx();
+initPlaylists();
 initKeys();
 startMode();
 loadPanel();

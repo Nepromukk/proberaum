@@ -13,6 +13,9 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ### Audio
 - **Band-Profile:** In der Karte „Frequenzbänder“ wählst du oben ein Profil und tippst „Laden“. Fertig dabei: Neurofunk/DnB, Dubstep, Hip-Hop, Rock und 80s/90s Disco, jeweils mit passenden Bändern, Rollen und Tempo-Bereich. Deine eigene Einstellung sicherst du mit „Speichern als …“. „Export“ lädt ein Profil als Datei herunter, „Import“ liest so eine Datei ein, z. B. vom anderen Rechner. Soundkarte und Vorlauf bleiben beim Laden, wie sie sind. Die fertigen Profile behalten die Quellen Bass, Mitten und Höhen, deine Effekte reagieren also weiter.
 
+### Playlists
+- **Neuer Tab „Playlists“:** Effekte nacheinander abspielen. Pro Eintrag legst du fest, was bei Breakdown, Build-up und Drop passiert: auf einen anderen Effekt wechseln oder eine Ebene draufsetzen, z. B. Strobo zum Drop. Danach geht es von selbst zurück zum Grund-Effekt. Weiter geht es per Knopf, nach einer Zahl Takten oder beim nächsten Drop. Steuern kannst du sie im Tab, in der Live-Ansicht (Taste N) und per MIDI.
+
 ### Live
 - **Effekte direkt auf dem Live-Pad:** Die Live-Ansicht hat jetzt eine Karte „Effekte“ mit der ganzen Bibliothek, nach Ordnern und mit Suche. Antippen = der Effekt läuft sofort auf dem Ziel (gewählte Gruppen, sonst alles), auch ohne Szene. Presets gibt es als kleine Knöpfe darunter. In der Pad-Ansicht schaltest du oben zwischen „Szenen“ und „Effekte“ um. Was gerade läuft, leuchtet grün.
 

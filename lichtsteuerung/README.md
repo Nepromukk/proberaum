@@ -14,6 +14,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 - [WLED-Geräte vorbereiten](#wled-geräte-vorbereiten)
 - [Latenz: so gering wie möglich](#latenz-so-gering-wie-möglich)
 - [Bedienung](#bedienung)
+- [Playlists](#playlists)
 - [Live-Ansicht](#live-ansicht)
 - [Auf Handy und Tablet](#auf-handy-und-tablet)
 - [Start mit dem Rechner](#start-mit-dem-rechner)
@@ -36,10 +37,11 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Szenen, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
 | **Segmente** | LEDs an einem WLED-Gerät in Teile aufteilen (z. B. ein Streifen über zwei Wände), jedes Teil wie ein eigenes Gerät: eigene Lage, Gruppen, Effekte. Bereiche auch aus WLED übernehmbar |
 | **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, jeder Effekt der Bibliothek direkt antippbar, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
+| **Playlists** | Effekte nacheinander abspielen. Pro Eintrag Regeln für Breakdown, Build-up und Drop: auf einen anderen Effekt wechseln oder eine Ebene draufsetzen. Weiter per Knopf, nach Takten oder beim nächsten Drop/Breakdown/Build-up |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
 
-Noch nicht drin (laut Plan später): MIDI (6), Setlisten (7), KI per API und einfacher Editor (8).
+Noch nicht drin (laut Plan später): Übergänge, die ein Frequenzband steuert, KI-Generator für ganze Playlists, KI per API und einfacher Editor (8).
 
 ## Installation
 
@@ -271,6 +273,16 @@ Gesendet wird weiter ein Bild pro WLED-Gerät, die Segmente werden vorher zusamm
 
 **Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A, Segmente teilen sich die Grenze ihres Geräts), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
 
+## Playlists
+
+Tab **Playlists**. Eine Playlist ist eine Liste von Einträgen, die nacheinander laufen. Pro Eintrag:
+
+- **Grund-Effekt** mit Ziel (alle Geräte, Gruppe oder Gerät), Preset und Überblendung beim Start (Sekunden, Beats oder Takte)
+- **Regeln pro Abschnitt:** Für Breakdown, Build-up und Drop jeweils „nichts“, „wechseln auf“ (anderer Effekt) oder „Ebene drauf“ (die Ebenen des zweiten Effekts kommen über den Grund-Effekt, die erste mit dem gewählten Mischmodus, zusammen höchstens 8 Ebenen). Dazu ein Übergang hinein und wieder heraus, 0 = harter Schnitt. Endet der Abschnitt, läuft wieder der Grund-Effekt. Die Abschnitte erkennt die Audio-Analyse (siehe Audio). Startet ein Eintrag mitten in einem Drop, gilt die Drop-Regel sofort
+- **Weiter:** nur per Knopf, nach einer Zahl Takten, oder beim nächsten Drop, Breakdown oder Build-up. Per Knopf geht es immer: im Tab Playlists, in der Live-Ansicht (Karte „Playlist“, Taste **N**) und per MIDI („Playlist: weiter/zurück“)
+
+Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automatik aus, das Licht bleibt so, wie es gerade ist. Eine Szene von Hand beendet die Playlist. „Nach dem letzten Eintrag von vorn“ macht eine Schleife daraus. Playlists liegen als JSON in `daten/playlists/` und wandern über Git mit. Live entscheidet nur das Programm nach diesen Regeln, ohne KI und ohne Internet.
+
 ## Live-Ansicht
 
 `http://<IP des Rechners>:8080/live`, oder oben rechts im Editor auf **Live**. Gedacht für den DJ am Pult: dunkel, große Knöpfe, Bedienung unten in Daumenreichweite. Auf dem Tablet quer stehen die Knöpfe rechts.
@@ -284,6 +296,7 @@ Gesendet wird weiter ein Bild pro WLED-Gerät, die Segmente werden vorher zusamm
 | Flash (halten) | alles weiß, solange der Finger drauf ist |
 | Effekt-Pads | Effekte der laufenden Szene zum direkten Auslösen (bis zu 8, eingerichtet unter Szenen → bearbeiten → „Effekt-Pads“). Sie treffen die Gruppen, die unter „Ziel“ gewählt sind, nichts gewählt = alle Geräte. **Halten**: läuft, solange der Finger drauf ist. **Umschalten**: an bis zum nächsten Tippen. **Setzen**: bleibt, bis ein anderes Pad oder eine Szene kommt. Danach läuft wieder, was die Szene dort vorgesehen hat. Master, Blackout und ausgeschaltete Gruppen gelten wie für die Szene |
 | Gruppen an/aus | Gruppe dunkel schalten bzw. wieder an, z. B. Fackeln aus. Ist ein Gerät in mehreren Gruppen, gewinnt „aus“ |
+| Playlist | Nur wenn es Playlists gibt. Antippen startet eine Playlist von vorn. Läuft eine, stehen darüber der aktuelle Eintrag, der nächste und große Knöpfe Zurück, Weiter (Taste **N**) und Anhalten |
 | Effekte | Die ganze Effekt-Bibliothek, nach Ordnern, mit Suchfeld (Taste **/**). Antippen = der Effekt läuft auf dem Ziel (Gruppen unter „Ziel“, nichts gewählt = alle Geräte) und bleibt, bis du etwas anderes antippst oder eine Szene kommt. Presets stehen als kleine Knöpfe unter dem Effekt. Laufende Effekte haben einen grünen Rand und eine grüne LED. Ohne Ziel ersetzt der Effekt alles, was vorher lief, auch ohne Szene |
 | Ziel für Flash, Strobo und Effekt-Pads | Gruppen antippen, auf die Flash, Strobo und Effekt-Pads wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
 | Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Einstellungen → Live-Ansicht |
