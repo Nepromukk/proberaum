@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 11. Dezember 2026 – Song-Log für die KI genauer · v0.4.1
+
+### Playlists
+- **KI nutzt das Song-Log besser:** Das Song-Log nennt bei jedem Band jetzt Name und Kennung (z. B. „Reese (bass)“), damit die KI „Tempo treibt“ und „Warten auf“ dem richtigen Band zuordnet. Oben steht neu eine Übersicht mit den typischen Pegeln jedes Bands in Drop, Breakdown und Build-up. Daraus liest die KI Schwellen wie „Höhen ab 60 %“ direkt ab, und die Werte sind dieselben, die live ankommen, auch nach dem Einmessen. Songs werden dafür einmal neu analysiert.
+
 ## 11. Dezember 2026 – Ebenen als Stapel · v0.4.0
 
 ### Effekte

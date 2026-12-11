@@ -154,6 +154,9 @@ def build_prompt(wish: str, library: list[dict[str, Any]], presets: dict[str, li
             "Baue die Playlist für diesen Song. Setze `detection` auf `bars` und `structure` passend zum Log "
             "(Teile mit Takten in der Reihenfolge des Songs, Takt 1 = erste Zeile). Nutze die Pegel: laute Bänder "
             "im Drop für Akzente und Übergänge (`drive`, `wait_band`), ruhige Stellen für sanfte Effekte. "
+            "Die Band-ID steht in Klammern hinter dem Namen, nur sie gilt in `drive`/`wait_band`. Die Pegel sind "
+            "dieselben Werte wie live: Schwellen für `wait_level` liest du aus „Typische Pegel je Abschnitt“ ab "
+            "(Log-Wert geteilt durch 100, z. B. knapp unter dem Ø des Bands im Drop, aber über dem im Breakdown). "
             "Meist reicht ein Eintrag mit Regeln für Breakdown, Build-up und Drop; mehrere Einträge nur, wenn sich "
             "der Song deutlich ändert (dann `advance: bars` mit passender Taktzahl).",
             "",

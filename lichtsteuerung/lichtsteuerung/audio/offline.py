@@ -21,7 +21,7 @@ import soundfile as sf
 from ..models import AudioSettings
 from .analysis import HOP, Analyzer, mono
 
-VERSION = 4
+VERSION = 5
 # Einstellungen, die das Ergebnis der Analyse verändern. Ändert sich eine, wird neu analysiert.
 ANALYSIS_KEYS = ("gain_db", "beat_hp_hz", "beat_min_confidence", "tempo_min_confidence", "bpm_min", "bpm_max", "default_bpm", "level_attack_ms", "level_release_ms",
                  "breakdown_ratio", "min_breakdown_s", "min_breakdown_unit", "drop_ratio", "drop_hold_s", "drop_hold_unit", "noise_floor_db",
@@ -145,6 +145,7 @@ def analyze_file(path: Path, settings: AudioSettings, progress: Callable[[float]
         "bars": bars,
         "states": states,
         "song": {"keys": keys, "names": {b.id: b.name for b in settings.bands} | {"volume": "Gesamt"},
+                 "level_mode": settings.level_mode,
                  "section_bands": list(settings.section_bands), "per_bar": per_bar},
     }
     cache_path(path).write_text(json.dumps(result, separators=(",", ":")), encoding="utf-8")
@@ -210,16 +211,37 @@ def song_structure(result: dict) -> list[dict]:
     return out[:16]
 
 
+SEC_LABELS = {"normal": "Normal", "breakdown": "Breakdown (ruhig)", "buildup": "Build-up", "drop": "Drop"}
+
+
 def song_log_text(result: dict, max_rows: int = 400) -> str:
-    """Kompaktes Log pro Takt für einen KI-Chat: Takt, Zeit, Abschnitt, Pegel je Band (Mittel/Spitze 0–100)."""
+    """Kompaktes Log pro Takt für einen KI-Chat: Takt, Zeit, Abschnitt, Pegel je Band (Mittel/Spitze 0–100).
+
+    Oben steht eine Zusammenfassung je Abschnitt, damit die KI Schwellen (z. B. für „Warten auf“) ablesen kann,
+    ohne alle Zeilen auszuwerten. Die Spalten nennen Name und ID der Bänder (IDs für `drive`/`wait_band`)."""
     song = result.get("song") or {}
     rows = song.get("per_bar") or []
     keys = song.get("keys", [])
     names = song.get("names", {})
+    mode = song.get("level_mode")
+    col = lambda k: f"{names.get(k, k)} ({k})"
     head = [f"Datei: {result.get('file')} · Dauer {result.get('duration', 0):.0f} s · BPM {result.get('bpm')}",
-            "Spalten: Takt | Zeit (s) | Abschnitt (Audio-Erkennung) | " + " | ".join(
-                f"{names.get(k, k)} Ø/max" for k in keys),
-            "Pegel 0–100 relativ zur Einstellung im Programm."]
+            "Pegel 0–100 = genau der Wert, den Effekte, „Tempo treibt“ und „Warten auf“ live bekommen"
+            + (" (Pegelmodus fest/eingemessen)" if mode == "fixed" else " (Pegelmodus automatisch)" if mode else "") + "."]
+    # Zusammenfassung je Abschnitt: Ø der Takt-Mittel / Ø der Takt-Spitzen
+    summary = []
+    for sec, label in SEC_LABELS.items():
+        sel = [r for r in rows if r["sec"] == sec]
+        if not sel:
+            continue
+        avg = [round(sum(r["avg"][i] for r in sel) / len(sel)) for i in range(len(keys))]
+        mx = [round(sum(r["max"][i] for r in sel) / len(sel)) for i in range(len(keys))]
+        summary.append(f"{label} | {len(sel)} | " + " | ".join(f"{a}/{m}" for a, m in zip(avg, mx)))
+    if summary:
+        head += ["", "Typische Pegel je Abschnitt (Ø/Spitze), Spalten: Abschnitt | Takte | "
+                 + " | ".join(col(k) for k in keys)] + summary + [""]
+    head.append("Pro Takt, Spalten: Takt | Zeit (s) | Abschnitt (Audio-Erkennung) | "
+                + " | ".join(f"{col(k)} Ø/max" for k in keys))
     lines = []
     step = max(1, math.ceil(len(rows) / max_rows))
     for i in range(0, len(rows), step):
