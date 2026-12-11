@@ -31,7 +31,7 @@ function entryHtml(e, open, fresh) {
   const groups = e.groups.map((g) => `<section>${g.name ? `<h4>${esc(g.name)}</h4>` : ""}<ul>${g.items.map((it) =>
     `<li>${inline(it)}${fresh && fresh.has(keyOf(e, it)) ? ` <span class="badge ok">neu</span>` : ""}</li>`).join("")}</ul></section>`).join("");
   return `<details class="news-entry" ${open ? "open" : ""}>
-    <summary><span class="news-date">${esc(e.date)}</span>${e.title ? `<span class="news-title">${esc(e.title)}</span>` : ""}</summary>
+    <summary><span class="news-date">${esc(e.date)}</span>${e.title ? `<span class="news-title">${esc(e.title)}</span>` : ""}${e.version ? `<span class="news-version mono">v${esc(e.version)}</span>` : ""}</summary>
     ${e.intro ? `<p class="muted">${inline(e.intro)}</p>` : ""}<div class="news-groups">${groups}</div></details>`;
 }
 

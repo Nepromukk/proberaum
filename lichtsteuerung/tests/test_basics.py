@@ -379,7 +379,7 @@ def test_changelog_parses_and_is_well_formed():
     sample = changelog.parse("""# Titel
 Vorwort
 <!-- - kein Punkt -->
-## 7. Dezember 2026 – Test
+## 7. Dezember 2026 – Test · v0.3.1-pre-alpha
 Einleitung
 ### Audio
 - **A:** eins
@@ -388,9 +388,18 @@ Einleitung
 ## 6. Dezember 2026
 - ohne Bereich
 """)
-    assert sample[0] == {"date": "7. Dezember 2026", "title": "Test", "intro": "Einleitung",
+    assert sample[0] == {"date": "7. Dezember 2026", "title": "Test", "version": "0.3.1-pre-alpha", "intro": "Einleitung",
                          "groups": [{"name": "Audio", "items": ["**A:** eins weiter", "zwei"]}]}
-    assert sample[1]["groups"] == [{"name": "", "items": ["ohne Bereich"]}]
+    assert sample[1]["groups"] == [{"name": "", "items": ["ohne Bereich"]}] and sample[1]["version"] is None
+
+
+def test_version_matches_changelog_and_api():
+    """Die oberste Überschrift in CHANGELOG.md trägt die aktuelle Version: beim Hochzählen beides ändern."""
+    from lichtsteuerung import __version__, changelog
+    from lichtsteuerung import version as V
+    assert changelog.load()[0]["version"] == __version__
+    info = V.info()
+    assert info["version"] == __version__ and info["label"] == f"v{__version__}"
 
 
 # ---------- Wunschliste ----------

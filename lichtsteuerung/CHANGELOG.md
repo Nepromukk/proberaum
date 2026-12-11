@@ -4,11 +4,16 @@ Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt d
 
 <!--
 Pflege: Mit jeder Änderung oben im neuesten Abschnitt einen Punkt ergänzen (neuer Tag = neuer Abschnitt).
-Aufbau: „## <Datum> – <kurze Überschrift>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
+Version: steht in lichtsteuerung/__init__.py (__version__) und am Ende der obersten Überschrift, beide gleich.
+Neue Funktionen = zweite Zahl hoch (0.3.0), nur Fehlerbehebungen = dritte Zahl (0.2.1). 0.x = vor 1.0.
+Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile
+## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile · v0.2.0
+
+### Allgemein
+- **Versionsnummer:** Oben neben „Lichtsteuerung“ (und in der Live-Ansicht) steht jetzt die Version, gerade v0.2.0. Fährst du mit der Maus darüber, siehst du den genauen Stand und das Datum. In den Neuigkeiten steht bei jedem Abschnitt, zu welcher Version er gehört.
 
 ### Audio
 - **Mithören repariert, Tempo stimmt jetzt:** Beim Mithören eines Ausgangs (Windows) hat das Programm immer dann kurze Stille eingefügt, wenn Windows den Ton ein paar Millisekunden später lieferte. Die Musik kam dadurch zerhackt an, bis zu einem Fünftel bestand aus Lücken. Deshalb blieb das Tempo bei 174 und die Sicherheit bei 0,1. Stille wird jetzt erst nach einer echten Pause von einer Viertelsekunde eingefügt.
@@ -101,7 +106,7 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Handy und Tablet:** passendes Layout, größere Knöpfe, lässt sich auf den Startbildschirm legen.
 - **Neues Design** mit eigenen Schriften und Symbolen.
 
-## 25. November 2026 – Erste Version
+## 25. November 2026 – Erste Version · v0.1.0
 
 ### Grundlage
 - **Geräte finden und direkt ansteuern:** WLED-Geräte im Netz suchen, der Rechner schickt die Bilder direkt an die Lampen. Strom- und Helligkeitsgrenze pro Gerät und Netzteil.

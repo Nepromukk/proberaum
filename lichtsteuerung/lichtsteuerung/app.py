@@ -19,6 +19,7 @@ from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
 from . import changelog
+from . import version as app_version
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
 from .library import NotInLibrary
@@ -271,6 +272,10 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             return jsonify(items=core.wishes.replace(body().get("items")))
         except ValueError as e:
             raise ConfigError(str(e)) from None
+
+    @app.get("/api/version")
+    def api_version():
+        return jsonify(app_version.info())
 
     @app.get("/api/changelog")
     def api_changelog():
