@@ -22,6 +22,7 @@ from . import changelog
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
 from .library import NotInLibrary
+from .updater import Updater
 
 log = logging.getLogger(__name__)
 
@@ -124,6 +125,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
                       PERMANENT_SESSION_LIFETIME=timedelta(days=60))
     sock = Sock(app)
     hub = Hub(core)
+    app.config["UPDATER"] = Updater()   # Tests ersetzen ihn
     access = core.access
 
     def authorized() -> bool:
@@ -641,6 +643,25 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             pass
         threading.Timer(0.5, stop).start()   # erst antworten, dann beenden
         return jsonify(result)
+
+    @app.get("/api/update")
+    def api_update_check():
+        """Gibt es auf GitHub einen neueren Stand? ?force=1 fragt sofort, sonst höchstens alle 10 Minuten."""
+        return jsonify(app.config["UPDATER"].check(force=request.args.get("force") == "1"))
+
+    @app.post("/api/update")
+    def api_update_start():
+        """Knopf „Jetzt aktualisieren“: update-windows.bat in eigenem Fenster starten.
+
+        Das Skript sichert die Daten, beendet dieses Programm, holt den neuen Stand und startet
+        wieder so, wie es vorher lief (Autostart oder Fenster)."""
+        upd = app.config["UPDATER"]
+        port = int(app.config.get("PORT") or core.settings.web.port)
+        try:
+            upd.start(port)
+        except (RuntimeError, OSError) as e:
+            raise ConfigError(f"Update ließ sich nicht starten: {e}") from None
+        return jsonify(ok=True, port=port)
 
     @app.post("/api/shutdown")
     def api_shutdown():

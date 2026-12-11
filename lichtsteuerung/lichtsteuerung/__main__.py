@@ -43,6 +43,7 @@ def cmd_serve(args) -> int:
     app, hub = create_app(core)
     server = make_server(host, port, app, threaded=True)
     app.config["SHUTDOWN"] = lambda: threading.Thread(target=server.shutdown, daemon=True).start()
+    app.config["PORT"] = port
 
     core.start()
     hub.start()
