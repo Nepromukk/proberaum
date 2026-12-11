@@ -33,7 +33,7 @@ from .models import (ROLE_SOURCES, Device, Geometry, Psu, Settings, check_segmen
                      device_max_brightness)
 from . import midi as midi_mod
 from .wishes import Wishes
-from .playlists import Playlist, PlaylistLibrary, PlaylistPlayer
+from .playlists import GENRES, Playlist, PlaylistLibrary, PlaylistPlayer
 from .playlists import parse as parse_playlist
 from . import playlist_prompt
 from .bandprofiles import BandProfiles, merged as merge_band_profile
@@ -1084,6 +1084,10 @@ class Core:
             self.player.next(bar)
         elif what == "prev":
             self.player.prev(bar)
+        elif what == "restart_song":
+            self.player.restart_song(bar)
+        elif what == "skip_segment":
+            self.player.skip_segment(bar)
         else:
             try:
                 self.player.goto(int(index or 0), bar)
@@ -1329,6 +1333,7 @@ class Core:
                            "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
                                        or f"Fader {i}"} for i in idx], "pads": pads})
         playlists = [{"id": p["id"], "name": p["name"], "color": p["color"], "count": len(p["entries"]),
+                      "genre": p["genre"], "genre_label": GENRES[p["genre"]][0],
                       "entries": [e.get("name") or self._effect_label(e["effect"]) for e in p["entries"]]}
                      for p in self.playlists.list()]
         return {"scenes": scenes, "groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect,
@@ -1441,6 +1446,14 @@ class Core:
             "index": {"type": "int", "min": 0, "max": 63}})
         def _pl_goto(index: int):
             self._player_step("goto", int(index))
+
+        @reg.register("playlist.restart_song", "Playlist: Song-Aufbau ab jetzt (Takt 1)", "button")
+        def _pl_restart_song():
+            self._player_step("restart_song")
+
+        @reg.register("playlist.skip_segment", "Playlist: nächster Song-Teil", "button")
+        def _pl_skip_segment():
+            self._player_step("skip_segment")
 
         @reg.register("playlist.stop", "Playlist anhalten (Licht bleibt)", "button")
         def _pl_stop():

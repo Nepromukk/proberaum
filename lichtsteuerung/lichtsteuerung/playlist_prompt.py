@@ -21,7 +21,8 @@ from .effects.docs import reference_markdown
 from .effects.model import Effect, compact
 from .effects.validate import EffectError, extract_json, validate_effect
 from .models import Device, Settings
-from .playlists import ADVANCE_LABELS, MAX_ENTRIES, SECTION_LABELS, Playlist, parse
+from .playlists import (ADVANCE_LABELS, GENRES, MAX_ENTRIES, MAX_SEGMENTS, SECTION_LABELS, SEGMENT_KINDS, Playlist,
+                        Segment, parse)
 
 MAX_NEW_EFFECTS = 12
 KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,30}$")
@@ -52,10 +53,16 @@ EXAMPLE = {
 def _format_doc() -> str:
     sec = ", ".join(f"`{k}` ({v})" for k, v in SECTION_LABELS.items())
     adv = ", ".join(f"`{k}` ({v})" for k, v in ADVANCE_LABELS.items())
+    genres = ", ".join(f"`{k}` ({v[0]})" for k, v in GENRES.items() if k)
+    kinds = ", ".join(f"`{k}` = {label}" + ("" if sec == "normal" else f", Regel {SECTION_LABELS[sec]}")
+                      for k, (label, sec) in SEGMENT_KINDS.items())
     return f"""Antwort: genau ein JSON-Objekt in einem ```json-Codeblock mit zwei Feldern:
 
 - `playlist`: die Playlist
   - `name` (Pflicht, höchstens 60 Zeichen), `description` (optional), `color` (#rrggbb, optional), `loop` (true = nach dem letzten Eintrag von vorn)
+  - `genre`: {genres} oder `""` (ohne Genre)
+  - `detection`: `auto` = Breakdown, Build-up und Drop erkennt die Audio-Analyse (Standard), `bars` = nach Takten laut `structure`
+  - `structure`: Song-Aufbau, gilt für jeden Eintrag ab dessen Start (höchstens {MAX_SEGMENTS} Teile). Jeder Teil: `kind` ({kinds}), `bars` (1–256), `on` (false = überspringen). Weglassen = typischer Aufbau des Genres
   - `entries`: 1 bis {MAX_ENTRIES} Einträge, die nacheinander laufen. Jeder Eintrag:
     - `name`: Track oder Notiz (optional, höchstens 60 Zeichen)
     - `effect`: Grund-Effekt. ID eines Effekts aus der Bibliothek unten ODER `key` eines neuen Effekts aus `effects`
@@ -68,7 +75,7 @@ def _format_doc() -> str:
       - `transition`: Übergang hinein und wieder heraus. Bei Drops meist `{{"fade": 0}}` (harter Schnitt)
       Endet der Abschnitt, läuft automatisch wieder der Grund-Effekt.
     - `advance`: wann es automatisch weitergeht: {adv}. Per Knopf geht es immer.
-    - `advance_bars`: nur bei `bars`, 1–512 Takte (ein Takt = 4 Beats)
+    - `advance_bars`: nur bei `bars`, 1–512 Takte (ein Takt = 4 Beats). `song` = nach der Länge von `structure`
 - `effects`: neue Effekte, die es noch nicht gibt (höchstens {MAX_NEW_EFFECTS}, leer lassen, wenn die Bibliothek reicht).
   Jeder: `key` (klein, z. B. `neu-1`, nur a–z, 0–9, - und _) und `effect` (Effekt-JSON im Format unten).
 
@@ -177,6 +184,19 @@ def read_answer(text: str, known_effects: set[str], known_presets: dict[str, set
 
     # Playlist: Verweise prüfen, Unbekanntes reparieren statt alles abzulehnen
     pl = dict(data["playlist"])
+    if "genre" in pl and pl["genre"] not in GENRES:
+        warnings.append(f"Genre „{pl.pop('genre')}“ gibt es nicht, ohne Genre")
+    if "structure" in pl:
+        try:
+            segs = [Segment.model_validate(s) for s in pl["structure"]][:MAX_SEGMENTS]
+            if not segs:
+                raise ValueError("leer")
+            pl["structure"] = [s.model_dump() for s in segs]
+        except (TypeError, ValueError):
+            warnings.append("Song-Aufbau passt nicht, Vorlage des Genres genommen")
+            pl.pop("structure")
+    if pl.get("detection") not in (None, "auto", "bars"):
+        warnings.append(f"Erkennung „{pl.pop('detection')}“ gibt es nicht, automatisch")
     entries = pl.get("entries")
     if not isinstance(entries, list) or not entries:
         raise ValueError("Die Playlist hat keine Einträge")

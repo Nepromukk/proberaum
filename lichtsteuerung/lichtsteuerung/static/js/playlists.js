@@ -4,7 +4,7 @@
 import { $, action, api, effectOptions, esc, icon, on, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
 
 const SECTIONS = [["breakdown", "Breakdown"], ["buildup", "Build-up"], ["drop", "Drop"]];
-const ADVANCE = { manual: "nur per Knopf", bars: "nach … Takten", drop: "beim nächsten Drop",
+const ADVANCE = { manual: "nur per Knopf", bars: "nach … Takten", song: "am Song-Ende", drop: "beim nächsten Drop",
   breakdown: "beim nächsten Breakdown", buildup: "beim nächsten Build-up" };
 const BLEND = { add: "Addieren", normal: "Überdecken", multiply: "Multiplizieren", mask: "Maskieren" };
 
@@ -13,6 +13,7 @@ let effects = [];
 let effectFolders = null;
 let playing = null;      // Status der laufenden Playlist
 let cur = null;          // {id, pl}
+let meta = { genres: [], segments: [], detection: {} };   // Genres mit Song-Aufbau, Arten von Song-Teilen
 
 export function initPlaylists() {
   on("tab", (name) => { if (name === "playlists") refresh(); });
@@ -28,6 +29,9 @@ export function initPlaylists() {
     const b = e.target.closest("[data-pl-start]");
     if (b) action("playlist.start", { playlist: b.dataset.plStart, index: 0 });
   });
+  $("#plList").addEventListener("change", (e) => {
+    if (e.target.id === "plGenreFilter") { genreFilter = e.target.value; renderList(); }
+  });
   $("#plPlayer").addEventListener("click", (e) => {
     const b = e.target.closest("[data-pl-do]");
     if (!b) return;
@@ -41,6 +45,7 @@ export function initPlaylists() {
   initAi();
   $("#plNew").addEventListener("click", () => edit(null, {
     name: "Neue Playlist", description: "", color: "#5b9cff", loop: false,
+    genre: genreFilter || "", detection: "auto", structure: genreStructure(genreFilter || ""),
     entries: [newEntry()],
   }));
 }
@@ -57,11 +62,13 @@ async function refresh() {
     playing = p.playing;
     effects = e.effects;
     effectFolders = e.folders;
+    if (p.meta) meta = p.meta;
     renderAiFx();
     renderList();
     renderPlayer();
     $("#plEditList").innerHTML = `<option value="">Playlist zum Bearbeiten wählen …</option>` +
-      playlists.map((x) => `<option value="${esc(x.id)}" ${cur && cur.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+      byGenre(playlists).map(([g, list]) => `<optgroup label="${esc(genreLabel(g))}">${list.map((x) =>
+        `<option value="${esc(x.id)}" ${cur && cur.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>`).join("");
     if (cur) renderEditor();
   } catch (err) { toast(err.message, true); }
 }
@@ -70,16 +77,43 @@ const srcName = (id) => ((store.state.settings.audio.bands.find((b) => b.id === 
   || { synth: "Synth", vocal: "Vocal", hihat: "Hi-Hats", volume: "Gesamtpegel" }[id] || id);
 const effName = (id) => (effects.find((e) => e.id === id) || { name: id }).name;
 
+const genreLabel = (g) => (meta.genres.find((x) => x.id === g) || { label: g || "Ohne Genre" }).label;
+const segLabel = (k) => (meta.segments.find((x) => x.id === k) || { label: k }).label;
+const segSection = (k) => (meta.segments.find((x) => x.id === k) || { section: "normal" }).section;
+const genreStructure = (g) => structuredClone((meta.genres.find((x) => x.id === g) || meta.genres.find((x) => x.id === "") || { structure: [] }).structure)
+  .map((s) => ({ ...s, on: true }));
+const songBars = (pl) => (pl.structure || []).reduce((n, s) => n + (s.on === false ? 0 : s.bars), 0);
+let genreFilter = "";    // "" = alle Genres anzeigen
+
+/** Playlists nach Genre gruppiert, in der Reihenfolge der Genres (kommt schon sortiert vom Server) */
+function byGenre(list) {
+  const out = [];
+  for (const p of list) {
+    const g = p.genre || "";
+    if (!out.length || out[out.length - 1][0] !== g) out.push([g, []]);
+    out[out.length - 1][1].push(p);
+  }
+  return out;
+}
+
 function renderList() {
-  $("#plList").innerHTML = playlists.map((p) => {
+  const used = [...new Set(playlists.map((p) => p.genre || ""))];
+  if (genreFilter && !used.includes(genreFilter)) genreFilter = "";
+  const filter = used.length > 1 ? `<div class="pl-genre-filter"><label>Genre <select id="plGenreFilter">
+      <option value="">alle</option>${meta.genres.filter((g) => used.includes(g.id)).map((g) => `<option value="${esc(g.id)}" ${g.id === genreFilter ? "selected" : ""}>${esc(g.label)}</option>`).join("")}
+    </select></label></div>` : "";
+  const shown = playlists.filter((p) => !genreFilter || (p.genre || "") === genreFilter);
+  $("#plList").innerHTML = filter + byGenre(shown).map(([g, list]) => `
+    ${used.length > 1 || g ? `<h3 class="pl-genre-head">${esc(genreLabel(g))} <span class="muted small">${list.length}</span></h3>` : ""}
+    ${list.map((p) => {
     const on = playing && playing.id === p.id;
     return `<button class="scene-btn ${on ? "active" : ""}" data-pl-start="${esc(p.id)}" style="--c:${esc(p.color)}" aria-pressed="${!!on}"
       title="Von vorn starten">
       ${on ? icon("check", "check-mark") : ""}
       <span class="scene-name">${esc(p.name)}</span>
-      <span class="scene-sub">${p.entries.length} Eintr${p.entries.length === 1 ? "ag" : "äge"}${p.loop ? " · Schleife" : ""}</span>
+      <span class="scene-sub">${p.entries.length} Eintr${p.entries.length === 1 ? "ag" : "äge"}${p.loop ? " · Schleife" : ""}${p.detection === "bars" ? ` · nach Takten (${songBars(p)})` : ""}</span>
     </button>`;
-  }).join("") || `<p class="muted">Noch keine Playlists. Unten mit „Neu“ anlegen.</p>`;
+  }).join("")}`).join("") || `<p class="muted">Noch keine Playlists. Unten mit „Neu“ anlegen.</p>`;
 }
 
 function renderPlayer() {
@@ -88,7 +122,10 @@ function renderPlayer() {
   renderList();
   if (!playing) { box.innerHTML = `<p class="muted small">Keine Playlist läuft. Antippen startet sie von vorn.</p>`; return; }
   const p = playlists.find((x) => x.id === playing.id);
-  const adv = playing.advance === "bars" ? `nach ${playing.advance_bars} Takten` : ADVANCE[playing.advance];
+  const adv = playing.advance === "bars" ? `nach ${playing.advance_bars} Takten`
+    : playing.advance === "song" ? `am Song-Ende (${playing.song_bars} Takte)` : ADVANCE[playing.advance];
+  const seg = playing.segment;
+  const songTools = playing.detection === "bars" || playing.advance === "song";
   box.innerHTML = `
     <div class="pl-now">
       <span class="led ok" aria-hidden="true"></span>
@@ -97,12 +134,16 @@ function renderPlayer() {
       ${playing.ended ? `<span class="badge">Ende</span>` : ""}
       ${playing.waiting ? `<span class="badge">wartet auf ${esc(srcName(playing.waiting))}</span>` : ""}
     </div>
+    ${songTools && seg ? `<p class="pl-seg-now"><span class="muted small">${playing.detection === "bars" ? "Teil (nach Takten)" : "Song-Aufbau"}</span>
+      <b>${esc(seg.label)}</b>${seg.index !== null ? ` <span class="mono">noch ${seg.left} T.</span>` : ""}</p>` : ""}
     <p class="muted small">Weiter ${esc(adv)}${playing.next ? `, danach: ${esc(playing.next)}` : ", das ist der letzte Eintrag"}.
       ${playing.warnings.length ? `<span class="warn-text">${esc(playing.warnings.join(" · "))}</span>` : ""}</p>
     <div class="row wrap">
       <button class="btn" data-pl-do="prev">${icon("rewind")}Zurück</button>
       <button class="btn primary" data-pl-do="next">${icon("skip-forward")}Weiter</button>
       <button class="btn" data-pl-do="stop" title="Automatik aus, das Licht bleibt wie es ist">${icon("pause")}Anhalten</button>
+      ${songTools ? `<button class="btn" data-pl-do="restart_song" title="Song-Aufbau ab jetzt neu zählen: jetzt ist Takt 1 (Effekt läuft weiter)">${icon("rotate-ccw")}Takt 1 jetzt</button>
+      <button class="btn" data-pl-do="skip_segment" title="Laufenden Teil beenden, weiter mit dem nächsten Teil">${icon("skip-forward")}Nächster Teil</button>` : ""}
     </div>
     ${p ? `<ol class="pl-steps">${p.entries.map((e, i) => `<li><button class="btn small ${i === playing.index ? "active" : ""}" data-pl-do="goto" data-index="${i}">${i + 1}. ${esc(e.name || effName(e.effect))}</button></li>`).join("")}</ol>` : ""}`;
 }
@@ -162,7 +203,7 @@ function renderEditor() {
     const c = e.cues[sec];
     const kind = c ? c.action : "";
     return `<div class="pl-cue">
-      <span class="pl-cue-sec">${label}</span>
+      <span class="pl-cue-sec">${label}${det === "bars" ? `<small>${esc(usedBy(sec).join(", ") || "kommt nicht vor")}</small>` : ""}</span>
       <select data-cue-kind="${i}:${sec}" aria-label="${label}: was passiert">
         <option value="" ${!kind ? "selected" : ""}>nichts</option>
         <option value="switch" ${kind === "switch" ? "selected" : ""}>wechseln auf</option>
@@ -174,7 +215,36 @@ function renderEditor() {
         ${transitionFields(c.transition, `c:${i}:${sec}`, "Übergang hinein und wieder heraus, 0 = harter Schnitt")}` : ""}
     </div>`;
   };
+  if (!pl.structure) pl.structure = genreStructure(pl.genre || "");
+  const det = pl.detection || "auto";
+  const usedBy = (sec) => [...new Set(pl.structure.filter((s) => s.on !== false && segSection(s.kind) === sec).map((s) => segLabel(s.kind)))];
+  const counts = {};
   box.innerHTML = `
+    <div class="pl-song">
+      <div class="pl-song-head">
+        <label>Genre<select data-pl-genre aria-label="Genre">${meta.genres.map((g) => `<option value="${esc(g.id)}" ${g.id === (pl.genre || "") ? "selected" : ""}>${esc(g.label)}</option>`).join("")}</select></label>
+        <div class="seg" role="group" aria-label="Erkennung der Song-Teile">
+          <button class="btn small" data-pl-det="auto" aria-pressed="${det === "auto"}" title="Breakdown, Build-up und Drop erkennt die Audio-Analyse">Automatisch</button>
+          <button class="btn small" data-pl-det="bars" aria-pressed="${det === "bars"}" title="Teile laufen nach Takten laut Song-Aufbau, ab Start des Eintrags">Nach Takten</button>
+        </div>
+        <span class="pl-song-total mono" id="plSongTotal">${songBars(pl)} Takte</span>
+        <button class="btn small" data-pl-struct-reset title="Song-Aufbau auf die Vorlage des Genres zurücksetzen">${icon("rotate-ccw")}Vorlage</button>
+      </div>
+      <div class="pl-segs ${det === "auto" ? "is-auto" : ""}">
+        ${pl.structure.map((s, i) => {
+    counts[s.kind] = (counts[s.kind] || 0) + 1;
+    const many = pl.structure.filter((x) => x.kind === s.kind).length > 1;
+    const name = segLabel(s.kind) + (many ? ` ${counts[s.kind]}` : "");
+    return `<div class="pl-seg ${s.on === false ? "off" : ""}" data-sec="${esc(segSection(s.kind))}">
+          <label class="pl-seg-on" title="${s.on === false ? "Einschalten" : "Abschalten, wenn der Song diesen Teil nicht hat"}"><input type="checkbox" data-seg-on="${i}" ${s.on === false ? "" : "checked"}><span>${esc(name)}</span></label>
+          <input type="number" data-seg-bars="${i}" min="1" max="256" value="${s.bars}" aria-label="${esc(name)}: Takte" ${s.on === false ? "disabled" : ""}>
+        </div>`;
+  }).join("")}
+      </div>
+      <p class="muted small">${det === "bars"
+    ? "Nach Takten: jeder Eintrag beginnt bei Takt 1 und läuft diese Teile ab. Die Regeln unten (Breakdown, Build-up, Drop) greifen im passenden Teil. Gilt für alle Einträge, abgeschaltete Teile werden übersprungen."
+    : "Automatisch: Breakdown, Build-up und Drop kommen aus der Audio-Analyse. Die Takte zählen nur für „Weiter am Song-Ende“."}</p>
+    </div>
     <div class="grid-form compact2">
       <label>Name<input data-f="name" value="${esc(pl.name)}" maxlength="60"></label>
       <label>Farbe<input type="color" data-f="color" value="${esc(pl.color)}"></label>
@@ -200,7 +270,7 @@ function renderEditor() {
         <div class="pl-cues">${SECTIONS.map((s) => cueRow(e, i, s)).join("")}</div>
         <div class="pl-adv">
           <span class="muted small">Weiter</span>
-          <select data-e-adv="${i}" aria-label="Wann es weitergeht">${Object.entries(ADVANCE).map(([k, l]) => `<option value="${k}" ${k === e.advance ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <select data-e-adv="${i}" aria-label="Wann es weitergeht">${Object.entries(ADVANCE).map(([k, l]) => `<option value="${k}" ${k === e.advance ? "selected" : ""}>${k === "song" ? `${l} (${songBars(pl)} Takte)` : l}</option>`).join("")}</select>
           ${e.advance === "bars" ? `<input type="number" data-e-bars="${i}" min="1" max="512" value="${e.advance_bars}" aria-label="Takte" class="pl-bars"> <span class="muted small">Takte</span>` : ""}
         </div>
       </li>`).join("")}
@@ -220,6 +290,19 @@ function bindEditor(box, pl) {
   const at = (v) => { const [i, sec] = v.split(":"); return [pl.entries[+i], sec]; };
   const all = (sel, ev, fn) => box.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, () => fn(el)));
   all("[data-f]", "input", (el) => { pl[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; });
+  all("[data-pl-genre]", "change", (el) => {
+    const old = JSON.stringify(genreStructure(pl.genre || "")), mine = JSON.stringify(pl.structure.map((s) => ({ ...s, on: s.on !== false })));
+    pl.genre = el.value;
+    if (old === mine || confirm(`Song-Aufbau durch die Vorlage für ${genreLabel(el.value)} ersetzen?`)) pl.structure = genreStructure(el.value);
+    renderEditor();
+  });
+  all("[data-pl-det]", "click", (el) => { pl.detection = el.dataset.plDet; renderEditor(); });
+  all("[data-pl-struct-reset]", "click", () => { pl.structure = genreStructure(pl.genre || ""); renderEditor(); });
+  all("[data-seg-on]", "change", (el) => { pl.structure[+el.dataset.segOn].on = el.checked; renderEditor(); });
+  all("[data-seg-bars]", "input", (el) => {
+    pl.structure[+el.dataset.segBars].bars = Math.min(256, Math.max(1, parseInt(el.value, 10) || 1));
+    $("#plSongTotal").textContent = `${songBars(pl)} Takte`;
+  });
   all("[data-e-name]", "input", (el) => { pl.entries[+el.dataset.eName].name = el.value; });
   all("[data-e-target]", "change", (el) => { pl.entries[+el.dataset.eTarget].target = el.value; });
   all("[data-e-effect]", "change", (el) => { const e = pl.entries[+el.dataset.eEffect]; e.effect = el.value; delete e.preset; renderEditor(); });

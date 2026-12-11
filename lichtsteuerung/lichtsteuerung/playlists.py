@@ -7,6 +7,11 @@ oder eine Ebene über den Grund-Effekt legen. Endet der Abschnitt, läuft wieder
 Weiter zum nächsten Eintrag geht es per Knopf (Live-Ansicht, Pad, MIDI) und je Eintrag optional
 automatisch: nach einer Zahl Takten oder beim nächsten Drop, Breakdown oder Build-up.
 
+Woher der Abschnitt kommt, stellt jede Playlist ein (detection): "auto" nimmt die Audio-Analyse,
+"bars" zählt Takte ab dem Start des Eintrags und folgt dem Song-Aufbau der Playlist (structure: Intro,
+Build-up, Drop … mit Taktzahl, einzeln abschaltbar). Der Aufbau gilt für alle Einträge, die Vorlage
+dafür kommt aus dem Genre der Playlist.
+
 Live entscheidet nur das Programm selbst nach diesen Regeln, ohne KI und ohne Internet. Der Spieler
 (PlaylistPlayer) bekommt die Position in Takten und den Abschnitt der Audio-Analyse von außen und
 meldet Zuweisungen über eine Funktion zurück. So ist er ohne Audio und ohne Engine testbar.
@@ -17,7 +22,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .datastore import DataStore
 from .effects.model import Blend, Effect
@@ -26,8 +31,41 @@ from .timing import TimeUnit, to_seconds
 
 SECTIONS: tuple[str, ...] = ("breakdown", "buildup", "drop")
 SECTION_LABELS = {"breakdown": "Breakdown", "buildup": "Build-up", "drop": "Drop"}
-ADVANCE_LABELS = {"manual": "nur per Knopf", "bars": "nach Takten", "drop": "beim nächsten Drop",
-                  "breakdown": "beim nächsten Breakdown", "buildup": "beim nächsten Build-up"}
+ADVANCE_LABELS = {"manual": "nur per Knopf", "bars": "nach Takten", "song": "am Song-Ende (Aufbau)",
+                  "drop": "beim nächsten Drop", "breakdown": "beim nächsten Breakdown",
+                  "buildup": "beim nächsten Build-up"}
+DETECTION_LABELS = {"auto": "automatisch (Audio-Erkennung)", "bars": "manuell nach Takten (Song-Aufbau)"}
+
+# Song-Teile: Name und welcher Abschnitt (welche Regel) dabei gilt. "normal" = Grund-Effekt.
+SEGMENT_KINDS: dict[str, tuple[str, str]] = {
+    "intro": ("Intro", "normal"),
+    "strophe": ("Strophe", "normal"),
+    "refrain": ("Refrain", "drop"),
+    "buildup": ("Build-up", "buildup"),
+    "drop": ("Drop", "drop"),
+    "breakdown": ("Breakdown", "breakdown"),
+    "bridge": ("Bridge", "breakdown"),
+    "solo": ("Solo", "drop"),
+    "outro": ("Outro", "normal"),
+}
+SegmentKind = Literal["intro", "strophe", "refrain", "buildup", "drop", "breakdown", "bridge", "solo", "outro"]
+MAX_SEGMENTS = 16
+
+# Genres in der Reihenfolge der Liste, mit typischem Song-Aufbau (Taktzahlen als Vorlage).
+GENRES: dict[str, tuple[str, list[tuple[str, int]]]] = {
+    "neurofunk": ("Neurofunk / DnB", [("intro", 32), ("buildup", 16), ("drop", 32), ("breakdown", 32),
+                                       ("buildup", 16), ("drop", 32), ("outro", 32)]),
+    "dubstep": ("Dubstep", [("intro", 16), ("buildup", 8), ("drop", 16), ("breakdown", 16),
+                            ("buildup", 8), ("drop", 16), ("outro", 16)]),
+    "hiphop": ("Hip-Hop", [("intro", 8), ("strophe", 16), ("refrain", 8), ("strophe", 16), ("refrain", 8),
+                           ("bridge", 8), ("refrain", 8), ("outro", 8)]),
+    "rock": ("Rock", [("intro", 8), ("strophe", 16), ("refrain", 8), ("strophe", 16), ("refrain", 8),
+                      ("solo", 8), ("refrain", 8), ("outro", 8)]),
+    "disco": ("80s/90s Disco", [("intro", 16), ("strophe", 16), ("refrain", 16), ("breakdown", 16),
+                                ("refrain", 16), ("outro", 16)]),
+    "": ("Ohne Genre", [("intro", 16), ("buildup", 8), ("drop", 16), ("breakdown", 16), ("outro", 16)]),
+}
+Genre = Literal["neurofunk", "dubstep", "hiphop", "rock", "disco", ""]
 MAX_ENTRIES = 64
 MAX_LAYERS = 8
 
@@ -76,9 +114,34 @@ class PlaylistEntry(_Strict):
     transition: Transition = Field(default_factory=Transition, description="Übergang beim Start des Eintrags")
     cues: dict[Literal["breakdown", "buildup", "drop"], Cue] = Field(
         default_factory=dict, description="Regeln pro Abschnitt der Musik")
-    advance: Literal["manual", "bars", "drop", "breakdown", "buildup"] = Field(
+    advance: Literal["manual", "bars", "song", "drop", "breakdown", "buildup"] = Field(
         "manual", description="Wann es automatisch weitergeht (per Knopf geht es immer)")
     advance_bars: int = Field(32, ge=1, le=512, description="Nur bei advance = bars: nach so vielen Takten weiter")
+
+
+class Segment(_Strict):
+    """Ein Teil im Song-Aufbau: Art, Länge in Takten, an/aus (aus = dieser Song hat den Teil nicht)."""
+
+    kind: SegmentKind = Field(description="intro, strophe, refrain, buildup, drop, breakdown, bridge, solo, outro")
+    bars: int = Field(16, ge=1, le=256, description="Länge in Takten")
+    on: bool = Field(True, description="false = Teil überspringen")
+
+
+def default_structure(genre: str = "") -> list[Segment]:
+    return [Segment(kind=k, bars=b) for k, b in GENRES.get(genre, GENRES[""])[1]]
+
+
+def segment_at(structure: list[Segment], offset: float) -> tuple[int, Segment, float] | None:
+    """Teil an der Position offset (Takte seit Song-Start): (Index, Teil, Takte bis zum Ende des Teils).
+    None = nach dem letzten Teil."""
+    pos = 0.0
+    for i, s in enumerate(structure):
+        if not s.on:
+            continue
+        if offset < pos + s.bars - 1e-6:
+            return i, s, pos + s.bars - offset
+        pos += s.bars
+    return None
 
 
 class Playlist(_Strict):
@@ -87,7 +150,24 @@ class Playlist(_Strict):
     description: str = Field("", max_length=300)
     color: str = Field("#5b9cff", pattern=r"^#[0-9a-fA-F]{6}$")
     loop: bool = Field(False, description="Nach dem letzten Eintrag wieder von vorn")
+    genre: Genre = Field("", description="Musikrichtung: sortiert die Liste und gibt die Vorlage für den Song-Aufbau")
+    detection: Literal["auto", "bars"] = Field(
+        "auto", description="auto = Abschnitte aus der Audio-Analyse, bars = nach Takten laut Song-Aufbau")
+    structure: list[Segment] = Field(default_factory=default_structure, max_length=MAX_SEGMENTS,
+                                     description="Song-Aufbau, gilt für alle Einträge (Takte ab Start des Eintrags)")
     entries: list[PlaylistEntry] = Field(min_length=1, max_length=MAX_ENTRIES)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _structure_from_genre(cls, data: Any) -> Any:
+        """Ohne Song-Aufbau gilt die Vorlage des Genres."""
+        if isinstance(data, dict) and "structure" not in data and data.get("genre") in GENRES:
+            data = {**data, "structure": [{"kind": k, "bars": b} for k, b in GENRES[data["genre"]][1]]}
+        return data
+
+    def song_bars(self) -> int:
+        """Länge eines Songs laut Aufbau (nur eingeschaltete Teile)."""
+        return sum(s.bars for s in self.structure if s.on)
 
     def effect_refs(self) -> list[tuple[str, str | None]]:
         out = []
@@ -121,8 +201,10 @@ class PlaylistLibrary(Library[Playlist]):
         super().__init__(store, parse, lambda p: p.model_dump(mode="json", exclude_none=True))
 
     def list(self) -> list[dict[str, Any]]:
+        """Nach Genre (Reihenfolge wie GENRES, ohne Genre zuletzt), darin nach Name."""
+        order = {g: i for i, g in enumerate(GENRES)}
         return [{"id": k, **p.model_dump(mode="json", exclude_none=True)}
-                for k, p in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower())]
+                for k, p in sorted(self._cache.items(), key=lambda kv: (order[kv[1].genre], kv[1].name.lower()))]
 
 
 # ---------- Abspielen ----------
@@ -230,11 +312,17 @@ class PlaylistPlayer:
                     self._apply_current(t)
                     return True
             entry = self.playlist.entries[self.index]
+            if self.playlist.detection == "bars":
+                section = self._bar_section(bar)
             prev, self._section = self._section, section
             entered = section != prev
             # Automatisch weiter?
-            if not self.ended:
-                if entry.advance == "bars" and self._start_bar is not None and bar - self._start_bar >= entry.advance_bars - 1e-6:
+            if not self.ended and self._start_bar is not None:
+                done = bar - self._start_bar
+                if entry.advance == "bars" and done >= entry.advance_bars - 1e-6:
+                    self.next(bar)
+                    return True
+                if entry.advance == "song" and done >= max(1, self.playlist.song_bars()) - 1e-6:
                     self.next(bar)
                     return True
                 if entry.advance == section and entered:
@@ -250,7 +338,28 @@ class PlaylistPlayer:
                 return True
             return False
 
+    def restart_song(self, bar: float) -> None:
+        """Song-Aufbau ab jetzt neu zählen (Takt 1 = jetzt), ohne den Effekt neu zu starten."""
+        with self._lock:
+            if self.playlist is not None:
+                self._start_bar = bar
+
+    def skip_segment(self, bar: float) -> None:
+        """Den laufenden Teil des Song-Aufbaus jetzt beenden: es geht mit dem nächsten Teil weiter."""
+        with self._lock:
+            if self.playlist is None or self._start_bar is None:
+                return
+            seg = segment_at(self.playlist.structure, bar - self._start_bar)
+            if seg is not None:
+                self._start_bar -= seg[2]
+
     # ---------- intern ----------
+
+    def _bar_section(self, bar: float) -> str:
+        if self._start_bar is None:
+            return "normal"
+        seg = segment_at(self.playlist.structure, bar - self._start_bar)
+        return SEGMENT_KINDS[seg[1].kind][1] if seg else "normal"
 
     def _seconds(self, t: Transition) -> float:
         return to_seconds(t.fade, t.unit, self._bpm())
@@ -261,6 +370,8 @@ class PlaylistPlayer:
         self._bar = bar
         self.ended = False
         entry = self.playlist.entries[index]
+        if self.playlist.detection == "bars":
+            self._section = self._bar_section(bar)
         self._applied = self._section if self._section in entry.cues else None
         self._transition(entry.transition)
 
@@ -302,4 +413,20 @@ class PlaylistPlayer:
                     "next": None if nxt is None else (entries[nxt].name or self._label(entries[nxt].effect)),
                     "cue": self._applied, "advance": e.advance, "advance_bars": e.advance_bars,
                     "start_bar": self._start_bar, "ended": self.ended, "warnings": list(self.warnings),
-                    "waiting": self._pending[0].wait_band if self._pending else None}
+                    "waiting": self._pending[0].wait_band if self._pending else None,
+                    "detection": self.playlist.detection, "song_bars": self.playlist.song_bars(),
+                    "segment": self._segment_status()}
+
+    def _segment_status(self) -> dict[str, Any] | None:
+        """Teil des Song-Aufbaus an der aktuellen Position (für die Anzeige)."""
+        if self._start_bar is None:
+            return None
+        structure = self.playlist.structure
+        seg = segment_at(structure, self._bar - self._start_bar)
+        if seg is None:
+            return {"index": None, "label": "Song-Ende", "left": 0}
+        i, s, left = seg
+        n = sum(1 for x in structure[:i + 1] if x.kind == s.kind and x.on)
+        many = sum(1 for x in structure if x.kind == s.kind and x.on) > 1
+        label = SEGMENT_KINDS[s.kind][0] + (f" {n}" if many else "")
+        return {"index": i, "label": label, "kind": s.kind, "left": int(left + 0.999)}

@@ -55,6 +55,11 @@
         <button class="live-btn pl-next" id="plNext"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#skip-forward"></use></svg><span>Weiter</span></button>
         <button class="live-btn" id="plStop" title="Automatik aus, das Licht bleibt"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#pause"></use></svg><span>Anhalten</span></button>
       </div>
+      <div class="live-pl-song" id="plSong" hidden>
+        <span class="live-pl-seg" id="plSeg"></span>
+        <button class="live-btn" id="plRestartSong" title="Song-Aufbau ab jetzt neu zählen, der Effekt läuft weiter"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rotate-ccw"></use></svg><span>Takt 1 jetzt</span></button>
+        <button class="live-btn" id="plSkipSeg" title="Laufenden Teil beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#skip-forward"></use></svg><span>Nächster Teil</span></button>
+      </div>
     </div>
     <div class="chips live-chips" id="plStart"></div>
   </section>

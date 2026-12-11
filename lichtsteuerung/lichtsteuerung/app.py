@@ -22,6 +22,7 @@ from . import changelog
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
 from .library import NotInLibrary
+from .playlists import DETECTION_LABELS, GENRES, SEGMENT_KINDS
 from .updater import Updater
 
 log = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ LIVE_ACTIONS = frozenset({
     "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle", "live.hold_groups",
     "group.set", "group.toggle", "live.effect",
     "playlist.start", "playlist.next", "playlist.prev", "playlist.goto", "playlist.stop",
+    "playlist.restart_song", "playlist.skip_segment",
 })
 OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/ws"})
 
@@ -475,7 +477,12 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.get("/api/playlists")
     def api_playlists():
-        return jsonify(playlists=core.playlists.list(), errors=core.playlists.errors, playing=core.player.status())
+        meta = {"genres": [{"id": g, "label": label, "structure": [{"kind": k, "bars": b} for k, b in s]}
+                           for g, (label, s) in GENRES.items()],
+                "segments": [{"id": k, "label": label, "section": sec} for k, (label, sec) in SEGMENT_KINDS.items()],
+                "detection": DETECTION_LABELS}
+        return jsonify(playlists=core.playlists.list(), errors=core.playlists.errors, playing=core.player.status(),
+                       meta=meta)
 
     @app.post("/api/playlists")
     def api_playlist_create():
