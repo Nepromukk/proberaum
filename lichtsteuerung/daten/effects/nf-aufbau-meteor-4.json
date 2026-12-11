@@ -1,0 +1,60 @@
+{
+  "name": "NF Aufbau Meteor",
+  "description": "Ein violetter Meteor beschleunigt mit dem Build-up und blitzt auf Snare-Treffern. Ein eisblauer Meteor läuft gegenläufig und folgt den Hi-Hats.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "meteor",
+      "blend": "add",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "attack": 0.3,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.4,
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.4,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "color": "#6040ff",
+      "size": 0.06,
+      "decay": 0.12
+    },
+    {
+      "generator": "meteor",
+      "blend": "add",
+      "opacity": 0.3,
+      "direction": "backward",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "hihat",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "color": "#7090ff",
+      "size": 0.04,
+      "decay": 0.2,
+      "speed": 0.8
+    }
+  ]
+}

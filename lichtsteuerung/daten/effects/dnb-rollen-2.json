@@ -1,0 +1,79 @@
+{
+  "name": "DnB Rollen",
+  "description": "Für die rollenden Teile nach den Drops, ohne Strobo: Blaue Wellen folgen dem Sub, violette dem Reese, gegenläufig. Snare-Treffer setzen einen kurzen Blitz.",
+  "tags": [
+    "Neurofunk",
+    "Rollen",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#030314",
+        "#0a0a30"
+      ],
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.35,
+          "attack": 0.02,
+          "release": 0.35
+        }
+      ],
+      "color": "#2040ff",
+      "waves": 3.0,
+      "speed": 0.4,
+      "width": 0.3
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "attack": 0.02
+        }
+      ],
+      "color": "#8020e0",
+      "waves": 2.0,
+      "speed": -0.3,
+      "width": 0.3
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.35,
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.35,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#3a1cc0"
+      ]
+    }
+  ]
+}

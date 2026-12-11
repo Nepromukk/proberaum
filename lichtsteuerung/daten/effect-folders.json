@@ -84,6 +84,72 @@
         "nf-drop-rot-2",
         "nf-drop-flut-2"
       ]
+    },
+    {
+      "id": "b2e8433d",
+      "name": "KI · Neurofunk – Dunkelblau/Lila",
+      "items": [
+        "nf-schimmer-4",
+        "nf-nebel-3",
+        "nf-wellen-3",
+        "nf-breakdown-3",
+        "nf-aufbau-lauf-3",
+        "nf-aufbau-theater-3",
+        "nf-aufbau-meteor-3",
+        "nf-drop-strobo-3",
+        "nf-drop-streifen-4",
+        "nf-drop-rot-3",
+        "nf-drop-flut-3"
+      ]
+    },
+    {
+      "id": "91f60321",
+      "name": "KI · Neurofunk – Dunkelblau/Lila",
+      "items": [
+        "nf-schimmer-5",
+        "nf-nebel-4",
+        "nf-wellen-4",
+        "nf-breakdown-4",
+        "nf-aufbau-lauf-4",
+        "nf-aufbau-theater-4",
+        "nf-aufbau-meteor-4",
+        "nf-drop-strobo-4",
+        "nf-drop-streifen-5",
+        "nf-drop-rot-4",
+        "nf-drop-flut-4"
+      ]
+    },
+    {
+      "id": "c3987fc3",
+      "name": "KI · Neurofunk – Trackaufbau",
+      "items": [
+        "dnb-intro-atmo",
+        "dnb-intro-groove",
+        "dnb-aufbau-1",
+        "dnb-aufbau-2",
+        "dnb-drop-1-farbstrobo",
+        "dnb-drop-1-streifen",
+        "dnb-rollen",
+        "dnb-breakdown",
+        "dnb-drop-2-rot",
+        "dnb-drop-2-flut"
+      ]
+    },
+    {
+      "id": "844408a6",
+      "name": "KI · Prolix – Choke Hold (64-96-32-96-16",
+      "items": [
+        "dnb-intro-atmo-2",
+        "dnb-intro-groove-2",
+        "dnb-aufbau-1-8-takte",
+        "dnb-aufbau-2-8-takte",
+        "dnb-drop-1-farbstrobo-2",
+        "dnb-drop-1-streifen-2",
+        "dnb-rollen-2",
+        "dnb-breakdown-2",
+        "dnb-drop-2-rot-2",
+        "dnb-drop-2-flut-2"
+      ]
     }
   ]
 }

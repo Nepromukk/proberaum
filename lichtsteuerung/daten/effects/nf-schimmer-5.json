@@ -1,0 +1,75 @@
+{
+  "name": "NF Schimmer",
+  "description": "Dunkelblau-lila Verlauf, der langsam über die Röhren zieht. Der Reese hellt die Wellen auf und lässt den Verlauf etwas schneller fließen, jede Kick setzt einen kurzen violetten Puls.",
+  "tags": [
+    "Neurofunk",
+    "Grundstimmung",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "mods": [
+        {
+          "param": "speed",
+          "source": "bass",
+          "amount": 0.05,
+          "attack": 1.0,
+          "release": 2.0
+        }
+      ],
+      "colors": [
+        "#04041a",
+        "#14084a",
+        "#0a1a5c",
+        "#2a0a5a"
+      ],
+      "repeat": 1.5,
+      "speed": 0.06,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.4
+        }
+      ],
+      "color": "#3a20c0",
+      "waves": 2.0,
+      "speed": 0.25,
+      "width": 0.35
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.6,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2a14a0"
+      ]
+    }
+  ]
+}

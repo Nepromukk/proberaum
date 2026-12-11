@@ -1,0 +1,92 @@
+{
+  "name": "DnB Drop 1 Streifen",
+  "description": "Zweite Hälfte von Drop 1: Strobo-Streifen in Blau, Eisblau und Violett im Sechzehnteltakt, die Höhen machen sie heller. Jeder Snare-Treffer gibt einen magentafarbenen Vollblitz, jede Kick einen tiefblauen Puls.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#06001e",
+        "#140040"
+      ],
+      "speed": 0.1,
+      "wrap": true
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.6,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2010a0"
+      ]
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.4,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "high",
+          "amount": 0.4,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#2060ff",
+        "#6080ff",
+        "#9030ff"
+      ],
+      "speed": 16.0,
+      "duration": 0.035,
+      "count": 5,
+      "width": 0.08,
+      "blur": 0.3
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.8,
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.8,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#c010d0"
+      ]
+    }
+  ]
+}

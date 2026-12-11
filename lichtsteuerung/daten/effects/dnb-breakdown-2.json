@@ -1,0 +1,58 @@
+{
+  "name": "DnB Breakdown",
+  "description": "Ruhig und tief: dunkles Blau-Lila, eine Welle atmet langsam mit den Mitten, die Höhen setzen vereinzelt kalte Funken.",
+  "tags": [
+    "Neurofunk",
+    "Breakdown",
+    "ruhig"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#020210",
+        "#0a0a28",
+        "#140a38"
+      ],
+      "speed": 0.03,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.25,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.3,
+          "attack": 0.2,
+          "release": 1.0
+        }
+      ],
+      "color": "#2010a0",
+      "waves": 0.0,
+      "speed": 0.15
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "high",
+          "amount": 0.06,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#6070ff",
+        "#a070ff",
+        "#c0c8ff"
+      ],
+      "density": 0.015,
+      "speed": 0.5,
+      "sharpness": 4.0
+    }
+  ]
+}

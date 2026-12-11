@@ -1,0 +1,98 @@
+{
+  "name": "DnB Aufbau 1 (8 Takte)",
+  "description": "Build-up vor Drop 1, vollständiger Effekt: Dunkelblau-Lila mit Kick-Puls, darüber zwei violette Läufer, die über 8 Takte gleichmäßig schneller und heller werden. Snare-Treffer und Snare-Rolls blitzen auf.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#04041a",
+        "#14084a",
+        "#0a1a5c",
+        "#2a0a5a"
+      ],
+      "repeat": 1.5,
+      "speed": 0.06,
+      "wrap": true
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.4,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2a14a0"
+      ]
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "lfo",
+          "amount": 0.3,
+          "attack": 0.0,
+          "release": 0.05,
+          "sync": "8",
+          "shape": "saw"
+        },
+        {
+          "param": "opacity",
+          "source": "lfo",
+          "attack": 0.0,
+          "release": 0.05,
+          "sync": "8",
+          "shape": "saw"
+        }
+      ],
+      "color": "#5a30ff",
+      "count": 2,
+      "tail": 0.8,
+      "speed": 0.4
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.5,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#4a28e0"
+      ]
+    }
+  ]
+}

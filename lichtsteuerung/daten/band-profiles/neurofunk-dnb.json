@@ -1,0 +1,78 @@
+{
+  "name": "Neurofunk / DnB",
+  "description": "174 BPM. Sub (bis 80 Hz) trägt Kick und Sub-Bass und erkennt Breakdown und Drop. Reese-Grundtöne im Bass-Band, das Reese-Knurren in den Mitten (beide als Synth). Snare-Band deckt den ganzen Snap ab.",
+  "audio": {
+    "bands": [
+      {
+        "id": "sub",
+        "name": "Sub",
+        "lo_hz": 25,
+        "hi_hz": 80,
+        "lo_db": -45,
+        "hi_db": -12
+      },
+      {
+        "id": "bass",
+        "name": "Reese",
+        "lo_hz": 80,
+        "hi_hz": 300,
+        "lo_db": -45,
+        "hi_db": -15
+      },
+      {
+        "id": "mid",
+        "name": "Mitten",
+        "lo_hz": 300,
+        "hi_hz": 1500,
+        "lo_db": -50,
+        "hi_db": -20
+      },
+      {
+        "id": "snare",
+        "name": "Snare",
+        "lo_hz": 1500,
+        "hi_hz": 5000,
+        "lo_db": -55,
+        "hi_db": -25
+      },
+      {
+        "id": "high",
+        "name": "Höhen",
+        "lo_hz": 5000,
+        "hi_hz": 14000,
+        "lo_db": -55,
+        "hi_db": -25
+      }
+    ],
+    "section_bands": [
+      "sub"
+    ],
+    "buildup_bands": [
+      "mid",
+      "snare",
+      "high"
+    ],
+    "synth_bands": [
+      "bass",
+      "mid"
+    ],
+    "vocal_bands": [
+      "mid"
+    ],
+    "hihat_bands": [
+      "high"
+    ],
+    "breakdown_ratio": 0.35,
+    "min_breakdown_s": 4,
+    "min_breakdown_unit": "bars",
+    "drop_ratio": 0.6,
+    "drop_hold_s": 16,
+    "drop_hold_unit": "bars",
+    "beat_hp_hz": 1000,
+    "bpm_min": 160,
+    "bpm_max": 185,
+    "default_bpm": 174,
+    "level_attack_ms": 5,
+    "level_release_ms": 120
+  }
+}

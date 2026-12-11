@@ -1,0 +1,59 @@
+{
+  "name": "DnB Aufbau 1",
+  "description": "Ebene für den ersten Build-up: zwei violette Läufer, die mit dem Build-up schneller und heller werden. Jeder Snare-Treffer blitzt auf, Snare-Rolls werden sichtbar.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.4,
+          "attack": 0.5,
+          "release": 0.5
+        }
+      ],
+      "color": "#5a30ff",
+      "count": 2,
+      "tail": 0.8,
+      "speed": 0.4
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.5,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#4a28e0"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "DnB Intro Atmo",
+  "description": "Für den Anfang des Intros: sehr ruhiges Dunkelblau-Lila, eine Welle atmet langsam mit den Mitten (Pads, Atmo).",
+  "tags": [
+    "Neurofunk",
+    "Intro",
+    "ruhig",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#03020f",
+        "#0c0632",
+        "#08103a",
+        "#160840"
+      ],
+      "repeat": 1.5,
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.15,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.25,
+          "attack": 0.3,
+          "release": 1.5
+        }
+      ],
+      "color": "#2a18a0",
+      "waves": 1.5,
+      "speed": 0.15,
+      "width": 0.4
+    }
+  ]
+}

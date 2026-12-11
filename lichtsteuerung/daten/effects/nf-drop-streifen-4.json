@@ -1,0 +1,82 @@
+{
+  "name": "NF Drop Streifen",
+  "description": "Farbige Strobo-Streifen in Blau, Cyan und Violett im 16tel-Takt, die Höhen treiben sie. Magentafarbener Vollblitz auf jede Snare, der Sub lässt die Röhren glühen.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#06001e",
+        "#140040"
+      ],
+      "speed": 0.1,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "attack": 0.005,
+          "release": 0.25
+        }
+      ],
+      "color": "#2010a0",
+      "waves": 0.0,
+      "speed": 1.0
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.6,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "high",
+          "amount": 0.4,
+          "attack": 0.005,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#2060ff",
+        "#20d0ff",
+        "#9030ff"
+      ],
+      "speed": 16.0,
+      "duration": 0.04,
+      "count": 5,
+      "width": 0.08,
+      "blur": 0.3
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.8,
+          "attack": 0.003,
+          "release": 0.12
+        }
+      ],
+      "colors": [
+        "#c010d0"
+      ],
+      "speed": 2.0,
+      "duration": 0.05,
+      "random": false
+    }
+  ]
+}
