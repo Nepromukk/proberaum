@@ -153,7 +153,7 @@ function renderPlaylists() {
   $("#plBox").hidden = !pls.length;
   const pl = live && live.playlist;
   const seg = pl && pl.segment;
-  const key = JSON.stringify([pls.map((p) => [p.id, p.name, p.color, p.genre]), pl && [pl.id, pl.index, pl.entry, pl.next, pl.cue, pl.ended,
+  const key = JSON.stringify([pls.map((p) => [p.id, p.name, p.color, p.genre]), pl && [pl.id, pl.index, pl.entry, pl.variant && pl.variant.n, pl.next, pl.cue, pl.ended,
     pl.detection, pl.advance, seg && [seg.label, seg.left]]]);
   if (key === plKey) return;
   plKey = key;
@@ -168,7 +168,7 @@ function renderPlaylists() {
   $("#plNow").hidden = !pl;
   $("#plState").textContent = pl ? `· ${pl.name}` : "";
   if (pl) {
-    $("#plNowText").innerHTML = `${pl.index + 1}/${pl.count} ${esc(pl.entry)}`
+    $("#plNowText").innerHTML = `${pl.index + 1}/${pl.count} ${esc(pl.entry)}${pl.variant ? ` · ${pl.variant.n}/${pl.variant.of}` : ""}`
       + `${pl.cue ? ` <span class="sub">· ${esc({ drop: "Drop", buildup: "Build-up", breakdown: "Breakdown" }[pl.cue])}</span>` : ""}`
       + ` <span class="sub">${pl.ended ? "· Ende" : pl.next ? `· danach ${esc(pl.next)}` : ""}</span>`;
     $("#plNext").disabled = !!pl.ended && !pl.next;
