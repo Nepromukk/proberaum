@@ -105,6 +105,13 @@ export async function initEffects() {
     if (cur && cur.id) cur.preset ? openPreset(cur.id, cur.preset, true) : openEffect(cur.id, true);
   });
   $("#fxLive").addEventListener("click", goLive);
+  initPanes();
+  initMenu();
+  document.addEventListener("keydown", (e) => {
+    if (!active || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
+    e.preventDefault();
+    if (cur && isDirty()) save(false);
+  });
   $("#fxLiveEdit").addEventListener("change", (e) => {
     liveEdit = e.target.checked;
     if (liveEdit) { pushLive(); toast("Änderungen gehen jetzt direkt auf die Lampen"); }
@@ -494,7 +501,12 @@ const pushLive = debounce(async () => {
 }, 120);
 
 function changed(send = true) {
-  $("#fxTitle").textContent = (cur.effect.name || "Effekt") + (isDirty() ? " •" : "");
+  const dirty = isDirty();
+  $("#fxTitle").textContent = cur.effect.name || "Effekt";
+  $("#fxDirty").hidden = !dirty;
+  $("#fxBar").classList.toggle("is-dirty", dirty);
+  const n = cur.effect.layers.length;
+  $("#fxLayerCount").textContent = n ? String(n) : "";
   renderLiveBadge();
   $("#fxSave").disabled = !isDirty();
   $("#fxRevert").disabled = !cur.id || !isDirty();
@@ -582,8 +594,8 @@ function renderEditor() {
   const head = $("#fxEffectFields");
   head.innerHTML = "";
   const F = catalog.effect;
-  head.append(
-    fieldControl("name", F.name, e.name, (v) => { e.name = v; changed(); }),
+  head.append(fieldControl("name", F.name, e.name, (v) => { e.name = v; changed(); }));
+  $("#fxQuickFields").replaceChildren(
     fieldControl("brightness", F.brightness, e.brightness, (v) => { e.brightness = v; changed(); }),
     fieldControl("speed", F.speed, e.speed, (v) => { e.speed = v; changed(); }),
   );
@@ -766,4 +778,30 @@ async function importText(text) {
     showWarnings(r.warnings);
     toast(r.warnings.length ? `Übernommen, ${r.warnings.length} Korrekturen (siehe Hinweise)` : "Übernommen, siehe Vorschau");
   } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Bereiche (Ebenen | Info | Mit KI) und ⋯-Menü ----------
+
+function showPane(name) {
+  if (!$(`[data-pane="${name}"]`)) name = "layers";
+  $$("[data-fxpane]").forEach((b) => {
+    const on = b.dataset.fxpane === name;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  $$(".fx-pane").forEach((p) => { p.hidden = p.dataset.pane !== name; });
+  savePref("fx.pane", name);
+}
+
+function initPanes() {
+  $$("[data-fxpane]").forEach((b) => b.addEventListener("click", () => showPane(b.dataset.fxpane)));
+  showPane(loadPref("fx.pane", "layers"));
+}
+
+function initMenu() {
+  const menu = $("#fxMenu");
+  // Nach einer Wahl und bei Klick daneben wieder zu
+  menu.addEventListener("click", (e) => { if (e.target.closest("[role=menuitem]")) menu.open = false; });
+  document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { menu.open = false; $("summary", menu).focus(); } });
 }

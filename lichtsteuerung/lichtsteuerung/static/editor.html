@@ -179,64 +179,88 @@
         <div id="fxErrors"></div>
       </aside>
       <div class="fx-main">
-        <div class="card">
-          <div class="card-head">
-            <div class="row"><h2 id="fxTitle">Effekt</h2><span class="badge ok" id="fxLiveBadge" hidden><span class="led ok" aria-hidden="true"></span>LIVE</span></div>
-            <div class="row wrap">
-              <button class="btn small" id="fxRevert" title="Letzten gespeicherten Stand laden">Verwerfen</button>
-              <button class="btn small" id="fxDuplicate">Duplizieren</button>
-              <button class="btn small danger" id="fxDelete">Löschen</button>
-              <button class="btn small" id="fxSaveNew">Als neu speichern</button>
-              <button class="btn small primary" id="fxSave">Speichern</button>
-            </div>
-          </div>
-          <div class="fx-preview">
-            <canvas id="fxRoom" class="room-canvas small"></canvas>
-            <div class="fx-preview-side">
-              <div class="seg">
-                <button class="btn small active" data-fxview="3d">3D</button>
-                <button class="btn small" data-fxview="top">Draufsicht</button>
+        <!-- Feste Leiste: was gerade bearbeitet wird, ob es geändert ist, Speichern. Seltenes im ⋯-Menü -->
+        <div class="card fx-bar" id="fxBar">
+          <div class="fx-bar-top">
+            <h2 id="fxTitle">Effekt</h2>
+            <span class="badge ok" id="fxLiveBadge" hidden><span class="led ok" aria-hidden="true"></span>LIVE</span>
+            <span class="badge warn fx-dirty" id="fxDirty" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg>geändert</span>
+            <span class="spacer"></span>
+            <button class="btn small" id="fxRevert" title="Letzten gespeicherten Stand laden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#undo-2"></use></svg><span class="lbl">Verwerfen</span></button>
+            <button class="btn small primary fx-save" id="fxSave" title="Speichern (Strg+S)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#save"></use></svg>Speichern</button>
+            <details class="menu" id="fxMenu">
+              <summary class="btn small icon" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#ellipsis"></use></svg></summary>
+              <div class="menu-pop" role="menu">
+                <button type="button" role="menuitem" id="fxSaveNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Als neuen Effekt speichern</button>
+                <button type="button" role="menuitem" id="fxPresetSave" title="Aktuellen Stand als Variante dieses Effekts speichern, z. B. „ruhig“ oder „wild“"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Als Preset speichern …</button>
+                <button type="button" role="menuitem" id="fxDuplicate"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Duplizieren</button>
+                <button type="button" role="menuitem" class="danger" id="fxPresetDelete" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Preset löschen</button>
+                <button type="button" role="menuitem" class="danger" id="fxDelete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Effekt löschen</button>
               </div>
-              <p class="muted small">Vorschau des Entwurfs. Geht erst mit „Live schalten“ auf die Lampen.</p>
-              <label>Ziel<select id="fxTarget"></select></label>
-              <button class="btn small" data-groups="fxTarget" title="Geräte zu Gruppen zusammenfassen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#group"></use></svg>Gruppen …</button>
-              <button class="btn primary" id="fxLive"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg>Live schalten</button>
-              <label class="check"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
-              <div id="fxWarnings" class="warnings"></div>
-            </div>
+            </details>
           </div>
-        </div>
-        <div class="card">
-          <div class="preset-bar">
-            <label>Preset<select id="fxPreset" aria-describedby="fxPresetHint"></select></label>
-            <button class="btn small" id="fxPresetSave" title="Aktuellen Stand als Variante dieses Effekts speichern, z. B. „ruhig“ oder „wild“"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Als Preset speichern …</button>
-            <button class="btn small danger" id="fxPresetDelete" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Preset löschen</button>
+          <div class="fx-quick">
+            <label class="field fx-preset-field"><span class="field-title">Preset</span><select id="fxPreset" aria-describedby="fxPresetHint"></select></label>
+            <div class="fx-quick-fields" id="fxQuickFields"></div>
           </div>
           <p class="muted small preset-hint" id="fxPresetHint"></p>
-          <div class="fields" id="fxEffectFields"></div>
-          <div id="fxEffectMods"></div>
         </div>
-        <div id="fxLayers" class="layers"></div>
-        <button class="btn" id="fxAddLayer"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Ebene</button>
-        <div class="card">
-          <div class="card-head"><h2>Mit KI bauen</h2></div>
-          <p class="muted small">Wunsch beschreiben, Prompt kopieren und in einen beliebigen KI-Chat einfügen. Die Antwort hier einfügen, sie landet zuerst in der Vorschau.</p>
-          <label class="block">Wunsch<textarea id="fxWish" rows="2" placeholder="z. B. dunkelrotes Glimmen wie Glut, bei jedem Drop ein weißer Blitz"></textarea></label>
-          <div class="row wrap">
-            <label class="check"><input type="checkbox" id="fxSendCurrent" checked> aktuellen Effekt mitschicken (zum Nachbessern)</label>
-            <span class="spacer"></span>
-            <button class="btn primary" id="fxPromptCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button>
+
+        <div class="fx-edit">
+          <div class="seg fx-panes" role="tablist" aria-label="Bereich des Editors">
+            <button class="btn small active" role="tab" data-fxpane="layers" aria-selected="true">Ebenen<span class="fx-pane-count" id="fxLayerCount"></span></button>
+            <button class="btn small" role="tab" data-fxpane="info" aria-selected="false">Info</button>
+            <button class="btn small" role="tab" data-fxpane="ai" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#wand-sparkles"></use></svg>Mit KI</button>
           </div>
-          <details id="fxPromptBox"><summary class="small muted">Prompt anzeigen</summary>
-            <textarea id="fxPrompt" rows="8" class="mono" readonly></textarea></details>
-          <label class="block">Antwort der KI<textarea id="fxAnswer" rows="4" placeholder="Antwort hier einfügen (der JSON-Teil wird automatisch gefunden)"></textarea></label>
-          <div class="row end"><button class="btn primary" id="fxImport">Übernehmen</button></div>
-          <details id="fxJsonDetails"><summary class="small muted">JSON anzeigen / bearbeiten</summary>
-            <textarea id="fxJson" rows="12" class="mono" spellcheck="false"></textarea>
-            <div class="row end"><button class="btn small" id="fxJsonApply">JSON übernehmen</button></div>
-          </details>
+
+          <div class="fx-pane" data-pane="layers" role="tabpanel">
+            <div id="fxLayers" class="layers"></div>
+            <button class="btn" id="fxAddLayer"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Ebene</button>
+          </div>
+
+          <div class="fx-pane card" data-pane="info" role="tabpanel" hidden>
+            <div class="fields" id="fxEffectFields"></div>
+            <div id="fxEffectMods"></div>
+          </div>
+
+          <div class="fx-pane card" data-pane="ai" role="tabpanel" hidden>
+            <p class="muted small">Wunsch beschreiben, Prompt kopieren und in einen beliebigen KI-Chat einfügen. Die Antwort hier einfügen, sie landet zuerst in der Vorschau.</p>
+            <label class="block">Wunsch<textarea id="fxWish" rows="2" placeholder="z. B. dunkelrotes Glimmen wie Glut, bei jedem Drop ein weißer Blitz"></textarea></label>
+            <div class="row wrap">
+              <label class="check"><input type="checkbox" id="fxSendCurrent" checked> aktuellen Effekt mitschicken (zum Nachbessern)</label>
+              <span class="spacer"></span>
+              <button class="btn primary" id="fxPromptCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button>
+            </div>
+            <details id="fxPromptBox"><summary class="small muted">Prompt anzeigen</summary>
+              <textarea id="fxPrompt" rows="8" class="mono" readonly></textarea></details>
+            <label class="block">Antwort der KI<textarea id="fxAnswer" rows="4" placeholder="Antwort hier einfügen (der JSON-Teil wird automatisch gefunden)"></textarea></label>
+            <div class="row end"><button class="btn primary" id="fxImport">Übernehmen</button></div>
+            <details id="fxJsonDetails"><summary class="small muted">JSON anzeigen / bearbeiten</summary>
+              <textarea id="fxJson" rows="12" class="mono" spellcheck="false"></textarea>
+              <div class="row end"><button class="btn small" id="fxJsonApply">JSON übernehmen</button></div>
+            </details>
+          </div>
         </div>
       </div>
+
+      <!-- Vorschau: bleibt beim Scrollen stehen, damit man sieht, was man einstellt -->
+      <aside class="card fx-side">
+        <div class="fx-side-head">
+          <div class="seg">
+            <button class="btn small active" data-fxview="3d">3D</button>
+            <button class="btn small" data-fxview="top">Draufsicht</button>
+          </div>
+          <span class="muted small fx-side-note">Entwurf, erst mit „Live schalten“ auf den Lampen</span>
+        </div>
+        <canvas id="fxRoom" class="room-canvas small"></canvas>
+        <div class="fx-side-controls">
+          <label class="fx-target">Ziel<select id="fxTarget"></select></label>
+          <button class="btn small icon" data-groups="fxTarget" title="Geräte zu Gruppen zusammenfassen" aria-label="Gruppen bearbeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#group"></use></svg></button>
+          <button class="btn primary fx-live" id="fxLive"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg>Live schalten</button>
+        </div>
+        <label class="check small fx-live-edit"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
+        <div id="fxWarnings" class="warnings"></div>
+      </aside>
     </div>
   </section>
 
