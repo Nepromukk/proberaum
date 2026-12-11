@@ -88,10 +88,14 @@ Abschnitte erkennt die Audio-Analyse live: Breakdown (Bass fällt weg), Build-up
 """
 
 
+SONG_MAX = 40000
+
+
 def build_prompt(wish: str, library: list[dict[str, Any]], presets: dict[str, list[dict[str, str]]],
                  devices: list[Device], groups: list[str], settings: Settings, examples: list[Effect],
-                 left_out: int = 0) -> str:
-    """left_out: so viele Effekte der Bibliothek hat der Nutzer bewusst nicht mitgeschickt."""
+                 left_out: int = 0, song: str = "") -> str:
+    """left_out: so viele Effekte der Bibliothek hat der Nutzer bewusst nicht mitgeschickt.
+    song: Song-Log (Pegel pro Takt) eines analysierten Songs: dann eine Playlist genau für diesen Song."""
     lib = []
     for e in library:
         extra = []
@@ -141,6 +145,21 @@ def build_prompt(wish: str, library: list[dict[str, Any]], presets: dict[str, li
         "",
         wish.strip() or "(bitte hier beschreiben: Musikrichtung, Stimmung, Anzahl Einträge, was bei Drops passieren soll)",
     ]
+    if song.strip():
+        parts += [
+            "",
+            "# Song-Log (Playlist für genau diesen Song)",
+            "",
+            "Baue die Playlist für diesen Song. Setze `detection` auf `bars` und `structure` passend zum Log "
+            "(Teile mit Takten in der Reihenfolge des Songs, Takt 1 = erste Zeile). Nutze die Pegel: laute Bänder "
+            "im Drop für Akzente und Übergänge (`drive`, `wait_band`), ruhige Stellen für sanfte Effekte. "
+            "Meist reicht ein Eintrag mit Regeln für Breakdown, Build-up und Drop; mehrere Einträge nur, wenn sich "
+            "der Song deutlich ändert (dann `advance: bars` mit passender Taktzahl).",
+            "",
+            "```",
+            song.strip()[:SONG_MAX],
+            "```",
+        ]
     return "\n".join(parts) + "\n"
 
 

@@ -56,6 +56,7 @@ class AudioEngine:
         self.source: LiveInput | FilePlayer | None = None
         self.recorder: Recorder | None = None
         self._tempo_log: list[dict] | None = None
+        self._song_lock = threading.Lock()
         self.faders = [0.0, 0.0, 0.0, 0.0]
         self.error: str | None = None
         self._lock = threading.RLock()
@@ -398,6 +399,17 @@ class AudioEngine:
         if p.parent != self.files_dir.resolve() or not p.is_file():
             raise AudioError(f"Datei '{name}' gibt es nicht")
         return p
+
+    def song(self, name: str) -> dict:
+        """Song analysieren (aus dem Zwischenspeicher oder jetzt): Pegel pro Takt, Aufbau, Log für die KI."""
+        p = self._file_path(name)
+        with self._song_lock:
+            result = offline.load_cached(p, self.s) or offline.analyze_file(p, self.s)
+        song = result.get("song") or {}
+        return {"file": p.name, "duration": result["duration"], "bpm": result["bpm"],
+                "keys": song.get("keys", []), "names": song.get("names", {}),
+                "per_bar": song.get("per_bar", []), "structure": offline.song_structure(result),
+                "text": offline.song_log_text(result)}
 
     def diagnose_zip(self, name: str) -> bytes:
         """Aufnahme plus Tempo-Protokoll als ZIP (zum Weitergeben, wenn die Erkennung spinnt)."""

@@ -590,6 +590,15 @@ label.upload { cursor: pointer; }
 .pl-seg-on span { overflow: hidden; text-overflow: ellipsis; }
 .pl-seg input[type=number] { width: 100%; min-width: 0; font-family: var(--mono); text-align: center; }
 .pl-segs.is-auto .pl-seg { --c: var(--line); }
+.song-pick { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s3); }
+.song-pick select { flex: 1 1 220px; min-width: 0; width: auto; }
+.song-meta { margin: 0 0 var(--s2); color: var(--muted); }
+.song-struct { display: flex; gap: 2px; margin-bottom: 6px; overflow: hidden; }
+.song-struct span { --c: var(--line); min-width: 0; padding: 4px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--c) 22%, var(--card-2)); border-top: 3px solid var(--c); border-radius: var(--radius-sm); }
+.song-struct b { font-family: var(--mono); font-weight: 600; }
+.song-canvas { display: block; width: 100%; margin-bottom: var(--s3); }
+.song-log textarea { width: 100%; font-family: var(--mono); font-size: 12px; margin-top: var(--s2); }
 .pl-cue-sec small { display: block; font-size: 11px; color: var(--muted); opacity: .8; }
 .pl-now { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .pl-now-name { font-weight: 600; }

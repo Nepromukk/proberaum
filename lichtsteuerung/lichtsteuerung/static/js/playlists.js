@@ -43,6 +43,7 @@ export function initPlaylists() {
     if (p) { const { id, ...pl } = structuredClone(p); edit(id, pl); }
   });
   initAi();
+  initSong();
   $("#plNew").addEventListener("click", () => edit(null, {
     name: "Neue Playlist", description: "", color: "#5b9cff", loop: false,
     genre: genreFilter || "", detection: "auto", structure: genreStructure(genreFilter || ""),
@@ -368,6 +369,134 @@ async function save(start) {
 }
 
 
+// ---------- Song analysieren ----------
+
+let song = null;   // Ergebnis der Analyse: {file, bpm, duration, keys, names, per_bar, structure, text}
+const SEC_COLOR = { drop: "var(--accent)", buildup: "var(--warn)", breakdown: "#8a7dff", normal: "var(--line)" };
+
+async function loadSongFiles(select) {
+  try {
+    const files = await api("GET", "/api/audio/files");
+    const keep = select || $("#songFile").value;
+    $("#songFile").innerHTML = files.length
+      ? files.map((f) => `<option value="${esc(f.name)}" ${f.name === keep ? "selected" : ""}>${esc(f.name)}${f.bpm ? ` · ${Math.round(f.bpm)} BPM` : ""}</option>`).join("")
+      : `<option value="">Noch keine Dateien, erst hochladen</option>`;
+    $("#songGo").disabled = !files.length;
+  } catch (e) { toast(e.message, true); }
+}
+
+function initSong() {
+  on("tab", (name) => { if (name === "playlists") loadSongFiles(); });
+  $("#songUpload").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    $("#songView").innerHTML = `<p class="muted small">Lade ${esc(file.name)} hoch …</p>`;
+    try {
+      const r = await fetch("/api/audio/files", { method: "POST", body: fd });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      await loadSongFiles(d.name);
+      analyzeSong();
+    } catch (e) { toast(e.message, true); $("#songView").innerHTML = ""; }
+    ev.target.value = "";
+  });
+  $("#songGo").addEventListener("click", analyzeSong);
+  $("#songView").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-song]");
+    if (!b || !song) return;
+    if (b.dataset.song === "copy") {
+      const ok = await copyText($("#songLog"), song.text);
+      toast(ok ? "Song-Log kopiert" : "Bitte den Text unten markieren und kopieren", !ok);
+    }
+    if (b.dataset.song === "apply") applySongStructure();
+  });
+  window.addEventListener("resize", () => { if (song) drawSong(); });
+}
+
+async function analyzeSong() {
+  const name = $("#songFile").value;
+  if (!name) return;
+  $("#songGo").disabled = true;
+  $("#songView").innerHTML = `<p class="muted small">Analysiere ${esc(name)} … (dauert bei langen Songs bis zu einer Minute)</p>`;
+  try {
+    song = await api("POST", `/api/audio/files/${encodeURIComponent(name)}/song`);
+    renderSong();
+  } catch (e) { toast(e.message, true); $("#songView").innerHTML = ""; }
+  $("#songGo").disabled = false;
+}
+
+function renderSong() {
+  const s = song;
+  renderAiSong();
+  const total = s.structure.reduce((n, x) => n + x.bars, 0);
+  const mins = `${Math.floor(s.duration / 60)}:${String(Math.round(s.duration % 60)).padStart(2, "0")}`;
+  $("#songView").innerHTML = s.per_bar.length ? `
+    <p class="song-meta mono">${s.bpm ? `${s.bpm.toFixed(1)} BPM` : "BPM ?"} · ${mins} · ${s.per_bar.length} Takte</p>
+    <div class="song-struct" aria-label="Erkannter Aufbau">${s.structure.map((x) => `<span style="flex:${x.bars};--c:${SEC_COLOR[segSection(x.kind)] || SEC_COLOR.normal}" title="${esc(segLabel(x.kind))}: ${x.bars} Takte">${esc(segLabel(x.kind))} <b>${x.bars}</b></span>`).join("")}</div>
+    <canvas id="songCanvas" class="song-canvas" aria-label="Pegel pro Takt und Band"></canvas>
+    <div class="row wrap">
+      <button class="btn small primary" data-song="apply" title="Aufbau als Song-Aufbau der Playlist im Editor setzen (ohne offene Playlist: neue Playlist), Erkennung „Nach Takten“">${icon("chevron-down")}Aufbau in Playlist übernehmen (${total} Takte)</button>
+      <button class="btn small" data-song="copy" title="Pegel pro Takt als Text, zum Einfügen in einen KI-Chat">${icon("copy")}Song-Log kopieren</button>
+    </div>
+    <details class="song-log"><summary class="muted small">Song-Log ansehen</summary><textarea id="songLog" rows="8" readonly>${esc(s.text)}</textarea></details>`
+    : `<p class="muted small">In der Datei wurde keine Musik erkannt.</p><textarea id="songLog" hidden></textarea>`;
+  if (s.per_bar.length) drawSong();
+}
+
+/** Pegel-Streifen: eine Zeile pro Band, eine Spalte pro Takt, oben der erkannte Abschnitt */
+function drawSong() {
+  const c = $("#songCanvas");
+  if (!c) return;
+  const rows = song.per_bar, keys = song.keys;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, rowH = 14, top = 0, h = top + keys.length * rowH;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = `${h}px`;
+  const g = c.getContext("2d");
+  g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const col = (v) => (v.startsWith("var(") ? css.getPropertyValue(v.slice(4, -1)).trim() : v);
+  const bw = w / rows.length;
+  rows.forEach((r, i) => {
+    keys.forEach((k, j) => {
+      const v = Math.min(100, r.avg[j]) / 100;
+      g.fillStyle = `rgba(91,156,255,${(0.08 + 0.92 * v).toFixed(3)})`;
+      g.fillRect(i * bw, top + j * rowH, Math.max(1, bw - 0.5), rowH - 2);
+    });
+  });
+  // Band-Namen links in die Zeilen
+  g.font = `11px ${css.getPropertyValue("--mono").trim() || "monospace"}`;
+  g.textBaseline = "middle";
+  keys.forEach((k, j) => {
+    const name = song.names[k] || k, y = top + j * rowH + (rowH - 2) / 2;
+    g.fillStyle = "rgba(10,11,13,.75)";
+    g.fillRect(0, top + j * rowH, g.measureText(name).width + 8, rowH - 2);
+    g.fillStyle = col("var(--text)") || "#e6e8eb";
+    g.fillText(name, 4, y);
+  });
+}
+
+/** In der KI-Karte: Song-Log mitschicken (nur wenn ein Song analysiert ist) */
+function renderAiSong() {
+  const box = $("#plAiSongBox");
+  if (!box) return;
+  box.hidden = !song || !song.per_bar.length;
+  if (song) $("#plAiSongName").textContent = song.file;
+}
+
+function applySongStructure() {
+  if (!cur) {
+    edit(null, { name: song.file.replace(/\.[^.]+$/, "").slice(0, 60) || "Song", description: `Aufbau aus ${song.file}`,
+      color: "#5b9cff", loop: false, genre: genreFilter || "", detection: "bars", structure: [], entries: [newEntry()] });
+  }
+  cur.pl.structure = song.structure.map((x) => ({ ...x }));
+  cur.pl.detection = "bars";
+  renderEditor();
+  toast(`Aufbau aus ${song.file} übernommen. Speichern nicht vergessen.`);
+  $("#plEditor").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // ---------- KI per Copy & Paste ----------
 
 let aiPreview = null;   // {playlist, effects, warnings}
@@ -417,8 +546,9 @@ function initAi() {
     try {
       const chosen = effects.filter((e) => !aiOff.has(e.id)).map((e) => e.id);
       if (!chosen.length && !confirm("Kein Effekt angehakt: Die KI schlägt dann nur neue Effekte vor. Trotzdem?")) return;
-      const r = await api("POST", "/api/playlists/prompt",
-        chosen.length === effects.length ? { wish: aiWish() } : { wish: aiWish(), effects: chosen });
+      const body = chosen.length === effects.length ? { wish: aiWish() } : { wish: aiWish(), effects: chosen };
+      if (song && $("#plAiSong") && $("#plAiSong").checked) body.song = song.text;
+      const r = await api("POST", "/api/playlists/prompt", body);
       $("#plAiPromptBox").open = true;
       const ok = await copyText($("#plAiPrompt"), r.text);
       toast(ok ? "Prompt kopiert. In einen KI-Chat einfügen, Antwort unten einfügen." : "Bitte den Prompt unten markieren und kopieren.");
