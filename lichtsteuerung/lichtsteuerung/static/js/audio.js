@@ -579,7 +579,7 @@ function drawTimeline() {
   if (!tlCtx || !audio) return;
   const c = tlCtx, s = audio.source, dur = s.duration || 1;
   const X = (t) => (t / dur) * tlW;
-  c.fillStyle = "#08070a"; c.fillRect(0, 0, tlW, tlH);
+  c.fillStyle = "#08090b"; c.fillRect(0, 0, tlW, tlH);
   if (timeline) {
     const ev = timeline.events;
     for (let i = 0; i < ev.length; i++) {
@@ -591,7 +591,7 @@ function drawTimeline() {
     const ov = timeline.overview, n = ov.volume.length, bw = tlW / n;
     for (let i = 0; i < n; i++) {
       const v = ov.volume[i] * (tlH - 16), b = ov.bass[i] * (tlH - 16);
-      c.fillStyle = "#3a3542"; c.fillRect(i * bw, tlH - v, Math.max(1, bw), v);
+      c.fillStyle = "#363b44"; c.fillRect(i * bw, tlH - v, Math.max(1, bw), v);
       c.fillStyle = "rgba(255,122,48,0.7)"; c.fillRect(i * bw, tlH - b, Math.max(1, bw), b);
     }
     const bars = timeline.bars;
@@ -604,7 +604,7 @@ function drawTimeline() {
       c.fillText("Drop", X(e.t) + 4, 12);
     }
   } else {
-    c.fillStyle = "#6b6474"; c.font = "12px system-ui";
+    c.fillStyle = "#6a717c"; c.font = "12px system-ui";
     c.fillText("Zeitleiste erscheint nach der Analyse", 10, tlH / 2);
   }
   if (s.loop) {

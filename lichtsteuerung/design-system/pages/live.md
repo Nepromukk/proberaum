@@ -6,7 +6,7 @@ Erzeugt mit `search.py … --page live --density 4`, dann angepasst. Alles ander
 ## Farben
 
 - Hintergrund reines Schwarz `#000000` (OLED leuchtet dann nicht, blendet im dunklen Raum nicht).
-- Text etwas dunkler: `#d9d3dd` (14,3:1), gedämpft `#9b93a3` (7,1:1). Weniger Weiß = weniger Blendung.
+- Text etwas dunkler: `#cdd2d9` (13,8:1), gedämpft `#8e95a0` (7,0:1). Weniger Weiß = weniger Blendung. Flächen neutral grau wie im Master (`#0b0c0e`, `#121418`, `#1a1d22`).
 - Szenen-Kacheln nehmen die Farbe der Szene (`--c`) für Rand, Glühen und aktive Füllung. Text bleibt hell.
 - Flash weiß hinterlegt nur solange gedrückt, Strobo in der Szenenfarbe des Strobo-Knopfs (`--strobe` = Akzent).
 
@@ -35,11 +35,11 @@ Umschalter „Live | Pad“ oben rechts. Sieht aus wie ein MIDI-Controller (Vorb
 - **Anschlag:** sofort kurz heller (`filter: brightness`), ohne Größe oder Lage zu ändern. Pads lösen beim Drücken aus (`pointerdown`), Tastatur über Enter/Leertaste.
 - **Leere Pads** ohne LED-Ring, füllen die Szenenreihen auf (mindestens zwei Reihen), aus dem Bedienbaum ausgeblendet.
 - **Raster:** Handy hochkant 5 Spalten, sonst 8. Pads werden per JavaScript so groß, dass alles ohne Scrollen passt (56–150 px, auf dem Handy bis 1,35-mal so hoch wie breit). Kein Scrollen, weil Pads beim Aufsetzen auslösen.
-- **Funktionsreihe** mit Abstand unter den Szenen: Blackout (rot), Freeze (Info-Blau), Flash (weiß), Strobo (Glut), Tap (Glut hell, blinkt im Takt, die Eins weiß). Freeze statt „Einfrieren“, damit es aufs Pad passt.
+- **Funktionsreihe** mit Abstand unter den Szenen: Blackout (rot), Freeze (Info-Cyan), Flash (weiß), Strobo (Akzent), Tap (Akzent hell, blinkt im Takt, die Eins weiß). Freeze statt „Einfrieren“, damit es aufs Pad passt.
 - Master bleibt als Regler unten, auch auf breiten Bildschirmen (keine Seitenspalte).
 - **Gruppen** (wenn es welche gibt) zwischen Szenen und Funktionen, je eine Reihe mit kleiner Überschrift:
   - „Gruppen an/aus“: LED grün (`--ok`) = an, dazu Text „an“/„aus“ im Pad (nicht nur Farbe).
-  - „Flash & Strobo nur auf“: Blitz-Symbol, leuchtet in Glut = Ziel. Nichts gewählt = alle.
+  - „Flash & Strobo nur auf“: Blitz-Symbol, leuchtet im Akzent = Ziel. Nichts gewählt = alle.
   - Überschriften gehen in die Größenberechnung ein, alles passt weiter ohne Scrollen.
 - Live-Ansicht (Kacheln): dieselben zwei Reihen als Chips unter den Fadern, Glühbirne an/aus als Symbol.
 - Kopfzeile auf dem Handy: kein Schriftzug, Tap ohne Symbol, damit „Live | Pad“ und der Editor-Knopf ab 360 px Breite voll passen.

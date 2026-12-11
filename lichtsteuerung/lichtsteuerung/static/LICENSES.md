@@ -50,22 +50,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Inter (static/fonts/inter-*.woff2)
+## IBM Plex Sans Condensed (static/fonts/ibm-plex-sans-condensed-*.woff2)
 
-https://github.com/rsms/inter, über @fontsource-variable/inter 5.3.0, SIL Open Font License 1.1
+https://github.com/IBM/plex, über @fontsource/ibm-plex-sans-condensed 5.3.1, SIL Open Font License 1.1
 
 ```
-Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2019 IBM Corp. All rights reserved.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 ```
 
-## Cinzel (static/fonts/cinzel-*.woff2)
+## JetBrains Mono (static/fonts/jetbrains-mono-*.woff2)
 
-https://github.com/NDISCOVER/Cinzel, über @fontsource/cinzel 5.3.0, SIL Open Font License 1.1
+https://github.com/JetBrains/JetBrainsMono, über @fontsource-variable/jetbrains-mono 5.3.1, SIL Open Font License 1.1
 
 ```
-Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 ```

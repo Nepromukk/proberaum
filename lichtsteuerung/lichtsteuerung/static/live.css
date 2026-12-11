@@ -3,11 +3,11 @@
 
 body.live {
   --bg: #000;
-  --card: #0e0c10;
-  --card-2: #17141a;
-  --card-3: #211d25;
-  --text: #d9d3dd;
-  --muted: #9b93a3;
+  --card: #0b0c0e;
+  --card-2: #121418;
+  --card-3: #1a1d22;
+  --text: #cdd2d9;
+  --muted: #8e95a0;
   background: #000;
   display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "top" "offline" "main" "bar";
@@ -26,7 +26,7 @@ body.live {
 .bpm-num { font-size: 28px; font-weight: 750; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; color: var(--text); }
 .bpm-unit { font-size: 12px; color: var(--muted); letter-spacing: .08em; margin-right: var(--s2); }
 .tempo .beat-cells { align-self: center; gap: 5px; }
-.tempo .beat-cell { width: 14px; height: 14px; border-radius: 4px; }
+.tempo .beat-cell { width: 14px; height: 14px; border-radius: var(--radius-sm); }
 .live-tap { min-height: 48px; padding: 0 18px; font-size: 16px; }
 .live-top > :not(.spacer) { flex-shrink: 0; }
 
@@ -88,7 +88,7 @@ body.live {
   transition: background-color var(--t), border-color var(--t), box-shadow var(--t), color var(--t);
 }
 .live-btn .ic { width: 24px; height: 24px; }
-.live-btn:hover { border-color: #48424f; }
+.live-btn:hover { border-color: var(--line-strong); }
 .live-btn:active { background: var(--card-3); transition-duration: var(--t-fast); }
 .live-btn.hold { touch-action: none; }   /* Finger darf beim Halten nicht scrollen */
 .live-btn.blackout { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); }
@@ -100,10 +100,10 @@ body.live {
 
 /* Großer Regler mit dickem Griff (Master, Fader) */
 .big-range { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 48px; background: transparent; margin: 0; cursor: pointer; touch-action: pan-y; }
-.big-range::-webkit-slider-runnable-track { height: 10px; border-radius: 5px;
+.big-range::-webkit-slider-runnable-track { height: 10px; border-radius: 0;
   background: linear-gradient(to right, var(--accent) 0 var(--p, 50%), var(--card-3) var(--p, 50%) 100%); }
-.big-range::-moz-range-track { height: 10px; border-radius: 5px; background: var(--card-3); }
-.big-range::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--accent); }
+.big-range::-moz-range-track { height: 10px; border-radius: 0; background: var(--card-3); }
+.big-range::-moz-range-progress { height: 10px; border-radius: 0; background: var(--accent); }
 .big-range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%;
   background: var(--text); border: 3px solid var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
 .big-range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); }
@@ -155,11 +155,11 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .pad-wrap { margin: auto; display: grid; gap: var(--pad-section, 18px); }   /* margin: auto zentriert, ohne oben abzuschneiden */
 .pad-grid { display: grid; grid-template-columns: repeat(var(--cols, 8), var(--pad-w, 72px)); grid-auto-rows: var(--pad-h, 72px); gap: var(--pad-gap, 10px); }
 .pad {
-  --c: #6b6375;
+  --c: #6a717c;
   --on: #fff;
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   padding: 6px 3px; border: 0; border-radius: clamp(8px, calc(var(--pad, 72px) * .12), 14px); cursor: pointer; font: inherit; color: var(--text);
-  background: radial-gradient(circle at 50% 38%, #221e26, #141116 72%);
+  background: radial-gradient(circle at 50% 38%, #1d2025, #111316 72%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / .06),                                         /* Kante oben */
     inset 0 -4px 10px rgb(0 0 0 / .6),                                            /* Gummi */
