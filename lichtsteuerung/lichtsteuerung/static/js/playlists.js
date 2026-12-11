@@ -38,6 +38,7 @@ export function initPlaylists() {
     const p = playlists.find((x) => x.id === e.target.value);
     if (p) { const { id, ...pl } = structuredClone(p); edit(id, pl); }
   });
+  initAi();
   $("#plNew").addEventListener("click", () => edit(null, {
     name: "Neue Playlist", description: "", color: "#5b9cff", loop: false,
     entries: [newEntry()],
@@ -107,6 +108,7 @@ function renderPlayer() {
 
 function edit(id, pl) {
   cur = { id, pl };
+  $("#plEditList").value = id || "";
   renderEditor();
 }
 
@@ -276,3 +278,105 @@ async function save(start) {
   } catch (e) { toast(e.message, true); }
 }
 
+
+// ---------- KI per Copy & Paste ----------
+
+let aiPreview = null;   // {playlist, effects, warnings}
+
+function aiWish() {
+  const parts = [];
+  const genre = $("#plAiGenre").value, n = $("#plAiCount").value, mood = $("#plAiMood").value.trim();
+  if (genre) parts.push(`Musik: ${genre}.`);
+  if (n) parts.push(`${n} Einträge.`);
+  if (mood) parts.push(`Stimmung: ${mood}.`);
+  const w = $("#plAiWish").value.trim();
+  if (w) parts.push(w);
+  return parts.join(" ");
+}
+
+async function copyText(ta, text) {
+  ta.value = text;
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
+  }
+  if (!ok) { ta.select(); ok = document.execCommand && document.execCommand("copy"); }
+  return ok;
+}
+
+function initAi() {
+  $("#plAiCopy").addEventListener("click", async () => {
+    try {
+      const r = await api("POST", "/api/playlists/prompt", { wish: aiWish() });
+      $("#plAiPromptBox").open = true;
+      const ok = await copyText($("#plAiPrompt"), r.text);
+      toast(ok ? "Prompt kopiert. In einen KI-Chat einfügen, Antwort unten einfügen." : "Bitte den Prompt unten markieren und kopieren.");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("#plAiCheck").addEventListener("click", async () => {
+    const text = $("#plAiAnswer").value;
+    if (!text.trim()) { toast("Erst die KI-Antwort einfügen", true); return; }
+    try {
+      aiPreview = await api("POST", "/api/playlists/import", { text });
+      renderAiPreview();
+    } catch (e) { aiPreview = null; renderAiPreview(); toast(e.message, true); }
+  });
+  $("#plAiPreview").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-ai]");
+    if (!b || !aiPreview) return;
+    if (b.dataset.ai === "edit") {   // in den Editor, neue Effekte gehen dabei nicht mit
+      if (aiPreview.effects.length && !confirm("Neue Effekte der KI gehen im Editor verloren (Einträge mit ihnen fallen weg). Trotzdem?")) return;
+      const keys = new Set(aiPreview.effects.map((x) => x.key));
+      const pl = structuredClone(aiPreview.playlist);
+      pl.entries = pl.entries.filter((x) => !keys.has(x.effect)).map((x) => ({ ...x,
+        cues: Object.fromEntries(Object.entries(x.cues || {}).filter(([, c]) => !keys.has(c.effect))) }));
+      if (!pl.entries.length) { toast("Ohne die neuen Effekte bleibt kein Eintrag übrig", true); return; }
+      edit(null, pl);
+      $("#plEditor").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    try {
+      const r = await api("POST", "/api/playlists/accept", { playlist: aiPreview.playlist, effects: aiPreview.effects });
+      toast(`Playlist gespeichert${r.effects.length ? `, ${r.effects.length} neue Effekte im Ordner „KI · ${aiPreview.playlist.name}“` : ""}`);
+      if (b.dataset.ai === "start") action("playlist.start", { playlist: r.id, index: 0 });
+      aiPreview = null;
+      $("#plAiAnswer").value = "";
+      renderAiPreview();
+      cur = null;
+      await refresh();
+      const p = playlists.find((x) => x.id === r.id);
+      if (p) { const { id, ...pl } = structuredClone(p); edit(id, pl); }
+    } catch (err) { toast(err.message, true); }
+  });
+}
+
+function renderAiPreview() {
+  const box = $("#plAiPreview");
+  const p = aiPreview;
+  if (!p) { box.innerHTML = ""; return; }
+  const newFx = new Map(p.effects.map((x) => [x.key, x.effect.name]));
+  const nm = (id) => (newFx.has(id) ? `${newFx.get(id)} (neu)` : effName(id));
+  const tr = (t) => {
+    if (!t) return "";
+    const bits = [`${t.fade} ${{ s: "s", beats: "Beats", bars: "Takte" }[t.unit] || t.unit}`];
+    if (t.drive) bits.push(`Tempo ${srcName(t.drive)}`);
+    if (t.wait_band) bits.push(`wartet auf ${srcName(t.wait_band)}`);
+    return bits.join(", ");
+  };
+  box.innerHTML = `
+    <div class="pl-ai-prev">
+      <h3>${esc(p.playlist.name)} <span class="muted small">${p.playlist.entries.length} Einträge${p.effects.length ? ` · ${p.effects.length} neue${p.effects.length === 1 ? "r" : ""} Effekt${p.effects.length === 1 ? "" : "e"}` : ""}</span></h3>
+      ${p.playlist.description ? `<p class="muted small">${esc(p.playlist.description)}</p>` : ""}
+      <ol class="pl-ai-list">${p.playlist.entries.map((e) => `<li>
+        <b>${esc(e.name || nm(e.effect))}</b> <span class="muted">· ${esc(nm(e.effect))} · Übergang ${esc(tr(e.transition))}</span>
+        ${Object.entries(e.cues || {}).map(([sec, c]) => `<div class="small">${esc(SECTIONS.find(([k]) => k === sec)[1])}: ${c.action === "layer" ? "Ebene" : "wechseln auf"} ${esc(nm(c.effect))}${c.transition ? ` (${esc(tr(c.transition))})` : ""}</div>`).join("")}
+        <div class="small muted">Weiter ${esc(e.advance === "bars" ? `nach ${e.advance_bars} Takten` : ADVANCE[e.advance || "manual"])}</div>
+      </li>`).join("")}</ol>
+      ${p.warnings.length ? `<details class="pl-ai-warn" open><summary class="small">${p.warnings.length} Hinweis${p.warnings.length === 1 ? "" : "e"}</summary><ul class="small">${p.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details>` : ""}
+      <div class="row end">
+        <button class="btn small" data-ai="edit" title="Ohne Speichern in den Editor oben">Im Editor öffnen</button>
+        <button class="btn small primary" data-ai="save">Übernehmen</button>
+        <button class="btn small" data-ai="start">${icon("play")}Übernehmen und starten</button>
+      </div>
+    </div>`;
+}

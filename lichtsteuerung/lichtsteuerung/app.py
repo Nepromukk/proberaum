@@ -480,6 +480,19 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         key, pl = core.save_playlist(body().get("playlist"))
         return jsonify(id=key, playlist=pl.model_dump(mode="json")), 201
 
+    @app.post("/api/playlists/prompt")
+    def api_playlist_prompt():
+        return jsonify(text=core.playlist_prompt(str(body().get("wish", ""))))
+
+    @app.post("/api/playlists/import")
+    def api_playlist_import():
+        return jsonify(core.playlist_import(str(body().get("text", ""))))
+
+    @app.post("/api/playlists/accept")
+    def api_playlist_accept():
+        key, effects = core.playlist_accept(body())
+        return jsonify(id=key, effects=effects), 201
+
     @app.put("/api/playlists/<key>")
     def api_playlist_save(key: str):
         key, pl = core.save_playlist(body().get("playlist"), key)
