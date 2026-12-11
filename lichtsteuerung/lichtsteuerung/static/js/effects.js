@@ -16,6 +16,10 @@ const tagFilter = new Set();
 let sortMode = loadPref("fx.sort", "custom");
 let audioFilter = loadPref("fx.audio", "all");   // all | audio (reagiert auf Musik) | calm (reagiert nicht)
 const closedFolders = new Set(loadPref("fx.closed", []));
+// Bei Suche/Filter stehen Ordner mit Treffern offen. Einklappen geht trotzdem, gilt aber nur für diesen Filter
+const filterClosed = new Set();
+let filterSig = "";
+let filteringNow = false;
 
 function loadPref(key, fallback) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; }
@@ -296,6 +300,9 @@ function renderList() {
     && want.every((t) => (x.tags || []).some((y) => norm(y) === t))
     && (audioFilter === "all" || !!x.audio === (audioFilter === "audio"));
   const filtering = !!q || want.length > 0 || audioFilter !== "all";
+  const sig = filtering ? JSON.stringify([q, want, audioFilter]) : "";
+  if (sig !== filterSig) { filterSig = sig; filterClosed.clear(); }
+  filteringNow = filtering;
   for (const b of $$("#fxAudioFilter [data-audio]")) {
     const on = b.dataset.audio === audioFilter;
     b.classList.toggle("active", on);
@@ -325,7 +332,7 @@ function renderList() {
     }
     const n = count(it.items);
     if (filtering && !n) return "";
-    const open = filtering || !closedFolders.has(it.id);
+    const open = filtering ? !filterClosed.has(it.id) : !closedFolders.has(it.id);
     const inner = open ? render(it.items) : "";
     return `<div class="fx-folder ${open ? "open" : ""}">
       <div class="fx-folder-head" data-key="f:${esc(it.id)}" data-toggle="${esc(it.id)}" data-label="${esc(it.name)}" role="button" tabindex="0" aria-expanded="${open}">
@@ -342,6 +349,12 @@ function renderList() {
 }
 
 function toggleFolder(id) {
+  // Mit aktivem Filter (z. B. „Musik“, gemerkt im Browser) waren Ordner bisher immer offen
+  if (filteringNow) {
+    if (filterClosed.has(id)) filterClosed.delete(id); else filterClosed.add(id);
+    renderList();
+    return;
+  }
   if (closedFolders.has(id)) closedFolders.delete(id); else closedFolders.add(id);
   savePref("fx.closed", [...closedFolders]);
   renderList();
