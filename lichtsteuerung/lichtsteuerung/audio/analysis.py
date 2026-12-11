@@ -32,7 +32,7 @@ from scipy.signal import butter, sosfilt, sosfilt_zi
 
 from ..models import ROLE_SOURCES, AudioSettings
 from ..timing import to_seconds
-from .tempo import TempoTracker
+from .tempo import TempoEstimator, TempoTracker
 
 try:  # aubio ist optional: ohne läuft alles außer der automatischen Beat-Erkennung
     import aubio
@@ -127,6 +127,13 @@ class Analyzer:
         self._beat_zi: np.ndarray | None = None
         self.s = settings
         self._tempo = aubio.tempo("default", 1024, TEMPO_HOP, samplerate) if aubio else None
+        # Eigene Tempo-Erkennung: Einsatz-Kurve aus vier festen Frequenzbereichen
+        self._est = TempoEstimator(samplerate / HOP)
+        nyq = samplerate / 2
+        self._onset_sos = [butter(2, [lo, min(hi, nyq * 0.9)], "bandpass", fs=samplerate, output="sos")
+                           for lo, hi in ((30, 150), (150, 1000), (1000, 4000), (4000, 12000)) if lo < nyq * 0.8]
+        self._onset_zi = [sosfilt_zi(s) * 0.0 for s in self._onset_sos]
+        self._onset_prev: np.ndarray | None = None
         self._tempo_t0 = 0.0
         self._tempo_buf = np.zeros(0, np.float32)
         self._samples = 0
@@ -162,6 +169,7 @@ class Analyzer:
             self._build_bands()
             self._build_beat_filter()
             self.tracker.MIN_CONFIDENCE = settings.beat_min_confidence
+            self.tracker.MIN_TEMPO_CONFIDENCE = settings.tempo_min_confidence
 
     def _build_beat_filter(self) -> None:
         hp = self._s.beat_hp_hz
@@ -198,7 +206,7 @@ class Analyzer:
 
     @property
     def has_beat_detection(self) -> bool:
-        return self._tempo is not None
+        return True    # eigene Tempo-Erkennung, aubio ist nur noch Zusatz für die Phase
 
     def reset_time(self, t: float) -> None:
         """Sprung in der Audio-Zeit (Spulen in einer Datei)."""
@@ -213,6 +221,9 @@ class Analyzer:
             if self._beat_zi is not None:
                 self._beat_zi = self._beat_zi * 0.0
             self.tracker.reset_phase(t)
+            self._est.reset()
+            self._onset_zi = [z * 0.0 for z in self._onset_zi]
+            self._onset_prev = None
             self._low_since = None
             self._last_beat = None
 
@@ -309,7 +320,10 @@ class Analyzer:
             self._lvl[role] = max((self._lvl[k] for k in getattr(s, f"{role}_bands") if k in self._sos), default=0.0)
         jump = max(self._lvl[k] - before.get(k, 0.0) for k in self._sos)
 
-        # Beat-Erkennung (aubio) → Taktuhr nachführen
+        # Tempo-Erkennung (eigene) → Taktuhr nachführen
+        self._onset(x, silent)
+
+        # Beat-Erkennung (aubio, falls installiert) → Phase nachführen
         if self._tempo is not None:
             xb = x
             if self._beat_sos is not None:
@@ -345,6 +359,21 @@ class Analyzer:
             level_db=level_db, clipping=peak_abs > 0.99,
             section=self._section, buildup=self._buildup, drops=self._drops, audio_t=self.t,
         )
+
+    def _onset(self, x: np.ndarray, silent: bool) -> None:
+        """Einsatz-Wert dieses Blocks: positive Pegel-Sprünge (dB) je Bereich, summiert."""
+        e = np.empty(len(self._onset_sos))
+        for k, sos in enumerate(self._onset_sos):
+            y, self._onset_zi[k] = sosfilt(sos, x, zi=self._onset_zi[k])
+            e[k] = 10.0 * math.log10(float(np.mean(y * y)) + 1e-10)
+        prev, self._onset_prev = self._onset_prev, e
+        onset = 0.0 if prev is None or silent else float(np.maximum(0.0, e - prev).sum())
+        if self._est.feed(onset):
+            s, tr = self.s, self.tracker
+            r = self._est.estimate(s.bpm_min, s.bpm_max, tr.bpm, s.default_bpm)
+            if r is not None:
+                bpm, conf, age = r
+                tr.on_tempo(bpm, conf, self.t - age, self.t, tempo_locked=self._section in ("breakdown", "buildup"))
 
     def _sections(self, bass: float, hm: float, dt: float, silent: bool) -> None:
         """bass: Energie der Bänder für ruhige Stelle/Drop, hm: der Build-up-Bänder."""
