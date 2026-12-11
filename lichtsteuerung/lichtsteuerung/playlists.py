@@ -20,9 +20,9 @@ meldet Zuweisungen über eine Funktion zurück. So ist er ohne Audio und ohne En
 from __future__ import annotations
 
 import threading
-from typing import Any, Callable, Literal
+from typing import Annotated, Any, Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator, model_validator
 
 from .datastore import DataStore
 from .effects.model import Blend, Effect
@@ -34,6 +34,8 @@ SECTION_LABELS = {"breakdown": "Breakdown", "buildup": "Build-up", "drop": "Drop
 ADVANCE_LABELS = {"manual": "nur per Knopf", "bars": "nach Takten", "song": "am Song-Ende (Aufbau)",
                   "drop": "beim nächsten Drop", "breakdown": "beim nächsten Breakdown",
                   "buildup": "beim nächsten Build-up"}
+KIND_LABELS = {"song": "Für einen Song", "bars": "Nach Takten", "auto": "Automatische Erkennung"}
+ORIGIN_LABELS = {"user": "Eigene", "ai": "Von der KI"}
 DETECTION_LABELS = {"auto": "automatisch (Audio-Erkennung)", "bars": "manuell nach Takten (Song-Aufbau)"}
 
 # Song-Teile: Name und welcher Abschnitt (welche Regel) dabei gilt. "normal" = Grund-Effekt.
@@ -155,7 +157,24 @@ class Playlist(_Strict):
         "auto", description="auto = Abschnitte aus der Audio-Analyse, bars = nach Takten laut Song-Aufbau")
     structure: list[Segment] = Field(default_factory=default_structure, max_length=MAX_SEGMENTS,
                                      description="Song-Aufbau, gilt für alle Einträge (Takte ab Start des Eintrags)")
+    origin: Literal["user", "ai"] = Field("user", description="Wer sie erstellt hat: user = selbst, ai = KI-Generator")
+    song: str = Field("", max_length=120, description="Für diesen Song gebaut (Dateiname aus „Song analysieren“), leer = allgemein")
+    tags: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=24)]] = Field(
+        default_factory=list, max_length=12, description="Eigene Schlagwörter zum Sortieren und Filtern")
+
+    @property
+    def kind(self) -> str:
+        """Art für die Sortierung: song (für einen Song), bars (nach Takten) oder auto (Audio-Erkennung)."""
+        return "song" if self.song else self.detection
     entries: list[PlaylistEntry] = Field(min_length=1, max_length=MAX_ENTRIES)
+
+    @field_validator("tags")
+    @classmethod
+    def _unique_tags(cls, v: list[str]) -> list[str]:
+        seen: dict[str, str] = {}
+        for x in v:
+            seen.setdefault(x.lower(), x)
+        return list(seen.values())
 
     @model_validator(mode="before")
     @classmethod

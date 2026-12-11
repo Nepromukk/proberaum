@@ -1019,7 +1019,7 @@ class Core:
     def _sources_known(self) -> set[str]:
         return {b.id for b in self.settings.audio.bands} | {"volume", *ROLE_SOURCES}
 
-    def playlist_prompt(self, wish: str, only: list[str] | None = None) -> str:
+    def playlist_prompt(self, wish: str, only: list[str] | None = None, song: str = "") -> str:
         """only: IDs der Effekte, die mitgehen sollen (None = alle). Unbekannte IDs fallen weg."""
         examples = [self.effects.get(k) for k in ("glut-drop-blitz", "kristallfunkeln") if self.effects.exists(k)]
         everything = self.effects.list()
@@ -1027,7 +1027,7 @@ class Core:
         presets = {e["id"]: [{"id": p["id"], "name": p["name"]} for p in self.preset_list(e["id"])] for e in library}
         units = segments.build(self.devices, self.settings).units
         return playlist_prompt.build_prompt(wish, library, presets, units, self.groups(), self.settings, examples,
-                                            left_out=len(everything) - len(library))
+                                            left_out=len(everything) - len(library), song=song)
 
     def playlist_import(self, text: str) -> dict[str, Any]:
         """KI-Antwort prüfen und als Vorschau liefern. Speichert nichts."""

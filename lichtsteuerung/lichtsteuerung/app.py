@@ -22,7 +22,7 @@ from . import changelog
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
 from .library import NotInLibrary
-from .playlists import DETECTION_LABELS, GENRES, SEGMENT_KINDS
+from .playlists import DETECTION_LABELS, GENRES, KIND_LABELS, ORIGIN_LABELS, SEGMENT_KINDS
 from .updater import Updater
 
 log = logging.getLogger(__name__)
@@ -480,7 +480,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         meta = {"genres": [{"id": g, "label": label, "structure": [{"kind": k, "bars": b} for k, b in s]}
                            for g, (label, s) in GENRES.items()],
                 "segments": [{"id": k, "label": label, "section": sec} for k, (label, sec) in SEGMENT_KINDS.items()],
-                "detection": DETECTION_LABELS}
+                "detection": DETECTION_LABELS, "kinds": KIND_LABELS, "origins": ORIGIN_LABELS}
         return jsonify(playlists=core.playlists.list(), errors=core.playlists.errors, playing=core.player.status(),
                        meta=meta)
 
@@ -495,7 +495,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         only = b.get("effects")
         if only is not None and (not isinstance(only, list) or not all(isinstance(x, str) for x in only)):
             raise ConfigError("effects: Liste von Effekt-IDs erwartet")
-        return jsonify(text=core.playlist_prompt(str(b.get("wish", "")), only))
+        return jsonify(text=core.playlist_prompt(str(b.get("wish", "")), only, str(b.get("song") or "")))
 
     @app.post("/api/playlists/import")
     def api_playlist_import():
@@ -573,6 +573,10 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         if f is None or not f.filename:
             raise ConfigError("Keine Datei hochgeladen")
         return jsonify(name=core.audio.save_upload(f.filename, f)), 201
+
+    @app.post("/api/audio/files/<path:name>/song")
+    def api_audio_song(name: str):
+        return jsonify(core.audio.song(name))
 
     @app.get("/api/audio/files/<path:name>/zip")
     def api_audio_zip(name: str):

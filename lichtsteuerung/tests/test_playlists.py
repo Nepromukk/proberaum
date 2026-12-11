@@ -293,3 +293,24 @@ def test_genre_defaults_and_sorting(setup):
     assert c.post("/api/action/playlist.skip_segment").status_code == 200
     assert c.post("/api/action/playlist.restart_song").status_code == 200
     assert core.live()["playlist"]["segment"]["label"] == "Intro"
+
+
+def test_origin_kind_tags(setup):
+    import json as _json
+    pl = parse({"name": "T", "tags": [" düster ", "Düster", "warm-up"], "entries": [{"effect": "a"}]})
+    assert pl.tags == ["düster", "warm-up"] and pl.origin == "user" and pl.kind == "auto"
+    assert parse({"name": "T", "detection": "bars", "entries": [{"effect": "a"}]}).kind == "bars"
+    assert parse({"name": "T", "song": "x.wav", "entries": [{"effect": "a"}]}).kind == "song"
+    with pytest.raises(ValueError):
+        parse({"name": "T", "tags": ["x" * 30], "entries": [{"effect": "a"}]})
+    core, c, _ = setup
+    meta = c.get("/api/playlists").json["meta"]
+    assert meta["kinds"]["song"] == "Für einen Song" and meta["origins"]["ai"] == "Von der KI"
+    # KI-Import: Ersteller = KI, Song setzt nur das Programm, Tags bereinigt
+    ans = {"playlist": {"name": "K", "origin": "user", "song": "fremd.wav", "tags": ["  Party ", "", "x" * 40],
+                        "entries": [{"effect": "glut"}]}}
+    prev = c.post("/api/playlists/import", json={"text": _json.dumps(ans)}).json
+    assert prev["playlist"]["origin"] == "ai" and prev["playlist"]["song"] == ""
+    assert prev["playlist"]["tags"] == ["Party", "x" * 24]
+    text = c.post("/api/playlists/prompt", json={"wish": "x"}).json["text"]
+    assert "`tags`" in text and "Ersteller" in text

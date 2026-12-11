@@ -128,6 +128,15 @@
       <div id="plList" class="scene-buttons"></div>
       <div id="plPlayer" class="pl-player"></div>
     </div>
+    <div class="card" id="songCard">
+      <div class="card-head"><h2>Song analysieren</h2><span class="muted small">Datei wählen → Aufbau und Pegel pro Takt</span></div>
+      <div class="song-pick">
+        <select id="songFile" aria-label="Song-Datei"></select>
+        <label class="btn small" title="Neue Datei hochladen (WAV, FLAC, MP3, OGG)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Hochladen<input type="file" id="songUpload" accept=".wav,.flac,.mp3,.ogg,.aiff,.aif,audio/*" hidden></label>
+        <button class="btn small primary" id="songGo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Analysieren</button>
+      </div>
+      <div id="songView"></div>
+    </div>
     <div class="card">
       <div class="card-head"><h2>Playlist bearbeiten</h2>
         <div class="row wrap">
@@ -148,6 +157,7 @@
         <label>Stimmung<input id="plAiMood" placeholder="z. B. düster, Fackeln, langsam steigern"></label>
       </div>
       <label class="block">Wunsch<textarea id="plAiWish" rows="2" placeholder="z. B. ruhig anfangen, ab Eintrag 3 bei jedem Drop Strobo als Ebene, im Breakdown Nebel, Übergänge vom Bass treiben lassen"></textarea></label>
+      <label class="check" id="plAiSongBox" hidden><input type="checkbox" id="plAiSong" checked> Song-Log mitschicken: <b id="plAiSongName"></b> (Playlist für genau diesen Song, Aufbau nach Takten)</label>
       <details class="pl-ai-fx" id="plAiFxBox">
         <summary><span>Effekte im Prompt:</span> <strong id="plAiFxCount">alle</strong></summary>
         <p class="muted small">Nur angehakte Effekte schickt der Prompt mit. Die KI nimmt dann nur diese oder schlägt neue vor. Die Auswahl merkt sich dieser Browser, neue Effekte sind automatisch dabei.</p>

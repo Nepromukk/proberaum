@@ -579,8 +579,11 @@ label.upload { cursor: pointer; }
 /* ---------- Szenen, Einrichtung, Farbabgleich ---------- */
 /* Playlists */
 .pl-player { margin-top: var(--s4); display: grid; gap: var(--s2); }
-.pl-genre-filter { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
-.pl-genre-filter label { display: flex; gap: var(--s2); align-items: center; font-size: 13px; color: var(--muted); }
+.pl-list-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2) var(--s3); }
+.pl-list-tools label { display: flex; gap: var(--s2); align-items: center; font-size: 13px; color: var(--muted); }
+.pl-list-tools select { width: auto; }
+.pl-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.pl-tags .tag { font-size: 11px; font-family: var(--mono); color: var(--accent-2); }
 .pl-genre-head { grid-column: 1 / -1; margin: var(--s2) 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .pl-seg-now { margin: 0; display: flex; gap: var(--s2); align-items: baseline; flex-wrap: wrap; }
 .pl-seg-now b { color: var(--accent-2); }
@@ -601,6 +604,15 @@ label.upload { cursor: pointer; }
 .pl-seg-on span { overflow: hidden; text-overflow: ellipsis; }
 .pl-seg input[type=number] { width: 100%; min-width: 0; font-family: var(--mono); text-align: center; }
 .pl-segs.is-auto .pl-seg { --c: var(--line); }
+.song-pick { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s3); }
+.song-pick select { flex: 1 1 220px; min-width: 0; width: auto; }
+.song-meta { margin: 0 0 var(--s2); color: var(--muted); }
+.song-struct { display: flex; gap: 2px; margin-bottom: 6px; overflow: hidden; }
+.song-struct span { --c: var(--line); min-width: 0; padding: 4px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--c) 22%, var(--card-2)); border-top: 3px solid var(--c); border-radius: var(--radius-sm); }
+.song-struct b { font-family: var(--mono); font-weight: 600; }
+.song-canvas { display: block; width: 100%; margin-bottom: var(--s3); }
+.song-log textarea { width: 100%; font-family: var(--mono); font-size: 12px; margin-top: var(--s2); }
 .pl-cue-sec small { display: block; font-size: 11px; color: var(--muted); opacity: .8; }
 .pl-now { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .pl-now-name { font-weight: 600; }
