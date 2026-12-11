@@ -244,8 +244,17 @@
           </div>
 
           <div class="fx-pane" data-pane="layers" role="tabpanel">
-            <div id="fxLayers" class="layers"></div>
-            <button class="btn" id="fxAddLayer"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Ebene</button>
+            <div class="layer-split">
+              <div class="layer-stack">
+                <div class="layer-stack-head"><span>Stapel</span><span class="muted">oben = vorne</span></div>
+                <div id="fxStack" class="layer-stack-list" role="listbox" aria-label="Ebenen, oberste zuerst"></div>
+                <div class="layer-stack-foot">
+                  <button class="btn small" id="fxAddLayer"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Ebene</button>
+                  <button class="btn small" id="fxSoloOff" hidden title="Alle Ebenen wieder in der Vorschau zeigen">Solo aus</button>
+                </div>
+              </div>
+              <div id="fxLayers" class="layers"></div>
+            </div>
           </div>
 
           <div class="fx-pane card" data-pane="info" role="tabpanel" hidden>

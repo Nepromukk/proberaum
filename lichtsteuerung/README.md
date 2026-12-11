@@ -230,6 +230,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 - Die Auswahlfelder (Raum, Szenen, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
 - Gespeichert in `daten/effect-folders.json`, kommt also per Git mit auf den anderen Rechner. Fehlt dort ein Effekt im Baum, steht er unten auf oberster Ebene
 
+**Ebenen bearbeiten:** Links steht der **Stapel** mit allen Ebenen, die vorderste oben. Jede Zeile zeigt Art, Farben, Mischmodus, Deckkraft und die Zahl der Modulationen (♫). Antippen öffnet die Ebene rechts im **Inspektor** mit allen Feldern. Am Griff ziehen sortiert um, die Pfeile im Inspektor gehen auch. **M** (stumm) schaltet die Ebene aus und wird gespeichert, wie „aktiv“. **S** (Solo) zeigt in der Vorschau nur die Solo-Ebenen, ändert aber nichts am Effekt und an den Lampen; „Solo aus“ unter dem Stapel hebt es auf. Ist der Editor schmal (Handy), steht der Stapel über dem Inspektor.
+
 **3D-Vorschau** (Schalter oben, am Handy „3D“): Aus = Raumansicht und Effekt-Vorschau zeigen keine Live-Farben mehr, das Programm schickt diesem Browser keine Vorschaubilder und rechnet im Effekt-Editor keinen Entwurf. Spart Rechenzeit im Browser und im Programm, die Lampen laufen unverändert weiter. Gilt pro Browser und bleibt nach dem Neuladen erhalten. Positionieren im Raum geht weiter, die Geräte sind dann grau. Unabhängig davon zeichnet eine Raumansicht nur, solange ihr Tab offen ist.
 
 **Geräte positionieren:** Gerät anklicken, rechts unter „Montage“ wählen, wo es hängt:
