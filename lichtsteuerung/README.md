@@ -53,7 +53,7 @@ Voraussetzung: **Python 3.11 oder neuer**, Git für die Versionierung der Daten.
 - Windows warnt bei heruntergeladenen Skripten („Der Computer wurde durch Windows geschützt“): „Weitere Informationen“ → „Trotzdem ausführen“.
 - Adminrechte braucht nur die Git-Installation, falls Git fehlt.
 
-**Aktualisieren:** `update-windows.bat` per Doppelklick. Es schaut auf GitHub nach einem neuen Stand und macht nur dann etwas: Programm kurz beenden (auch im Autostart), `git pull`, neue Pakete nachziehen, wieder so starten wie vorher. Danach im Browser Strg+F5. Klappt `git pull` nicht, stellt es den alten Stand wieder her und startet die alte Version.
+**Aktualisieren:** `update-windows.bat` per Doppelklick. Es schaut auf GitHub nach einem neuen Stand und macht nur dann etwas: Programm kurz beenden (auch im Autostart), Datenordner nach `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update` kopieren und ungespeicherte Daten committen, `git pull`, neue Pakete nachziehen, wieder so starten wie vorher. Haben GitHub und dieser Rechner dieselbe Stelle einer Datei geändert, gewinnt dieser Rechner. Danach im Browser Strg+F5. Klappt `git pull` nicht, stellt es den alten Stand wieder her und startet die alte Version.
 
 ### Windows von Hand (ohne Adminrechte)
 

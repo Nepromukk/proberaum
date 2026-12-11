@@ -2,7 +2,9 @@
 rem Lichtsteuerung unter Windows aktualisieren (Doppelklick).
 rem Schaut auf GitHub nach einem neuen Stand. Gibt es einen, beendet es kurz das Programm,
 rem holt den Stand mit git pull, zieht neue Pakete nach und startet wieder so, wie es
-rem vorher lief (Autostart oder Fenster). Deine Daten (Ordner daten) bleiben erhalten.
+rem vorher lief (Autostart oder Fenster). Deine Daten (Ordner daten) bleiben erhalten:
+rem Vor dem Holen werden sie kopiert (%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update) und
+rem committet. Aendern GitHub und dieser Rechner dieselbe Stelle, gewinnt dieser Rechner.
 rem Anderer Port als 8080: update-windows.bat 8081
 setlocal
 set "PORT=8080"
@@ -24,7 +26,17 @@ if errorlevel 1 goto no_install
 
 rem ---------- Gibt es etwas Neues? ----------
 call :ensure_identity
-call :abort_stuck_rebase
+call :save_data
+rem Ungespeicherte Aenderungen und neue Dateien im Datenordner erst kopieren, dann committen.
+rem Sonst bricht git pull ab ("would be overwritten by merge"), sobald GitHub dieselben Dateien hat.
+echo Sichere deine Daten ...
+robocopy daten "%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update" /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+git add -A daten
+git diff --cached --quiet
+if errorlevel 1 git commit -q -m "Daten gesichert (vor dem Update)"
+exit /b 0
+
+:abort_stuck_rebase
 git rev-parse --abbrev-ref @{u} >nul 2>nul
 if errorlevel 1 goto no_upstream
 echo Frage GitHub nach dem neuesten Stand ...
@@ -61,9 +73,14 @@ goto wait_stop
 :stopped
 if defined WAS if not defined AUTO echo Das alte Programmfenster kannst du schliessen.
 
+rem ---------- Eigene Daten sichern ----------
+call :save_data
+
 rem ---------- Neuen Stand holen ----------
 echo Hole den neuen Stand ...
-git pull --rebase --autostash
+rem -X theirs: beim Neuaufbau der eigenen Daten-Commits gewinnt bei Konflikten dieser Rechner
+rem (bei rebase ist "theirs" der eigene Commit, der oben drauf gesetzt wird)
+git pull --rebase --autostash -X theirs
 if errorlevel 1 goto pull_failed
 
 echo Ziehe Pakete nach ...
@@ -159,7 +176,9 @@ echo FEHLER: git pull hat nicht geklappt, Meldung siehe oben.
 echo Stelle den Stand von vorher wieder her ...
 git rebase --abort >nul 2>nul
 call :restart
-echo Es laeuft weiter die alte Version. Bitte die Meldung oben an Claude schicken.
+echo Es laeuft weiter die alte Version, deine Daten sind committet.
+echo Eine Kopie liegt in %LOCALAPPDATA%\Lichtsteuerung\daten-vor-update
+echo Bitte die Meldung oben an Claude schicken.
 goto fail
 :pip_failed
 echo.
