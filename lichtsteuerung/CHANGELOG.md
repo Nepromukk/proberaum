@@ -11,6 +11,7 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug
 
 ### Bedienung
+- **Sehen, was live läuft:** Über der Effekt-Bibliothek steht „Läuft gerade“ mit Effekt und Ziel, antippen öffnet ihn. In der Liste leuchtet bei laufenden Effekten ein grüner Punkt, auch an zugeklappten Ordnern. Der offene Effekt zeigt „LIVE“ neben dem Namen. Nach dem Neuladen öffnet die Seite den Effekt, der gerade läuft.
 - **Neuer Look wie ein Lichtpult:** Anthrazit statt Lila-Grau, Signalblau statt Orange als Akzent, schmale technische Schrift, Zahlen in Festbreiten-Schrift, kantige Panels mit Kopfleiste. Farben haben jetzt feste Bedeutungen: Blau = Auswahl und Hauptaktion, Rot = Blackout und Gefahr, Grün = läuft, Bernstein = geändert. Eure Effekt- und Szenenfarben bleiben, wie sie sind.
 - **Wunschliste mit „Wozu?“:** Beim Eintragen wählst du, wozu der Wunsch gehört, z. B. „Effekte › Ebenen“ oder der gerade offene Effekt. Vorgewählt ist, wo du gerade bist. Passt nichts, wählst du ganz unten „Anderes …“ und tippst selbst etwas ein. Der Bezug steht in der Liste über jedem Wunsch.
 

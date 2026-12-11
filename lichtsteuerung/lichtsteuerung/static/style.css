@@ -368,6 +368,22 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .fx-item:hover { background: var(--card-2); }
 .fx-item.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .fx-main { display: grid; gap: var(--s4); }
+/* Was gerade läuft: Leuchtpunkt wie am Pult */
+.led { display: inline-block; width: 8px; height: 8px; flex: none; background: var(--line-strong); }
+.led.ok { background: var(--ok); color: var(--ok); box-shadow: var(--led); }
+.led.warn { background: var(--warn); color: var(--warn); box-shadow: var(--led); }
+.fx-live-now { display: grid; gap: 2px; margin-bottom: var(--s2); padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.fx-live-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); padding: 0 4px 2px; }
+.fx-live-row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; padding: 5px 6px;
+  background: none; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--text); font: inherit; font-size: 14px; }
+button.fx-live-row { cursor: pointer; min-height: 44px; }
+button.fx-live-row:hover { background: var(--card-2); border-color: var(--line); }
+.fx-live-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-live-target { grid-column: 2; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-live-none { margin: 2px 4px; }
+.fx-folder-head .fx-live-mark { margin-left: auto; }
+.fx-folder-head .fx-live-mark + .fx-count { margin-left: 6px; }
+#fxLiveBadge { gap: 6px; letter-spacing: .1em; font-weight: 600; }
 .fx-preview { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
 .fx-preview-side { display: flex; flex-direction: column; gap: 10px; }
 .fx-preview-side label { flex-direction: column; align-items: stretch; }
