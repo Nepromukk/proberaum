@@ -5,15 +5,15 @@ Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt d
 <!--
 Pflege: Mit jeder Änderung oben im neuesten Abschnitt einen Punkt ergänzen (neuer Tag = neuer Abschnitt).
 Version: steht in lichtsteuerung/__init__.py (__version__) und am Ende der obersten Überschrift, beide gleich.
-Neue Funktionen = zweite Zahl hoch (0.3.0), nur Fehlerbehebungen = dritte Zahl (0.2.1). 0.x = Pre-Alpha.
+Neue Funktionen = zweite Zahl hoch (0.3.0), nur Fehlerbehebungen = dritte Zahl (0.2.1). 0.x = vor 1.0.
 Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile · v0.2.0-pre-alpha
+## 11. Dezember 2026 – Neuer Look, Wünsche mit Bezug, Band-Profile · v0.2.0
 
 ### Allgemein
-- **Versionsnummer:** Oben neben „Lichtsteuerung“ (und in der Live-Ansicht) steht jetzt die Version, gerade v0.2.0 Pre-Alpha. Fährst du mit der Maus darüber, siehst du den genauen Stand und das Datum. In den Neuigkeiten steht bei jedem Abschnitt, zu welcher Version er gehört.
+- **Versionsnummer:** Oben neben „Lichtsteuerung“ (und in der Live-Ansicht) steht jetzt die Version, gerade v0.2.0. Fährst du mit der Maus darüber, siehst du den genauen Stand und das Datum. In den Neuigkeiten steht bei jedem Abschnitt, zu welcher Version er gehört.
 
 ### Audio
 - **Tempo-Erkennung neu:** Die BPM-Anzeige blieb oft auf 174 stehen, weil die alte Erkennung (aubio) unter lautem Bass nie sicher genug war. Jetzt erkennt das Programm das Tempo selbst aus Kick, Snare und Hi-Hats der letzten 8 Sekunden. Nach 4 bis 6 Sekunden Musik stimmt es auf etwa 0,2 BPM, auch bei 165 oder 140 BPM. In Breakdowns bleibt das Tempo stehen. Takt-Effekte und Playlists nach Takten laufen damit im richtigen Tempo.

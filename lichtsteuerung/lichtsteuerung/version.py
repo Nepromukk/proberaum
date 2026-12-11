@@ -31,6 +31,5 @@ def _git() -> tuple[str | None, str | None]:
 
 def info() -> dict[str, Any]:
     commit, date = _git()
-    stage = "Pre-Alpha" if __version__.startswith("0.") else ""
-    return {"version": __version__, "label": f"v{__version__.split('-')[0]}" + (f" {stage}" if stage else ""),
+    return {"version": __version__, "label": f"v{__version__}",
             "commit": commit, "date": date}

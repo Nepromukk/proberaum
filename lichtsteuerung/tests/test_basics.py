@@ -399,7 +399,7 @@ def test_version_matches_changelog_and_api():
     from lichtsteuerung import version as V
     assert changelog.load()[0]["version"] == __version__
     info = V.info()
-    assert info["version"] == __version__ and info["label"].startswith("v0.") and "Pre-Alpha" in info["label"]
+    assert info["version"] == __version__ and info["label"] == f"v{__version__}"
 
 
 # ---------- Wunschliste ----------
