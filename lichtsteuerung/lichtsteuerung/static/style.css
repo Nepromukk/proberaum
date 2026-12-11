@@ -568,8 +568,11 @@ label.upload { cursor: pointer; }
 /* ---------- Szenen, Einrichtung, Farbabgleich ---------- */
 /* Playlists */
 .pl-player { margin-top: var(--s4); display: grid; gap: var(--s2); }
-.pl-genre-filter { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
-.pl-genre-filter label { display: flex; gap: var(--s2); align-items: center; font-size: 13px; color: var(--muted); }
+.pl-list-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2) var(--s3); }
+.pl-list-tools label { display: flex; gap: var(--s2); align-items: center; font-size: 13px; color: var(--muted); }
+.pl-list-tools select { width: auto; }
+.pl-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.pl-tags .tag { font-size: 11px; font-family: var(--mono); color: var(--accent-2); }
 .pl-genre-head { grid-column: 1 / -1; margin: var(--s2) 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .pl-seg-now { margin: 0; display: flex; gap: var(--s2); align-items: baseline; flex-wrap: wrap; }
 .pl-seg-now b { color: var(--accent-2); }

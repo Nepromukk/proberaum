@@ -60,7 +60,8 @@ def _format_doc() -> str:
 
 - `playlist`: die Playlist
   - `name` (Pflicht, höchstens 60 Zeichen), `description` (optional), `color` (#rrggbb, optional), `loop` (true = nach dem letzten Eintrag von vorn)
-  - `genre`: {genres} oder `""` (ohne Genre)
+  - `genre`: {genres} oder `""` (ohne Genre). Die Liste im Programm ist nach Genre, Ersteller (selbst/KI, setzt das Programm), Art (für einen Song, nach Takten, automatische Erkennung) und Tags sortierbar
+  - `tags`: bis 12 kurze Schlagwörter zum Sortieren und Filtern (je höchstens 24 Zeichen), z. B. Stimmung, Anlass, Raum
   - `detection`: `auto` = Breakdown, Build-up und Drop erkennt die Audio-Analyse (Standard), `bars` = nach Takten laut `structure`
   - `structure`: Song-Aufbau, gilt für jeden Eintrag ab dessen Start (höchstens {MAX_SEGMENTS} Teile). Jeder Teil: `kind` ({kinds}), `bars` (1–256), `on` (false = überspringen). Weglassen = typischer Aufbau des Genres
   - `entries`: 1 bis {MAX_ENTRIES} Einträge, die nacheinander laufen. Jeder Eintrag:
@@ -203,6 +204,13 @@ def read_answer(text: str, known_effects: set[str], known_presets: dict[str, set
 
     # Playlist: Verweise prüfen, Unbekanntes reparieren statt alles abzulehnen
     pl = dict(data["playlist"])
+    pl["origin"] = "ai"
+    pl.pop("song", None)    # setzt das Programm, wenn der Prompt ein Song-Log hatte
+    if not isinstance(pl.get("tags", []), list):
+        warnings.append("Tags sind keine Liste, weggelassen")
+        pl.pop("tags")
+    elif pl.get("tags"):
+        pl["tags"] = [str(x).strip()[:24] for x in pl["tags"] if str(x).strip()][:12]
     if "genre" in pl and pl["genre"] not in GENRES:
         warnings.append(f"Genre „{pl.pop('genre')}“ gibt es nicht, ohne Genre")
     if "structure" in pl:

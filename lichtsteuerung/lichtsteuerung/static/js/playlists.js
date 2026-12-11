@@ -30,7 +30,8 @@ export function initPlaylists() {
     if (b) action("playlist.start", { playlist: b.dataset.plStart, index: 0 });
   });
   $("#plList").addEventListener("change", (e) => {
-    if (e.target.id === "plGenreFilter") { genreFilter = e.target.value; renderList(); }
+    if (e.target.id === "plGroup") { listGroup = e.target.value; localStorage.setItem("pl.group", listGroup); renderList(); }
+    if (e.target.id === "plFilter") { listFilter = e.target.value; localStorage.setItem("pl.filter", listFilter); renderList(); }
   });
   $("#plPlayer").addEventListener("click", (e) => {
     const b = e.target.closest("[data-pl-do]");
@@ -46,7 +47,7 @@ export function initPlaylists() {
   initSong();
   $("#plNew").addEventListener("click", () => edit(null, {
     name: "Neue Playlist", description: "", color: "#5b9cff", loop: false,
-    genre: genreFilter || "", detection: "auto", structure: genreStructure(genreFilter || ""),
+    genre: genreFilter(), detection: "auto", structure: genreStructure(genreFilter()), origin: "user", song: "", tags: [],
     entries: [newEntry()],
   }));
 }
@@ -84,35 +85,79 @@ const segSection = (k) => (meta.segments.find((x) => x.id === k) || { section: "
 const genreStructure = (g) => structuredClone((meta.genres.find((x) => x.id === g) || meta.genres.find((x) => x.id === "") || { structure: [] }).structure)
   .map((s) => ({ ...s, on: true }));
 const songBars = (pl) => (pl.structure || []).reduce((n, s) => n + (s.on === false ? 0 : s.bars), 0);
-let genreFilter = "";    // "" = alle Genres anzeigen
+const kindOf = (p) => (p.song ? "song" : p.detection || "auto");
+// Liste: gruppieren nach Genre, Ersteller, Art oder Tag, filtern nach einem Wert (gemerkt im Browser)
+let listGroup = localStorage.getItem("pl.group") || "genre";
+let listFilter = localStorage.getItem("pl.filter") || "";   // "genre:x", "origin:ai", "kind:song", "tag:x" oder ""
+const genreFilter = () => (listFilter.startsWith("genre:") ? listFilter.slice(6) : "");
+const GROUPS = { genre: "Genre", origin: "Ersteller", kind: "Art", tag: "Tag" };
 
 /** Playlists nach Genre gruppiert, in der Reihenfolge der Genres (kommt schon sortiert vom Server) */
 function byGenre(list) {
-  const out = [];
-  for (const p of list) {
-    const g = p.genre || "";
-    if (!out.length || out[out.length - 1][0] !== g) out.push([g, []]);
-    out[out.length - 1][1].push(p);
-  }
-  return out;
+  return groupBy(list, "genre");
+}
+
+/** [[Gruppenname, [Playlists]], …] in fester Reihenfolge; bei Tags kann eine Playlist in mehreren Gruppen stehen */
+function groupBy(list, how) {
+  const keysOf = (p) => (how === "genre" ? [p.genre || ""] : how === "origin" ? [p.origin || "user"]
+    : how === "kind" ? [kindOf(p)] : (p.tags && p.tags.length ? p.tags : [""]));
+  const order = how === "genre" ? meta.genres.map((g) => g.id) : how === "origin" ? Object.keys(meta.origins || {})
+    : how === "kind" ? Object.keys(meta.kinds || {}) : null;
+  const map = new Map();
+  for (const p of list) for (const k of keysOf(p)) { if (!map.has(k)) map.set(k, []); map.get(k).push(p); }
+  const keys = [...map.keys()].sort((a, b) => (order ? order.indexOf(a) - order.indexOf(b)
+    : (a === "") - (b === "") || a.localeCompare(b, "de")));
+  return keys.map((k) => [k, map.get(k).slice().sort((a, b) => a.name.localeCompare(b.name, "de"))]);
+}
+
+function groupLabel(how, k) {
+  if (how === "genre") return genreLabel(k);
+  if (how === "origin") return (meta.origins || {})[k] || k;
+  if (how === "kind") return (meta.kinds || {})[k] || k;
+  return k ? `# ${k}` : "Ohne Tag";
+}
+
+const allTags = () => [...new Set(playlists.flatMap((p) => p.tags || []))].sort((a, b) => a.localeCompare(b, "de"));
+
+function matches(p, f) {
+  if (!f) return true;
+  const [how, v] = [f.slice(0, f.indexOf(":")), f.slice(f.indexOf(":") + 1)];
+  if (how === "genre") return (p.genre || "") === v;
+  if (how === "origin") return (p.origin || "user") === v;
+  if (how === "kind") return kindOf(p) === v;
+  return (p.tags || []).includes(v);
 }
 
 function renderList() {
-  const used = [...new Set(playlists.map((p) => p.genre || ""))];
-  if (genreFilter && !used.includes(genreFilter)) genreFilter = "";
-  const filter = used.length > 1 ? `<div class="pl-genre-filter"><label>Genre <select id="plGenreFilter">
-      <option value="">alle</option>${meta.genres.filter((g) => used.includes(g.id)).map((g) => `<option value="${esc(g.id)}" ${g.id === genreFilter ? "selected" : ""}>${esc(g.label)}</option>`).join("")}
-    </select></label></div>` : "";
-  const shown = playlists.filter((p) => !genreFilter || (p.genre || "") === genreFilter);
-  $("#plList").innerHTML = filter + byGenre(shown).map(([g, list]) => `
-    ${used.length > 1 || g ? `<h3 class="pl-genre-head">${esc(genreLabel(g))} <span class="muted small">${list.length}</span></h3>` : ""}
+  const opt = (v, l) => `<option value="${esc(v)}" ${v === listFilter ? "selected" : ""}>${esc(l)}</option>`;
+  const has = (how, v) => playlists.some((p) => matches(p, `${how}:${v}`));
+  if (listFilter && !playlists.some((p) => matches(p, listFilter))) listFilter = "";
+  const filterOpts = opt("", "alle")
+    + `<optgroup label="Ersteller">${Object.entries(meta.origins || {}).filter(([k]) => has("origin", k)).map(([k, l]) => opt(`origin:${k}`, l)).join("")}</optgroup>`
+    + `<optgroup label="Art">${Object.entries(meta.kinds || {}).filter(([k]) => has("kind", k)).map(([k, l]) => opt(`kind:${k}`, l)).join("")}</optgroup>`
+    + `<optgroup label="Genre">${meta.genres.filter((g) => has("genre", g.id)).map((g) => opt(`genre:${g.id}`, g.label)).join("")}</optgroup>`
+    + (allTags().length ? `<optgroup label="Tags">${allTags().map((x) => opt(`tag:${x}`, `# ${x}`)).join("")}</optgroup>` : "");
+  const tools = playlists.length > 1 ? `<div class="pl-list-tools">
+      <label>Gruppieren <select id="plGroup">${Object.entries(GROUPS).map(([k, l]) => `<option value="${k}" ${k === listGroup ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label>Filter <select id="plFilter">${filterOpts}</select></label>
+    </div>` : "";
+  const shown = playlists.filter((p) => matches(p, listFilter));
+  let groups = groupBy(shown, listGroup);
+  if (listGroup === "tag" && listFilter.startsWith("tag:")) groups = groups.filter(([g]) => `tag:${g}` === listFilter);
+  $("#plList").innerHTML = tools + groups.map(([g, list]) => `
+    ${groups.length > 1 || g ? `<h3 class="pl-genre-head">${esc(groupLabel(listGroup, g))} <span class="muted small">${list.length}</span></h3>` : ""}
     ${list.map((p) => {
     const on = playing && playing.id === p.id;
+    const kind = kindOf(p);
+    const sub = [`${p.entries.length} Eintr${p.entries.length === 1 ? "ag" : "äge"}`, p.loop && "Schleife",
+      kind === "song" ? `Song: ${p.song}` : kind === "bars" ? `nach Takten (${songBars(p)})` : "automatisch",
+      p.origin === "ai" && "KI"].filter(Boolean).join(" · ");
     return `<button class="scene-btn ${on ? "active" : ""}" data-pl-start="${esc(p.id)}" style="--c:${esc(p.color)}" aria-pressed="${!!on}"
       title="Von vorn starten">
       ${on ? icon("check", "check-mark") : ""}
       <span class="scene-name">${esc(p.name)}</span>
-      <span class="scene-sub">${p.entries.length} Eintr${p.entries.length === 1 ? "ag" : "äge"}${p.loop ? " · Schleife" : ""}${p.detection === "bars" ? ` · nach Takten (${songBars(p)})` : ""}</span>
+      <span class="scene-sub">${esc(sub)}</span>
+      ${p.tags && p.tags.length ? `<span class="pl-tags">${p.tags.map((x) => `<span class="tag">#${esc(x)}</span>`).join("")}</span>` : ""}
     </button>`;
   }).join("")}`).join("") || `<p class="muted">Noch keine Playlists. Unten mit „Neu“ anlegen.</p>`;
 }
@@ -255,6 +300,10 @@ function renderEditor() {
       <label>Name<input data-f="name" value="${esc(pl.name)}" maxlength="60"></label>
       <label>Farbe<input type="color" data-f="color" value="${esc(pl.color)}"></label>
       <label class="check"><input type="checkbox" data-f="loop" ${pl.loop ? "checked" : ""}> Nach dem letzten Eintrag von vorn</label>
+      <label>Tags<input data-pl-tags value="${esc((pl.tags || []).join(", "))}" placeholder="z. B. düster, Warm-up, Fackeln" list="plTagList" title="Eigene Schlagwörter, mit Komma getrennt. Danach lässt sich die Liste gruppieren und filtern">
+        <datalist id="plTagList">${allTags().map((x) => `<option value="${esc(x)}">`).join("")}</datalist></label>
+      <label>Erstellt<select data-f="origin">${Object.entries(meta.origins || { user: "Eigene", ai: "Von der KI" }).map(([k, l]) => `<option value="${k}" ${k === (pl.origin || "user") ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <label class="full">Für Song<span class="pl-song-file"><input data-f="song" value="${esc(pl.song || "")}" maxlength="120" placeholder="leer = allgemein (sonst Dateiname, setzt „Aufbau in Playlist übernehmen“)"></span></label>
       <label class="full">Beschreibung<input data-f="description" value="${esc(pl.description || "")}" maxlength="300"></label>
     </div>
     <ol class="pl-entries">
@@ -296,6 +345,10 @@ function bindEditor(box, pl) {
   const at = (v) => { const [i, sec] = v.split(":"); return [pl.entries[+i], sec]; };
   const all = (sel, ev, fn) => box.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, () => fn(el)));
   all("[data-f]", "input", (el) => { pl[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; });
+  all("[data-f=origin]", "change", (el) => { pl.origin = el.value; });
+  all("[data-pl-tags]", "input", (el) => {
+    pl.tags = [...new Set(el.value.split(",").map((x) => x.trim().slice(0, 24)).filter(Boolean))].slice(0, 12);
+  });
   all("[data-pl-genre]", "change", (el) => {
     const old = JSON.stringify(genreStructure(pl.genre || "")), mine = JSON.stringify(pl.structure.map((s) => ({ ...s, on: s.on !== false })));
     pl.genre = el.value;
@@ -488,9 +541,10 @@ function renderAiSong() {
 function applySongStructure() {
   if (!cur) {
     edit(null, { name: song.file.replace(/\.[^.]+$/, "").slice(0, 60) || "Song", description: `Aufbau aus ${song.file}`,
-      color: "#5b9cff", loop: false, genre: genreFilter || "", detection: "bars", structure: [], entries: [newEntry()] });
+      color: "#5b9cff", loop: false, genre: genreFilter(), detection: "bars", structure: [], origin: "user", song: "", tags: [], entries: [newEntry()] });
   }
   cur.pl.structure = song.structure.map((x) => ({ ...x }));
+  cur.pl.song = song.file;
   cur.pl.detection = "bars";
   renderEditor();
   toast(`Aufbau aus ${song.file} übernommen. Speichern nicht vergessen.`);
@@ -500,6 +554,7 @@ function applySongStructure() {
 // ---------- KI per Copy & Paste ----------
 
 let aiPreview = null;   // {playlist, effects, warnings}
+let aiSongFile = "";     // Song, dessen Log im zuletzt kopierten Prompt war
 
 function aiWish() {
   const parts = [];
@@ -547,7 +602,8 @@ function initAi() {
       const chosen = effects.filter((e) => !aiOff.has(e.id)).map((e) => e.id);
       if (!chosen.length && !confirm("Kein Effekt angehakt: Die KI schlägt dann nur neue Effekte vor. Trotzdem?")) return;
       const body = chosen.length === effects.length ? { wish: aiWish() } : { wish: aiWish(), effects: chosen };
-      if (song && $("#plAiSong") && $("#plAiSong").checked) body.song = song.text;
+      aiSongFile = "";
+      if (song && $("#plAiSong") && $("#plAiSong").checked) { body.song = song.text; aiSongFile = song.file; }
       const r = await api("POST", "/api/playlists/prompt", body);
       $("#plAiPromptBox").open = true;
       const ok = await copyText($("#plAiPrompt"), r.text);
@@ -559,6 +615,7 @@ function initAi() {
     if (!text.trim()) { toast("Erst die KI-Antwort einfügen", true); return; }
     try {
       aiPreview = await api("POST", "/api/playlists/import", { text });
+      if (aiSongFile) aiPreview.playlist.song = aiSongFile;
       renderAiPreview();
     } catch (e) { aiPreview = null; renderAiPreview(); toast(e.message, true); }
   });
