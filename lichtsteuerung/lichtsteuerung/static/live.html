@@ -68,7 +68,14 @@
   </section>
   <section id="fxBox" aria-labelledby="fxTitle" hidden>
     <h2 class="live-h" id="fxTitle">Effekte <span class="muted small">antippen = läuft auf „Ziel“ unten, nichts gewählt = alle</span></h2>
-    <input type="search" class="live-fx-filter" id="fxFilter" placeholder="Effekt suchen" aria-label="Effekt suchen" autocomplete="off">
+    <div class="live-fx-tools">
+      <input type="search" class="live-fx-filter" id="fxFilter" placeholder="Effekt suchen" aria-label="Effekt suchen" autocomplete="off">
+      <div class="seg live-fx-audio" id="fxAudio" role="group" aria-label="Nach Musik filtern">
+        <button class="btn small" data-audio="all" aria-pressed="true">Alle</button>
+        <button class="btn small" data-audio="audio" aria-pressed="false" title="Nur Effekte, die auf Musik oder Takt reagieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg>Musik</button>
+        <button class="btn small" data-audio="calm" aria-pressed="false" title="Nur Effekte, die nicht auf Musik reagieren">Ohne</button>
+      </div>
+    </div>
     <div class="live-fx" id="liveFx"></div>
   </section>
   <section id="faderBox" aria-labelledby="fadersTitle" hidden>
@@ -90,6 +97,7 @@
     <div class="seg pad-bank" id="padBank" role="group" aria-label="Obere Pads zeigen">
       <button class="btn small" data-bank="scenes" aria-pressed="true">Szenen</button>
       <button class="btn small" data-bank="effects" aria-pressed="false">Effekte</button>
+      <button class="btn small" data-bank="audio" aria-pressed="false" title="Nur Effekte, die auf Musik oder Takt reagieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg>Musik</button>
     </div>
     <div class="pad-grid" id="padScenes" aria-label="Szenen"></div>
     <div class="pad-effects" id="padEffBox" hidden>

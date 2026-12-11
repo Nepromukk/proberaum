@@ -183,8 +183,14 @@
             <option value="custom">Eigene Reihenfolge</option>
             <option value="name">Name A–Z</option>
             <option value="changed">Zuletzt geändert</option>
+            <option value="audio">Musikreaktiv zuerst</option>
           </select>
           <button class="btn small icon" id="fxNewFolder" title="Neuer Ordner" aria-label="Neuer Ordner"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#folder-plus"></use></svg></button>
+        </div>
+        <div class="seg fx-audio-filter" id="fxAudioFilter" role="group" aria-label="Nach Musik filtern">
+          <button class="btn small" data-audio="all" aria-pressed="true">Alle</button>
+          <button class="btn small" data-audio="audio" aria-pressed="false" title="Nur Effekte, die auf Musik oder Takt reagieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg>Musik</button>
+          <button class="btn small" data-audio="calm" aria-pressed="false" title="Nur Effekte, die nicht auf Musik reagieren">Ohne</button>
         </div>
         <div id="fxLiveNow" class="fx-live-now"></div>
         <div id="fxTags" class="fx-tags" hidden></div>

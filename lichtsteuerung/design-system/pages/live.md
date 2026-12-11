@@ -36,7 +36,7 @@ Umschalter „Live | Pad“ oben rechts. Sieht aus wie ein MIDI-Controller (Vorb
 - **Leere Pads** ohne LED-Ring, füllen die Szenenreihen auf (mindestens zwei Reihen), aus dem Bedienbaum ausgeblendet.
 - **Raster:** Handy hochkant 5 Spalten, sonst 8. Pads werden per JavaScript so groß, dass alles ohne Scrollen passt (56–150 px, auf dem Handy bis 1,35-mal so hoch wie breit). Kein Scrollen, weil Pads beim Aufsetzen auslösen.
 - **Funktionsreihe** mit Abstand unter den Szenen: Blackout (rot), Freeze (Info-Cyan), Flash (weiß), Strobo (Akzent), Tap (Akzent hell, blinkt im Takt, die Eins weiß). Freeze statt „Einfrieren“, damit es aufs Pad passt.
-- **Umschalter „Szenen | Effekte“** über dem oberen Raster (wie Bänke am Controller, merkt sich jedes Gerät). „Effekte“ = ganze Bibliothek in Ordner-Reihenfolge, LED grün (`--ok`) = läuft gerade auf mindestens einem Gerät. Grün statt Szenenfarbe, weil Effekte keine eigene Farbe haben.
+- **Umschalter „Szenen | Effekte“** über dem oberen Raster (wie Bänke am Controller, merkt sich jedes Gerät). „Effekte“ = ganze Bibliothek in Ordner-Reihenfolge, LED grün (`--ok`) = läuft gerade auf mindestens einem Gerät. Grün statt Szenenfarbe, weil Effekte keine eigene Farbe haben. Dritte Bank „♫ Musik“ = nur Effekte, die auf Musik oder Takt reagieren. In der Live-Ansicht filtert „Alle | Musik | Ohne“ neben der Suche die Effekte-Karte (gemerkt pro Gerät).
 - Master bleibt als Regler unten, auch auf breiten Bildschirmen (keine Seitenspalte).
 - **Gruppen** (wenn es welche gibt) zwischen Szenen und Funktionen, je eine Reihe mit kleiner Überschrift:
   - „Gruppen an/aus“: LED grün (`--ok`) = an, dazu Text „an“/„aus“ im Pad (nicht nur Farbe).

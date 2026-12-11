@@ -14,6 +14,7 @@ let savedJson = "";
 let savedFolder = null;
 const tagFilter = new Set();
 let sortMode = loadPref("fx.sort", "custom");
+let audioFilter = loadPref("fx.audio", "all");   // all | audio (reagiert auf Musik) | calm (reagiert nicht)
 const closedFolders = new Set(loadPref("fx.closed", []));
 
 function loadPref(key, fallback) {
@@ -56,6 +57,13 @@ export async function initEffects() {
   $("#fxSort").value = sortMode;
   $("#fxSort").addEventListener("change", (e) => { sortMode = e.target.value; savePref("fx.sort", sortMode); renderList(); });
   $("#fxNewFolder").addEventListener("click", newFolder);
+  $("#fxAudioFilter").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-audio]");
+    if (!b) return;
+    audioFilter = b.dataset.audio;
+    savePref("fx.audio", audioFilter);
+    renderList();
+  });
   $("#fxTags").addEventListener("click", (e) => {
     const chip = e.target.closest("[data-tag]");
     if (!chip) return;
@@ -285,8 +293,14 @@ function renderList() {
   const byId = new Map(list.map((x) => [x.id, x]));
   const match = (x) => (!q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q)
       || (x.tags || []).some((t) => norm(t).includes(q)))
-    && want.every((t) => (x.tags || []).some((y) => norm(y) === t));
-  const filtering = !!q || want.length > 0;
+    && want.every((t) => (x.tags || []).some((y) => norm(y) === t))
+    && (audioFilter === "all" || !!x.audio === (audioFilter === "audio"));
+  const filtering = !!q || want.length > 0 || audioFilter !== "all";
+  for (const b of $$("#fxAudioFilter [data-audio]")) {
+    const on = b.dataset.audio === audioFilter;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
   const custom = sortMode === "custom";
   const canDrag = custom && !filtering;
   const grip = () => canDrag ? `<span class="fx-grip" data-grip title="Ziehen zum Verschieben" aria-hidden="true">${icon("grip-vertical")}</span>` : "";
@@ -295,7 +309,9 @@ function renderList() {
     if (custom) return items;
     const dirs = items.filter(isFolder).sort((a, b) => byName(a.name, b.name));
     const fx = items.filter((it) => !isFolder(it) && byId.has(it)).map((it) => byId.get(it));
-    fx.sort(sortMode === "changed" ? (a, b) => (b.changed || 0) - (a.changed || 0) : (a, b) => byName(a.name, b.name));
+    fx.sort(sortMode === "changed" ? (a, b) => (b.changed || 0) - (a.changed || 0)
+      : sortMode === "audio" ? (a, b) => (!!b.audio - !!a.audio) || byName(a.name, b.name)
+        : (a, b) => byName(a.name, b.name));
     return [...dirs, ...fx.map((x) => x.id)];
   };
   const count = (items) => items.reduce((n, it) => n + (isFolder(it) ? count(it.items) : (byId.has(it) && match(byId.get(it)) ? 1 : 0)), 0);

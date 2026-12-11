@@ -19,6 +19,9 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **KI-Playlist: Effekte auswählen:** Unter „Effekte im Prompt“ hakst du an, welche eurer Effekte die KI verwenden darf. Schnell geht es mit „Alle“, „Keine“ oder „Nur musikreaktive“, sonst einzeln, auch mit Suche. Der Browser merkt sich die Auswahl, neue Effekte sind automatisch dabei.
 - **Übergänge per Frequenzband:** Unter „Band“ neben jeder Überblendzeit. „Tempo treibt“: viel Bass (oder ein anderes Band) = schnellere Überblendung, wenig = langsamer. „Warten auf“: der Wechsel startet erst, wenn ein Band laut genug ist, z. B. wenn die Hi-Hats wieder einsetzen, spätestens nach ein paar Takten.
 
+### Filter
+- **Nach Musik filtern und sortieren:** Überall, wo Effekte zur Auswahl stehen, siehst du jetzt ♫ bei Effekten, die auf Musik oder Takt reagieren. Im Tab Effekte filterst du mit „Alle | Musik | Ohne“ und sortierst mit „Musikreaktiv zuerst“. In der Live-Ansicht gibt es denselben Filter neben der Suche und in der Pad-Ansicht eine eigene Bank „Musik“. In Szenen, Playlists und Einstellungen steht ♫ hinter dem Namen.
+
 ### Live
 - **Effekte direkt auf dem Live-Pad:** Die Live-Ansicht hat jetzt eine Karte „Effekte“ mit der ganzen Bibliothek, nach Ordnern und mit Suche. Antippen = der Effekt läuft sofort auf dem Ziel (gewählte Gruppen, sonst alles), auch ohne Szene. Presets gibt es als kleine Knöpfe darunter. In der Pad-Ansicht schaltest du oben zwischen „Szenen“ und „Effekte“ um. Was gerade läuft, leuchtet grün.
 
