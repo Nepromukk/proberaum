@@ -1,0 +1,50 @@
+{
+  "name": "Scanner-Strobo",
+  "description": "Drei schmale Streifen in Blau, Violett und Magenta laufen über die Röhren und blitzen im Achteltakt, der Reese macht sie heller. Auf der Snare blitzt ein gegenläufiger Magenta-Streifen. Darunter glüht der Sub.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#06001c",
+        "#100030"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#2040ff",
+        "#7a30ff",
+        "#c020d0"
+      ],
+      "color": "floor(x * 3 - t) * 0.34",
+      "bright": "(fract(x * 3 - t) > 0.86) * (fract(beat * 2) < 0.3) * (0.45 + 0.55 * bass)",
+      "speed": 1.5
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#d020c0"
+      ],
+      "color": "0",
+      "bright": "(fract(x * 2 + t * 0.7) > 0.93) * clamp((snare - 0.55) * 3)",
+      "speed": 1.0
+    }
+  ]
+}

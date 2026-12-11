@@ -1,0 +1,61 @@
+{
+  "name": "Peak-Streifen Rot",
+  "description": "Nur für den Peak: Streifen in Rot, Magenta, Violett und Blau laufen und blitzen im Achteltakt, gegenläufige rote Streifen blitzen versetzt auf der Snare. Dazu rote Splitter an verstreuten Pixeln.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen",
+    "rot"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#14000c",
+        "#0a0020"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#ff1030",
+        "#e01880",
+        "#7a30ff",
+        "#2040ff"
+      ],
+      "color": "floor(x * 4 - t) * 0.25",
+      "bright": "(fract(x * 4 - t) > 0.86) * (fract(beat * 2) < 0.3) * (0.5 + 0.5 * bass)",
+      "speed": 2.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#ff1030"
+      ],
+      "color": "0",
+      "bright": "(fract(x * 3 + t) > 0.9) * (fract(beat * 2 + 0.5) < 0.3) * clamp((snare - 0.45) * 2.5)",
+      "speed": 1.5
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#ff1030"
+      ],
+      "color": "0",
+      "bright": "(rnd > 0.92) * clamp((snare - 0.6) * 4)"
+    }
+  ]
+}

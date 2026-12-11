@@ -1,0 +1,521 @@
+{
+  "version": 1,
+  "name": "Neurofunk – Abyss",
+  "description": "Dunkelblau-lila Grundstimmung, jedes Kapitel mit eigenem Build-up und eigenem Streifen-Strobo zum Drop. Nie volle Röhre, kein Weiß, kein Grün. Kapitelwechsel im Breakdown.",
+  "color": "#2a0a6a",
+  "loop": true,
+  "genre": "",
+  "detection": "auto",
+  "structure": [
+    {
+      "kind": "intro",
+      "bars": 16,
+      "on": true
+    },
+    {
+      "kind": "buildup",
+      "bars": 8,
+      "on": true
+    },
+    {
+      "kind": "drop",
+      "bars": 16,
+      "on": true
+    },
+    {
+      "kind": "breakdown",
+      "bars": 16,
+      "on": true
+    },
+    {
+      "kind": "outro",
+      "bars": 16,
+      "on": true
+    }
+  ],
+  "origin": "ai",
+  "song": "",
+  "tags": [],
+  "entries": [
+    {
+      "name": "Intro – Tiefe",
+      "effect": "dnb-intro-atmo",
+      "target": "*",
+      "transition": {
+        "fade": 8.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "layer",
+          "effect": "nf-sterne",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-hi-hat",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "layer",
+          "effect": "nf-drop-flut-4",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Kapitel 1 – Schimmer",
+      "effect": "nf-schimmer-5",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "layer",
+          "effect": "nf-breakdown-4",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-1",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "scanner-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Kapitel 2 – Wellen",
+      "effect": "nf-wellen-4",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-meteor-4",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "splitter-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Kapitel 3 – Reese-Riss",
+      "effect": "reese-riss",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-nebel-4",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-lauf-4",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "gegenlauf-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Kapitel 4 – Tiefsee",
+      "effect": "nf-tiefsee",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "layer",
+          "effect": "nf-sterne",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-sog",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "zentrum-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Kapitel 5 – Steigerung",
+      "effect": "nf-reese-puls",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "nf-breakdown-3",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-theater-4",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "kaskaden-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Peak – Rot",
+      "effect": "reese-riss",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "spannungsbogen",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "peak-streifen-rot",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Nachbeben",
+      "effect": "nf-schimmer-3",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "layer",
+          "effect": "nf-breakdown-4",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-meteor-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "zentrum-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Abkühlen – Nebel",
+      "effect": "nf-nebel-4",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "layer",
+          "effect": "nf-sterne",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-lauf-2",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "layer",
+          "effect": "nf-drop-flut-4",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Outro – Groove",
+      "effect": "dnb-intro-groove",
+      "target": "*",
+      "transition": {
+        "fade": 4.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-intro-atmo",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "nf-aufbau-hi-hat",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "splitter-strobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    }
+  ]
+}

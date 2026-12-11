@@ -1,0 +1,53 @@
+{
+  "name": "Spannungsbogen",
+  "description": "Ebene für Build-ups: zwei Streifen wandern mit dem Build-up von den Enden zur Mitte und treffen sich beim Drop, die Snare macht sie heller. Dazu blaue und violette Strobo-Streifen, die mit dem Build-up sichtbarer und schneller werden.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "blau",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#2a3cff",
+        "#7a2cff",
+        "#c040ff"
+      ],
+      "color": "buildup",
+      "bright": "(abs(abs(x - 0.5) * 2 - (1 - buildup)) < 0.05) * (0.35 + 0.65 * snare)"
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.8,
+          "attack": 0.05,
+          "release": 0.5
+        },
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.14,
+          "attack": 0.05,
+          "release": 0.5
+        }
+      ],
+      "colors": [
+        "#3050ff",
+        "#8a40ff"
+      ],
+      "speed": 4.0,
+      "count": 3,
+      "width": 0.05,
+      "blur": 0.3
+    }
+  ]
+}

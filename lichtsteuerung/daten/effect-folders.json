@@ -150,6 +150,22 @@
         "dnb-drop-2-rot-2",
         "dnb-drop-2-flut-2"
       ]
+    },
+    "glutadern",
+    "pegelbalken",
+    {
+      "id": "b8e3e4ab",
+      "name": "KI · Neurofunk – Abyss",
+      "items": [
+        "reese-riss",
+        "spannungsbogen",
+        "scanner-strobo",
+        "splitter-strobo",
+        "gegenlauf-strobo",
+        "zentrum-strobo",
+        "kaskaden-strobo",
+        "peak-streifen-rot"
+      ]
     }
   ]
 }

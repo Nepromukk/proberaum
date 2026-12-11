@@ -1,0 +1,50 @@
+{
+  "name": "Gegenlauf-Strobo",
+  "description": "Blaue Streifen laufen vorwärts und blitzen auf dem Beat, violette laufen rückwärts und blitzen auf dem Offbeat. Ping-Pong ohne volle Röhre, Reese und Mitten treiben die Helligkeit.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#06001c",
+        "#100030"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#2040ff",
+        "#4a6cff"
+      ],
+      "color": "x * 0.5",
+      "bright": "(fract(x * 4 - t) > 0.88) * (fract(beat) < 0.15) * (0.5 + 0.5 * bass)",
+      "speed": 1.2
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#7a30ff",
+        "#c020d0"
+      ],
+      "color": "x * 0.5",
+      "bright": "(fract(x * 4 + t) > 0.88) * (fract(beat + 0.5) < 0.15) * (0.5 + 0.5 * mid)",
+      "speed": 1.2
+    }
+  ]
+}

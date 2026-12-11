@@ -1,0 +1,50 @@
+{
+  "name": "Kaskaden-Strobo",
+  "description": "Zwei Streifen springen im Achteltakt Stufe für Stufe gegeneinander über die Röhren und blitzen bei jedem Sprung. Jedes Gerät ist versetzt, so läuft eine Kaskade durch den Raum.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#06001c",
+        "#100030"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#2040ff",
+        "#7a30ff",
+        "#c020d0",
+        "#4a6cff"
+      ],
+      "color": "floor(bar * 8) / 8 + dev * 0.3",
+      "bright": "(abs(x - fract(floor(bar * 8) / 8 + dev)) < 0.04) * max(0, 1 - fract(bar * 8) * 2.5) * (0.5 + 0.5 * bass)"
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#7a30ff",
+        "#a030ff"
+      ],
+      "color": "dev",
+      "bright": "(abs(x - (1 - fract(floor(bar * 8) / 8 + dev))) < 0.04) * max(0, 1 - fract(bar * 8) * 2.5) * (0.5 + 0.5 * mid)"
+    }
+  ]
+}
