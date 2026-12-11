@@ -35,7 +35,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
 | **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Szenen, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
 | **Segmente** | LEDs an einem WLED-Gerät in Teile aufteilen (z. B. ein Streifen über zwei Wände), jedes Teil wie ein eigenes Gerät: eigene Lage, Gruppen, Effekte. Bereiche auch aus WLED übernehmbar |
-| **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
+| **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, jeder Effekt der Bibliothek direkt antippbar, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
 
@@ -284,6 +284,7 @@ Gesendet wird weiter ein Bild pro WLED-Gerät, die Segmente werden vorher zusamm
 | Flash (halten) | alles weiß, solange der Finger drauf ist |
 | Effekt-Pads | Effekte der laufenden Szene zum direkten Auslösen (bis zu 8, eingerichtet unter Szenen → bearbeiten → „Effekt-Pads“). Sie treffen die Gruppen, die unter „Ziel“ gewählt sind, nichts gewählt = alle Geräte. **Halten**: läuft, solange der Finger drauf ist. **Umschalten**: an bis zum nächsten Tippen. **Setzen**: bleibt, bis ein anderes Pad oder eine Szene kommt. Danach läuft wieder, was die Szene dort vorgesehen hat. Master, Blackout und ausgeschaltete Gruppen gelten wie für die Szene |
 | Gruppen an/aus | Gruppe dunkel schalten bzw. wieder an, z. B. Fackeln aus. Ist ein Gerät in mehreren Gruppen, gewinnt „aus“ |
+| Effekte | Die ganze Effekt-Bibliothek, nach Ordnern, mit Suchfeld (Taste **/**). Antippen = der Effekt läuft auf dem Ziel (Gruppen unter „Ziel“, nichts gewählt = alle Geräte) und bleibt, bis du etwas anderes antippst oder eine Szene kommt. Presets stehen als kleine Knöpfe unter dem Effekt. Laufende Effekte haben einen grünen Rand und eine grüne LED. Ohne Ziel ersetzt der Effekt alles, was vorher lief, auch ohne Szene |
 | Ziel für Flash, Strobo und Effekt-Pads | Gruppen antippen, auf die Flash, Strobo und Effekt-Pads wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
 | Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Einstellungen → Live-Ansicht |
 | Tap | Tempo antippen, der erste Tap legt die Eins fest |
@@ -293,7 +294,7 @@ Flash und Strobo gehen auch über Blackout und Master hinweg (gewollt: Blackout,
 
 Am Rechner mit Tastatur: **1–9** Szene, **T** Tap, **B** Blackout, **E** Einfrieren, **F** und **S** gedrückt halten für Flash und Strobo.
 
-**Pad-Ansicht:** Oben rechts von „Live“ auf „Pad“ umschalten. Dann sieht alles aus wie ein MIDI-Controller: Szenen als leuchtende Pads (aktive Szene voll beleuchtet), darunter eine Reihe mit Blackout, Freeze (Einfrieren), Flash, Strobo und Tap, ganz unten der Master. Pads lösen schon beim Antippen aus, nicht erst beim Loslassen. Das Tap-Pad blinkt im Takt, die Eins weiß. Handy hochkant: 5 Pads pro Reihe, sonst 8. Die Pads werden so groß, dass alles ohne Scrollen passt. Die gewählte Ansicht merkt sich jedes Gerät, `/live#pad` öffnet direkt die Pads. Fader der Szene gibt es nur in der Live-Ansicht. Die Effekt-Pads der Szene stehen als eigene Reihe unter den Szenen.
+**Pad-Ansicht:** Oben rechts von „Live“ auf „Pad“ umschalten. Dann sieht alles aus wie ein MIDI-Controller: Szenen als leuchtende Pads (aktive Szene voll beleuchtet), darunter eine Reihe mit Blackout, Freeze (Einfrieren), Flash, Strobo und Tap, ganz unten der Master. Pads lösen schon beim Antippen aus, nicht erst beim Loslassen. Das Tap-Pad blinkt im Takt, die Eins weiß. Handy hochkant: 5 Pads pro Reihe, sonst 8. Die Pads werden so groß, dass alles ohne Scrollen passt. Die gewählte Ansicht merkt sich jedes Gerät, `/live#pad` öffnet direkt die Pads. Fader der Szene gibt es nur in der Live-Ansicht. Die Effekt-Pads der Szene stehen als eigene Reihe unter den Szenen. Über den Pads schaltet „Szenen | Effekte“ um: Mit „Effekte“ zeigen die oberen Pads die ganze Bibliothek, laufende Effekte leuchten grün. Auch das merkt sich jedes Gerät.
 
 Per MIDI-Controller: Im Tab MIDI die Funktionen „Effekt-Pad 1“ bis „Effekt-Pad 8“ einmal auf Controller-Pads lernen. Was darauf liegt, wechselt mit der Szene.
 

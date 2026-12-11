@@ -18,6 +18,7 @@ async function loadPanel() {
     renderScenes();
     renderGroups();
     renderEffPads();
+    renderFx();
     renderPads();
     renderFaders(true);
   } catch (e) { toast("Szenen nicht geladen: " + e.message, true); }
@@ -142,6 +143,86 @@ function initEffPads() {
 let padsLocalAt = 0;
 let effRows = 0;
 
+// ---------- Effekte aus der Bibliothek ----------
+
+let liveFx = new Map();      // Effekt-ID → Set der laufenden Presets ("" = ohne Preset)
+let fxKey = "";
+let fxLiveKey = "";
+
+function renderFx() {
+  const fx = panel.effects || [];
+  const q = $("#fxFilter").value.trim().toLowerCase();
+  const key = JSON.stringify(fx) + "|" + q;
+  if (key === fxKey) return paintFx();
+  fxKey = key;
+  $("#fxBox").hidden = !fx.length;
+  const hits = q ? fx.filter((e) => [e.name, e.folder, ...(e.tags || []), ...e.presets.map((p) => p.name)]
+    .some((t) => String(t).toLowerCase().includes(q))) : fx;
+  const folders = new Map();
+  for (const e of hits) {
+    if (!folders.has(e.folder)) folders.set(e.folder, []);
+    folders.get(e.folder).push(e);
+  }
+  const tile = (e) => `
+    <div class="live-fx-tile" data-fx-tile="${esc(e.id)}">
+      <button class="live-fx-main" data-fx="${esc(e.id)}" aria-pressed="false" title="${esc(e.name)} auf das Ziel setzen">
+        <span class="led" aria-hidden="true"></span><span>${esc(e.name)}</span></button>
+      ${e.presets.length ? `<div class="live-fx-presets">${e.presets.map((p) =>
+        `<button data-fx="${esc(e.id)}" data-preset="${esc(p.id)}" aria-pressed="false" title="${esc(e.name)} · ${esc(p.name)}">${esc(p.name)}</button>`).join("")}</div>` : ""}
+    </div>`;
+  $("#liveFx").innerHTML = hits.length
+    ? [...folders].map(([f, list]) => `<div class="live-fx-folder">${f ? `<h3>${esc(f)}</h3>` : ""}
+        <div class="live-fx-grid">${list.map(tile).join("")}</div></div>`).join("")
+    : `<p class="live-fx-empty">Kein Effekt gefunden.</p>`;
+  paintFx();
+}
+
+/** Laufende Effekte markieren: grüne LED in der Liste, leuchtendes Pad in der Pad-Ansicht */
+function paintFx() {
+  for (const el of $$("[data-fx]")) {
+    const run = liveFx.get(el.dataset.fx);
+    const on = !!run && (el.dataset.preset ? run.has(el.dataset.preset) : (el.classList.contains("pad") || run.has("")));
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+  }
+  for (const t of $$("[data-fx-tile]")) {
+    const on = liveFx.has(t.dataset.fxTile);
+    t.classList.toggle("on", on);
+    $(".led", t).classList.toggle("ok", on);
+  }
+}
+
+function onLiveFx(rt) {
+  const map = new Map();
+  for (const spec of Object.values(rt.assignments || {})) {
+    if (!spec || !spec.effect) continue;
+    if (!map.has(spec.effect)) map.set(spec.effect, new Set());
+    map.get(spec.effect).add(spec.preset || "");
+  }
+  const key = JSON.stringify([...map].map(([k, v]) => [k, [...v].sort()]).sort());
+  if (key === fxLiveKey) return;
+  fxLiveKey = key;
+  liveFx = map;
+  paintFx();
+}
+
+function pressFx(b) {
+  const params = { effect: b.dataset.fx };
+  if (b.dataset.preset) params.preset = b.dataset.preset;
+  action("live.effect", params);
+}
+
+function initFx() {
+  $("#liveFx").addEventListener("click", (e) => { const b = e.target.closest("[data-fx]"); if (b) pressFx(b); });
+  $("#fxFilter").addEventListener("input", renderFx);
+  $("#fxFilter").addEventListener("keydown", (e) => {
+    e.stopPropagation();   // Tastenkürzel (1–9, B, F …) nicht beim Tippen auslösen
+    if (e.key === "Escape") { e.target.value = ""; renderFx(); e.target.blur(); }
+    if (e.key === "Enter") { const b = $("#liveFx [data-fx]"); if (b) pressFx(b); }
+  });
+  $("#fxFilter").addEventListener("keyup", (e) => e.stopPropagation());
+}
+
 // ---------- Pad-Ansicht ----------
 
 let mode = "live";
@@ -149,6 +230,8 @@ let padKey = "";             // welches Raster gerade aufgebaut ist
 let padCols = 8;
 let padRows = 2;
 let groupRows = 0;
+let bank = "scenes";          // obere Pads: Szenen oder Effekte aus der Bibliothek
+try { if (localStorage.getItem("licht.padBank") === "effects") bank = "effects"; } catch { /* egal */ }
 
 // ---------- Gruppen: an/aus und Ziel für Flash/Strobo ----------
 
@@ -211,17 +294,24 @@ function renderPads() {
   const view = $("#padView");
   if (view.hidden) return;
   padCols = view.clientWidth < 600 ? 5 : 8;        // Handy hochkant 5, sonst 8 wie ein APC Mini
-  const n = panel.scenes.length;
+  const fx = panel.effects || [];
+  const n = bank === "effects" ? fx.length : panel.scenes.length;
   padRows = Math.max(2, Math.ceil(n / padCols));
-  const key = padCols + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join() + "|" + (panel.groups || []).join("|");
+  const key = padCols + "|" + bank + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join()
+    + "|" + fx.map((e) => e.id + e.name).join() + "|" + (panel.groups || []).join("|");
   if (key !== padKey) {
     padKey = key;
     const free = padRows * padCols - n;
-    $("#padScenes").innerHTML = panel.scenes.map((s, i) => `
+    for (const b of $$("[data-bank]")) b.setAttribute("aria-pressed", String(b.dataset.bank === bank));
+    $("#padScenes").setAttribute("aria-label", bank === "effects" ? "Effekte" : "Szenen");
+    $("#padScenes").innerHTML = (bank === "effects"
+      ? fx.map((e) => `<button class="pad fx" data-fx="${esc(e.id)}" aria-pressed="false"
+          title="${esc(e.folder ? `${e.folder} › ${e.name}` : e.name)}"><span class="lbl">${esc(e.name)}</span></button>`).join("")
+      : panel.scenes.map((s, i) => `
       <button class="pad scene" data-scene="${esc(s.id)}" style="--c:${esc(s.color)};--on:${onColor(s.color)}"
         aria-pressed="false" title="${esc(s.description || s.name)}">
         ${i < 9 ? `<span class="key" aria-hidden="true">${i + 1}</span>` : ""}<span class="lbl">${esc(s.name)}</span>
-      </button>`).join("") + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
+      </button>`).join("")) + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
     $$("#padFn .pad.empty").forEach((el) => el.remove());
     $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(Math.max(0, padCols - 5)));
     const groups = panel.groups || [];
@@ -236,6 +326,7 @@ function renderPads() {
   effKey = "";
   renderEffPads();
   updatePads();
+  paintFx();
   fitPads();
 }
 
@@ -250,7 +341,7 @@ function fitPads() {
   const section = gap * 2;
   const byW = (W - gap * (padCols - 1)) / padCols;
   // Feste Höhen: Abstände zwischen den Blöcken, in den Rastern, Überschriften der Gruppenreihen
-  let fixed = section + gap * (padRows - 1);
+  let fixed = section + gap * (padRows - 1) + $("#padBank").offsetHeight + section;
   let rows = padRows + 1;
   if (groupRows) {
     const caps = $$("#padGroupBox .pad-cap", view).reduce((h, el) => h + el.offsetHeight, 0);
@@ -297,16 +388,21 @@ function pressPad(el, fn) {
 
 function initPads() {
   const grid = $("#padScenes");
+  const runPad = (b) => { hit(b); if (b.dataset.fx) pressFx(b); else activate(b.dataset.scene); };
   grid.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("[data-scene]");
+    const b = e.target.closest("[data-scene], [data-fx]");
     if (!b) return;
     e.preventDefault();
-    hit(b);
-    activate(b.dataset.scene);
+    runPad(b);
   });
   grid.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-scene]");
-    if (b && e.detail === 0) { hit(b); activate(b.dataset.scene); }
+    const b = e.target.closest("[data-scene], [data-fx]");
+    if (b && e.detail === 0) runPad(b);
+  });
+  for (const b of $$("[data-bank]")) b.addEventListener("click", () => {
+    bank = b.dataset.bank === "effects" ? "effects" : "scenes";
+    try { localStorage.setItem("licht.padBank", bank); } catch { /* egal */ }
+    renderPads();
   });
   grid.addEventListener("contextmenu", (e) => e.preventDefault());
   for (const box of ["#padGroups", "#padHold", "#liveGroups", "#liveHold"]) {
@@ -494,6 +590,7 @@ function initKeys() {
     else if (k === "b") action("blackout.toggle");
     else if (k === "e") action("live.freeze_toggle");
     else if (/^[1-9]$/.test(k) && panel.scenes[+k - 1]) activate(panel.scenes[+k - 1].id);
+    else if (k === "/" && mode === "live" && !$("#fxBox").hidden) { e.preventDefault(); $("#fxFilter").focus(); }
   });
   document.addEventListener("keyup", (e) => {
     const k = e.key.toLowerCase();
@@ -533,6 +630,7 @@ function onLive(l) {
   serverHold["live.flash"] = !!st.flash;
   serverHold["live.strobe"] = !!st.strobe;
   holdEls.forEach(paintHold);
+  onLiveFx(rt);
   const a = l.audio || {};
   $("#bpm").textContent = a.bpm ? Math.round(a.bpm) : "–";
   const scene = l.scene ? l.scene.active : null;
@@ -600,6 +698,7 @@ initMaster();
 initButtons();
 initPads();
 initEffPads();
+initFx();
 initKeys();
 startMode();
 loadPanel();
