@@ -295,6 +295,15 @@ export function fieldControl(name, spec, value, onChange) {
       const v = clamp(parse(n.value) || 0, lo, hi);
       n.value = v; r.value = v; onChange(v);
     });
+  } else if (spec.format === "formula") {
+    // Formel: breites Feld in Schreibmaschinenschrift, Vorschau schon beim Tippen
+    wrap.classList.add("formula-field", "full");
+    wrap.innerHTML = `${title}<textarea class="mono" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(value)}</textarea>`;
+    let timer = null;
+    $("textarea", wrap).addEventListener("input", (e) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => onChange(e.target.value), 250);
+    });
   } else {
     wrap.innerHTML = `${title}<input value="${esc(value)}">`;
     $("input", wrap).addEventListener("change", (e) => onChange(e.target.value));

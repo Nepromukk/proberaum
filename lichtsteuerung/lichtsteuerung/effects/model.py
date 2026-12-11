@@ -285,6 +285,38 @@ class StrobeLayer(LayerBase):
                          description="Streifen springen bei jedem Blitz woandershin, aus = gleichmäßig verteilt")
 
 
+class FormulaLayer(LayerBase):
+    """Formel: Farbe und Helligkeit jedes Pixels als Rechenausdruck, z. B. Wellen, Muster, Pegelbalken.
+    Die Farbe ist eine Stelle im Farbverlauf (0..1), die Helligkeit 0..1. Rechnet pro Gerät."""
+
+    generator: Literal["formula"] = "formula"
+    colors: Palette = Field(["#ff2000", "#ffa000", "#400000"], title="Farben",
+                            description="Farbverlauf, aus dem die Formel „Farbe“ wählt")
+    color: str = Field("x + t", min_length=1, max_length=400, title="Farbe (Formel)",
+                       description="Stelle im Farbverlauf 0..1 (läuft rundherum), z. B. x + t",
+                       json_schema_extra={"format": "formula"})
+    bright: str = Field("wave(x * 3 - t)", min_length=1, max_length=400, title="Helligkeit (Formel)",
+                        description="0 = aus (durchsichtig), 1 = voll, z. B. wave(x * 3 - t) * bass",
+                        json_schema_extra={"format": "formula"})
+    speed: float = Field(0.5, ge=-10, le=10, title="Tempo",
+                         description="Wie schnell t läuft (pro Sekunde). Im Takt: ein Durchlauf von t pro Takt-Länge",
+                         json_schema_extra={"step": 0.01})
+    a: float = Field(0.5, ge=0, le=1, title="Regler A", description="Frei für die Formel (Variable a), modulierbar",
+                     json_schema_extra={"step": 0.01})
+    b: float = Field(0.5, ge=0, le=1, title="Regler B", description="Frei für die Formel (Variable b), modulierbar",
+                     json_schema_extra={"step": 0.01})
+
+    @field_validator("color", "bright")
+    @classmethod
+    def _check_formula(cls, v: str) -> str:
+        from .formula import FormulaError, try_eval
+        try:
+            try_eval(v)
+        except FormulaError as e:
+            raise ValueError(str(e)) from None
+        return v.strip()
+
+
 LAYER_TYPES: dict[str, type[LayerBase]] = {
     "gradient": GradientLayer,
     "wave": WaveLayer,
@@ -297,16 +329,18 @@ LAYER_TYPES: dict[str, type[LayerBase]] = {
     "meteor": MeteorLayer,
     "lightning": LightningLayer,
     "strobe": StrobeLayer,
+    "formula": FormulaLayer,
 }
 
 GENERATOR_LABELS = {"gradient": "Farbverlauf", "wave": "Welle", "chase": "Lauflicht",
                     "noise": "Rauschen (Feuer/Nebel)", "twinkle": "Funkeln",
                     "fire": "Feuer (WLED)", "candle": "Kerze (WLED)", "theater": "Theater (WLED)",
-                    "meteor": "Meteor (WLED)", "lightning": "Gewitter (WLED)", "strobe": "Strobo"}
+                    "meteor": "Meteor (WLED)", "lightning": "Gewitter (WLED)", "strobe": "Strobo",
+                    "formula": "Formel"}
 
 Layer = Annotated[
     Union[GradientLayer, WaveLayer, ChaseLayer, NoiseLayer, TwinkleLayer,
-          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer, StrobeLayer],
+          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer, StrobeLayer, FormulaLayer],
     Field(discriminator="generator"),
 ]
 
