@@ -2,6 +2,7 @@
 
 Die Datei ist versioniert und von Hand lesbar und bearbeitbar:
     - [ ] 2026-12-06 – Text des Wunschs
+    - [ ] 2026-12-11 – [Effekte › Ebenen] Wunsch mit Bezug (wozu er gehört, optional)
     - [x] 2026-12-01 – erledigter Wunsch
 Andere Zeilen (Überschrift, Kommentare) werden beim Lesen übersprungen und beim Schreiben neu erzeugt.
 """
@@ -14,13 +15,15 @@ from typing import Any
 
 FILE = "wuensche.md"
 MAX_TEXT = 500
+MAX_CONTEXT = 80
 HEADER = """# Wunschliste
 
 Ideen und Wünsche für die Lichtsteuerung, eingetragen im Editor (Glühbirnen-Knopf oben rechts).
 Von Hand bearbeiten geht auch: eine Zeile pro Wunsch, `- [ ]` offen, `- [x]` erledigt.
+In eckigen Klammern vor dem Text steht, wozu der Wunsch gehört, z. B. `[Effekte › Ebenen]`.
 
 """
-_LINE = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+(?:(\d{4}-\d{2}-\d{2})\s*[–-]\s*)?(.*\S)\s*$")
+_LINE = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+(?:(\d{4}-\d{2}-\d{2})\s*[–-]\s*)?(?:\[([^\[\]]+)\]\s+)?(.*\S)\s*$")
 
 
 def clean_text(text: Any) -> str:
@@ -32,17 +35,27 @@ def clean_text(text: Any) -> str:
     return t
 
 
+def clean_context(context: Any) -> str:
+    """Bezug des Wunschs, z. B. „Effekte › Ebenen“. Leer = ohne Bezug. Keine eckigen Klammern (Dateiformat)."""
+    c = " ".join(str(context or "").replace("[", "(").replace("]", ")").split())
+    if len(c) > MAX_CONTEXT:
+        raise ValueError(f"Bezug: höchstens {MAX_CONTEXT} Zeichen")
+    return c
+
+
 def parse(text: str) -> list[dict[str, Any]]:
     out = []
     for line in text.splitlines():
         m = _LINE.match(line)
         if m:
-            out.append({"done": m.group(1) != " ", "date": m.group(2) or "", "text": m.group(3)})
+            out.append({"done": m.group(1) != " ", "date": m.group(2) or "", "context": (m.group(3) or "").strip(),
+                        "text": m.group(4)})
     return out
 
 
 def dump(items: list[dict[str, Any]]) -> str:
-    lines = [f"- [{'x' if it['done'] else ' '}] {it['date'] + ' – ' if it.get('date') else ''}{it['text']}" for it in items]
+    lines = [f"- [{'x' if it['done'] else ' '}] {it['date'] + ' – ' if it.get('date') else ''}"
+             f"{'[' + it['context'] + '] ' if it.get('context') else ''}{it['text']}" for it in items]
     return HEADER + "\n".join(lines) + ("\n" if lines else "")
 
 
@@ -58,9 +71,10 @@ def validate(items: Any) -> list[dict[str, Any]]:
             raise ValueError(f"Eintrag {i}: Datum im Format JJJJ-MM-TT")
         try:
             text = clean_text(it.get("text"))
+            context = clean_context(it.get("context"))
         except ValueError as e:
             raise ValueError(f"Eintrag {i}: {e}") from None
-        out.append({"done": bool(it.get("done")), "date": d, "text": text})
+        out.append({"done": bool(it.get("done")), "date": d, "context": context, "text": text})
     return out
 
 
@@ -78,11 +92,12 @@ class Wishes:
     def _write(self, items: list[dict[str, Any]], message: str) -> None:
         self.store.write_text(FILE, dump(items), message)
 
-    def add(self, text: Any) -> list[dict[str, Any]]:
+    def add(self, text: Any, context: Any = "") -> list[dict[str, Any]]:
         t = clean_text(text)
+        c = clean_context(context)
         items = self.list()
-        items.append({"done": False, "date": date.today().isoformat(), "text": t})
-        self._write(items, f"Wunsch eingetragen: {t[:60]}{'…' if len(t) > 60 else ''}")
+        items.append({"done": False, "date": date.today().isoformat(), "context": c, "text": t})
+        self._write(items, f"Wunsch eingetragen: {'[' + c + '] ' if c else ''}{t[:60]}{'…' if len(t) > 60 else ''}")
         return items
 
     def replace(self, items: Any) -> list[dict[str, Any]]:

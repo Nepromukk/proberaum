@@ -433,6 +433,11 @@
   <form method="dialog">
     <h3 id="wishTitle" tabindex="-1">Wunschliste</h3>
     <p class="muted small">Was fehlt oder stört, gleich hier eintragen. Die Liste liegt im Datenordner (<code>wuensche.md</code>) und kommt beim nächsten Beenden mit auf GitHub, so kann Claude sie lesen und abarbeiten.</p>
+    <div class="wish-context">
+      <label>Wozu?<select id="wishContext" aria-describedby="wishContextHint"></select></label>
+      <label id="wishFreeRow" hidden>Eigener Bezug<input id="wishContextFree" maxlength="80" placeholder="z. B. Farbwähler, Szenenwechsel" autocomplete="off"></label>
+    </div>
+    <p class="muted small" id="wishContextHint">Vorgewählt ist, wo du gerade bist. Nichts Passendes dabei: ganz unten „Anderes …“ wählen und selbst eintippen.</p>
     <div class="row wish-add">
       <input id="wishText" maxlength="500" placeholder="Was fehlt oder stört?" aria-label="Neuer Wunsch" autocomplete="off">
       <button type="button" class="btn primary" id="wishAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Eintragen</button>

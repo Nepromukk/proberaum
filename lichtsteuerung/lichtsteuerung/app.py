@@ -256,7 +256,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.post("/api/wishes")
     def api_wish_add():
         try:
-            return jsonify(items=core.wishes.add(body().get("text"))), 201
+            return jsonify(items=core.wishes.add(body().get("text"), body().get("context", ""))), 201
         except ValueError as e:
             raise ConfigError(str(e)) from None
 

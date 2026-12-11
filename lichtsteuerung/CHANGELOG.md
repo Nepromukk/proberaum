@@ -8,6 +8,11 @@ Aufbau: „## <Datum> – <kurze Überschrift>“, darunter „### <Bereich>“ 
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 11. Dezember 2026 – Wünsche mit Bezug
+
+### Bedienung
+- **Wunschliste mit „Wozu?“:** Beim Eintragen wählst du, wozu der Wunsch gehört, z. B. „Effekte › Ebenen“ oder der gerade offene Effekt. Vorgewählt ist, wo du gerade bist. Passt nichts, wählst du ganz unten „Anderes …“ und tippst selbst etwas ein. Der Bezug steht in der Liste über jedem Wunsch.
+
 ## 7. Dezember 2026 – Effekt-Pads in Szenen
 
 ### Live

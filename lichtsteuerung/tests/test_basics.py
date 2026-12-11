@@ -408,7 +408,7 @@ def test_wishes_roundtrip_and_hand_edits(tmp_path):
     # Von Hand: abhaken, neue Zeile ohne Datum, Kommentar dazwischen
     (store.path / W.FILE).write_text(text.replace("\n- [ ] 2", "\n- [x] 2", 1) + "Notiz\n* [ ] ohne Datum\n", encoding="utf-8")
     items = w.list()
-    assert [i["done"] for i in items] == [True, False, False] and items[2] == {"done": False, "date": "", "text": "ohne Datum"}
+    assert [i["done"] for i in items] == [True, False, False] and items[2] == {"done": False, "date": "", "context": "", "text": "ohne Datum"}
     items[1]["done"] = True
     w.replace(items)
     assert [i["done"] for i in w.list()] == [True, True, False]
@@ -430,3 +430,29 @@ def test_wishes_api(tmp_path):
     items[0]["done"] = True
     assert c.put("/api/wishes", json={"items": items}).json["items"][0]["done"] is True
     assert "- [x]" in (core.store.path / "wuensche.md").read_text(encoding="utf-8")
+    r = c.post("/api/wishes", json={"text": "Vorschau soll stehen bleiben", "context": "Effekte › Vorschau"})
+    assert r.status_code == 201 and r.json["items"][-1]["context"] == "Effekte › Vorschau"
+    assert c.post("/api/wishes", json={"text": "x", "context": "y" * 81}).status_code == 400
+
+
+def test_wishes_context(tmp_path):
+    from lichtsteuerung import wishes as W
+    store = DataStore(tmp_path / "daten", use_git=False)
+    w = W.Wishes(store)
+    w.add("Ebenen einklappbar", "  Effekte ›  Ebenen ")
+    w.add("Ohne Bezug")
+    w.add("Klammern [raus]", "Effekt [Glut]")
+    text = (store.path / W.FILE).read_text(encoding="utf-8")
+    assert "– [Effekte › Ebenen] Ebenen einklappbar" in text
+    assert "– [Effekt (Glut)] Klammern [raus]" in text
+    items = w.list()
+    assert [i["context"] for i in items] == ["Effekte › Ebenen", "", "Effekt (Glut)"]
+    assert items[2]["text"] == "Klammern [raus]"
+    # Von Hand geschrieben, ohne Datum, mit Bezug
+    (store.path / W.FILE).write_text(text + "- [ ] [MIDI] Fader lernen\n", encoding="utf-8")
+    assert w.list()[-1] == {"done": False, "date": "", "context": "MIDI", "text": "Fader lernen"}
+    # Bezug bleibt beim Abhaken erhalten
+    items = w.list()
+    items[0]["done"] = True
+    w.replace(items)
+    assert w.list()[0] == {**items[0], "done": True}
