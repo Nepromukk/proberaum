@@ -330,8 +330,11 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .assign-row { display: flex; gap: var(--s2); align-items: center; justify-content: space-between; background: var(--card-2); border-radius: var(--radius-sm); padding: 6px 8px 6px 10px; font-size: 14px; }
 .assign-row span { color: var(--muted); }
 
-.fx-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: var(--s4); align-items: start; }
-.fx-list { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+/* Effektseite (design-system/pages/effekte.md): Bibliothek | Editor | Vorschau. Bibliothek, Leiste und Vorschau
+   bleiben beim Scrollen stehen, nur die Ebenen laufen durch. --topbar-h setzt main.js. */
+.fx-layout { --fx-top: calc(var(--topbar-h, 64px) + var(--s3)); display: grid; gap: var(--s4); align-items: start;
+  grid-template-columns: 250px minmax(0, 1fr) clamp(280px, 26vw, 400px); }
+.fx-list { position: sticky; top: var(--fx-top); max-height: calc(100vh - var(--fx-top) - var(--s3)); overflow: auto; }
 .fx-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1); margin-bottom: var(--s2); }
 .fx-tools input { grid-column: 1 / -1; }
 .fx-tools input, .fx-tools select { width: 100%; min-width: 0; }
@@ -389,10 +392,50 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
 .fx-folder-head .fx-live-mark { margin-left: auto; }
 .fx-folder-head .fx-live-mark + .fx-count { margin-left: 6px; }
 #fxLiveBadge { gap: 6px; letter-spacing: .1em; font-weight: 600; }
-.fx-preview { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
-.fx-preview-side { display: flex; flex-direction: column; gap: 10px; }
-.fx-preview-side label { flex-direction: column; align-items: stretch; }
-.fx-preview-side label.check { flex-direction: row; }
+.fx-main { gap: var(--s3); }
+/* Schatten nach oben in Hintergrundfarbe: deckt den Spalt zur Kopfzeile ab, damit nichts durchscheint */
+.fx-bar { position: sticky; top: var(--fx-top); z-index: 5; display: grid; gap: var(--s2);
+  box-shadow: 0 calc(-1 * var(--s3) - 1px) 0 var(--bg), 0 6px 14px rgb(0 0 0 / .45); }
+.fx-bar.is-dirty { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+.fx-bar-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.fx-bar-top h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-bar-top .badge { margin-left: 0; flex: none; }
+.fx-bar-top .btn { flex: none; }
+.fx-quick { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: var(--s3); align-items: end; }
+.fx-quick-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.fx-quick .field .range input[type=range] { min-width: 60px; }
+.fx-bar .preset-hint { margin: 0; }
+.fx-edit { display: grid; gap: var(--s3); }
+.fx-panes { justify-self: start; }
+.fx-pane-count { margin-left: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.fx-pane-count:empty { display: none; }
+.fx-pane[data-pane="layers"] { display: grid; gap: var(--s3); justify-items: start; }
+.fx-pane[data-pane="layers"] > .layers { justify-self: stretch; }
+.fx-pane[hidden] { display: none !important; }
+.fx-side { position: sticky; top: var(--fx-top); display: grid; gap: var(--s2); max-height: calc(100vh - var(--fx-top) - var(--s3)); overflow: auto; }
+.fx-side-head { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.fx-side-note { flex: 1 1 120px; }
+.fx-side .room-canvas.small { height: clamp(220px, 38vh, 420px); }
+.fx-side-controls { display: flex; gap: var(--s2); align-items: end; flex-wrap: wrap; }
+.fx-target { flex: 1 1 140px; display: grid; gap: 4px; color: var(--muted); font-size: 13px; min-width: 0; }
+.fx-target select { width: 100%; }
+.fx-live { flex: 1 1 100%; justify-content: center; }
+.fx-live-edit { font-size: 13px; }
+
+/* ⋯-Menü */
+details.menu { position: relative; flex: none; }
+details.menu > summary { list-style: none; }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu[open] > summary { background: var(--card-3); color: var(--text); }
+.menu-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 230px; display: grid; padding: 4px;
+  background: var(--card-2); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow); }
+.menu-pop button { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: var(--control); padding: 6px 10px; text-align: left;
+  background: none; border: 0; border-radius: var(--radius-sm); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.menu-pop button:hover:not(:disabled) { background: var(--card-3); }
+.menu-pop button:disabled { color: var(--muted); opacity: .55; cursor: default; }
+.menu-pop button.danger { color: var(--danger); }
+.menu-pop button[hidden] { display: none; }
+.menu-pop .ic { width: 16px; height: 16px; flex: none; }
 .warnings { font-size: 13px; color: var(--warn); }
 .warnings > div { display: flex; gap: 6px; align-items: flex-start; }
 .warnings .ic { width: 15px; height: 15px; margin-top: 1px; }
@@ -426,9 +469,27 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
 .mod-row .field .range input[type=number] { width: 64px; }
 
 @media (max-width: 1000px) {
-  .room-layout, .fx-layout, .fx-preview { grid-template-columns: 1fr; }
+  .room-layout, .fx-layout { grid-template-columns: 1fr; }
   .fx-list { position: static; max-height: none; }
   .room-canvas { height: 380px; }
+  /* Effekte schmal: Vorschau oben und fest, darunter Ziel und Live, dann der Editor. Speichern unten in Daumenreichweite */
+  .fx-layout { gap: var(--s3); padding-bottom: 72px; }
+  .fx-side { display: contents; }
+  .fx-side-head { order: 2; }
+  .fx-side .room-canvas.small { order: 3; position: sticky; top: var(--fx-top); z-index: 6; height: clamp(150px, 26vh, 240px);
+    box-shadow: 0 calc(-1 * var(--s3) - 1px) 0 var(--bg), 0 6px 14px rgb(0 0 0 / .5); }
+  .fx-side-controls { order: 4; }
+  .fx-side .fx-live-edit, .fx-side .warnings { order: 5; }
+  .fx-main { order: 6; }
+  .fx-live { flex: 1 1 auto; }
+  .fx-bar { position: static; box-shadow: none; }
+  .fx-bar .fx-save { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+    min-height: 52px; padding: 0 22px; font-size: 16px; box-shadow: var(--shadow); }
+  .fx-bar:not(.is-dirty) .fx-save { display: none; }
+}
+@media (max-width: 640px) {
+  .fx-quick, .fx-quick-fields { grid-template-columns: minmax(0, 1fr); }
+  .fx-bar-top .lbl { display: none; }
 }
 
 /* ---------- Audio ---------- */

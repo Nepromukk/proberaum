@@ -21,6 +21,9 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ### Live
 - **Effekte direkt auf dem Live-Pad:** Die Live-Ansicht hat jetzt eine Karte „Effekte“ mit der ganzen Bibliothek, nach Ordnern und mit Suche. Antippen = der Effekt läuft sofort auf dem Ziel (gewählte Gruppen, sonst alles), auch ohne Szene. Presets gibt es als kleine Knöpfe darunter. In der Pad-Ansicht schaltest du oben zwischen „Szenen“ und „Effekte“ um. Was gerade läuft, leuchtet grün.
 
+### Effekte
+- **Effektseite neu geordnet:** Die Vorschau steht jetzt rechts fest und bleibt beim Scrollen stehen, darunter Ziel und „Live schalten“. Oben steht eine feste Leiste mit Name, „geändert“, Verwerfen und Speichern (auch Strg+S), dazu Preset, Helligkeit und Tempo. Seltenes wie Duplizieren, Als Preset speichern und Löschen steckt im „⋯“-Menü. Statt einer langen Seite schaltest du zwischen „Ebenen“, „Info“ (Name, Ordner, Schlagwörter) und „Mit KI“ um. Auf dem Handy steht die Vorschau oben fest, Speichern schwebt unten rechts, sobald du etwas geändert hast.
+
 ### Bedienung
 - **Update-Knopf:** Oben rechts im Editor gibt es jetzt einen Knopf mit Pfeil nach unten. Eine Zahl daran heißt: auf GitHub gibt es etwas Neues. Antippen zeigt, was neu ist, „Jetzt aktualisieren“ sichert deine Daten, holt den neuen Stand und startet das Programm neu. Die Seite lädt danach von selbst neu. Kein Doppelklick auf `update-windows.bat` mehr nötig.
 - **Update bricht nicht mehr wegen neuer Effekte ab:** `update-windows.bat` kopiert vor dem Update den Datenordner (nach `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update`) und speichert neue oder geänderte Effekte und Einstellungen selbst in Git. Ändern beide Rechner dieselbe Stelle, gewinnt der Rechner, auf dem du das Update startest.

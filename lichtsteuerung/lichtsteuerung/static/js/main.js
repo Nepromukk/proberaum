@@ -33,6 +33,11 @@ function showTab(name) {
 // ---------- Kopfzeile ----------
 
 function initHeader() {
+  // Höhe der Kopfzeile für alles, was darunter stehen bleibt (z. B. Leiste und Vorschau der Effektseite)
+  const bar = document.querySelector(".topbar");
+  const setH = () => document.documentElement.style.setProperty("--topbar-h", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+  new ResizeObserver(setH).observe(bar);
+  setH();
   on("connection", (ok) => { $("#conn").className = ok ? "dot on" : "dot"; });
   let dragging = false;
   let timer = null;
