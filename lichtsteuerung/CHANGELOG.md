@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 11. Dezember 2026 – Ebenen als Stapel · v0.4.0
+
+### Effekte
+- **Ebenen neu aufgebaut:** Links steht jetzt ein Stapel mit allen Ebenen, die vorderste oben, wie in Profi-Licht- und VJ-Programmen. Jede Zeile zeigt Art, Farben, Mischmodus, Deckkraft und wie viele Modulationen dranhängen. Rechts bearbeitest du die angetippte Ebene mit allen Feldern wie bisher. Umsortieren per Ziehen am Griff, die Pfeile gibt es weiter.
+- **Stumm und Solo:** M schaltet eine Ebene aus (wird gespeichert, wie bisher „aktiv“). S zeigt in der Vorschau nur diese Ebene(n), damit du siehst, was genau sie beiträgt. Solo ändert nichts am Effekt und nichts auf den Lampen.
+
 ## 11. Dezember 2026 – Pegel einmessen · v0.3.0
 
 ### Audio

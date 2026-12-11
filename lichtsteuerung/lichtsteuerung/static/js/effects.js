@@ -33,6 +33,10 @@ let liveFx = new Map();
 let liveInline = [];
 let liveKey = "";
 let liveEdit = false;
+// Ebenen: gewählte Ebene im Inspektor und Solo (nur Vorschau, wird nicht gespeichert). Beide hängen am Objekt,
+// damit sie beim Umsortieren mitwandern.
+let selLayer = null;
+const solo = new Set();
 let active = false;
 let room = null;
 
@@ -130,9 +134,13 @@ export async function initEffects() {
   });
   $("#fxAddLayer").addEventListener("click", () => {
     if (cur.effect.layers.length >= 8) return toast("Höchstens 8 Ebenen", true);
-    cur.effect.layers.push(layerFromDefaults("twinkle", { blend: "add" }));
+    const fresh = layerFromDefaults("twinkle", { blend: "add" });
+    cur.effect.layers.push(fresh);
+    selLayer = fresh;
     renderEditor(); changed();
   });
+  $("#fxSoloOff").addEventListener("click", () => { solo.clear(); renderStack(); pushDraft(); });
+  initStackDrag();
   $("#fxPromptCopy").addEventListener("click", copyPrompt);
   $("#fxImport").addEventListener("click", () => importText($("#fxAnswer").value));
   $("#fxJsonApply").addEventListener("click", () => importText($("#fxJson").value));
@@ -518,7 +526,7 @@ const pushDraft = debounce(async () => {
   if (!cur || !active) return;
   try {
     // Ohne 3D-Vorschau nur prüfen lassen (Hinweise), nicht rechnen
-    const r = await api("POST", "/api/draft", { target, effect: cur.effect, render: previewOn() });
+    const r = await api("POST", "/api/draft", { target, effect: previewEffect(), render: previewOn() });
     showWarnings(r.warnings);
   } catch (e) { showWarnings([e.message]); }
 }, 80);
@@ -536,6 +544,7 @@ function changed(send = true) {
   $("#fxBar").classList.toggle("is-dirty", dirty);
   const n = cur.effect.layers.length;
   $("#fxLayerCount").textContent = n ? String(n) : "";
+  if (send && cur.effect.layers.includes(selLayer)) renderStack();   // Farben, Deckkraft, Modulationen im Stapel
   renderLiveBadge();
   $("#fxSave").disabled = !isDirty();
   $("#fxRevert").disabled = !cur.id || !isDirty();
@@ -650,10 +659,130 @@ function renderEditor() {
   renderFolderField();
   $("#fxEffectMods").replaceChildren(modsBlock(e, [["brightness", "Helligkeit"], ["speed", "Tempo-Faktor"]], "Modulation des ganzen Effekts"));
 
+  renderLayers();
+}
+
+/** Stapel links (oberste Ebene zuerst) und Inspektor rechts mit der gewählten Ebene. */
+function renderLayers() {
+  const e = cur.effect;
+  for (const l of [...solo]) if (!e.layers.includes(l)) solo.delete(l);
+  if (!e.layers.includes(selLayer)) selLayer = e.layers[e.layers.length - 1] || null;
+  renderStack();
   const box = $("#fxLayers");
   box.innerHTML = "";
-  e.layers.forEach((layer, i) => box.append(layerCard(layer, i)));
-  if (!e.layers.length) box.innerHTML = `<p class="muted">Keine Ebenen: der Effekt ist schwarz.</p>`;
+  if (selLayer) box.append(layerCard(selLayer, e.layers.indexOf(selLayer)));
+  else box.innerHTML = `<p class="muted">Keine Ebenen: der Effekt ist schwarz. Mit „+ Ebene“ anfangen.</p>`;
+}
+
+/** Vorschau-Effekt: bei Solo nur die Solo-Ebenen (der gespeicherte Effekt bleibt, wie er ist). */
+function previewEffect() {
+  if (!cur || !solo.size) return cur.effect;
+  return { ...cur.effect, layers: cur.effect.layers.map((l) => (solo.has(l) ? l : { ...l, enabled: false })) };
+}
+
+/** Farbstreifen einer Ebene: ihre Farben, sonst ihre eine Farbe. */
+function layerStrip(layer) {
+  const cols = Array.isArray(layer.colors) && layer.colors.length ? layer.colors : layer.color ? [layer.color] : ["#555a63"];
+  return cols.length === 1 ? cols[0] : `linear-gradient(90deg, ${cols.join(", ")})`;
+}
+
+function renderStack() {
+  const e = cur.effect;
+  const n = e.layers.length;
+  const anySolo = solo.size > 0;
+  const rows = e.layers.map((layer, i) => ({ layer, i })).reverse();
+  $("#fxStack").innerHTML = rows.map(({ layer, i }) => {
+    const g = catalog.generators[layer.generator];
+    const heard = layer.enabled && (!anySolo || solo.has(layer));
+    const mods = (layer.mods || []).length;
+    const pos = i === n - 1 ? " · vorne" : i === 0 && n > 1 ? " · hinten" : "";
+    return `<div class="layer-row ${layer === selLayer ? "active" : ""} ${heard ? "" : "silent"}" data-li="${i}" role="option" tabindex="0"
+        aria-selected="${layer === selLayer}" aria-label="Ebene ${i + 1}: ${esc(g.label)}">
+      <span class="layer-grip" data-lgrip title="Ziehen zum Umsortieren" aria-hidden="true">${icon("grip-vertical")}</span>
+      <span class="layer-row-main">
+        <span class="layer-row-title"><span class="layer-row-num">E${i + 1}</span><b>${esc(g.label)}</b></span>
+        <span class="layer-strip" style="background:${esc(layerStrip(layer))}" aria-hidden="true"></span>
+        <span class="layer-row-meta">${esc(catalog.layer.blend.labels?.[layer.blend] || layer.blend)} · ${Number(layer.opacity).toFixed(2)}${mods ? ` · ♫ ${mods}` : ""}${pos}</span>
+      </span>
+      <button class="btn small icon ms ${layer.enabled ? "" : "on-mute"}" data-lmute aria-pressed="${!layer.enabled}" title="Stumm: Ebene aus (wird gespeichert)" aria-label="Ebene ${i + 1} stumm">M</button>
+      <button class="btn small icon ms ${solo.has(layer) ? "on-solo" : ""}" data-lsolo aria-pressed="${solo.has(layer)}" title="Solo: nur diese Ebene(n) in der Vorschau zeigen (wird nicht gespeichert)" aria-label="Ebene ${i + 1} solo">S</button>
+    </div>`;
+  }).join("") || `<p class="muted small layer-stack-empty">Noch keine Ebene</p>`;
+  $("#fxSoloOff").hidden = !anySolo;
+}
+
+function initStackDrag() {
+  const box = $("#fxStack");
+  box.addEventListener("click", (ev) => {
+    const row = ev.target.closest("[data-li]");
+    if (!row || !cur) return;
+    const layer = cur.effect.layers[Number(row.dataset.li)];
+    if (ev.target.closest("[data-lmute]")) { layer.enabled = !layer.enabled; renderLayers(); changed(); return; }
+    if (ev.target.closest("[data-lsolo]")) {
+      if (solo.has(layer)) solo.delete(layer); else solo.add(layer);
+      renderStack(); pushDraft(); return;
+    }
+    if (layer !== selLayer) { selLayer = layer; renderLayers(); }
+  });
+  box.addEventListener("keydown", (ev) => {
+    const row = ev.target.closest("[data-li]");
+    if (!row || ev.target !== row) return;
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); row.click(); }
+    if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+      ev.preventDefault();
+      const next = ev.key === "ArrowUp" ? row.previousElementSibling : row.nextElementSibling;
+      if (next && next.dataset.li !== undefined) { next.click(); $(`[data-li="${next.dataset.li}"]`, box)?.focus(); }
+    }
+  });
+  // Umsortieren per Ziehen am Griff (Maus und Finger)
+  let drag = null;
+  const rowsNow = () => $$("[data-li]", box);
+  function move(ev) {
+    if (!drag) return;
+    ev.preventDefault();
+    const y = ev.clientY;
+    rowsNow().forEach((r) => r.classList.remove("drop-before", "drop-after"));
+    let target = null, after = false;
+    for (const r of rowsNow()) {
+      const b = r.getBoundingClientRect();
+      if (y < b.top + b.height / 2) { target = r; break; }
+    }
+    if (!target) { target = rowsNow().at(-1); after = true; }
+    if (target) target.classList.add(after ? "drop-after" : "drop-before");
+    drag.target = target ? Number(target.dataset.li) : null;
+    drag.after = after;
+  }
+  function end() {
+    if (!drag) return;
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", end);
+    document.removeEventListener("pointercancel", end);
+    const d = drag;
+    drag = null;
+    rowsNow().forEach((r) => r.classList.remove("drop-before", "drop-after", "dragging"));
+    if (d.target === null || d.target === undefined) return;
+    // Anzeige ist umgekehrt (oben = letzte Ebene): „vor“ einer Zeile heißt im Stapel darüber, also Index + 1
+    const layers = cur.effect.layers;
+    const layer = layers[d.from];
+    let to = d.after ? d.target : d.target + 1;
+    layers.splice(d.from, 1);
+    if (d.from < to) to -= 1;
+    to = Math.max(0, Math.min(layers.length, to));
+    layers.splice(to, 0, layer);
+    if (to === d.from) return;
+    renderLayers(); changed();
+  }
+  box.addEventListener("pointerdown", (ev) => {
+    const grip = ev.target.closest("[data-lgrip]");
+    if (!grip || ev.button > 0 || !cur || cur.preset) return;
+    const row = grip.closest("[data-li]");
+    ev.preventDefault();
+    drag = { from: Number(row.dataset.li), target: null, after: false };
+    row.classList.add("dragging");
+    document.addEventListener("pointermove", move, { passive: false });
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
+  });
 }
 
 function layerCard(layer, i) {
@@ -664,12 +793,12 @@ function layerCard(layer, i) {
     .map(([k, g]) => `<option value="${k}" ${k === layer.generator ? "selected" : ""}>${esc(g.label)}</option>`).join("");
   card.innerHTML = `
     <div class="layer-head">
-      <span class="layer-num">Ebene ${i + 1}${i === 0 ? " (unten)" : i === e.layers.length - 1 ? " (oben)" : ""}</span>
+      <span class="layer-num">E${i + 1}${i === e.layers.length - 1 ? " · vorne" : i === 0 && e.layers.length > 1 ? " · hinten" : ""}</span>
       <select data-gen title="${esc(catalog.generators[layer.generator].description)}">${gens}</select>
-      <label class="check"><input type="checkbox" data-en ${layer.enabled ? "checked" : ""}> aktiv</label>
+      <label class="check" title="Aus = stumm (M im Stapel)"><input type="checkbox" data-en ${layer.enabled ? "checked" : ""}> aktiv</label>
       <span class="spacer"></span>
-      <button class="btn small icon" data-up ${i === 0 ? "disabled" : ""} title="nach unten im Stapel" aria-label="Ebene nach unten">${icon("chevron-down")}</button>
-      <button class="btn small icon" data-down ${i === e.layers.length - 1 ? "disabled" : ""} title="nach oben im Stapel" aria-label="Ebene nach oben">${icon("chevron-up")}</button>
+      <button class="btn small icon" data-down ${i === e.layers.length - 1 ? "disabled" : ""} title="im Stapel nach vorne (oben)" aria-label="Ebene nach vorne">${icon("chevron-up")}</button>
+      <button class="btn small icon" data-up ${i === 0 ? "disabled" : ""} title="im Stapel nach hinten (unten)" aria-label="Ebene nach hinten">${icon("chevron-down")}</button>
       <button class="btn small icon" data-dup title="Ebene duplizieren" aria-label="Ebene duplizieren">${icon("copy")}</button>
       <button class="btn small icon danger" data-del title="Ebene entfernen" aria-label="Ebene entfernen">${icon("trash-2")}</button>
     </div>
@@ -694,17 +823,25 @@ function layerCard(layer, i) {
     const allowed = new Set(numericParams(fresh).map(([k]) => k));
     fresh.mods = (layer.mods || []).filter((m) => allowed.has(m.param));
     e.layers[i] = fresh;
-    renderEditor(); changed();
+    if (solo.has(layer)) { solo.delete(layer); solo.add(fresh); }
+    selLayer = fresh;
+    renderLayers(); changed();
   });
-  $("[data-en]", card).addEventListener("change", (ev) => { layer.enabled = ev.target.checked; changed(); });
-  const move = (d) => { const j = i + d; [e.layers[i], e.layers[j]] = [e.layers[j], e.layers[i]]; renderEditor(); changed(); };
+  $("[data-en]", card).addEventListener("change", (ev) => { layer.enabled = ev.target.checked; renderStack(); changed(); });
+  const move = (d) => { const j = i + d; [e.layers[i], e.layers[j]] = [e.layers[j], e.layers[i]]; renderLayers(); changed(); };
   $("[data-up]", card).addEventListener("click", () => move(-1));
   $("[data-down]", card).addEventListener("click", () => move(1));
   $("[data-dup]", card).addEventListener("click", () => {
     if (e.layers.length >= 8) return toast("Höchstens 8 Ebenen", true);
-    e.layers.splice(i + 1, 0, structuredClone(layer)); renderEditor(); changed();
+    const copy = structuredClone(layer);
+    e.layers.splice(i + 1, 0, copy); selLayer = copy; renderLayers(); changed();
   });
-  $("[data-del]", card).addEventListener("click", () => { e.layers.splice(i, 1); renderEditor(); changed(); });
+  $("[data-del]", card).addEventListener("click", () => {
+    e.layers.splice(i, 1);
+    solo.delete(layer);
+    selLayer = e.layers[Math.min(i, e.layers.length - 1)] || null;
+    renderLayers(); changed();
+  });
   return card;
 }
 

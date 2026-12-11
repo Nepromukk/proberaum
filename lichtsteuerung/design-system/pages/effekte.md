@@ -35,6 +35,16 @@ Drei Spalten: **Bibliothek** (250 px) | **Editor** | **Vorschau** (280–400 px,
 - Die Leiste scrollt mit. **Speichern** schwebt unten rechts in Daumenreichweite (52 px hoch) und erscheint nur, wenn etwas geändert ist.
 - Bis 640 px: Preset, Helligkeit und Tempo untereinander, „Verwerfen“ nur als Symbol.
 
-## Nächster Schritt (Konzept Schritt 2)
+## Ebenen: Stapel + Inspektor (Konzept Schritt 2, v0.4.0)
 
-Ebenen als Zeilen wie am Mischpult (Typ, Mischmodus, Deckkraft, Auge, Solo), aufklappbar; oberste Ebene oben; Test-Knöpfe Beat/Drop/ruhige Stelle an der Vorschau.
+Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny6rrj8ARq
+
+- **Stapel** links (210–250 px, bleibt beim Scrollen stehen): oberste Ebene oben. Zeile = Griff, `E<n>`, Art, Farbstreifen
+  aus den Farben der Ebene, darunter Mischmodus · Deckkraft · ♫ Zahl der Modulationen, rechts **M** und **S**.
+  Gewählte Zeile: Akzent-Streifen links und leicht blauer Grund. Stumme oder nicht-solo Ebenen sind abgedunkelt.
+- **M** = `enabled: false`, wird gespeichert (Bernstein). **S** = Solo, nur Vorschau, nicht gespeichert (Akzent).
+  Bei Solo „Solo aus“ unter dem Stapel.
+- **Inspektor** rechts: die heutige Ebenen-Karte der gewählten Ebene, unverändert (Art, aktiv, Pfeile, Duplizieren,
+  Löschen, Felder, Formel-Hilfe, Modulation).
+- Umsortieren: am Griff ziehen (Maus und Finger) oder Pfeile im Inspektor. Tastatur: Pfeil hoch/runter im Stapel.
+- Schmal (Container unter 640 px): Stapel über dem Inspektor.
