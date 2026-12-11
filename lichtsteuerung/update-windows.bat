@@ -26,17 +26,7 @@ if errorlevel 1 goto no_install
 
 rem ---------- Gibt es etwas Neues? ----------
 call :ensure_identity
-call :save_data
-rem Ungespeicherte Aenderungen und neue Dateien im Datenordner erst kopieren, dann committen.
-rem Sonst bricht git pull ab ("would be overwritten by merge"), sobald GitHub dieselben Dateien hat.
-echo Sichere deine Daten ...
-robocopy daten "%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update" /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
-git add -A daten
-git diff --cached --quiet
-if errorlevel 1 git commit -q -m "Daten gesichert (vor dem Update)"
-exit /b 0
-
-:abort_stuck_rebase
+call :abort_stuck_rebase
 git rev-parse --abbrev-ref @{u} >nul 2>nul
 if errorlevel 1 goto no_upstream
 echo Frage GitHub nach dem neuesten Stand ...
@@ -130,6 +120,16 @@ git symbolic-ref -q HEAD >nul 2>nul
 if not errorlevel 1 exit /b 0
 echo Ein frueheres Update ist haengen geblieben, stelle den Stand davor wieder her ...
 git rebase --abort
+exit /b 0
+
+:save_data
+rem Ungespeicherte Aenderungen und neue Dateien im Datenordner erst kopieren, dann committen.
+rem Sonst bricht git pull ab ("would be overwritten by merge"), sobald GitHub dieselben Dateien hat.
+echo Sichere deine Daten ...
+robocopy daten "%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update" /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+git add -A daten
+git diff --cached --quiet
+if errorlevel 1 git commit -q -m "Daten gesichert (vor dem Update)"
 exit /b 0
 
 :ensure_identity
