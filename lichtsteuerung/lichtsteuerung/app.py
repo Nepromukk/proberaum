@@ -32,7 +32,7 @@ LIVE_ACTIONS = frozenset({
     "master.set", "blackout.set", "blackout.toggle", "scene.activate",
     "tempo.tap", "tempo.auto", "tempo.set", "fader.set",
     "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle", "live.hold_groups",
-    "group.set", "group.toggle",
+    "group.set", "group.toggle", "live.effect",
 })
 OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/ws"})
 

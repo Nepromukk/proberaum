@@ -204,3 +204,24 @@ def test_scene_pads_need_existing_effects(setup):
     assert r.status_code == 400 and "gibtsnicht" in r.json["error"]
     r = client.post("/api/scenes", json={"scene": {"name": "X", "pads": [{"effect": "glut"}] * 9}})
     assert r.status_code == 400
+
+
+def test_live_effect_from_library_on_target(setup):
+    core, client, sims = setup
+    add_sims(client, sims)
+    a, b, c = (s.name for s in sims)
+    assert client.put("/api/groups", json={"groups": {"links": [a], "rechts": [b, c]}}).status_code == 200
+    fx = client.get("/api/live/panel").json["effects"]
+    assert "feuer" in [e["id"] for e in fx] and all({"id", "name", "folder", "presets"} <= set(e) for e in fx)
+    # Ohne Szene, nichts gewählt = alle Geräte
+    assert core.active_scene is None
+    assert client.post("/api/action/live.effect", json={"effect": "feuer"}).status_code == 200
+    assert _assigned(core) == {a: "feuer", b: "feuer", c: "feuer"}   # „*“ ist verdeckt und fällt weg
+    # Nur auf die gewählte Gruppe, mit Preset-Feld (leer = ohne)
+    client.post("/api/action/live.hold_groups", json={"groups": ["rechts"]})
+    assert wait_for(lambda: core.engine.snapshot()["live"]["hold_groups"] == ["rechts"])
+    client.post("/api/action/live.effect", json={"effect": "regenbogen", "preset": None})
+    assert _assigned(core) == {a: "feuer", b: "regenbogen", c: "regenbogen"}
+    # Unbekannter Effekt: Fehler, nichts geändert
+    assert client.post("/api/action/live.effect", json={"effect": "gibtsnicht"}).status_code in (400, 404)
+    assert _assigned(core)[b] == "regenbogen"

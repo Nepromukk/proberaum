@@ -945,6 +945,29 @@ class Core:
                 self.scene_modified = True
         self._runtime_changed()
 
+    def press_effect(self, effect_id: str, preset: str | None = None) -> list[str]:
+        """Live-Ansicht: Effekt aus der Bibliothek direkt auf das Ziel (gewählte Gruppen, sonst alle) setzen.
+        Wirkt wie ein Effekt-Pad „Setzen“, braucht aber keine Szene. Liefert die getroffenen Einheiten."""
+        effect = self.effect_variant(effect_id, preset or None)   # wirft, bevor etwas umgeschaltet ist
+        spec = {"effect": effect_id, **({"preset": preset} if preset else {})}
+        with self._pad_lock:
+            units = self._pad_units()
+            if not units:
+                raise ConfigError("Keine Geräte im gewählten Ziel")
+            self._pad_release_units(units)
+            everything = not (self.engine.snapshot().get("live") or {}).get("hold_groups")
+            if everything:   # trifft alle Geräte: Zuweisungen auf „*“ und Gruppen sind dann verdeckt, weg damit
+                self.engine.sync()
+                for target in list(self.engine.runtime_state().get("assignments") or {}):
+                    if target not in units:
+                        self.engine.unassign(target)
+            for u in units:
+                self.engine.assign(u, spec, effect)
+            if self.active_scene:
+                self.scene_modified = True
+        self._runtime_changed()
+        return units
+
     def _pad_release_units(self, units: list[str]) -> dict[str, Any]:
         """Aktive Pads auf diesen Einheiten ablösen. Liefert deren Ausgangszustand, der weiter gilt."""
         prev: dict[str, Any] = {}
@@ -1122,7 +1145,28 @@ class Core:
             scenes.append({"id": s["id"], "name": s["name"], "description": s["description"], "color": s["color"],
                            "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
                                        or f"Fader {i}"} for i in idx], "pads": pads})
-        return {"scenes": scenes, "groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect}
+        return {"scenes": scenes, "groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect,
+                "effects": self._live_effects()}
+
+    def _live_effects(self) -> list[dict[str, Any]]:
+        """Bibliothek für die Live-Ansicht: in der Reihenfolge der Ordner, mit Ordnerpfad und Presets."""
+        info = {e["id"]: e for e in self.effects.list()}
+        out: list[dict[str, Any]] = []
+
+        def walk(items: list, path: list[str]) -> None:
+            for it in items:
+                if isinstance(it, str):
+                    e = info.get(it)
+                    if e is None:
+                        continue
+                    presets = [{"id": pid, "name": p.name} for pid, p in self.presets.of(it).items()]
+                    out.append({"id": it, "name": e["name"], "folder": " › ".join(path), "tags": e["tags"],
+                                "audio": e["audio"], "presets": presets})
+                else:
+                    walk(it.items, [*path, it.name])
+
+        walk(self.effect_folders().items, [])
+        return out
 
     def _strobe_effect(self) -> tuple[str, Effect]:
         key = self.settings.live.strobe_effect
@@ -1186,6 +1230,11 @@ class Core:
             "slot": {"type": "int", "min": 1, "max": 8}, "on": {"type": "bool", "default": True}})
         def _pad(slot: int, on: bool):
             self.press_pad(int(slot), bool(on))
+
+        @reg.register("live.effect", "Effekt aus der Bibliothek setzen (auf Ziel)", "button", {
+            "effect": {"type": "str"}, "preset": {"type": "str", "default": None}})
+        def _live_effect(effect: str, preset):
+            self.press_effect(str(effect), str(preset) if preset else None)
 
         @reg.register("tempo.tap", "Tap-Tempo", "button")
         def _tap():

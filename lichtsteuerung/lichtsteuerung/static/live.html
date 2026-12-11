@@ -54,6 +54,11 @@
     <h2 class="live-h" id="effPadTitle">Effekt-Pads <span class="muted small">auf „Ziel“ unten, nichts gewählt = alle</span></h2>
     <div class="live-effpads" id="effPads"></div>
   </section>
+  <section id="fxBox" aria-labelledby="fxTitle" hidden>
+    <h2 class="live-h" id="fxTitle">Effekte <span class="muted small">antippen = läuft auf „Ziel“ unten, nichts gewählt = alle</span></h2>
+    <input type="search" class="live-fx-filter" id="fxFilter" placeholder="Effekt suchen" aria-label="Effekt suchen" autocomplete="off">
+    <div class="live-fx" id="liveFx"></div>
+  </section>
   <section id="faderBox" aria-labelledby="fadersTitle" hidden>
     <h2 class="live-h" id="fadersTitle">Fader</h2>
     <div class="live-faders" id="faders"></div>
@@ -64,12 +69,16 @@
     <h2 class="live-h live-h2">Ziel für Flash, Strobo und Effekt-Pads <span class="muted small">nichts gewählt = alle</span></h2>
     <div class="chips live-chips" id="liveHold"></div>
   </section>
-  <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+  <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
 </main>
 
 <!-- Pad-Ansicht: Raster wie ein MIDI-Controller. Pads lösen beim Drücken aus, nicht erst beim Loslassen -->
 <section class="pad-view" id="padView" aria-label="Pads" hidden>
   <div class="pad-wrap">
+    <div class="seg pad-bank" id="padBank" role="group" aria-label="Obere Pads zeigen">
+      <button class="btn small" data-bank="scenes" aria-pressed="true">Szenen</button>
+      <button class="btn small" data-bank="effects" aria-pressed="false">Effekte</button>
+    </div>
     <div class="pad-grid" id="padScenes" aria-label="Szenen"></div>
     <div class="pad-effects" id="padEffBox" hidden>
       <div class="pad-cap">Effekte der Szene <span id="padEffScene"></span></div>

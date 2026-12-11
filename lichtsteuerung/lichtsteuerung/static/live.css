@@ -146,7 +146,7 @@ body.live {
 
 /* ---------- Umschalter Live | Pad ---------- */
 .mode-switch .btn { min-width: 56px; }
-.mode-switch .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent-2); }
+.mode-switch .btn[aria-pressed="true"], .pad-bank .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent-2); }
 
 /* ---------- Pad-Ansicht: Gummi-Pads mit LED wie an einem MIDI-Controller ---------- */
 body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
@@ -249,3 +249,26 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
   .pad.tap::after { display: none; }
   .pad.hit { filter: none; }
 }
+
+/* ---------- Effekte aus der Bibliothek: antippen = läuft auf dem Ziel ---------- */
+.live-fx-filter { width: 100%; max-width: 360px; margin: 0 0 var(--s3); min-height: 44px; }
+.live-fx { display: grid; gap: var(--s3); }
+.live-fx-folder { display: grid; gap: var(--s2); }
+.live-fx-folder > h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.live-fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
+.live-fx-tile { display: grid; align-content: space-between; gap: var(--s2); min-height: 64px; padding: 10px 12px;
+  background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.live-fx-tile.on { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.live-fx-main { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; line-height: 1.2; }
+.live-fx-main .led { flex: none; }
+.live-fx-main:active { color: var(--accent-2); }
+.live-fx-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-fx-presets button { min-height: 36px; padding: 0 10px; font-size: 13px; border-radius: var(--radius-sm);
+  background: var(--card-3); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+.live-fx-presets button.on { color: var(--text); border-color: var(--ok); }
+.live-fx-empty { color: var(--muted); }
+/* Pad-Ansicht: Umschalter Szenen/Effekte für die oberen Pads, Effekt-Pads grün wenn sie laufen */
+.pad-bank { justify-self: start; }
+.pad-bank .btn { min-width: 72px; min-height: 40px; }
+.pad.fx { --c: var(--ok); --on: #06140a; }

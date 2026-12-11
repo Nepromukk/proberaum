@@ -13,6 +13,9 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ### Audio
 - **Band-Profile:** In der Karte „Frequenzbänder“ wählst du oben ein Profil und tippst „Laden“. Fertig dabei: Neurofunk/DnB, Dubstep, Hip-Hop, Rock und 80s/90s Disco, jeweils mit passenden Bändern, Rollen und Tempo-Bereich. Deine eigene Einstellung sicherst du mit „Speichern als …“. „Export“ lädt ein Profil als Datei herunter, „Import“ liest so eine Datei ein, z. B. vom anderen Rechner. Soundkarte und Vorlauf bleiben beim Laden, wie sie sind. Die fertigen Profile behalten die Quellen Bass, Mitten und Höhen, deine Effekte reagieren also weiter.
 
+### Live
+- **Effekte direkt auf dem Live-Pad:** Die Live-Ansicht hat jetzt eine Karte „Effekte“ mit der ganzen Bibliothek, nach Ordnern und mit Suche. Antippen = der Effekt läuft sofort auf dem Ziel (gewählte Gruppen, sonst alles), auch ohne Szene. Presets gibt es als kleine Knöpfe darunter. In der Pad-Ansicht schaltest du oben zwischen „Szenen“ und „Effekte“ um. Was gerade läuft, leuchtet grün.
+
 ### Bedienung
 - **Sehen, was live läuft:** Über der Effekt-Bibliothek steht „Läuft gerade“ mit Effekt und Ziel, antippen öffnet ihn. In der Liste leuchtet bei laufenden Effekten ein grüner Punkt, auch an zugeklappten Ordnern. Der offene Effekt zeigt „LIVE“ neben dem Namen. Nach dem Neuladen öffnet die Seite den Effekt, der gerade läuft.
 - **Neuer Look wie ein Lichtpult:** Anthrazit statt Lila-Grau, Signalblau statt Orange als Akzent, schmale technische Schrift, Zahlen in Festbreiten-Schrift, kantige Panels mit Kopfleiste. Farben haben jetzt feste Bedeutungen: Blau = Auswahl und Hauptaktion, Rot = Blackout und Gefahr, Grün = läuft, Bernstein = geändert. Eure Effekt- und Szenenfarben bleiben, wie sie sind.
