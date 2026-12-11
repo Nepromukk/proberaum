@@ -126,6 +126,35 @@ def test_windows_capture_blocks_and_silence(windows):
         src.stop()
 
 
+def test_windows_jittery_packets_get_no_zero_blocks(windows, monkeypatch):
+    """WASAPI liefert in unregelmäßigen Paketen (hier 960 Samples alle 20–40 ms). Dazwischen dürfen keine
+    Nullblöcke landen, sonst ist die Musik zerhackt (Ursache der festen 174 BPM beim Mithören)."""
+    import random
+    random.seed(1)
+
+    def start_stream(self):
+        self.running = True
+
+        def run():
+            for _ in range(25):
+                if not self.running:
+                    return
+                a = np.full((960, self.channels), 0.5, np.float32)
+                self.cb(a.tobytes(), 960, {}, 0)
+                time.sleep(random.choice([0.02, 0.03, 0.04]))
+        threading.Thread(target=run, daemon=True).start()
+    monkeypatch.setattr(FakeStream, "start_stream", start_stream)
+    got, handler = collect()
+    src = loopback.LoopbackInput("loopback:", handler)
+    try:
+        time.sleep(0.9)
+        real = [i for i, b in enumerate(got) if b.any()]
+        assert real and not any(not got[i].any() for i in range(real[0], real[-1]))   # keine Nullen mitten drin
+        assert len(real) == (25 * 960) // HOP
+    finally:
+        src.stop()
+
+
 def test_windows_pick_by_name(windows):
     src = loopback.LoopbackInput("loopback:Kopfhörer (USB)", lambda *a: None)
     src.stop()
