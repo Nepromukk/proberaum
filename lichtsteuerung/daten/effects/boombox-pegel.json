@@ -1,0 +1,58 @@
+{
+  "name": "Boombox-Pegel",
+  "description": "Pegelanzeige wie am Ghettoblaster: Der Balken wächst mit Lautstärke und Bass aus der Mitte, grün, gelb, an den Spitzen rot. Hi-Hats funkeln weiß, darunter liegt dunkles Violett.",
+  "tags": [
+    "Rap",
+    "Oldschool",
+    "Hip-Hop",
+    "Pegel",
+    "Bass"
+  ],
+  "brightness": 0.85,
+  "layers": [
+    {
+      "generator": "gradient",
+      "direction": "center_out",
+      "colors": [
+        "#a0d000",
+        "#ffc000",
+        "#ff3000"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "mask",
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "width",
+          "source": "volume",
+          "amount": 0.6,
+          "attack": 0.02,
+          "release": 0.35
+        },
+        {
+          "param": "width",
+          "source": "bass",
+          "amount": 0.3,
+          "release": 0.15
+        }
+      ],
+      "color": "#ffffff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.05,
+      "softness": 0.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "colors": [
+        "#140a24",
+        "#0a0614"
+      ],
+      "speed": 0.02,
+      "wrap": true
+    }
+  ]
+}

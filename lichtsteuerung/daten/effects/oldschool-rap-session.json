@@ -1,0 +1,202 @@
+{
+  "name": "Oldschool Rap Session",
+  "description": "Entspannter Boom-Bap-Look in tiefem Violett mit goldenen Akzenten und etwas gedämpftem Rot. Lässt sich auch ohne Musik gut ansehen. Die Kickdrum lässt violettes Licht weich und mit spätem Abklingen anschwellen, passend zum Kopfnicken. Der Rap trägt goldene Kometen von der Mitte nach außen. Samples und Melodien lassen gedämpfte Bänder ziehen, Hi-Hats setzen Funken. Zwei Plattenteller-Marker ticken im Takt. Alle 16 Takte verschiebt sich die Struktur langsam.",
+  "tags": [
+    "Rap",
+    "Hip-Hop",
+    "Oldschool",
+    "Boom Bap",
+    "ruhig",
+    "violett",
+    "gold"
+  ],
+  "brightness": 0.8,
+  "speed": 0.8,
+  "layers": [
+    {
+      "generator": "noise",
+      "opacity": 0.9,
+      "mods": [
+        {
+          "param": "scale",
+          "source": "lfo",
+          "amount": 0.03,
+          "sync": "16"
+        },
+        {
+          "param": "speed",
+          "source": "volume",
+          "amount": 0.02,
+          "attack": 1.5,
+          "release": 4.0
+        }
+      ],
+      "colors": [
+        "#0a0614",
+        "#180a2c",
+        "#28103e",
+        "#3a1638",
+        "#4a2a3a"
+      ],
+      "scale": 2.0,
+      "speed": 0.08,
+      "flow": 0.02
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.1,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.55,
+          "attack": 0.02,
+          "release": 0.45
+        },
+        {
+          "param": "width",
+          "source": "bass",
+          "amount": 0.4,
+          "attack": 0.02,
+          "release": 0.5
+        }
+      ],
+      "color": "#6a1aff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.4
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.05,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "synth",
+          "amount": 0.35,
+          "attack": 0.3,
+          "release": 1.5
+        },
+        {
+          "param": "repeat",
+          "source": "lfo",
+          "amount": 0.1,
+          "sync": "16",
+          "shape": "triangle"
+        }
+      ],
+      "colors": [
+        "#a02038",
+        "#000000",
+        "#7a3090",
+        "#000000"
+      ],
+      "speed": 0.08,
+      "wrap": true
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.1,
+      "direction": "center_out",
+      "sync": "2",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "vocal",
+          "amount": 0.55,
+          "attack": 0.1,
+          "release": 0.8
+        },
+        {
+          "param": "length",
+          "source": "vocal",
+          "amount": 0.3,
+          "attack": 0.3,
+          "release": 1.2
+        }
+      ],
+      "color": "#ffb030",
+      "length": 0.2,
+      "tail": 0.9,
+      "speed": 1.0
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.12,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "beat",
+          "amount": 0.3,
+          "attack": 0.0
+        }
+      ],
+      "color": "#fff0d0",
+      "count": 2,
+      "length": 0.04,
+      "tail": 0.5,
+      "speed": 1.0
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "opacity": 0.8,
+      "mods": [
+        {
+          "param": "density",
+          "source": "hihat",
+          "amount": 0.12,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#ffe0a0",
+        "#ffc060",
+        "#c0a0ff"
+      ],
+      "density": 0.005,
+      "speed": 0.8,
+      "sharpness": 4.0
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "attack": 0.3,
+          "release": 3.0
+        },
+        {
+          "param": "width",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "color": "#ffc060",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.95
+    }
+  ],
+  "mods": [
+    {
+      "param": "brightness",
+      "source": "volume",
+      "amount": 0.15,
+      "attack": 1.0,
+      "release": 3.0
+    }
+  ]
+}

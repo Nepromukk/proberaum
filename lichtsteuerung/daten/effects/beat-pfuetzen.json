@@ -1,0 +1,44 @@
+{
+  "name": "Beat-Pfützen",
+  "description": "Auf jedem Beat tauchen an zufälligen Stellen weiche Farbflecken in Violett, Cyan und Gold auf. Die Bassdrum bestimmt die Helligkeit.",
+  "tags": [
+    "Rap",
+    "Oldschool",
+    "Beat",
+    "Bass"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#120828",
+        "#060312"
+      ],
+      "speed": 0.02,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.3,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.7
+        }
+      ],
+      "colors": [
+        "#8a30ff",
+        "#20d0ff",
+        "#ffb030"
+      ],
+      "speed": 4.0,
+      "duration": 0.25,
+      "count": 2,
+      "width": 0.12,
+      "blur": 1.0
+    }
+  ]
+}

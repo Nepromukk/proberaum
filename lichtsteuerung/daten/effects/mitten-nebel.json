@@ -1,0 +1,47 @@
+{
+  "name": "Mitten-Nebel",
+  "description": "Fließender violett-cyanfarbener Nebel, der sich mit der Lautstärke aus der Mitte ausbreitet.",
+  "tags": [
+    "Rock",
+    "Rap",
+    "ruhig",
+    "violett",
+    "cyan"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#1a0a50",
+        "#6a20ff",
+        "#20c0ff"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "mask",
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "width",
+          "source": "volume",
+          "amount": 0.85,
+          "attack": 0.05,
+          "release": 0.4
+        }
+      ],
+      "color": "#ffffff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.1
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "colors": [
+        "#0c0620"
+      ]
+    }
+  ]
+}

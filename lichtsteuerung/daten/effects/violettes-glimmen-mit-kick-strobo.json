@@ -1,91 +1,140 @@
 {
-  "name": "Violettes Glimmen mit Kick-Strobo",
-  "description": "Blau-violettes Glimmen, das im Takt atmet. Bei Drops und lauten Kicks verschwindet es, stattdessen laufen rot-blau wechselnde Strobo-Streifen nach oben.",
+  "name": "Rockballade Fackelschein",
+  "description": "Ruhiger Hintergrund für Rock, Balladen und 80er. Grundstimmung wie ein Gewölbe im Fackelschein: kühles Stahlblau, darin warme Bernstein-Stellen. Auch ohne Musik gut sichtbar. Die Bassdrum lässt das Licht sanft anschwellen, Gitarre und Gesang tragen einen langsamen goldenen Kometen und Becken setzen vereinzelt Funken. Ein 16-Takt-LFO sorgt für Abwechslung über den Song. Kein Strobo.",
+  "tags": [
+    "Rock",
+    "80er",
+    "ruhig",
+    "Hintergrund",
+    "bernstein",
+    "blau",
+    "warm"
+  ],
+  "brightness": 0.85,
   "layers": [
     {
-      "generator": "gradient",
-      "opacity": 0.6,
+      "generator": "noise",
       "mods": [
         {
-          "param": "opacity",
-          "source": "lfo",
-          "amount": 0.4,
-          "sync": "1"
-        },
-        {
-          "param": "opacity",
-          "source": "bass",
-          "amount": -1.0,
-          "attack": 0.0,
-          "release": 0.25
-        },
-        {
-          "param": "opacity",
-          "source": "drop",
-          "amount": -1.0,
-          "attack": 0.0,
-          "release": 2.5
+          "param": "speed",
+          "source": "volume",
+          "amount": 0.03,
+          "attack": 2.0,
+          "release": 5.0
         }
       ],
       "colors": [
-        "#1c0070",
-        "#4a0fa0",
-        "#10004a"
+        "#081420",
+        "#0c2438",
+        "#1c2a30",
+        "#6a4010",
+        "#b87018",
+        "#e0a040"
       ],
-      "speed": 0.04,
-      "wrap": true
+      "scale": 2.0,
+      "speed": 0.08,
+      "flow": 0.02,
+      "contrast": 0.9
     },
     {
-      "generator": "strobe",
+      "generator": "wave",
       "blend": "add",
-      "opacity": 0.0,
+      "opacity": 0.15,
       "mods": [
         {
           "param": "opacity",
           "source": "bass",
-          "amount": 1.0,
-          "attack": 0.0,
-          "release": 0.25
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.6
         },
         {
           "param": "opacity",
-          "source": "drop",
-          "amount": 1.0,
-          "attack": 0.0,
-          "release": 2.5
+          "source": "buildup",
+          "amount": 0.25,
+          "attack": 0.5,
+          "release": 2.0
         }
       ],
-      "colors": [
-        "#ff0000",
-        "#0020ff"
-      ],
-      "speed": 12.0
+      "color": "#c07820",
+      "waves": 0.5,
+      "speed": 0.12,
+      "width": 0.6
     },
     {
       "generator": "chase",
-      "blend": "mask",
-      "opacity": 0.0,
+      "blend": "add",
+      "opacity": 0.15,
+      "sync": "2",
       "mods": [
         {
           "param": "opacity",
-          "source": "bass",
-          "amount": 1.0,
-          "attack": 0.0,
-          "release": 0.25
+          "source": "mid",
+          "amount": 0.3,
+          "attack": 0.2,
+          "release": 1.2
         },
         {
           "param": "opacity",
-          "source": "drop",
-          "amount": 1.0,
-          "attack": 0.0,
-          "release": 2.5
+          "source": "lfo",
+          "amount": 0.3,
+          "sync": "16"
         }
       ],
-      "color": "#ffffff",
-      "count": 3,
-      "length": 0.1,
-      "tail": 0.0,
-      "speed": 0.8
+      "color": "#ffb040",
+      "length": 0.4,
+      "tail": 0.9,
+      "speed": 1.0,
+      "bounce": true
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "opacity": 0.7,
+      "mods": [
+        {
+          "param": "density",
+          "source": "hihat",
+          "amount": 0.05,
+          "attack": 0.05,
+          "release": 0.8
+        }
+      ],
+      "colors": [
+        "#ffd090",
+        "#fff0d0",
+        "#80c0ff"
+      ],
+      "density": 0.015,
+      "speed": 0.6,
+      "sharpness": 3.0
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "attack": 0.4,
+          "release": 4.0
+        }
+      ],
+      "color": "#ffd090",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.95
+    }
+  ],
+  "mods": [
+    {
+      "param": "brightness",
+      "source": "volume",
+      "amount": 0.15,
+      "attack": 1.5,
+      "release": 4.0
     }
   ]
 }

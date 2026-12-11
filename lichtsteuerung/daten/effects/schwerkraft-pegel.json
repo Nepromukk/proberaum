@@ -1,0 +1,48 @@
+{
+  "name": "Schwerkraft-Pegel",
+  "description": "Pegelbalken aus der Mitte, schnell hoch, langsam zurück. Violett nach Cyan, Spitzen weiß.",
+  "tags": [
+    "Rock",
+    "Pegel",
+    "violett",
+    "cyan"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "direction": "center_out",
+      "colors": [
+        "#3a10c0",
+        "#7a20ff",
+        "#20c0ff",
+        "#ffffff"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "mask",
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "width",
+          "source": "volume",
+          "amount": 0.9,
+          "attack": 0.02,
+          "release": 0.6
+        }
+      ],
+      "color": "#ffffff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.05,
+      "softness": 0.2
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "colors": [
+        "#140a30"
+      ]
+    }
+  ]
+}

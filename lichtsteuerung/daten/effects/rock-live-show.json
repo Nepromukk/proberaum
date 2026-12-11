@@ -1,0 +1,272 @@
+{
+  "name": "Rock Live Show",
+  "description": "Rockkonzert-Lichtshow in Violett, Cyan und Weiß mit roten Akzenten. Jeder Frequenzbereich hat eine eigene Ebene: Die Bassdrum stößt violette Lichtwellen aus der Mitte. Gitarren lassen cyanfarbene und rote Lichtbänder laufen. Der Gesang trägt zwei gespiegelte Kometen. Hi-Hats und Becken sprühen Funken. Zu jedem Taktanfang gibt es einen Lichtstoß, bei Build-ups beschleunigt ein rotes Lauflicht, beim Drop zünden Blinder-Blitze. Nebel und Gesamthelligkeit folgen der Lautstärke.",
+  "tags": [
+    "Rock",
+    "80er",
+    "Live",
+    "Show",
+    "violett",
+    "cyan",
+    "rot",
+    "Drop",
+    "Bass"
+  ],
+  "brightness": 0.75,
+  "layers": [
+    {
+      "generator": "noise",
+      "opacity": 0.8,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "volume",
+          "amount": 0.2,
+          "attack": 0.5,
+          "release": 2.0
+        },
+        {
+          "param": "speed",
+          "source": "mid",
+          "amount": 0.03,
+          "attack": 0.3,
+          "release": 1.5
+        },
+        {
+          "param": "flow",
+          "source": "buildup",
+          "amount": 0.05,
+          "attack": 0.5,
+          "release": 1.0
+        },
+        {
+          "param": "contrast",
+          "source": "bass",
+          "amount": -0.1,
+          "attack": 0.02,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#05040f",
+        "#140a35",
+        "#2a0c50",
+        "#3a0a30",
+        "#0a3050",
+        "#0a6080"
+      ],
+      "scale": 3.0,
+      "speed": 0.2,
+      "flow": 0.05,
+      "contrast": 1.2
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.8,
+          "release": 0.25
+        },
+        {
+          "param": "width",
+          "source": "bass",
+          "amount": 0.6
+        },
+        {
+          "param": "opacity",
+          "source": "beat",
+          "amount": 0.15,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "color": "#7a20ff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.3,
+      "softness": 0.8
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.6,
+          "attack": 0.05,
+          "release": 0.4
+        },
+        {
+          "param": "speed",
+          "source": "mid",
+          "amount": 0.15,
+          "attack": 0.1,
+          "release": 0.8
+        },
+        {
+          "param": "repeat",
+          "source": "lfo",
+          "amount": 0.1,
+          "sync": "8",
+          "shape": "triangle"
+        }
+      ],
+      "colors": [
+        "#00a0ff",
+        "#000000",
+        "#e01020",
+        "#000000",
+        "#20e0ff",
+        "#000000"
+      ],
+      "speed": 0.3,
+      "wrap": true
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "vocal",
+          "amount": 0.7,
+          "attack": 0.1,
+          "release": 0.6
+        },
+        {
+          "param": "length",
+          "source": "vocal",
+          "amount": 0.25,
+          "attack": 0.2,
+          "release": 0.8
+        }
+      ],
+      "color": "#c0a0ff",
+      "tail": 0.8,
+      "speed": 1.0
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "hihat",
+          "amount": 0.3,
+          "release": 0.15
+        },
+        {
+          "param": "speed",
+          "source": "high",
+          "amount": 0.2,
+          "attack": 0.05,
+          "release": 0.5
+        }
+      ],
+      "colors": [
+        "#ffffff",
+        "#a0f0ff",
+        "#b090ff"
+      ],
+      "density": 0.005,
+      "speed": 1.5,
+      "sharpness": 5.0
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bar",
+          "attack": 0.0,
+          "release": 0.6
+        },
+        {
+          "param": "width",
+          "source": "bar",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.5
+        }
+      ],
+      "color": "#d0c0ff",
+      "waves": 0.5,
+      "speed": 0.0,
+      "width": 0.95
+    },
+    {
+      "generator": "theater",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.7,
+          "attack": 0.3
+        },
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.4,
+          "attack": 0.3
+        }
+      ],
+      "color": "#ff1020",
+      "spacing": 4,
+      "speed": 4.0
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 1.2
+        }
+      ],
+      "colors": [
+        "#ffffff",
+        "#a0f0ff"
+      ],
+      "speed": 12.0,
+      "duration": 0.02,
+      "count": 4,
+      "width": 0.15,
+      "blur": 0.2
+    }
+  ],
+  "mods": [
+    {
+      "param": "brightness",
+      "source": "volume",
+      "amount": 0.25,
+      "attack": 0.5,
+      "release": 2.0
+    },
+    {
+      "param": "speed",
+      "source": "mid",
+      "amount": 0.04,
+      "attack": 0.5,
+      "release": 2.0
+    }
+  ]
+}

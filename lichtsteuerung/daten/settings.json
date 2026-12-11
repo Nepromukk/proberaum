@@ -70,6 +70,8 @@
     ]
   },
   "audio": {
+    "beat_hp_hz": 1000.0,
+    "beat_min_confidence": 1.0,
     "bpm_min": 100.0,
     "bpm_max": 200.0,
     "default_bpm": 174.0,
@@ -77,9 +79,61 @@
     "level_release_ms": 150.0,
     "breakdown_ratio": 0.35,
     "min_breakdown_s": 4.0,
+    "min_breakdown_unit": "s",
     "drop_ratio": 0.6,
     "drop_hold_s": 8.0,
-    "noise_floor_db": -60.0
+    "drop_hold_unit": "s",
+    "noise_floor_db": -60.0,
+    "level_mode": "auto",
+    "bands": [
+      {
+        "lo_db": -45.0,
+        "hi_db": -15.0,
+        "id": "bass",
+        "name": "Bass",
+        "lo_hz": 30.0,
+        "hi_hz": 150.0
+      },
+      {
+        "lo_db": -50.0,
+        "hi_db": -20.0,
+        "id": "mid",
+        "name": "Mitten",
+        "lo_hz": 150.0,
+        "hi_hz": 2000.0
+      },
+      {
+        "lo_db": -55.0,
+        "hi_db": -25.0,
+        "id": "high",
+        "name": "Höhen",
+        "lo_hz": 2000.0,
+        "hi_hz": 10000.0
+      }
+    ],
+    "volume_range": {
+      "lo_db": -45.0,
+      "hi_db": -12.0
+    },
+    "section_bands": [
+      "bass"
+    ],
+    "buildup_bands": [
+      "mid",
+      "high"
+    ],
+    "synth_bands": [
+      "mid"
+    ],
+    "vocal_bands": [
+      "mid"
+    ],
+    "hihat_bands": [
+      "high"
+    ],
+    "quiet_db": -30.0,
+    "buildup_db": -35.0,
+    "drop_db": -20.0
   },
   "setup": {
     "realtime_timeout_s": 2.5,
@@ -93,5 +147,6 @@
   "live": {
     "strobe_effect": "strobo"
   },
+  "midi": {},
   "status_interval_s": 10.0
 }
