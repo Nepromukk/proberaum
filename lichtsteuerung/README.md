@@ -57,6 +57,8 @@ Voraussetzung: **Python 3.11 oder neuer**, Git für die Versionierung der Daten.
 
 **Aktualisieren:** `update-windows.bat` per Doppelklick. Es schaut auf GitHub nach einem neuen Stand und macht nur dann etwas: Programm kurz beenden (auch im Autostart), Datenordner nach `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update` kopieren und ungespeicherte Daten committen, `git pull`, neue Pakete nachziehen, wieder so starten wie vorher. Haben GitHub und dieser Rechner dieselbe Stelle einer Datei geändert, gewinnt dieser Rechner. Danach im Browser Strg+F5. Klappt `git pull` nicht, stellt es den alten Stand wieder her und startet die alte Version.
 
+**Update-Knopf:** Im Editor oben rechts (Pfeil nach unten). Eine Zahl daran zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und startet mit „Jetzt aktualisieren“ genau dieses Skript in einem eigenen Fenster auf dem Rechner mit dem Programm, auch wenn du ihn vom Tablet aus drückst. Die Seite wartet, bis das Programm wieder läuft, und lädt dann neu. Geht nur unter Windows; braucht die PIN, wenn eine gesetzt ist.
+
 ### Windows von Hand (ohne Adminrechte)
 
 aubio (Beat-Erkennung) gibt es für Windows nur fertig über conda-forge, und zwar bis Python 3.11. Deshalb über Miniforge:

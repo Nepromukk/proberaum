@@ -245,6 +245,11 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .tabs .quit-btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
 .tabs .news-btn:hover { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .news-dialog { width: min(720px, 94vw); }
+.update-dialog { width: min(560px, 94vw); }
+.update-body p { margin: var(--s2) 0; }
+.update-body .ok { color: var(--ok); }
+.update-body .bad { color: var(--warn); }
+.update-list { max-height: 40vh; overflow: auto; margin: var(--s2) 0; padding-left: 1.2em; }
 .tabs .wish-btn { position: relative; }
 .btn-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-sm);
   background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }

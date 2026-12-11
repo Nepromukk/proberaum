@@ -6,7 +6,9 @@ rem vorher lief (Autostart oder Fenster). Deine Daten (Ordner daten) bleiben erh
 rem Vor dem Holen werden sie kopiert (%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update) und
 rem committet. Aendern GitHub und dieser Rechner dieselbe Stelle, gewinnt dieser Rechner.
 rem Anderer Port als 8080: update-windows.bat 8081
+rem Vom Update-Knopf im Editor gestartet: update-windows.bat 8080 auto (Fenster schliesst nach Erfolg selbst)
 setlocal
+title Lichtsteuerung aktualisieren
 set "PORT=8080"
 if not "%~1"=="" set "PORT=%~1"
 set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
@@ -190,6 +192,11 @@ goto fail
 
 :done
 echo.
+if /i "%~2"=="auto" (
+  echo Dieses Fenster schliesst sich gleich von selbst.
+  timeout /t 15 >nul
+  exit /b 0
+)
 pause
 exit /b 0
 :fail

@@ -13,6 +13,7 @@ import { initPlaylists } from "./playlists.js";
 import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
 import { initNews } from "./news.js";
+import { initUpdate } from "./update.js";
 import { initMidi } from "./midi.js";
 import { initWishes } from "./wishes.js";
 
@@ -384,4 +385,5 @@ initEffects().catch((e) => toast("Effekte nicht geladen: " + e.message, true));
 showTab(location.hash.slice(1) || "raum");
 keepAwake();
 initNews();
+initUpdate();
 initWishes();
