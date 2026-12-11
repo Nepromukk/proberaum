@@ -1,0 +1,14 @@
+{
+  "name": "Pegelbalken",
+  "description": "Jede Röhre als Pegelanzeige: der Bass füllt sie vom Anfang her, auf dem Schlag blitzt die Spitze auf.",
+  "tags": ["Formel", "Bass"],
+  "layers": [
+    {
+      "generator": "formula",
+      "colors": ["#400000", "#ff2000", "#ffb000"],
+      "color": "x * 0.9",
+      "bright": "step(x, bass) * (0.35 + 0.65 * x) + kick * smooth(0.06, 0, abs(x - bass))",
+      "speed": 0
+    }
+  ]
+}

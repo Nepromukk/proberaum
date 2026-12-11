@@ -18,6 +18,7 @@ from .access import Access
 from .actions import ActionError, ActionRegistry
 from .audio.engine import AudioEngine, AudioError
 from .datastore import DataStore
+from .effects import formula
 from .effects import docs as effect_docs
 from .effects import folders as fx_folders
 from .effects.library import EffectLibrary, EffectNotFound, faders_used
@@ -809,8 +810,16 @@ class Core:
     def unknown_sources(self, effect: Effect) -> list[str]:
         """Hinweise auf Quellen, die weder ein Band noch eine feste Quelle sind (liefern 0)."""
         known = {b.id for b in self.settings.audio.bands} | set(MOD_SOURCE_LABELS)
-        return [f"Quelle „{x}“ gibt es nicht (kein Frequenzband in den Audio-Einstellungen), sie liefert 0"
-                for x in sorted(self._sources(effect) - known)]
+        out = [f"Quelle „{x}“ gibt es nicht (kein Frequenzband in den Audio-Einstellungen), sie liefert 0"
+               for x in sorted(self._sources(effect) - known)]
+        # Formeln: unbekannte Namen gelten als Band-ID, fehlt das Band, sind sie 0 (z. B. Tippfehler)
+        names: set[str] = set()
+        for layer in effect.layers:
+            if layer.generator == "formula":
+                names |= formula.band_names(layer.color) | formula.band_names(layer.bright)
+        out += [f"Formel: „{x}“ kennt das Programm nicht (kein Frequenzband, keine Variable), es ist immer 0"
+                for x in sorted(names - known)]
+        return out
 
     def band_usage(self) -> dict[str, list[str]]:
         """Welche Effekte (samt Presets) welches Band als Quelle nutzen, für die Warnung beim Löschen."""

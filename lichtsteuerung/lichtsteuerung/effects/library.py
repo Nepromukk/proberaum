@@ -7,6 +7,7 @@ from typing import Any
 
 from ..datastore import DataStore
 from ..library import Library, NotInLibrary
+from . import formula
 from .model import Effect, compact
 from .validate import EffectError, validate_effect
 
@@ -52,7 +53,8 @@ class EffectLibrary(Library[Effect]):
         for key, e in sorted(self._cache.items(), key=lambda kv: kv[1].name.lower()):
             audio = any(m.source not in ("lfo", "random") and not m.source.startswith("fader")
                         for holder in (e, *e.layers) for m in holder.mods) or \
-                any(layer.sync != "free" for layer in e.layers)
+                any(layer.sync != "free" for layer in e.layers) or \
+                any(formula.reacts_to_music(f) for f in _formulas(e))
             path = self.store.path / self.folder / f"{key}.json"
             out.append({"id": key, "name": e.name, "description": e.description, "tags": e.tags,
                         "layers": len(e.layers), "audio": audio, "faders": faders_used(e),
@@ -66,10 +68,17 @@ class EffectLibrary(Library[Effect]):
             raise EffectError([str(e)]) from e
 
 
+def _formulas(effect: Effect) -> list[str]:
+    return [f for layer in effect.layers if layer.generator == "formula" for f in (layer.color, layer.bright)]
+
+
 def faders_used(effect: Effect) -> list[int]:
-    """Welche Fader (1–4) der Effekt als Modulationsquelle nutzt."""
-    return sorted({int(m.source[-1]) for holder in (effect, *effect.layers) for m in holder.mods
-                   if m.source.startswith("fader")})
+    """Welche Fader (1–4) der Effekt als Modulationsquelle oder in einer Formel (f1–f4) nutzt."""
+    used = {int(m.source[-1]) for holder in (effect, *effect.layers) for m in holder.mods
+            if m.source.startswith("fader")}
+    for f in _formulas(effect):
+        used |= {int(n[1]) for n in formula.used_names(f) if n in ("f1", "f2", "f3", "f4")}
+    return sorted(used)
 
 
 __all__ = ["EffectLibrary", "EffectNotFound", "builtin_effects", "faders_used"]

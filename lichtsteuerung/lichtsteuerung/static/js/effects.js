@@ -671,6 +671,7 @@ function layerCard(layer, i) {
   for (const [k, spec] of Object.entries(genFields(layer.generator))) {
     params.append(fieldControl(k, spec, layer[k], (v) => { layer[k] = v; changed(); }));
   }
+  if (layer.generator === "formula") card.append(formulaHelp(layer));
   card.append(modsBlock(layer, numericParams(layer), "Modulation dieser Ebene"));
 
   $("[data-gen]", card).addEventListener("change", (ev) => {
@@ -820,4 +821,39 @@ function initMenu() {
   menu.addEventListener("click", (e) => { if (e.target.closest("[role=menuitem]")) menu.open = false; });
   document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { menu.open = false; $("summary", menu).focus(); } });
+}
+
+// ---------- Hilfe zur Formel-Animation ----------
+
+const FORMULA_EXAMPLES = [   // Name, Farbe, Helligkeit, Tempo
+  ["Wellen", "x + t * 0.2", "wave(x * 3 - t)", 0.5],
+  ["Pegelbalken", "x", "step(x, bass)", 0],
+  ["Schlag läuft aus", "x * 0.5", "kick * (1 - x)", 0],
+  ["Glimmen", "noise(x * 4, t)", "noise(x * 6, t) ** 2", 0.3],
+  ["Funken auf dem Schlag", "rnd", "step(1 - a * 0.3, rnd) * kick", 0],
+  ["Röhren versetzt", "dev + t * 0.1", "tri(x * 2 + dev + t)", 0.4],
+];
+
+function formulaHelp(layer) {
+  const f = catalog.formula || { variables: {}, functions: {}, levels: "" };
+  const bands = (store.state && store.state.settings.audio.bands) || [];
+  const box = document.createElement("details");
+  box.className = "formula-help";
+  box.innerHTML = `<summary class="small">${icon("info")} Formel-Hilfe und Beispiele</summary>
+    <div class="formula-examples">${FORMULA_EXAMPLES.map(([n], i) => `<button type="button" class="btn small" data-fex="${i}">${esc(n)}</button>`).join("")}</div>
+    <div class="formula-ref">
+      <div><h4>Variablen</h4><dl>${Object.entries(f.variables).map(([k, v]) => `<dt><code>${esc(k)}</code></dt><dd>${esc(v)}</dd>`).join("")}
+        ${bands.map((b) => `<dt><code>${esc(b.id)}</code></dt><dd>Pegel ${esc(b.name)} 0..1</dd>`).join("")}</dl></div>
+      <div><h4>Funktionen</h4><ul>${Object.values(f.functions).map((v) => `<li><code>${esc(v.split(" – ")[0])}</code> ${esc(v.split(" – ")[1] || "")}</li>`).join("")}</ul>
+        <p class="muted small">Rechnen mit + − * / % ** · Vergleich wie <code>x &lt; 0.5</code> ergibt 0 oder 1 · <code>a if x &lt; 0.5 else b</code> · <code>pi</code>, <code>tau</code>.
+        Farbe = Stelle im Farbverlauf (läuft rundherum), Helligkeit 0..1. Jede Röhre rechnet für sich.</p></div>
+    </div>`;
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fex]");
+    if (!b) return;
+    const [, color, bright, speed] = FORMULA_EXAMPLES[+b.dataset.fex];
+    Object.assign(layer, { color, bright, speed });
+    renderEditor(); changed();
+  });
+  return box;
 }

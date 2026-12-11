@@ -418,10 +418,71 @@ class Strobe(Generator):
         return rgb, a.max(axis=1)
 
 
+class Formula(Generator):
+    """Farbe und Helligkeit pro Pixel aus zwei Formeln (siehe formula.py). Pro Gerät eigene
+    Zufallswerte (rnd, dev). Ein Fehler beim Rechnen macht die Ebene dunkel statt abzustürzen."""
+
+    def setup(self):
+        from . import formula as fm
+        self.fm = fm
+        self.cols = hex_to_rgb(self.layer.colors)
+        names = fm.band_names(self.layer.color) | fm.band_names(self.layer.bright)
+        self.f_color = fm.Formula(self.layer.color, names)
+        self.f_bright = fm.Formula(self.layer.bright, names)
+        self.names = names
+        self.sec = getattr(self, "sec", 0.0)
+        self.kick = getattr(self, "kick", 0.0)
+        self.drop = getattr(self, "drop", 0.0)
+        self.vars: dict = getattr(self, "vars", {})
+        self.error: str | None = None
+
+    def take_state(self, other):
+        super().take_state(other)
+        for k in ("sec", "kick", "drop"):
+            if hasattr(other, k):
+                setattr(self, k, getattr(other, k))
+
+    def advance(self, dt, ctx):
+        pass
+
+    def update(self, dt, ctx, tempo=1.0):
+        super().update(dt, ctx, tempo)
+        self.sec += dt
+        trig = ctx.triggers
+        self.kick = 1.0 if "beat" in trig else max(0.0, self.kick - dt / 0.25)
+        self.drop = 1.0 if "drop" in trig else max(0.0, self.drop - dt / 2.0)
+        p = self.p
+        v = {name: F(ctx.levels.get(name, 0.0)) for name in self.names}
+        v.update({k: F(val) for k, val in ctx.levels.items() if k.isidentifier()})
+        v.update(t=F(self.phase), sec=F(self.sec), beat=F(ctx.beat_pos % 1.0), bar=F((ctx.beat_pos / 4.0) % 1.0),
+                 kick=F(self.kick), drop=F(self.drop), buildup=F(ctx.buildup), bpm=F(ctx.bpm),
+                 a=F(p.a), b=F(p.b), f1=F(ctx.faders[0]), f2=F(ctx.faders[1]), f3=F(ctx.faders[2]),
+                 f4=F(ctx.faders[3]))
+        self.vars = v
+
+    def render(self, u, seed):
+        n = len(u)
+        fm = self.fm
+        v = dict(self.vars)
+        idx = np.arange(n)
+        v.update(x=u.astype(F), i=idx.astype(F), n=F(n), rnd=fm._hash01(idx, seed + 1),
+                 dev=fm._hash01(np.zeros(1, np.int64), seed + 7)[0])
+        for k in fm.VARIABLES:
+            v.setdefault(k, F(0.0))
+        try:
+            c = self.f_color.eval(v, n)
+            a = np.clip(self.f_bright.eval(v, n), 0.0, 1.0)
+            self.error = None
+        except Exception as e:   # z. B. 1/0 mit festen Zahlen: Ebene dunkel, Hinweis im Editor
+            self.error = str(e)
+            return np.zeros((n, 3), F), np.zeros(n, F)
+        return palette(self.cols, c, True), a.astype(F)
+
+
 GENERATORS: dict[str, type[Generator]] = {
     "gradient": Gradient, "wave": Wave, "chase": Chase, "noise": Noise, "twinkle": Twinkle,
     "fire": Fire, "candle": Candle, "theater": Theater, "meteor": Meteor, "lightning": Lightning,
-    "strobe": Strobe,
+    "strobe": Strobe, "formula": Formula,
 }
 
 

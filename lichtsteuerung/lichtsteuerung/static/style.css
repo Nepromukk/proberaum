@@ -459,6 +459,17 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .swatch .x::after { content: ""; position: absolute; inset: -10px; }   /* größere Trefferfläche als das Symbol */
 
 .layers { display: grid; gap: var(--s3); }
+.formula-field textarea { width: 100%; resize: vertical; font-size: 14px; min-height: 44px; }
+.formula-help { border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 6px 10px; }
+.formula-help > summary { cursor: pointer; color: var(--muted); display: flex; gap: 6px; align-items: center; min-height: 32px; }
+.formula-help > summary .ic { width: 15px; height: 15px; }
+.formula-examples { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s2) 0; }
+.formula-ref { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4); font-size: 13px; }
+.formula-ref h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.formula-ref dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+.formula-ref dd { margin: 0; color: var(--muted); }
+.formula-ref ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; }
+.formula-ref code { color: var(--accent-2); }
 .layer { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 10px; }
 .layer-head { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .layer-num { font-weight: 650; min-width: 90px; }

@@ -1,0 +1,16 @@
+{
+  "name": "Glutadern",
+  "description": "Langsam fließende Glut in Adern, jede Röhre etwas anders. Der Bass lässt sie aufglühen, Regler A macht sie dichter.",
+  "tags": ["Formel", "ruhig"],
+  "brightness": 0.6,
+  "layers": [
+    {
+      "generator": "formula",
+      "colors": ["#200000", "#a01000", "#ff5000", "#ffb040"],
+      "color": "noise(x * 3 + dev * 9, t * 0.5) * (0.6 + 0.4 * bass)",
+      "bright": "noise(x * (4 + a * 12) + dev * 7, t) ** 2 * (0.5 + 0.5 * bass)",
+      "speed": 0.25,
+      "a": 0.3
+    }
+  ]
+}
