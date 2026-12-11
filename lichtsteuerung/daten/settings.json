@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fps": 40,
+  "fps": 30,
   "preview_fps": 20,
   "naming": {
     "enabled": true,
