@@ -29,7 +29,7 @@ from .effects.presets import diff as preset_diff
 from .effects.prompt import build_prompt
 from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
-from .models import (Device, Geometry, Psu, Settings, check_segments, device_color_gain, device_limit_a,
+from .models import (ROLE_SOURCES, Device, Geometry, Psu, Settings, check_segments, device_color_gain, device_limit_a,
                      device_max_brightness)
 from . import midi as midi_mod
 from .wishes import Wishes
@@ -928,15 +928,18 @@ class Core:
         except EffectNotFound:
             return effect_id
 
-    def _music_position(self) -> tuple[float, str]:
-        """Position in Takten und Abschnitt der Analyse (ohne Audio: normal)."""
+    def _music_position(self) -> tuple[float, str, dict[str, float]]:
+        """Position in Takten, Abschnitt und Pegel der Analyse (ohne Audio: normal, alles 0)."""
         au = self.audio
         bar = au.tracker.bar_position(au.audio_now())
         a = au.analyzer
-        return bar, (a.snapshot().section if a is not None else "normal")
+        if a is None:
+            return bar, "normal", {}
+        snap = a.snapshot()
+        return bar, snap.section, dict(snap.levels)
 
-    def _playlist_apply(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float) -> None:
-        self.engine.set_assignments(assignments, fade_s)
+    def _playlist_apply(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float, drive: str | None = None) -> None:
+        self.engine.set_assignments(assignments, fade_s, drive)
         self.engine.set_freeze(False)
         with self._pad_lock:
             self._pads.clear()
@@ -951,8 +954,8 @@ class Core:
                 self._player_wake.clear()
                 continue
             try:
-                bar, section = self._music_position()
-                if self.player.tick(bar, section):
+                bar, section, levels = self._music_position()
+                if self.player.tick(bar, section, levels):
                     self._notify("runtime")
             except Exception:
                 log.exception("Playlist: Fehler beim Weiterschalten")
@@ -966,6 +969,10 @@ class Core:
         bad = sorted({f"{p} ({e})" for e, p in refs if p and not self.presets.exists(e, p)})
         if bad:
             raise ConfigError(f"Preset {', '.join(bad)} gibt es nicht")
+        known = {b.id for b in self.settings.audio.bands} | {"volume", *ROLE_SOURCES}
+        unknown = sorted(pl.sources() - known)
+        if unknown:
+            raise ConfigError(f"Band {', '.join(unknown)} gibt es nicht (Tab Audio → Frequenzbänder)")
 
     def save_playlist(self, data: Any, playlist_id: str | None = None) -> tuple[str, Playlist]:
         try:
@@ -992,7 +999,7 @@ class Core:
     def start_playlist(self, playlist_id: str, index: int = 0) -> None:
         pl = self.playlists.get(playlist_id)
         self._check_playlist(pl)
-        bar, section = self._music_position()
+        bar, section, _ = self._music_position()
         self.player.start(playlist_id, pl, int(index), bar, section)
         self._player_wake.set()
         self._notify("runtime")
@@ -1000,7 +1007,7 @@ class Core:
     def _player_step(self, what: str, index: int | None = None) -> None:
         if not self.player.active:
             raise ConfigError("Keine Playlist läuft")
-        bar, _ = self._music_position()
+        bar, _, _ = self._music_position()
         if what == "next":
             self.player.next(bar)
         elif what == "prev":
