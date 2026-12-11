@@ -106,6 +106,7 @@ export function initAudio() {
     if (b) saveAudio({ level_mode: b.dataset.mode });
   });
   bindBands();
+  bindProfiles();
   requestAnimationFrame(animate);
 }
 
@@ -288,6 +289,118 @@ async function saveBands() {
     bandDirty = false;
     toast("Frequenzbänder gespeichert");
   } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Band-Profile: speichern, laden, exportieren, importieren ----------
+
+let profiles = [];
+
+async function loadProfiles(select) {
+  try {
+    profiles = (await api("GET", "/api/audio/profiles")).items;
+  } catch (e) { toast(e.message, true); return; }
+  renderProfiles(select);
+}
+
+function renderProfiles(select) {
+  const sel = $("#bandProfile");
+  const keep = select || sel.value;
+  const opt = (p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
+  const own = profiles.filter((p) => !p.builtin), fixed = profiles.filter((p) => p.builtin);
+  sel.innerHTML = `<optgroup label="Musikrichtungen">${fixed.map(opt).join("")}</optgroup>`
+    + (own.length ? `<optgroup label="Eigene">${own.map(opt).join("")}</optgroup>` : "");
+  if (profiles.some((p) => p.id === keep)) sel.value = keep;
+  profileInfo();
+}
+
+function profileInfo() {
+  const p = profiles.find((x) => x.id === $("#bandProfile").value);
+  $("#bandProfileDelete").disabled = !p || p.builtin;
+  $("#bandProfileLoad").disabled = $("#bandProfileExport").disabled = !p;
+  $("#bandProfileInfo").textContent = p
+    ? `${p.description ? `${p.description} ` : ""}Bänder: ${p.bands.join(", ")}`
+    : "";
+}
+
+async function applyProfile() {
+  const p = profiles.find((x) => x.id === $("#bandProfile").value);
+  if (!p) return;
+  if (bandDirty && !confirm("Ungespeicherte Änderungen an den Bändern gehen verloren. Trotzdem laden?")) return;
+  const removed = store.state.settings.audio.bands.map((b) => b.id).filter((id) => !p.band_ids.includes(id));
+  if (removed.length) {
+    try {
+      const usage = await api("GET", "/api/audio/band-usage");
+      const hits = removed.filter((id) => usage[id] && usage[id].length).map((id) => `„${id}“: ${usage[id].join(", ")}`);
+      if (hits.length && !confirm(`Das Profil hat diese Bänder nicht. Diese Effekte nutzen sie und liefern dort 0:\n\n${hits.join("\n")}\n\nTrotzdem laden?`)) return;
+    } catch (e) { toast(e.message, true); return; }
+  }
+  try {
+    await api("POST", `/api/audio/profiles/${encodeURIComponent(p.id)}/apply`);
+    bandDirty = false;
+    toast(`Profil „${p.name}“ geladen`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveProfile() {
+  if (bandDirty) { toast("Erst die Bänder speichern, dann das Profil", true); return; }
+  const cur = profiles.find((x) => x.id === $("#bandProfile").value && !x.builtin);
+  const name = prompt("Name für das Profil (gleicher Name überschreibt):", cur ? cur.name : "");
+  if (name == null) return;
+  try {
+    const r = await api("POST", "/api/audio/profiles", { name });
+    profiles = r.items;
+    renderProfiles(r.id);
+    toast("Profil gespeichert");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function exportProfile() {
+  const p = profiles.find((x) => x.id === $("#bandProfile").value);
+  if (!p) return;
+  try {
+    const data = await api("GET", `/api/audio/profiles/${encodeURIComponent(p.id)}`);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `band-profil-${p.id.replace(/^builtin:/, "")}.json`;
+    document.body.append(a);
+    a.click();
+    a.replaceWith();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function importProfile(e) {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const r = await api("POST", "/api/audio/profiles/import", { text: await file.text() });
+    profiles = r.items;
+    renderProfiles(r.id);
+    toast(`Profil importiert. Mit „Laden“ übernehmen.${r.notes.length ? ` ${r.notes.join(" ")}` : ""}`);
+  } catch (err) { toast(err.message, true); }
+}
+
+async function deleteProfile() {
+  const p = profiles.find((x) => x.id === $("#bandProfile").value);
+  if (!p || p.builtin || !confirm(`Profil „${p.name}“ löschen?`)) return;
+  try {
+    await api("DELETE", `/api/audio/profiles/${encodeURIComponent(p.id)}`);
+    await loadProfiles();
+    toast("Profil gelöscht");
+  } catch (e) { toast(e.message, true); }
+}
+
+function bindProfiles() {
+  $("#bandProfile").addEventListener("change", profileInfo);
+  $("#bandProfileLoad").addEventListener("click", applyProfile);
+  $("#bandProfileSave").addEventListener("click", saveProfile);
+  $("#bandProfileExport").addEventListener("click", exportProfile);
+  $("#bandProfileImport").addEventListener("click", () => $("#bandProfileFile").click());
+  $("#bandProfileFile").addEventListener("change", importProfile);
+  $("#bandProfileDelete").addEventListener("click", deleteProfile);
+  loadProfiles();
 }
 
 // ---------- Einstellungen ----------

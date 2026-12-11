@@ -456,3 +456,52 @@ def test_wishes_context(tmp_path):
     items[0]["done"] = True
     w.replace(items)
     assert w.list()[0] == {**items[0], "done": True}
+
+
+def test_band_profiles_builtin_keep_effect_sources():
+    from lichtsteuerung.bandprofiles import BUILTIN, merged
+    from lichtsteuerung.models import AudioSettings
+    assert set(BUILTIN) == {"neurofunk", "dubstep", "hiphop", "rock", "disco"}
+    for key, prof in BUILTIN.items():
+        a = merged(AudioSettings(), prof["audio"])
+        ids = {b.id for b in a.bands}
+        assert {"bass", "mid", "high"} <= ids, key   # vorhandene Effekte reagieren weiter
+        assert a.bpm_min <= a.default_bpm <= a.bpm_max, key
+
+
+def test_band_profiles_api(tmp_path):
+    from lichtsteuerung.app import create_app
+    from lichtsteuerung.core import Core
+    core = Core(tmp_path / "daten", use_git=False)
+    app, _ = create_app(core)
+    c = app.test_client()
+    items = c.get("/api/audio/profiles").json["items"]
+    assert [i["id"] for i in items if i["builtin"]][:1] == ["builtin:neurofunk"]
+    # Fertiges Profil laden: Bänder und Tempo wechseln, Soundkarte bleibt
+    c.put("/api/settings", json={"audio": {"gain_db": 6}})
+    s = c.post("/api/audio/profiles/builtin:hiphop/apply").json["audio"]
+    assert [b["id"] for b in s["bands"]] == ["bass", "mid", "stimme", "high"]
+    assert s["vocal_bands"] == ["stimme"] and s["default_bpm"] == 90 and s["gain_db"] == 6
+    # Aktuelles als eigenes Profil speichern, gleicher Name überschreibt
+    r = c.post("/api/audio/profiles", json={"name": "Mein Rap"})
+    assert r.status_code == 201 and r.json["id"] == "mein-rap"
+    assert c.post("/api/audio/profiles", json={"name": "Mein Rap"}).json["id"] == "mein-rap"
+    assert (core.store.path / "band-profiles" / "mein-rap.json").exists()
+    assert c.post("/api/audio/profiles", json={"name": " "}).status_code == 400
+    # Export → Import legt eine Kopie mit neuer ID an
+    exp = c.get("/api/audio/profiles/mein-rap").json
+    assert exp["format"] == "lichtsteuerung-band-profile" and "gain_db" not in exp["audio"]
+    r = c.post("/api/audio/profiles/import", json={"text": json.dumps({**exp, "audio": {**exp["audio"], "gain_db": 3}})})
+    assert r.status_code == 201 and r.json["id"] == "mein-rap-2" and "gain_db" in r.json["notes"][0]
+    # Ungültiges wird abgelehnt
+    bad = {**exp, "audio": {**exp["audio"], "section_bands": ["gibtsnicht"]}}
+    assert c.post("/api/audio/profiles/import", json={"text": json.dumps(bad)}).status_code == 400
+    assert c.post("/api/audio/profiles/import", json={"text": "kein json"}).status_code == 400
+    # Eigenes laden, löschen; fertige nicht löschbar
+    c.post("/api/audio/profiles/builtin:rock/apply")
+    s = c.post("/api/audio/profiles/mein-rap/apply").json["audio"]
+    assert s["vocal_bands"] == ["stimme"]
+    assert c.delete("/api/audio/profiles/mein-rap-2").status_code == 204
+    assert c.delete("/api/audio/profiles/builtin:rock").status_code == 400
+    assert c.delete("/api/audio/profiles/gibtsnicht").status_code == 404
+    assert c.post("/api/audio/profiles/gibtsnicht/apply").status_code == 404

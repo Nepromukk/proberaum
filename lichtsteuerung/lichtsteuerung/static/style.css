@@ -663,6 +663,9 @@ dialog { max-height: 92dvh; overflow: auto; }
 .with-unit { display: flex; gap: 6px; align-items: center; }
 .with-unit > input { flex: 1; min-width: 0; }
 .unit-select { flex: none; width: auto; }
+.band-profiles { align-items: flex-end; margin-bottom: var(--s1); }
+.band-profile-pick { display: grid; gap: 4px; min-width: 200px; flex: 1 1 200px; max-width: 320px; }
+#bandProfileInfo { margin: 0 0 var(--s3); }
 .band-viz { position: relative; margin: 0 0 var(--s3); padding-top: 16px; }
 .band-viz .axis { position: relative; height: 14px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .band-viz .axis span { position: absolute; transform: translateX(-50%); }
