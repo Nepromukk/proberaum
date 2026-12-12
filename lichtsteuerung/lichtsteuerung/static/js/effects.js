@@ -753,10 +753,9 @@ function renderEditor() {
   head.innerHTML = "";
   const F = catalog.effect;
   head.append(fieldControl("name", F.name, e.name, (v) => { e.name = v; changed(); }));
-  $("#fxQuickFields").replaceChildren(
-    fieldControl("brightness", F.brightness, e.brightness, (v) => { e.brightness = v; changed(); }),
-    fieldControl("speed", F.speed, e.speed, (v) => { e.speed = v; changed(); }),
-  );
+  const quick = (k) => modulatable(fieldControl(k, F[k], e[k], (v) => { e[k] = v; changed(); }), e, k, F[k],
+    () => { renderEditor(); }, "info");
+  $("#fxQuickFields").replaceChildren(quick("brightness"), quick("speed"));
   const desc = fieldControl("description", F.description, e.description, (v) => { e.description = v; changed(); });
   desc.classList.add("full");
   const where = document.createElement("label");
@@ -926,13 +925,14 @@ function layerCard(layer, i) {
     <div class="fields" data-common></div>
     <div class="fields" data-params></div>`;
   const common = $("[data-common]", card);
-  for (const k of ["blend", "opacity", "direction", "sync"]) {
-    common.append(fieldControl(k, catalog.layer[k], layer[k], (v) => { layer[k] = v; changed(); }));
-  }
+  const modOk = new Set(numericParams(layer).map(([k]) => k));
+  const addCtl = (box, k, spec) => {
+    const ctl = fieldControl(k, spec, layer[k], (v) => { layer[k] = v; changed(); });
+    box.append(modOk.has(k) ? modulatable(ctl, layer, k, spec, () => { renderLayers(); }) : ctl);
+  };
+  for (const k of ["blend", "opacity", "direction", "sync"]) addCtl(common, k, catalog.layer[k]);
   const params = $("[data-params]", card);
-  for (const [k, spec] of Object.entries(genFields(layer.generator))) {
-    params.append(fieldControl(k, spec, layer[k], (v) => { layer[k] = v; changed(); }));
-  }
+  for (const [k, spec] of Object.entries(genFields(layer.generator))) addCtl(params, k, spec);
   if (layer.generator === "formula") card.append(formulaHelp(layer));
   card.append(modsBlock(layer, numericParams(layer), "Modulation dieser Ebene"));
 
@@ -991,6 +991,112 @@ function withUnit(ctl, obj, key) {
   return ctl;
 }
 
+// ---------- Modulation am Regler ----------
+
+const LONG_PRESS_MS = 550;
+
+function sourceLabel(src) {
+  return sourceSpec(catalog.mod.source, src).labels[src] || src;
+}
+
+/** Regler zeigt seine Modulation: blauer Bereich, den die Quellen überstreichen, und die Quellen als Schild.
+ *  Lange drücken (oder Rechtsklick) legt eine Modulation für diesen Wert an bzw. springt zu ihr. */
+function modulatable(ctl, holder, key, spec, rerender, pane = "layers") {
+  const range = ctl.querySelector('input[type="range"]');
+  if (!range) return ctl;
+  ctl.classList.add("modable");
+  const lo = spec.minimum ?? spec.exclusiveMinimum ?? 0;
+  const hi = spec.maximum ?? spec.exclusiveMaximum ?? 1;
+  const mods = (holder.mods || []).filter((m) => m.param === key);
+  const hint = "Lange drücken oder Rechtsklick: Modulation anlegen";
+  ctl.title = [ctl.title, mods.length ? "Lange drücken oder Rechtsklick: zur Modulation springen" : hint].filter(Boolean).join("\n");
+  if (mods.length) {
+    ctl.classList.add("modded");
+    const wrap = document.createElement("span");
+    wrap.className = "mod-wrap";
+    range.replaceWith(wrap);
+    wrap.append(range);
+    const band = document.createElement("span");
+    band.className = "mod-band";
+    band.setAttribute("aria-hidden", "true");
+    wrap.append(band);
+    const up = mods.reduce((a, m) => a + Math.max(0, m.amount), 0);
+    const down = mods.reduce((a, m) => a + Math.min(0, m.amount), 0);
+    const place = () => {
+      const v = parseFloat(range.value);
+      const span = hi - lo || 1;
+      const a = Math.max(lo, Math.min(hi, v + down * span));
+      const b = Math.max(lo, Math.min(hi, v + up * span));
+      band.style.left = `${((a - lo) / span) * 100}%`;
+      band.style.width = `${Math.max(((b - a) / span) * 100, 1)}%`;
+    };
+    place();
+    range.addEventListener("input", place);
+    const t = ctl.querySelector(".field-title");
+    const names = [...new Set(mods.map((m) => sourceLabel(m.source)))];
+    const tag = document.createElement("button");
+    tag.type = "button";
+    tag.className = "mod-tag";
+    tag.title = "Moduliert von: " + names.join(", ") + ". Antippen = zur Modulation";
+    tag.innerHTML = `${icon("music")}<span>${esc(names.join(", "))}</span>`;
+    tag.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); jumpToMod(holder, key, pane); });
+    if (t) t.append(tag); else ctl.prepend(tag);
+  }
+  // Lange drücken: Wert bleibt, wie er vor dem Drücken war
+  let timer = null, start = null, before = null;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  const fire = () => {
+    cancel();
+    holder[key] = before;
+    addOrJump(holder, key, rerender, pane);
+  };
+  ctl.addEventListener("pointerdown", (ev) => {
+    if (ev.button > 0 || ev.target.closest(".mod-tag, select")) return;
+    start = [ev.clientX, ev.clientY];
+    before = holder[key];
+    cancel();
+    timer = setTimeout(fire, LONG_PRESS_MS);
+  });
+  ctl.addEventListener("pointermove", (ev) => {
+    if (timer && start && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 8) cancel();
+  });
+  for (const t of ["pointerup", "pointercancel", "pointerleave"]) ctl.addEventListener(t, cancel);
+  ctl.addEventListener("contextmenu", (ev) => {
+    ev.preventDefault();
+    if (timer) return fire();   // Touch: das Kontextmenü kommt mit dem langen Drücken
+    before = holder[key];
+    addOrJump(holder, key, rerender, pane);
+  });
+  return ctl;
+}
+
+function addOrJump(holder, key, rerender, pane) {
+  holder.mods = holder.mods || [];
+  const has = holder.mods.some((m) => m.param === key);
+  if (!has) {
+    if (holder.mods.length >= 8) return toast("Höchstens 8 Modulationen", true);
+    const bands = (store.state.settings.audio.bands || []).map((b) => b.id);
+    const source = bands.includes("bass") ? "bass" : bands[0] || catalog.mod_default.source;
+    holder.mods.push({ ...structuredClone(catalog.mod_default), param: key, source });
+  }
+  rerender();
+  changed();
+  jumpToMod(holder, key, pane, !has);
+}
+
+function jumpToMod(holder, key, pane, fresh = false) {
+  if (pane !== "layers") showPane(pane);
+  const box = pane === "layers" ? $("#fxLayers") : $("#fxEffectMods");
+  const rows = $$(`.mod-row[data-mod-param="${key}"]`, box);
+  const row = fresh ? rows[rows.length - 1] : rows[0];
+  if (!row) return;
+  row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  row.classList.remove("flash");
+  void row.offsetWidth;
+  row.classList.add("flash");
+  if (fresh) toast("Modulation angelegt: Quelle und Stärke unten einstellen");
+}
+
 function modsBlock(holder, params, title) {
   holder.mods = holder.mods || [];
   const box = document.createElement("div");
@@ -1001,6 +1107,8 @@ function modsBlock(holder, params, title) {
     holder.mods.forEach((m, j) => {
       const row = document.createElement("div");
       row.className = "mod-row";
+      row.dataset.modParam = m.param;
+      row.dataset.modIndex = String(j);
       const M = catalog.mod;
       const paramSpec = { title: "Parameter", enum: params.map(([k]) => k), labels: Object.fromEntries(params) };
       row.append(

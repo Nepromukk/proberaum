@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Modulation am Regler · v0.14.0
+
+### Effekte
+- **Modulation am Regler sehen:** Ein Regler, an dem eine Modulation hängt, hat einen blau gestreiften Bereich: So weit schiebt die Quelle den Wert. Neben dem Namen steht die Quelle (z. B. „Pegel Bass“), Antippen springt zur Modulation und lässt sie kurz aufleuchten.
+- **Modulation am Regler anlegen:** Lange auf einen Regler drücken (oder Rechtsklick) legt eine Modulation für genau diesen Wert an, Quelle Bass, und springt hin. Hat der Regler schon eine, springt es nur hin. Der Wert des Reglers bleibt dabei, wie er war. Geht für alle Zahlen-Regler einer Ebene und für Helligkeit und Tempo-Faktor oben. Die Modulations-Liste unten bleibt wie bisher.
+
 ## 12. Dezember 2026 – Rückgängig im Effekt-Editor · v0.13.0
 
 ### Effekte

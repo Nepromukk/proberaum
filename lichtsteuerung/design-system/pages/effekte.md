@@ -54,3 +54,9 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 
 - Unter dem Suchfeld: „Alle | Musik | Ohne“ (Segment), darunter der Haken „Nur passend zum Soundprofil“ mit den aktuellen Bändern in grau daneben (eine Zeile, wird abgeschnitten). Fingerhöhe 44 px auf Touch.
 - Passt = Effekt nutzt Bänder oder Rollen, und jedes seiner Bänder gibt es im eingestellten Profil. Die Liste vom Server liefert dafür `bands` und `roles` je Effekt.
+
+## Modulation am Regler
+
+- Modulierter Zahlen-Regler: Feldname in `--accent`, daneben Schild `.mod-tag` (Musik-Icon + Quellen, Mono 11 px, Rahmen `--accent`).
+- Über der Regler-Spur `.mod-band`: blau gestreift von Wert + Summe negativer Stärken bis Wert + Summe positiver Stärken (Stärke = Anteil des Wertebereichs), wandert beim Ziehen mit.
+- Lange drücken (550 ms, höchstens 8 px Bewegung) oder Rechtsklick: Modulation anlegen (Quelle `bass`, sonst erstes Band) oder zur vorhandenen springen. Ziel-Zeile blinkt kurz (`.mod-row.flash`). Helligkeit/Tempo-Faktor springen in den Tab Info.
