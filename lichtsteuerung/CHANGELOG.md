@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – KI über Claude Desktop · v0.19.0
+
+### KI
+- **Claude Desktop legt selbst an:** Nach einmaligem Einrichten (Doppelklick auf `claude-desktop-einrichten.bat`, Claude Desktop neu starten) kann Claude in seiner App eure Effekte, Playlists, Band-Profile und Song-Logs lesen und Effekte und Playlists direkt im Programm anlegen oder ändern. Kein Kopieren und Einfügen, keine API-Kosten, läuft über das normale Abo.
+- **Sicher:** Claude kann nichts löschen, nichts live schalten und keine Playlist starten. Das machst weiter nur du. „Prompt kopieren“ für andere KIs bleibt.
+
 ## 12. Dezember 2026 – Einfacher Modus · v0.18.0
 
 ### Effekte

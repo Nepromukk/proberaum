@@ -124,7 +124,35 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("schema-doc", help="Doku des Effekt-Formats ausgeben (für docs/effekt-schema.md)")
 
+    m = sub.add_parser("mcp", help="MCP-Server für Claude Desktop (startet Claude Desktop selbst, über stdio)")
+    m.add_argument("--port", type=int, default=8080, help="Port der laufenden Lichtsteuerung (Standard 8080)")
+
+    ce = sub.add_parser("claude-einrichten", help="Lichtsteuerung in Claude Desktop eintragen (KI ohne Copy & Paste)")
+    ce.add_argument("--port", type=int, default=8080, help="Port der Lichtsteuerung (Standard 8080)")
+    ce.add_argument("--schreiben", action="store_true",
+                    help="Eintrag direkt in die Konfiguration von Claude Desktop schreiben (sonst nur anzeigen)")
+
     args = p.parse_args(argv)
+    if args.cmd == "mcp":
+        # stdout gehört dem Protokoll: Meldungen nur nach stderr
+        logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING, stream=sys.stderr,
+                            format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
+        from .mcp_server import serve_stdio
+        return serve_stdio(args.port)
+    if args.cmd == "claude-einrichten":
+        from .mcp_server import install_config, setup_text
+        sys.stdout.reconfigure(encoding="utf-8")
+        if not args.schreiben:
+            print(setup_text(args.port))
+            return 0
+        try:
+            path, backup = install_config(args.port)
+        except (OSError, ValueError) as e:
+            print(f"Konnte nicht eintragen: {e}\n\n{setup_text(args.port)}")
+            return 1
+        print(f"Eingetragen in {path}" + (f" (alte Fassung: {backup.name})" if backup else ""))
+        print("Jetzt Claude Desktop ganz beenden (auch unten rechts im Infobereich) und neu starten.")
+        return 0
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
     if not args.verbose:
