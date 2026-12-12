@@ -48,3 +48,8 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
   Löschen, Felder, Formel-Hilfe, Modulation).
 - Umsortieren: am Griff ziehen (Maus und Finger) oder Pfeile im Inspektor. Tastatur: Pfeil hoch/runter im Stapel.
 - Schmal (Container unter 640 px): Stapel über dem Inspektor.
+
+## Filter in der Bibliothek
+
+- Unter dem Suchfeld: „Alle | Musik | Ohne“ (Segment), darunter der Haken „Nur passend zum Soundprofil“ mit den aktuellen Bändern in grau daneben (eine Zeile, wird abgeschnitten). Fingerhöhe 44 px auf Touch.
+- Passt = Effekt nutzt Bänder oder Rollen, und jedes seiner Bänder gibt es im eingestellten Profil. Die Liste vom Server liefert dafür `bands` und `roles` je Effekt.

@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Effekte passend zum Soundprofil · v0.12.0
+
+### Effekte
+- **Nur passend zum Soundprofil:** Neuer Haken in der Effekt-Bibliothek unter „Alle | Musik | Ohne“. Angehakt zeigt die Liste nur Effekte, die Frequenzbänder oder Rollen (Synth, Vocal, Hi-Hats) nutzen und deren Bänder es im gerade eingestellten Soundprofil gibt. Neben dem Haken stehen die Bänder, die gerade eingestellt sind. Lädst du ein anderes Band-Profil, filtert die Liste sofort neu. Der Browser merkt sich den Haken.
+
 ## 12. Dezember 2026 – MIDI-Seite: Controller als Bild · v0.11.0
 
 ### MIDI
