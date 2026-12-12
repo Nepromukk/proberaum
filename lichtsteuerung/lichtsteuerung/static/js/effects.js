@@ -38,6 +38,15 @@ let liveEdit = false;
 // Ebenen: gewählte Ebene im Inspektor und Solo (nur Vorschau, wird nicht gespeichert). Beide hängen am Objekt,
 // damit sie beim Umsortieren mitwandern.
 let selLayer = null;
+// Rückgängig/Wiederholen: Schnappschüsse von Effekt und Ordner. Schnelle Änderungen hintereinander
+// (z. B. ein Regler wird gezogen) zählen als ein Schritt.
+const UNDO_MAX = 100;
+const UNDO_GROUP_MS = 700;
+let undoStack = [];
+let redoStack = [];
+let lastSnap = "";
+let lastChangeAt = 0;
+let restoring = false;
 const solo = new Set();
 let active = false;
 let room = null;
@@ -140,6 +149,18 @@ export async function initEffects() {
     if (!active || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
     e.preventDefault();
     if (cur && isDirty()) save(false);
+  });
+  $("#fxUndo").addEventListener("click", undo);
+  $("#fxRedo").addEventListener("click", redo);
+  document.addEventListener("keydown", (e) => {
+    if (!active || !cur || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const isUndo = k === "z" && !e.shiftKey;
+    const isRedo = k === "y" || (k === "z" && e.shiftKey);
+    if (!isUndo && !isRedo) return;
+    if (typingIn(e.target) || document.querySelector("dialog[open]")) return;   // dort gilt das Rückgängig des Browsers
+    e.preventDefault();
+    if (isUndo) undo(); else redo();
   });
   $("#fxLiveEdit").addEventListener("change", (e) => {
     liveEdit = e.target.checked;
@@ -497,6 +518,7 @@ async function openPreset(id, pid, force = false) {
 function setCurrent(id, effect, dirty, preset = null, place = null) {
   const folder = id ? folderOf(folders.items, id) : (place && place.folder) || "";
   cur = { id, effect, preset, folder, after: (place && place.after) || null };
+  undoStack = []; redoStack = []; lastSnap = snap(); lastChangeAt = 0;
   savedJson = dirty ? "" : JSON.stringify(effect);
   savedFolder = id ? folder : null;
   renderList();
@@ -574,7 +596,68 @@ const pushLive = debounce(async () => {
   catch (e) { toast(e.message, true); }
 }, 120);
 
+// ---------- Rückgängig ----------
+
+function snap() {
+  return JSON.stringify({ effect: cur.effect, folder: cur.folder ?? "" });
+}
+
+function typingIn(el) {
+  if (!el) return false;
+  if (el.isContentEditable || el.tagName === "TEXTAREA") return true;
+  return el.tagName === "INPUT" && ["text", "search", "url", "email", "password"].includes(el.type);
+}
+
+function record() {
+  if (restoring) return;
+  const now = snap();
+  if (now === lastSnap) return;
+  const t = Date.now();
+  if (t - lastChangeAt > UNDO_GROUP_MS || !undoStack.length) {
+    undoStack.push(lastSnap);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+  }
+  redoStack = [];
+  lastSnap = now;
+  lastChangeAt = t;
+}
+
+function restore(json) {
+  const s = JSON.parse(json);
+  const e = cur.effect;
+  const sel = e.layers.indexOf(selLayer);
+  const soloIdx = [...solo].map((l) => e.layers.indexOf(l)).filter((i) => i >= 0);
+  cur.effect = s.effect;
+  cur.folder = s.folder;
+  selLayer = cur.effect.layers[Math.min(Math.max(sel, 0), cur.effect.layers.length - 1)] || null;
+  solo.clear();
+  for (const i of soloIdx) if (cur.effect.layers[i]) solo.add(cur.effect.layers[i]);
+  lastSnap = json;
+  lastChangeAt = 0;
+  restoring = true;
+  try { renderEditor(); changed(); } finally { restoring = false; }
+}
+
+function undo() {
+  if (!cur || !undoStack.length) return;
+  redoStack.push(snap());
+  restore(undoStack.pop());
+}
+
+function redo() {
+  if (!cur || !redoStack.length) return;
+  undoStack.push(snap());
+  restore(redoStack.pop());
+}
+
+function renderUndo() {
+  $("#fxUndo").disabled = !undoStack.length;
+  $("#fxRedo").disabled = !redoStack.length;
+}
+
 function changed(send = true) {
+  if (send) record();
+  renderUndo();
   const dirty = isDirty();
   $("#fxTitle").textContent = cur.effect.name || "Effekt";
   $("#fxDirty").hidden = !dirty;

@@ -13,7 +13,8 @@ Drei Spalten: **Bibliothek** (250 px) | **Editor** | **Vorschau** (280–400 px,
 
 ## Leiste oben (fest)
 
-- Name, `LIVE` (grün, läuft gerade), `geändert` (Bernstein `--warn`, plus Rahmen in Bernstein), Verwerfen, Speichern (Strg+S).
+- Name, `LIVE` (grün, läuft gerade), `geändert` (Bernstein `--warn`, plus Rahmen in Bernstein), Rückgängig/Wiederholen (Icon-Knöpfe `rotate-ccw`/`rotate-cw`, Strg+Z, Strg+Y), Verwerfen, Speichern (Strg+S).
+- Rückgängig: Schnappschüsse von Effekt und Ordner, Änderungen innerhalb von 700 ms = ein Schritt, max. 100, neu bei jedem geöffneten Effekt. In Textfeldern greift das Browser-Rückgängig.
 - Darunter das, woran man am häufigsten dreht: Preset, Helligkeit, Tempo-Faktor.
 - Seltenes im **⋯-Menü**: Als neuen Effekt speichern, Als Preset speichern, Duplizieren, Preset löschen, Effekt löschen (rot).
   Das Menü schließt nach einer Wahl, bei Klick daneben und mit Esc.
