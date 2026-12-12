@@ -1,0 +1,33 @@
+{
+  "name": "Bass-Scanner",
+  "description": "Weißer Scanner im Takt, der bei Bass breiter und heller wird.",
+  "tags": [
+    "Bass",
+    "Takt"
+  ],
+  "layers": [
+    {
+      "generator": "scanner",
+      "opacity": 0.4,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "width",
+          "source": "bass",
+          "amount": 0.3,
+          "release": 0.2
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.6,
+          "release": 0.2
+        }
+      ],
+      "color": "#ffffff",
+      "width": 0.04,
+      "speed": 1.0,
+      "count": 2
+    }
+  ]
+}

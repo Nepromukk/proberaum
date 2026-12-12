@@ -1,0 +1,35 @@
+{
+  "name": "Funkenschmiede",
+  "description": "Tiefes Feuer, aus dem Funken hochfliegen. Bei Build-ups fliegen mehr.",
+  "tags": [
+    "Feuer",
+    "Build-up"
+  ],
+  "layers": [
+    {
+      "generator": "fire",
+      "colors": [
+        "#000000",
+        "#600000",
+        "#ff4000",
+        "#ffa000"
+      ],
+      "cooling": 0.7,
+      "sparking": 0.4,
+      "speed": 0.8
+    },
+    {
+      "generator": "sparks",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "rate",
+          "source": "buildup",
+          "release": 1.0
+        }
+      ],
+      "rate": 4.0,
+      "height": 0.8
+    }
+  ]
+}

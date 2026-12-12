@@ -1,0 +1,28 @@
+{
+  "name": "Wächterauge",
+  "description": "Ein rotes Auge gleitet über dunkler Glut hin und her, einmal pro Takt.",
+  "tags": [
+    "rot",
+    "Takt"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#200000",
+        "#500800"
+      ],
+      "scale": 3.0,
+      "speed": 0.2
+    },
+    {
+      "generator": "scanner",
+      "blend": "add",
+      "sync": "1",
+      "width": 0.1,
+      "tail": 0.7,
+      "speed": 1.0
+    }
+  ]
+}
