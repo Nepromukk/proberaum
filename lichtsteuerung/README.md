@@ -238,6 +238,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
 | **Glühbirne** (oben rechts) | Wunschliste: Ideen und Wünsche eintragen, abhaken, bearbeiten. Unter „Wozu?“ wählst du, wozu ein Wunsch gehört (vorgewählt: wo du gerade bist, sonst „Anderes …“ und frei eintippen). Liegt als `daten/wuensche.md` im Datenordner, von Hand bearbeitbar (`- [ ]` offen, `- [x]` erledigt, Bezug in eckigen Klammern vor dem Text). Die Zahl am Knopf zeigt, wie viele offen sind |
+| **Fragezeichen** (oben rechts) | Hilfe: öffnet die Seite zum aktuellen Tab, auch in der Live-Ansicht (Taste **?** oder **F1**). Schalter „Kurz (ADHS)“ = das Wichtigste, 5 Schritte, Fakten; „Ausführlich“ = Erklärungen. Die Texte liegen als Markdown in `lichtsteuerung/hilfe/`, Aufbau siehe `hilfe.py` |
 | **Megafon** (oben rechts) | Neuigkeiten: was sich mit den Updates geändert hat (`CHANGELOG.md`). Geht nach einem Update einmal pro Browser von selbst auf |
 | **Ein/Aus** (oben rechts) | Programm beenden, vorher Daten sichern und zu GitHub hochladen |
 

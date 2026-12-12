@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Hilfe im Programm · v0.23.0
+
+### Bedienung
+- **Hilfe zu jedem Tab:** Das Fragezeichen oben rechts (im Editor und in der Live-Ansicht) öffnet die Hilfe direkt auf der Seite zum Tab, in dem du gerade bist. Taste **?** oder **F1** geht auch.
+- **Kurz (ADHS) oder Ausführlich:** Der Schalter oben wählt zwischen dem Wichtigsten in einem Satz, 5 genauen Schritten und Fakten zum Nachschlagen, oder den Erklärungen in ganzen Sätzen. Der Browser merkt sich die Wahl.
+- **Neun Seiten:** Erste Schritte, Live steuern, Szenen, Effekte, Playlists, Audio, MIDI, Raum und Geräte, Updates und Daten. Mit Suche über alle Seiten, am Handy im Vollbild.
+
 ## 12. Dezember 2026 – Download-Knopf auf GitHub · v0.22.1
 
 ### Installation

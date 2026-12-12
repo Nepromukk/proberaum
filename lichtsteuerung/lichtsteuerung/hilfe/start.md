@@ -1,0 +1,50 @@
+---
+titel: Erste Schritte
+reihenfolge: 10
+tabs:
+suche: Installation, Setup, Start, Adresse, Tablet, Handy, PIN, Firewall, Überblick
+---
+
+# Kurz
+
+## Das Wichtigste
+Das Programm läuft auf dem Rechner im Proberaum und schickt die Bilder per WLAN an die WLED-Geräte; bedient wird im Browser, am Rechner, Tablet oder Handy.
+
+## So geht's
+1. Installieren: `Lichtsteuerung-Setup.exe` von GitHub laden, Ordner wählen, durchklicken. Danach läuft das Programm und der Browser öffnet sich.
+2. Im Tab **Geräte** auf **Suchen (mDNS)**: WLED-Geräte im Netz erscheinen in der Liste. Bei eigenen Geräten einmal **Einrichten**.
+3. Im Tab **Raum** jedes Gerät dorthin ziehen, wo es hängt, dann **Positionen speichern**.
+4. Im Tab **Szenen** eine Szene anlegen: Effekt und Ziel wählen, speichern. Kachel antippen = Licht geht an.
+5. Für den Abend oben rechts **Live** öffnen: große Knöpfe für Szenen, Blackout, Flash und Strobo.
+
+## Gut zu wissen
+- ADRESSE: Am Rechner `localhost:8080/editor`, im WLAN `<IP des Rechners>:8080/editor`. Die IP steht beim Start in der Konsole.
+- FIREWALL: Windows fragt beim ersten Start. „Private Netzwerke erlauben“, sonst kommen Tablet und Handy nicht drauf.
+- PIN: Unter Einstellungen → Zugang. Schützt den Editor auf anderen Geräten, die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne.
+- BEENDEN: Ein/Aus-Knopf oben rechts. Sichert die Daten und lädt sie zu GitHub hoch.
+
+# Ausführlich
+
+## Was das Programm macht
+Die Lichtsteuerung rechnet alle Effekte auf dem Rechner und schickt jedem WLED-Gerät viele Male pro Sekunde ein fertiges Bild. Die Geräte selbst müssen dafür nichts können außer Empfangen. Die Musik kommt über die Soundkarte oder als Datei, daraus erkennt das Programm Tempo, Pegel und Abschnitte wie Breakdown, Build-up und Drop.
+
+Bedient wird alles im Browser. Der **Editor** ist für das Einrichten und Bauen: Raum, Szenen, Effekte, Playlists, Audio, MIDI, Geräte und Einstellungen. Die **Live-Ansicht** ist für den Abend am Pult: dunkel, große Knöpfe, nichts, was man aus Versehen verstellt.
+
+## Installieren
+Am einfachsten mit der Setup-Datei: Im Repo auf GitHub ganz oben auf den Knopf „Download für Windows“, `Lichtsteuerung-Setup.exe` starten, Ordner wählen und durchklicken. Adminrechte braucht es nicht, Git kommt unsichtbar mit. Auf Wunsch legt das Setup ein Symbol auf den Desktop und startet das Programm mit Windows. Andere Wege (Skript, von Hand, Linux, macOS) stehen im README.
+
+## Der erste Abend
+Zuerst die Geräte: Im Tab [[geraete|Raum und Geräte]] sucht **Suchen (mDNS)** alle WLED-Geräte im Netz. **Einrichten** stellt bei einem Gerät die Punkte ein, die für geringe Verzögerung wichtig sind, und zeigt vorher, was es ändern will. Dann im Tab **Raum** die Geräte an ihren Platz ziehen.
+
+Danach eine erste [[szenen|Szene]] bauen und antippen. Für den Abend reicht dann die [[live|Live-Ansicht]]. Soll das Licht zur Musik reagieren, im Tab [[audio|Audio]] die Quelle wählen.
+
+## Oben rechts im Editor
+- **Live** öffnet die Live-Ansicht.
+- **Fragezeichen** öffnet diese Hilfe, immer auf der Seite zum Tab, in dem du gerade bist.
+- **Glühbirne** ist die Wunschliste: Ideen eintragen und abhaken.
+- **Pfeil nach unten** sucht ein Update. Siehe [[update|Updates und Daten]].
+- **Megafon** zeigt, was sich mit den Updates geändert hat.
+- **Ein/Aus** beendet das Programm und sichert vorher die Daten.
+
+## Auf Tablet und Handy
+Im selben WLAN die Adresse mit der IP des Rechners öffnen. Über „Zum Home-Bildschirm“ (iPhone, Safari → Teilen) oder „App installieren“ (Android, Chrome → Menü) wird daraus eine eigene App im Vollbild. Die Oberfläche passt sich der Bildschirmgröße an. Den Bildschirm von selbst anlassen dürfen Browser nur über HTTPS, deshalb am Tablet am Pult die automatische Sperre in den Geräteeinstellungen abschalten.

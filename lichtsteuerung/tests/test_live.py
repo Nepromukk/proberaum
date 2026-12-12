@@ -116,6 +116,7 @@ def test_pin_protects_editor_but_not_live(setup):
     assert guest.get("/", environ_base=REMOTE).headers["Location"].endswith("/live")
     assert guest.get("/live", environ_base=REMOTE).status_code == 200
     assert guest.get("/api/live/panel", environ_base=REMOTE).status_code == 200
+    assert guest.get("/api/help", environ_base=REMOTE).json["pages"]   # Hilfe auch in der Live-Ansicht
     assert guest.get("/static/style.css", environ_base=REMOTE).status_code == 200
     assert guest.post("/api/action/master.set", json={"value": 0.5}, environ_base=REMOTE).status_code == 200
     assert guest.post("/api/action/effect.assign", json={"effect": "aus"}, environ_base=REMOTE).status_code == 401

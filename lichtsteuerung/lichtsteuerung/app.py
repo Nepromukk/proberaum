@@ -19,6 +19,7 @@ from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
 from . import changelog
+from . import hilfe
 from . import version as app_version
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
@@ -39,7 +40,7 @@ LIVE_ACTIONS = frozenset({
     "playlist.start", "playlist.next", "playlist.prev", "playlist.goto", "playlist.stop",
     "playlist.restart_song", "playlist.skip_segment",
 })
-OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/ws"})
+OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/api/help", "/ws"})
 
 
 class Hub:
@@ -284,6 +285,10 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.get("/api/changelog")
     def api_changelog():
         return jsonify(entries=changelog.load())
+
+    @app.get("/api/help")
+    def api_help():   # ohne PIN, auch die Live-Ansicht hat Hilfe
+        return jsonify(pages=hilfe.load())
 
     @app.get("/api/live")
     def api_live():
