@@ -990,3 +990,36 @@ dialog { max-height: 92dvh; overflow: auto; }
   .scn-lib { position: static; max-height: none; }
   .scn-bar { top: var(--topbar-h, 96px); }
 }
+
+/* ---------- Farbauswahl (wie WLED/LedFx) ---------- */
+.cp-pop { position: fixed; z-index: 1000; width: 300px; display: grid; gap: 10px; padding: 12px; background: var(--card-2); border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
+.cp-main { --mx: 50%; --my: 50%; --dim: 0; position: relative; display: grid; grid-template-columns: 1fr 22px; gap: 10px; align-items: center; }
+.cp-wheel { width: 100%; aspect-ratio: 1; border-radius: 50%; cursor: crosshair; touch-action: none; display: block; }
+.cp-main::before { content: ""; position: absolute; left: 0; top: 0; width: calc(100% - 32px); aspect-ratio: 1; border-radius: 50%;
+  background: #000; opacity: var(--dim); pointer-events: none; }
+.cp-main::after { content: ""; position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #000; pointer-events: none; left: calc((100% - 32px) * var(--mx) / 100%); top: calc((100% - 32px) * var(--my) / 100%); }
+.cp-val { --full: #fff; --v: 0%; position: relative; height: 100%; min-height: 160px; background: linear-gradient(var(--full), #000); border: 1px solid var(--line);
+  cursor: ns-resize; touch-action: none; }
+.cp-val i { position: absolute; left: -4px; right: -4px; top: var(--v); height: 4px; margin-top: -2px; background: #fff; box-shadow: 0 0 0 1px #000; }
+.cp-row { display: grid; grid-template-columns: 28px minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 5px; align-items: end; }
+.cp-row input[type=number] { -moz-appearance: textfield; text-align: center; padding: 4px 2px; }
+.cp-row input[type=number]::-webkit-inner-spin-button, .cp-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cp-none { grid-column: 1 / -1; }
+.cp-row label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+.cp-row input { padding: 4px 5px; min-height: 30px; font-size: 13px; width: 100%; }
+.cp-now { height: 30px; border: 1px solid var(--line); }
+.cp-quick, .cp-recent { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cp-quick button, .cp-recent button { aspect-ratio: 1; min-height: 28px; border: 1px solid var(--line); background: var(--c); cursor: pointer; padding: 0; }
+.cp-quick button:hover, .cp-recent button:hover { outline: 2px solid var(--accent); }
+.cp-rand { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red) !important; color: #fff; font-weight: 700; text-shadow: 0 0 3px #000; }
+.cp-recent-wrap { display: grid; gap: 4px; }
+.cp-foot { display: flex; justify-content: flex-end; gap: 6px; }
+input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pal-bar { position: relative; height: 26px; margin: 4px 9px 10px; background: var(--g); border: 1px solid var(--line); cursor: copy; touch-action: none; }
+.pal-stop { position: absolute; top: 50%; width: 18px; height: 30px; margin: -15px 0 0 -9px; background: var(--c); border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #000, 0 2px 4px rgba(0,0,0,.5); cursor: grab; }
+.pal-stop:active { cursor: grabbing; }
+.pal-presets { width: auto; min-height: 32px; padding: 2px 6px; }
+@media (max-width: 640px) { .cp-pop { width: min(320px, calc(100vw - 16px)); } }

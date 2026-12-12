@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Farbauswahl wie in WLED und LedFx · v0.8.0
+
+### Bedienung
+- **Neues Farbmenü überall:** Jedes Farbfeld öffnet jetzt ein Menü wie in WLED: Farbrad, Helligkeitsregler, Hex und R/G/B zum Eintippen, Schnellfarben und die zuletzt benutzten Farben. „Zurück“ oder Esc stellt die alte Farbe wieder her.
+- **Farbverläufe wie in LedFx:** Felder mit mehreren Farben zeigen den Verlauf als Leiste. Punkte antippen, ziehen oder an einer freien Stelle neue einfügen. Dazu fertige Vorlagen (Regenbogen, Feuer, Ozean, Dungeon …) und ein Knopf zum Umdrehen.
+
 ## 12. Dezember 2026 – Szenen-Seite: Kacheln, Editor daneben, Raumvorschau · v0.7.0
 
 ### Szenen

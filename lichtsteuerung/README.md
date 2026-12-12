@@ -282,6 +282,12 @@ Gesendet wird weiter ein Bild pro WLED-Gerät, die Segmente werden vorher zusamm
 
 **Strombegrenzung:** Ruhestrom (1 mA/LED) + Kanalwerte × 20 mA bei 255. Grenze pro Gerät (Gerät > Typ > Standard 4 A, Segmente teilen sich die Grenze ihres Geräts), dann pro Netzteil (alle Geräte am selben Netzteil teilen sich 80 % der Nennleistung). Die Helligkeit wird proportional gesenkt, die Werte werden abgerundet: Der echte Strom liegt nie über der Schätzung.
 
+### Farben wählen
+
+Jedes Farbfeld öffnet ein eigenes Menü wie in WLED: **Farbrad** (Farbton rundherum, Sättigung zur Mitte), daneben der Regler für die **Helligkeit**, darunter **Hex** und **R, G, B** zum Eintippen, **Schnellfarben** (Rot, Orange, Warmweiß, Weiß, Aus, Blau, Cyan … und Zufall) und die **zuletzt benutzten** Farben dieses Browsers. Änderungen wirken sofort (Vorschau), „Fertig“ oder Klick daneben übernimmt, „Zurück“ oder Esc stellt die alte Farbe wieder her.
+
+**Farbverläufe** (Felder mit mehreren Farben, z. B. „Farben“ bei Feuer oder Verlauf) zeigen oben eine Leiste wie in LedFx: Punkt antippen = Farbe wählen, Punkt ziehen = Reihenfolge ändern, freie Stelle antippen = dort eine Farbe einfügen (sie bekommt die Mischfarbe an dieser Stelle). Dazu **Vorlagen** (Regenbogen, Feuer, Glut, Ozean, Dungeon, Gift, Sonnenuntergang, Eis) und ⇄ zum Umdrehen.
+
 ## Playlists
 
 Tab **Playlists**. Eine Playlist ist eine Liste von Einträgen, die nacheinander laufen. Pro Eintrag:

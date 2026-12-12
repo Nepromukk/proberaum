@@ -1,4 +1,5 @@
 // Gemeinsame Bausteine: DOM-Helfer, API, WebSocket, Zustand, Dialog, Regler.
+import { colorAt, gradientCss, GRADIENTS, openPicker } from "./colorpick.js";
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -265,24 +266,92 @@ export function fieldControl(name, spec, value, onChange) {
     wrap.innerHTML = `${title}<input type="color" value="${esc(value)}">`;
     $("input", wrap).addEventListener("input", (e) => onChange(e.target.value));
   } else if (spec.format === "palette") {
+    // Wie in LedFx: Verlauf als Leiste mit Farbpunkten. Punkt antippen = Farbe wählen, ziehen = Reihenfolge ändern,
+    // freie Stelle in der Leiste antippen = dort eine Farbe einfügen. Darunter die einzelnen Felder und Vorlagen.
     wrap.classList.add("palette-field");
+    const minN = spec.minItems || 1, maxN = spec.maxItems || 8;
     const render = (cols) => {
-      wrap.innerHTML = `${title}<div class="palette">${cols.map((c, i) =>
-        `<span class="swatch"><input type="color" value="${esc(c)}" data-i="${i}">${cols.length > (spec.minItems || 1)
+      const n = cols.length;
+      wrap.innerHTML = `${title}
+        <div class="pal-bar" style="--g:${gradientCss(cols)}" title="Freie Stelle antippen = Farbe einfügen, Punkt ziehen = verschieben">
+          ${cols.map((c, i) => `<span class="pal-stop" data-stop="${i}" style="left:${n > 1 ? (i / (n - 1)) * 100 : 50}%;--c:${esc(c)}"></span>`).join("")}
+        </div>
+        <div class="palette">${cols.map((c, i) =>
+        `<span class="swatch"><input type="color" value="${esc(c)}" data-i="${i}">${n > minN
           ? `<button type="button" class="x" data-del="${i}" title="Farbe entfernen" aria-label="Farbe entfernen">${icon("x")}</button>` : ""}</span>`).join("")}
-        ${cols.length < (spec.maxItems || 8) ? `<button type="button" class="btn small icon" data-add title="Farbe hinzufügen" aria-label="Farbe hinzufügen">${icon("plus")}</button>` : ""}</div>`;
+        ${n < maxN ? `<button type="button" class="btn small icon" data-add title="Farbe hinzufügen" aria-label="Farbe hinzufügen">${icon("plus")}</button>` : ""}
+        <select class="pal-presets" data-preset aria-label="Verlauf-Vorlage" title="Fertigen Verlauf übernehmen"><option value="">Vorlage …</option>
+          ${GRADIENTS.filter(([, g]) => g.length >= minN).map(([name, g], k) => `<option value="${k}">${esc(name)}</option>`).join("")}</select>
+        <button type="button" class="btn small" data-flip title="Reihenfolge umdrehen">⇄</button></div>`;
     };
     let cols = [...value];
     render(cols);
+    const commit = () => { render(cols); onChange([...cols]); };
     wrap.addEventListener("input", (e) => {
-      if (e.target.dataset.i !== undefined) { cols[+e.target.dataset.i] = e.target.value; onChange([...cols]); }
+      if (e.target.dataset.i !== undefined) {
+        cols[+e.target.dataset.i] = e.target.value;
+        const bar = $(".pal-bar", wrap);
+        bar.style.setProperty("--g", gradientCss(cols));
+        const stop = $(`[data-stop="${e.target.dataset.i}"]`, wrap);
+        if (stop) stop.style.setProperty("--c", e.target.value);
+        onChange([...cols]);
+      }
+    });
+    wrap.addEventListener("change", (e) => {
+      if (e.target.matches("[data-preset]") && e.target.value !== "") {
+        const g = GRADIENTS[+e.target.value][1];
+        cols = g.slice(0, maxN);
+        commit();
+      }
     });
     wrap.addEventListener("click", (e) => {
       const del = e.target.closest("[data-del]");
       const add = e.target.closest("[data-add]");
-      if (del) { cols.splice(+del.dataset.del, 1); render(cols); onChange([...cols]); }
-      if (add) { cols.push(cols[cols.length - 1] || "#ffffff"); render(cols); onChange([...cols]); }
-      if (e.target.type !== "color") e.preventDefault();
+      if (del) { cols.splice(+del.dataset.del, 1); commit(); }
+      if (add) { cols.push(cols[cols.length - 1] || "#ffffff"); commit(); }
+      if (e.target.closest("[data-flip]")) { cols.reverse(); commit(); }
+      if (e.target.closest(".pal-bar, .pal-presets")) e.preventDefault();
+      else if (e.target.type !== "color") e.preventDefault();
+    });
+    // Leiste: Punkt ziehen = verschieben, kurz antippen = Farbe wählen; freie Stelle = Farbe einfügen
+    wrap.addEventListener("pointerdown", (e) => {
+      const bar = e.target.closest(".pal-bar");
+      if (!bar || e.button > 0) return;
+      e.preventDefault();
+      const r = bar.getBoundingClientRect();
+      const tAt = (x) => Math.min(1, Math.max(0, (x - r.left) / r.width));
+      const stop = e.target.closest("[data-stop]");
+      if (!stop) {
+        if (cols.length >= maxN) return;
+        const t = tAt(e.clientX);
+        const at = Math.min(cols.length, Math.max(1, Math.round(t * (cols.length - 1) + 0.5)));
+        cols.splice(at, 0, colorAt(cols, t));
+        commit();
+        return;
+      }
+      let from = +stop.dataset.stop, moved = false;
+      const x0 = e.clientX;
+      bar.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        if (Math.abs(ev.clientX - x0) > 4) moved = true;
+        if (!moved || cols.length < 2) return;
+        const to = Math.round(tAt(ev.clientX) * (cols.length - 1));
+        if (to !== from) {
+          const [c] = cols.splice(from, 1);
+          cols.splice(to, 0, c);
+          from = to;
+          render(cols);
+          $(".pal-bar", wrap).setPointerCapture(ev.pointerId);
+          $(".pal-bar", wrap).addEventListener("pointermove", move);
+          $(".pal-bar", wrap).addEventListener("pointerup", up);
+        }
+      };
+      const up = () => {
+        if (moved) onChange([...cols]);
+        else { const inp = $(`input[data-i="${from}"]`, wrap); if (inp) openPicker(inp); }
+      };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up, { once: true });
     });
   } else if (spec.enum) {
     const labels = spec.labels || {};
