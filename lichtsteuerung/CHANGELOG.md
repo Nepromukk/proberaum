@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Geräte-Seite: kompakte Statustabelle · v0.10.0
+
+### Geräte
+- **Statustabelle:** Alle Geräte stehen jetzt als Tabelle, eine Zeile pro Gerät, Segmente eingerückt darunter. Status, Adresse mit WLED-Version und WLAN, LEDs, Strom und das Live-Bild sind auf einen Blick sichtbar, die Knöpfe (Blinken, Segmente, Einrichten, Bearbeiten, Entfernen) sitzen kompakt am Zeilenende.
+- **Übersicht oben:** „3/3 online“, offline und Hinweise (z. B. begrenzt, Pixelzahl weicht ab) gezählt. „nur Geräte mit Hinweis“ blendet alles aus, was in Ordnung ist.
+
 ## 12. Dezember 2026 – Raum-Seite: Raum so groß wie möglich · v0.9.0
 
 ### Raum

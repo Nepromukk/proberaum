@@ -1044,3 +1044,38 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
   .rm-side { position: static; max-height: none; }
   .rm-toolbar h2 { display: none; }
 }
+
+/* ---------- Geräte (Konzept Schritt 4): kompakte Statustabelle ---------- */
+.dv-summary { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s2); min-height: 28px; }
+.dv-summary .check { margin-left: auto; }
+.dv-wrap { overflow-x: auto; }
+.dv-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dv-table th { text-align: left; font-weight: 600; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dv-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.dv-table tbody tr:hover { background: var(--card-2); }
+.dv-table td small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
+.dv-table .dv-st { width: 18px; padding-right: 0; }
+.dv-table .dv-name b { font-weight: 600; }
+.dv-table .dv-pow { min-width: 150px; }
+.dv-table .dv-strip { width: 22%; min-width: 120px; }
+.dv-table .dv-strip .strip { margin: 0; height: 12px; }
+.dv-table .dv-act { white-space: nowrap; text-align: right; }
+.dv-table .dv-act .btn { min-width: 32px; min-height: 32px; padding: 4px; }
+.dv-table tr.segment .dv-name { padding-left: 26px; }
+.dv-table tr.segment .dv-name b::before { content: "└ "; color: var(--muted); }
+.dv-table tr.disabled { opacity: .55; }
+.dv-table.only-problems tbody tr:not(.problem) { display: none; }
+@media (max-width: 760px) {
+  .dv-table thead { display: none; }
+  .dv-table, .dv-table tbody, .dv-table tr, .dv-table td { display: block; }
+  .dv-table tr { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dv-table td { border: 0; padding: 0; }
+  .dv-table .dv-st { grid-row: 1; grid-column: 1; }
+  .dv-table .dv-name { grid-row: 1; grid-column: 2; }
+  .dv-table .dv-act { grid-row: 1; grid-column: 3; }
+  .dv-table .dv-net, .dv-table .dv-px, .dv-table .dv-pow, .dv-table .dv-strip { grid-column: 2 / -1; }
+  .dv-table .dv-net, .dv-table .dv-px { display: inline-block; }
+  .dv-table .dv-strip { width: auto; }
+  .dv-table tr.segment .dv-name { padding-left: 14px; }
+}
