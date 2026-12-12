@@ -509,6 +509,27 @@ class CompiledEffect:
         for g in self.gens:
             g.update(dt, ctx, self.speed)
 
+    def layer_strips(self, u: np.ndarray, seed: int = 0) -> list[np.ndarray]:
+        """Was jede Ebene für sich beiträgt (Mini-Vorschau im Editor), als hätte sie Schwarz unter sich.
+
+        Auch stumme Ebenen werden gezeigt, damit man sieht, was sie täten. Maskieren zeigt die Maske weiß."""
+        out: list[np.ndarray] = []
+        for g in self.gens:
+            p = g.p
+            try:
+                rgb, a = g.render(transform_u(u, p.direction), seed)
+            except Exception:
+                out.append(np.zeros((len(u), 3), F))
+                continue
+            a = np.asarray(a, F) * p.opacity
+            if p.blend == "mask":
+                m = (rgb.max(axis=1) * a)[:, None]
+                c = np.repeat(m, 3, axis=1)
+            else:
+                c = rgb * a[:, None]
+            out.append(np.clip(c * self.brightness, 0.0, 1.0).astype(F))
+        return out
+
     def render(self, u: np.ndarray, seed: int = 0) -> np.ndarray:
         n = len(u)
         out = np.zeros((n, 3), F)

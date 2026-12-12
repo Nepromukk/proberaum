@@ -65,3 +65,8 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 
 - Inspektor-Kopf: nach „duplizieren“ (`copy`) der Knopf „kopieren“ (`clipboard-copy`). Stapel-Fuß: „Einfügen“ (`clipboard-paste`), nur sichtbar, wenn etwas kopiert ist; Titel nennt Ebene und Herkunft.
 - Ablage in `localStorage` `fx.layerClip`, damit es zwischen Effekten und Fenstern geht. Strg+C/Strg+V nur außerhalb von Textfeldern und ohne markierten Text.
+
+## Mini-Vorschau im Stapel
+
+- `.layer-strip` (10 px hoch) pro Stapel-Zeile: Hintergrund = statischer Farbstreifen, darüber `canvas.layer-live` (48 × 1 px, gestreckt). Sobald Live-Daten kommen, Klasse `live` (schwarzer Grund, feine Linie).
+- Daten: WebSocket `lframes` (pro Ebene 48 RGB-Pixel, Gamma 2,2), nur solange ein Entwurf im Effekt-Editor läuft. Die Engine rechnet sie mit eigenem Zufalls-Zustand, damit Feuer/Blitze der Geräte nicht gestört werden.

@@ -482,3 +482,23 @@ def test_effect_folders_api_and_save_into_folder(setup):
     assert client.get("/api/state").json["effect_folders"]["items"][0]["id"] == "drops"
     client.delete(f"/api/effects/{new}")
     assert client.get("/api/effect-folders").json["items"][0]["items"][-1]["items"] == []   # gelöscht = raus
+
+
+def test_draft_shows_each_layer_as_mini_strip(setup):
+    """Mini-Vorschau: zum Entwurf liefert die Engine pro Ebene einen Streifen mit ihrem Beitrag."""
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    eff = {"name": "Zwei", "layers": [
+        {"generator": "gradient", "colors": ["#ff0000"]},
+        {"generator": "gradient", "colors": ["#0000ff"], "blend": "add", "opacity": 0.5},
+        {"generator": "gradient", "colors": ["#00ff00"], "enabled": False}]}
+    assert client.post("/api/draft", json={"effect": eff}).status_code == 200
+    assert wait_for(lambda: core.engine.draft_layers() is not None)
+    strips = core.engine.draft_layers()
+    assert len(strips) == 3 and all(len(s) == 48 * 3 for s in strips)
+    red, blue, green = strips
+    assert red[0] > 200 and red[2] == 0
+    assert 100 < blue[2] < 255 and blue[0] == 0          # halbe Deckkraft
+    assert green[1] > 200                                # stumme Ebene zeigt, was sie täte
+    client.post("/api/draft", json={"effect": None})
+    assert wait_for(lambda: core.engine.draft_layers() is None)

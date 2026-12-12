@@ -111,6 +111,7 @@ export function connect({ onOpen = loadState, frames = true } = {}) {
     const m = JSON.parse(ev.data);
     if (m.t === "frames") { store.frames = decodeFrames(m.d); emit("frames", store.frames); }
     else if (m.t === "dframes") { store.dframes = decodeFrames(m.d); emit("dframes", store.dframes); }
+    else if (m.t === "lframes") { store.lframes = Object.values(decodeFrames(m.d)); emit("lframes", store.lframes); }
     else if (m.t === "live") { store.live = m.d; emit("live", m.d); }
     else if (m.t === "config") onOpen();
     else if (m.t === "effects") emit("effects-changed");

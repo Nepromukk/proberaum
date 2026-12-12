@@ -439,7 +439,10 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
 .layer-row-title { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
 .layer-row-title b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layer-row-num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.layer-strip { height: 6px; border-radius: 1px; }
+.layer-strip { position: relative; height: 10px; border-radius: 1px; overflow: hidden; }
+.layer-strip .layer-live { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
+.layer-strip.live { background: #000 !important; box-shadow: inset 0 0 0 1px var(--line, #262a31); }
+.layer-strip.live .layer-live { opacity: 1; }
 .layer-row-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layer-row .ms { width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; font-family: var(--mono); font-weight: 600; font-size: 12px; }
 .layer-row .ms.on-mute { background: var(--warn); border-color: var(--warn); color: #1a1200; }

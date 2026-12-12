@@ -192,6 +192,7 @@ export async function initEffects() {
       pasteLayer();
     }
   });
+  on("lframes", drawLayerStrips);
   initStackDrag();
   $("#fxPromptCopy").addEventListener("click", copyPrompt);
   $("#fxImport").addEventListener("click", () => importText($("#fxAnswer").value));
@@ -824,6 +825,27 @@ function layerStrip(layer) {
   return cols.length === 1 ? cols[0] : `linear-gradient(90deg, ${cols.join(", ")})`;
 }
 
+// Mini-Vorschau: was jede Ebene gerade beiträgt (der Server rechnet sie zum Entwurf mit)
+function drawLayerStrips(strips) {
+  if (!active || !cur || !strips) return;
+  for (const cv of $$("#fxStack canvas[data-lstrip]")) {
+    const data = strips[Number(cv.dataset.lstrip)];
+    if (!data) continue;
+    const n = Math.floor(data.length / 3);
+    if (cv.width !== n) cv.width = n;
+    const ctx = cv.getContext("2d");
+    const img = ctx.createImageData(n, 1);
+    for (let k = 0; k < n; k++) {
+      img.data[k * 4] = data[k * 3];
+      img.data[k * 4 + 1] = data[k * 3 + 1];
+      img.data[k * 4 + 2] = data[k * 3 + 2];
+      img.data[k * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    cv.parentElement.classList.add("live");
+  }
+}
+
 function renderStack() {
   const e = cur.effect;
   const n = e.layers.length;
@@ -839,7 +861,7 @@ function renderStack() {
       <span class="layer-grip" data-lgrip title="Ziehen zum Umsortieren" aria-hidden="true">${icon("grip-vertical")}</span>
       <span class="layer-row-main">
         <span class="layer-row-title"><span class="layer-row-num">E${i + 1}</span><b>${esc(g.label)}</b></span>
-        <span class="layer-strip" style="background:${esc(layerStrip(layer))}" aria-hidden="true"></span>
+        <span class="layer-strip" style="background:${esc(layerStrip(layer))}" aria-hidden="true"><canvas class="layer-live" data-lstrip="${i}" width="48" height="1"></canvas></span>
         <span class="layer-row-meta">${esc(catalog.layer.blend.labels?.[layer.blend] || layer.blend)} · ${Number(layer.opacity).toFixed(2)}${mods ? ` · ♫ ${mods}` : ""}${pos}</span>
       </span>
       <button class="btn small icon ms ${layer.enabled ? "" : "on-mute"}" data-lmute aria-pressed="${!layer.enabled}" title="Stumm: Ebene aus (wird gespeichert)" aria-label="Ebene ${i + 1} stumm">M</button>

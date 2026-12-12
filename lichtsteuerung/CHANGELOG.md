@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Mini-Vorschau pro Ebene · v0.16.0
+
+### Effekte
+- **Mini-Vorschau im Stapel:** Jede Ebene im Stapel zeigt jetzt live, was genau sie gerade beiträgt, als schmalen Streifen (wie die Vorschaubilder in Resolume). So siehst du sofort, welche Ebene auf den Bass reagiert, welche dunkel ist oder was eine Maske ausschneidet (Masken erscheinen weiß). Stumme Ebenen zeigen, was sie täten. Solange keine Live-Daten da sind, steht dort wie bisher der Farbstreifen.
+
 ## 12. Dezember 2026 – Ebene kopieren · v0.15.0
 
 ### Effekte
