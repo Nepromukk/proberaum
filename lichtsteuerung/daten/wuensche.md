@@ -10,3 +10,4 @@ In eckigen Klammern vor dem Text steht, wozu der Wunsch gehört, z. B. `[Effekte
 - [ ] 2026-12-12 – [Audio] ruihge stele mindesttens auch in 0.1 schritten vom beat oder sekunde
 - [ ] 2026-12-12 – [MIDI] midi trigger 1 beat im drop
 - [ ] 2026-12-12 – [Audio] normal als beat erkennung weg
+- [ ] 2026-12-12 – [Effekt „Höllenschlund“] midid output als effekt im effektstapel
