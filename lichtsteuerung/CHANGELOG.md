@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Ebene kopieren · v0.15.0
+
+### Effekte
+- **Ebene in einen anderen Effekt kopieren:** Im Inspektor kopiert der neue Knopf mit dem Klemmbrett (oder Strg+C) die Ebene samt Modulationen. Dann einen anderen Effekt öffnen und unter dem Stapel „Einfügen“ drücken (oder Strg+V): Die Ebene landet über der gewählten Ebene. Geht auch zwischen zwei Browser-Fenstern. Fehlt ein Band der Ebene im Soundprofil, sagt ein Hinweis welches.
+- **Rückgängig:** Ebene hinzufügen, einfügen, duplizieren und entfernen sind jetzt jeweils ein eigener Schritt.
+
 ## 12. Dezember 2026 – Modulation am Regler · v0.14.0
 
 ### Effekte
