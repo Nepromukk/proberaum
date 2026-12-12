@@ -339,3 +339,31 @@ def test_quiet_phase_note_and_condition(rig):
     time.sleep(0.05)
     m.triggers(frozenset({"beat"}))
     assert wait_for(lambda: [0x90, 36, 127] in out.sent)
+
+
+def test_silence_note_from_beat_detection(rig):
+    """Jan: MIDI-Signal bei Stille, aus dem Zustand „Stille“ der Erkennung. Dazu eins, wenn die Musik wieder einsetzt."""
+    m, be, _, state = rig
+    m.connect(None, "Lichtsteuerung Loop")
+    out = be.outs["Lichtsteuerung Loop"]
+    cfg = m.config_dict()
+    assert cfg["out"]["events"]["silence"]["note"] == 50 and cfg["out"]["events"]["music_on"]["note"] == 51
+    state["section"] = "drop"
+    time.sleep(0.05)
+    state["section"] = "silence"
+    assert wait_for(lambda: [0x90, 50, 127] in out.sent)
+    assert [0x90, 51, 127] not in out.sent
+    state["section"] = "drop"
+    assert wait_for(lambda: [0x90, 51, 127] in out.sent)
+    # Bedingung „nur in Stille“: Beat-Note läuft nur, solange Stille ist
+    cfg = m.config_dict()
+    cfg["out"]["events"]["bar"]["when"] = "silence"
+    m.set_config(cfg)
+    out.sent.clear()
+    m.triggers(frozenset({"bar"}))
+    time.sleep(0.1)
+    assert [0x90, 37, 127] not in out.sent
+    state["section"] = "silence"
+    time.sleep(0.05)
+    m.triggers(frozenset({"bar"}))
+    assert wait_for(lambda: [0x90, 37, 127] in out.sent)

@@ -50,6 +50,8 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
     "hihat_on": ("Hi-Hats setzen ein", 47, False),
     "vocal_on": ("Vocal setzt ein", 48, False),
     "quiet": ("Ruhige Phase beginnt (DnB-Abschnitte)", 49, False),
+    "silence": ("Stille beginnt (keine Musik)", 50, False),
+    "music_on": ("Musik setzt nach Stille ein", 51, False),
 }
 PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")   # kommen als Auslöser aus dem Bild
 FEEDBACK_ACTIONS = ("scene.activate", "blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
@@ -87,14 +89,15 @@ class CcOut(_M):
 
 SECTION_CONDITIONS = {   # wann ein Signal laufen darf (Abschnitt der Audio-Analyse)
     "always": "immer", "drop": "nur im Drop", "buildup": "nur im Build-up",
-    "breakdown": "nur im Breakdown", "quiet": "nur in der ruhigen Phase", "normal": "nur außerhalb (normal)",
+    "breakdown": "nur im Breakdown", "quiet": "nur in der ruhigen Phase", "silence": "nur in Stille",
+    "normal": "nur außerhalb (normal)",
 }
 
 
 class OutEvent(_M):
     on: bool = True
     note: int = Field(ge=0, le=127)
-    when: Literal["always", "drop", "buildup", "breakdown", "quiet", "normal"] = "always"
+    when: Literal["always", "drop", "buildup", "breakdown", "quiet", "silence", "normal"] = "always"
 
 
 def _default_events() -> dict[str, OutEvent]:
@@ -620,6 +623,11 @@ class Midi:
                         self._pulse(ev["breakdown"].note)
                     if sec == "quiet" and ok("quiet"):
                         self._pulse(ev["quiet"].note)
+                    if sec == "silence" and ok("silence"):
+                        self._pulse(ev["silence"].note)
+                    if prev_sec == "silence" and "music_on" in ev and ev["music_on"].on \
+                            and ev["music_on"].when in ("always", sec):
+                        self._pulse(ev["music_on"].note)
                 for name in ("flash", "strobe", "blackout", "frozen"):
                     on, before = bool(state.get(name)), bool(last.get(name))
                     if name in last and on != before and ev[name].on:

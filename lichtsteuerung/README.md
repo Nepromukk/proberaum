@@ -455,7 +455,7 @@ Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, bei
 
 **Lichtsteuerung steuert andere Programme** (z. B. Milkwave, MDropDX12, NestDrop, Resolume)
 - Pro Signal lässt sich wählen, wann es läuft: immer, nur im Drop, nur im Build-up, nur im Breakdown oder nur außerhalb davon. Zum Beispiel die Beat-Note auf jeden Beat, aber nur im Drop
-- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, jede Kick und Snare, Einsätze von Hi-Hats und Vocal, Flash/Strobo/Blackout/Einfrieren (solange an) und Szenenwechsel (jede Szene hat ihre Note ab 60), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
+- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, ruhige Phase (49), Stille (50, sobald die Erkennung „Stille“ meldet), Musik-Einsatz nach Stille (51), jede Kick und Snare, Einsätze von Hi-Hats und Vocal, Flash/Strobo/Blackout/Einfrieren (solange an) und Szenenwechsel (jede Szene hat ihre Note ab 60), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
 - **Pegel als Regler (CC):** Jedes Band (Sub, Bass …), der Gesamtpegel, die Rollen Synth/Vocal/Hi-Hats und die Build-up-Spannung lassen sich laufend als Regler-Wert 0–127 senden, z. B. damit Visuals mit dem Bass atmen. Einschalten vergibt die nächste freie Regler-Nummer ab 20, änderbar. Gesendet wird nur, wenn sich der Wert ändert (höchstens gut 60 Mal pro Sekunde), mit demselben Vorlauf wie das Licht
 - Ereignisse kommen um den Licht-Vorlauf früher, genau wie beim Licht
 - Im Zielprogramm MIDI-Learn starten und hier „Senden“ drücken, so lernt es jedes Signal einzeln
