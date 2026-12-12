@@ -18,6 +18,9 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Effekt-Pads auf einen Blick:** Die 8 Pad-Plätze stehen als Raster unter der Vorschau. Freien Platz antippen legt dort ein Pad an (Platz = MIDI-Nummer), belegten antippen springt zu seinen Einstellungen.
 - **„geändert“:** Ungespeicherte Änderungen zeigt die Leiste in Bernstein, Speichern und Ausprobieren stehen fest oben. Vor dem Wechsel zu einer anderen Szene fragt das Programm, ob Änderungen verworfen werden sollen.
 
+### MIDI
+- **Lernen speichert sicher:** Wer mehrere Tasten schnell hintereinander lernt, konnte beim Speichern einen älteren Stand erwischen, dann fehlte nach einem Neustart die zuletzt gelernte Taste. Jetzt wird immer der neueste Stand gespeichert.
+
 ## 12. Dezember 2026 – Playlists: mehrere Effekte an einer Stelle · v0.6.0
 
 ### Playlists
