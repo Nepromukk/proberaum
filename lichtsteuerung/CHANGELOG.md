@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – MIDI-Signal bei Stille · v0.27.0
+
+### MIDI
+- **Stille als Signal:** Die Lichtsteuerung schickt Note 50, sobald die Erkennung „Stille“ meldet (keine Musik, wie oben in der Live-Leiste), und Note 51, wenn danach die Musik wieder einsetzt. Bei jedem Signal lässt sich außerdem „nur in Stille“ wählen.
+
 ## 12. Dezember 2026 – Beat-Raster DnB Two-Step · v0.26.0
 
 ### Audio
