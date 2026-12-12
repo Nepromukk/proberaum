@@ -231,6 +231,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 - Die Auswahlfelder (Raum, Szenen, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
 - Gespeichert in `daten/effect-folders.json`, kommt also per Git mit auf den anderen Rechner. Fehlt dort ein Effekt im Baum, steht er unten auf oberster Ebene
 
+**Modulation am Regler:** Hängt an einem Regler eine Modulation, zeigt ein blau gestreifter Bereich, wie weit die Quelle den Wert schiebt, und neben dem Namen steht die Quelle (antippen = zur Modulation springen). Lange auf einen Regler drücken oder Rechtsklick legt eine Modulation für diesen Wert an (Quelle Bass, danach unten Quelle und Stärke einstellen). Gilt für Zahlen-Regler der Ebenen und für Helligkeit und Tempo-Faktor oben.
+
 **Rückgängig:** Strg+Z nimmt im Effekt-Editor die letzte Änderung zurück, Strg+Y (oder Strg+Umschalt+Z) holt sie wieder, auf dem Tablet die runden Pfeile oben in der Leiste. Ein gezogener Regler ist ein Schritt. Bis zu 100 Schritte, gilt pro geöffnetem Effekt. In Textfeldern (Name, Beschreibung, Formel) bleibt das Rückgängig des Browsers.
 
 **Ebenen bearbeiten:** Links steht der **Stapel** mit allen Ebenen, die vorderste oben. Jede Zeile zeigt Art, Farben, Mischmodus, Deckkraft und die Zahl der Modulationen (♫). Antippen öffnet die Ebene rechts im **Inspektor** mit allen Feldern. Am Griff ziehen sortiert um, die Pfeile im Inspektor gehen auch. **M** (stumm) schaltet die Ebene aus und wird gespeichert, wie „aktiv“. **S** (Solo) zeigt in der Vorschau nur die Solo-Ebenen, ändert aber nichts am Effekt und an den Lampen; „Solo aus“ unter dem Stapel hebt es auf. Ist der Editor schmal (Handy), steht der Stapel über dem Inspektor.

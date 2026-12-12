@@ -512,6 +512,20 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .mod-row .field { flex: 1 1 150px; }
 .mod-row > .btn { flex: none; }
 .mod-row .field .range input[type=number] { width: 64px; }
+.field.modable { -webkit-touch-callout: none; }
+.field .mod-wrap { position: relative; flex: 1; display: flex; align-items: center; min-width: 80px; }
+.field .mod-wrap input[type=range] { flex: 1; min-width: 0; }
+.field .mod-band { position: absolute; z-index: 2; top: 50%; height: 8px; transform: translateY(-50%); border-radius: 2px;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent) 0 4px, color-mix(in srgb, var(--accent) 20%, transparent) 4px 8px);
+  box-shadow: 0 0 0 1px var(--accent); pointer-events: none; }
+.field.modded .field-title { color: var(--accent); }
+.mod-tag { display: inline-flex; align-items: center; gap: 4px; max-width: 60%; margin: 0 0 0 6px; padding: 0 5px; vertical-align: middle; border: 1px solid var(--accent);
+  border-radius: 3px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font: 11px/1.4 var(--mono, monospace);
+  cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mod-tag .ic { width: 12px; height: 12px; flex: none; }
+.mod-tag span { overflow: hidden; text-overflow: ellipsis; }
+@keyframes modflash { from { box-shadow: 0 0 0 2px var(--accent); } to { box-shadow: 0 0 0 2px transparent; } }
+.mod-row.flash { animation: modflash 1.6s ease-out; }
 
 @media (max-width: 1000px) {
   .room-layout, .fx-layout { grid-template-columns: 1fr; }
