@@ -324,6 +324,7 @@ def test_offline_analysis_and_cache(tmp_path):
     assert offline.load_cached(path, AudioSettings()) == tl
     # Andere Schwellen → Ergebnis passt nicht mehr, neu analysieren
     assert offline.load_cached(path, AudioSettings(drop_ratio=0.9)) is None
+    assert offline.load_cached(path, AudioSettings(section_model="dnb")) is None   # anderes Abschnitts-Modell
     # Nur das Ausgabegerät geändert → Analyse bleibt gültig
     assert offline.load_cached(path, AudioSettings(output_device="x")) == tl
     path.write_bytes(path.read_bytes() + b"x")  # Datei geändert → Cache ungültig

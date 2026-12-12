@@ -21,12 +21,13 @@ import soundfile as sf
 from ..models import AudioSettings
 from .analysis import HOP, Analyzer, mono
 
-VERSION = 5
+VERSION = 6
 # Einstellungen, die das Ergebnis der Analyse verändern. Ändert sich eine, wird neu analysiert.
 ANALYSIS_KEYS = ("gain_db", "beat_hp_hz", "beat_min_confidence", "tempo_min_confidence", "bpm_min", "bpm_max", "default_bpm", "level_attack_ms", "level_release_ms",
                  "breakdown_ratio", "min_breakdown_s", "min_breakdown_unit", "drop_ratio", "drop_hold_s", "drop_hold_unit", "noise_floor_db",
                  "level_mode", "bands", "volume_range", "section_bands", "buildup_bands",
-                 "quiet_db", "buildup_db", "drop_db")
+                 "quiet_db", "buildup_db", "drop_db", "breakdown_measure", "section_model", "quiet_phase_s", "quiet_phase_unit",
+                 "kick_sensitivity", "snare_sensitivity")
 STATE_EVERY_S = 1.0
 BUCKET_S = 0.1
 
