@@ -63,23 +63,30 @@
 <main>
   <!-- ======================= Raum ======================= -->
   <section id="tab-raum" class="tab" hidden>
-    <div class="room-layout">
-      <div class="card room-card">
-        <div class="card-head">
+    <div class="room-layout rm-layout" id="roomLayout">
+      <div class="card room-card rm-stage">
+        <div class="rm-toolbar">
           <h2>Raum</h2>
-          <div class="row">
-            <select id="wallPick" class="small" hidden title="Welche Wand"></select>
-            <div class="seg">
-              <button class="btn small active" data-roomview="top">Draufsicht</button>
-              <button class="btn small" data-roomview="wall">Wand</button>
-              <button class="btn small" data-roomview="3d">3D</button>
-            </div>
+          <div class="seg" role="group" aria-label="Ansicht">
+            <button class="btn small active" data-roomview="top">Draufsicht</button>
+            <button class="btn small" data-roomview="wall">Wand</button>
+            <button class="btn small" data-roomview="3d">3D</button>
           </div>
+          <select id="wallPick" class="small" hidden title="Welche Wand"></select>
+          <span class="rm-spacer"></span>
+          <span class="badge warn" id="geoDirty" hidden>Positionen geändert</span>
+          <button class="btn small" id="geoDiscard" disabled>Verwerfen</button>
+          <button class="btn small primary" id="geoSave" disabled>Positionen speichern</button>
+          <button class="btn small icon" id="rmPanelToggle" title="Werkzeug-Leiste ein-/ausblenden (mehr Platz für den Raum)" aria-label="Werkzeug-Leiste ein- oder ausblenden" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg></button>
         </div>
         <canvas id="roomCanvas" class="room-canvas"></canvas>
-        <p class="muted small" id="roomHint"></p>
+        <p class="muted small rm-hint" id="roomHint"></p>
       </div>
-      <div class="side">
+      <div class="side rm-side" id="rmSide">
+        <div class="card pos-card">
+          <div class="card-head"><h2>Position</h2></div>
+          <div id="inspector"></div>
+        </div>
         <div class="card">
           <div class="card-head"><h2>Effekt zuweisen</h2></div>
           <div class="grid-form compact">
@@ -89,14 +96,6 @@
           <div class="row end"><button class="btn small" data-groups="assignTarget" title="Geräte zu Gruppen zusammenfassen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#group"></use></svg>Gruppen …</button><button class="btn primary" id="assignBtn">Zuweisen</button></div>
           <div id="assignList" class="assign-list"></div>
           <div class="warnings note" id="groupsOffInfo" hidden></div>
-        </div>
-        <div class="card pos-card">
-          <div class="card-head"><h2>Position</h2></div>
-          <div id="inspector"></div>
-          <div class="row end">
-            <button class="btn small" id="geoDiscard" disabled>Verwerfen</button>
-            <button class="btn small primary" id="geoSave" disabled>Positionen speichern</button>
-          </div>
         </div>
       </div>
     </div>

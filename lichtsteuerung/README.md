@@ -209,7 +209,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 
 | Tab | Wofür |
 |---|---|
-| **Raum** | Geräte positionieren (Montage, Draufsicht, Wandansicht), 3D-Ansicht mit Live-Farben, Effekte zuweisen, „Gruppen …“ |
+| **Raum** | Raumansicht so groß wie der Bildschirm. Oben die Leiste: Draufsicht, Wand, 3D, „Positionen speichern“ und der Knopf ganz rechts, der die Werkzeuge (Position, Effekt zuweisen, „Gruppen …“) ein- und ausblendet. Gerät antippen öffnet die Werkzeuge wieder |
 | **Szenen** | Kachel antippen = Überblendung dorthin. Stift auf der Kachel öffnet den Editor daneben: rechts zeigt der Raum die Szene schon vor dem Speichern (nicht live), darunter die 8 Effekt-Pads (freien Platz antippen = Pad anlegen). Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync, Presets. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Quelle (Live-Eingang oder Datei), Tempo mit Tap (Taste **T** geht überall), Pegel (automatisch oder fest in dBFS), Abschnitt (Breakdown/Build-up/Drop), Frequenzbänder, Aufnahme, Dateien mit Zeitleiste, Fader 1–4, Feineinstellung |
