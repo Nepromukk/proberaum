@@ -231,6 +231,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 - Die Auswahlfelder (Raum, Szenen, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
 - Gespeichert in `daten/effect-folders.json`, kommt also per Git mit auf den anderen Rechner. Fehlt dort ein Effekt im Baum, steht er unten auf oberster Ebene
 
+**Einfacher Modus:** Der Umschalter „Einfach | Profi“ ganz links oben auf der Effektseite blendet Ebenen, Info und KI aus. Dann Vorlage links in der Bibliothek wählen und mit vier großen Reglern anpassen: Farben (Farbkreis drehen), Tempo, Helligkeit, Musik-Reaktion. „Variieren“ würfelt neue Werte in sinnvollen Grenzen, „Zurück zur Vorlage“ setzt zurück, „Als neuen Effekt speichern“ legt eine Variante an. Gedacht für Gäste und Anfänger; Profi bleibt unverändert, der Browser merkt sich den Modus.
+
 **Mini-Vorschau:** Im Stapel zeigt jede Ebene als Streifen live, was sie gerade beiträgt (Ebene allein auf Schwarz, mit Deckkraft und Modulation; Masken weiß). Stumme Ebenen zeigen, was sie täten. Der Streifen läuft, solange der Tab Effekte offen ist.
 
 **Ebene kopieren:** Im Inspektor der Klemmbrett-Knopf (oder Strg+C) kopiert die Ebene mit allen Modulationen. In einem anderen Effekt fügt „Einfügen“ unter dem Stapel (oder Strg+V) sie über der gewählten Ebene ein. Gilt auch über Browser-Fenster hinweg. In einem Preset geht Einfügen nicht, wie Ebene hinzufügen.

@@ -4,6 +4,7 @@
 
 import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
+import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv } from "./colorpick.js";
 import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
 
 let catalog = null;
@@ -175,6 +176,7 @@ export async function initEffects() {
     renderEditor(); changed();
   });
   $("#fxSoloOff").addEventListener("click", () => { solo.clear(); renderStack(); pushDraft(); });
+  initSimple();
   $("#fxPasteLayer").addEventListener("click", pasteLayer);
   window.addEventListener("storage", (ev) => { if (ev.key === CLIP_KEY) renderPasteButton(); });
   document.addEventListener("keydown", (e) => {
@@ -538,6 +540,7 @@ function setCurrent(id, effect, dirty, preset = null, place = null) {
   const folder = id ? folderOf(folders.items, id) : (place && place.folder) || "";
   cur = { id, effect, preset, folder, after: (place && place.after) || null };
   undoStack = []; redoStack = []; lastSnap = snap(); lastChangeAt = 0;
+  resetSimple();
   savedJson = dirty ? "" : JSON.stringify(effect);
   savedFolder = id ? folder : null;
   renderList();
@@ -1033,6 +1036,158 @@ function withUnit(ctl, obj, key) {
     changed();
   });
   return ctl;
+}
+
+// ---------- Einfacher Modus: Vorlage + vier große Regler + Variieren ----------
+// Alle Regler rechnen von der Vorlage (dem Stand beim Öffnen) aus, damit nichts davonläuft.
+
+const AUDIO_FIXED = new Set(["lfo", "random", "fader1", "fader2", "fader3", "fader4"]);
+let simpleMode = loadPref("fx.mode", "pro") === "simple";
+let simple = null;   // { base, hue, speed, bright, music, jitter }
+
+function resetSimple() {
+  if (!cur) return;
+  simple = { base: structuredClone(cur.effect), hue: 0, speed: cur.effect.speed ?? 1, bright: cur.effect.brightness ?? 1,
+    music: 1, jitter: null };
+  renderSimple();
+}
+
+function isAudioSource(src) {
+  return !AUDIO_FIXED.has(src);
+}
+
+function audioMods(e) {
+  return [e, ...e.layers].flatMap((h) => (h.mods || []).filter((m) => isAudioSource(m.source)));
+}
+
+function shiftHex(hex, deg) {
+  const rgb = hexToRgb(hex);
+  if (!rgb || !deg) return hex;
+  const [h, sat, v] = rgbToHsv(...rgb);
+  return rgbToHex(...hsvToRgb((h + deg + 360) % 360, sat, v));
+}
+
+function numericSpec(gen, key) {
+  const spec = genFields(gen)[key];
+  return spec && (spec.type === "number" || spec.type === "integer") ? spec : null;
+}
+
+function applySimple() {
+  if (!cur || !simple) return;
+  const e = structuredClone(simple.base);
+  e.name = cur.effect.name;
+  e.speed = simple.speed;
+  e.brightness = simple.bright;
+  for (const layer of e.layers) {
+    if (Array.isArray(layer.colors)) layer.colors = layer.colors.map((c) => shiftHex(c, simple.hue));
+    if (typeof layer.color === "string" && layer.color.startsWith("#")) layer.color = shiftHex(layer.color, simple.hue);
+    // Variieren: Zahlen der Ebene leicht verstellt, in den Grenzen des Feldes
+    if (simple.jitter) {
+      for (const k of Object.keys(layer)) {
+        const spec = numericSpec(layer.generator, k);
+        if (!spec || typeof layer[k] !== "number") continue;
+        const lo = spec.minimum ?? spec.exclusiveMinimum ?? 0;
+        const hi = spec.maximum ?? spec.exclusiveMaximum ?? 1;
+        const f = simple.jitter[`${e.layers.indexOf(layer)}:${k}`] ?? 0;
+        let v = layer[k] * (1 + f) + f * 0.05 * (hi - lo);
+        v = Math.min(hi, Math.max(lo, v));
+        layer[k] = spec.type === "integer" ? Math.round(v) : Math.round(v * 1000) / 1000;
+      }
+    }
+  }
+  const am = audioMods(e);
+  if (am.length) {
+    for (const m of am) m.amount = Math.max(-1, Math.min(1, m.amount * simple.music));
+  } else if (simple.music > 1.001) {
+    // Vorlage reagiert nicht auf Musik: mit dem Bass pulsieren lassen
+    e.mods = [...(e.mods || []), { param: "brightness", source: "bass", amount: Math.min(1, (simple.music - 1) * 0.8),
+      attack: 0.01, attack_unit: "s", release: 0.25, release_unit: "s" }];
+  }
+  cur.effect = e;
+  if (!simpleMode) renderEditor();
+  changed();
+}
+
+function renderSimple() {
+  const box = $("#fxSimple");
+  if (!box) return;
+  $("#tab-effekte").classList.toggle("fx-simple-on", simpleMode);
+  box.hidden = !simpleMode;
+  for (const b of $$("#fxMode [data-mode]")) {
+    const on = (b.dataset.mode === "simple") === simpleMode;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  if (!simple) return;
+  $("#fxSimpleHue").value = simple.hue;
+  $("#fxSimpleSpeed").value = simple.speed;
+  $("#fxSimpleBright").value = simple.bright;
+  $("#fxSimpleMusic").value = simple.music;
+  $("#fxSimpleHueOut").textContent = `${simple.hue > 0 ? "+" : ""}${simple.hue}°`;
+  $("#fxSimpleSpeedOut").textContent = `${Number(simple.speed).toFixed(2)}×`;
+  $("#fxSimpleBrightOut").textContent = `${Math.round(simple.bright * 100)} %`;
+  $("#fxSimpleMusicOut").textContent = `${Math.round(simple.music * 100)} %`;
+  const reacts = audioMods(simple.base).length > 0;
+  $("#fxSimpleMusicHint").textContent = reacts ? "reagiert weniger ◂ ▸ mehr"
+    : "Die Vorlage reagiert noch nicht auf Musik: nach rechts pulsiert sie mit dem Bass";
+}
+
+function initSimple() {
+  $("#fxMode").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-mode]");
+    if (!b) return;
+    simpleMode = b.dataset.mode === "simple";
+    savePref("fx.mode", simpleMode ? "simple" : "pro");
+    if (simpleMode && cur) resetSimple();   // Vorlage = der Stand, der gerade offen ist
+    if (!simpleMode && cur) renderEditor();
+    renderSimple();
+  });
+  const bind = (id, key, parse = parseFloat) => {
+    $(id).addEventListener("input", (ev) => {
+      if (!simple) return;
+      simple[key] = parse(ev.target.value);
+      renderSimple();
+      applySimple();
+    });
+  };
+  bind("#fxSimpleHue", "hue", (v) => parseInt(v, 10));
+  bind("#fxSimpleSpeed", "speed");
+  bind("#fxSimpleBright", "bright");
+  bind("#fxSimpleMusic", "music");
+  $("#fxSimpleVary").addEventListener("click", () => {
+    if (!simple) return;
+    const r = (a, b) => a + Math.random() * (b - a);
+    simple.hue = Math.round(r(-180, 180));
+    simple.speed = Math.round(r(0.5, 1.8) * 20) / 20;
+    simple.bright = Math.round(r(0.6, 1) * 100) / 100;
+    simple.music = Math.round(r(0.6, 1.6) * 20) / 20;
+    simple.jitter = {};
+    simple.base.layers.forEach((layer, i) => {
+      for (const k of Object.keys(layer)) if (numericSpec(layer.generator, k) && k !== "opacity") simple.jitter[`${i}:${k}`] = r(-0.3, 0.3);
+    });
+    lastChangeAt = 0;
+    renderSimple();
+    applySimple();
+  });
+  $("#fxSimpleReset").addEventListener("click", () => {
+    if (!simple) return;
+    const base = simple.base;
+    cur.effect = structuredClone(base);
+    simple = { base, hue: 0, speed: base.speed ?? 1, bright: base.brightness ?? 1, music: 1, jitter: null };
+    lastChangeAt = 0;
+    renderEditor(); changed(); renderSimple();
+  });
+  $("#fxSimpleSave").addEventListener("click", () => {
+    if (!cur) return;
+    const base = simple ? simple.base.name : cur.effect.name;
+    openForm("Als neuen Effekt speichern", [
+      { name: "name", label: "Name", value: `${base} (Variante)`, required: true },
+    ], async (v) => {
+      cur.effect.name = v.name.trim();
+      await save(true);
+    });
+  });
+  renderSimple();
 }
 
 // ---------- Ebene kopieren und einfügen (auch in einen anderen Effekt, auch in einem anderen Tab) ----------

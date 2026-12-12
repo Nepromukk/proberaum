@@ -10,7 +10,14 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 12. Dezember 2026 – Größere Effektbibliothek · v0.17.0
+## 12. Dezember 2026 – Einfacher Modus · v0.18.0
+
+### Effekte
+- **Einfach | Profi** (Umschalter ganz links oben auf der Effektseite): Im einfachen Modus verschwinden Ebenen, Info und KI. Stattdessen gibt es vier große Regler für die gewählte Vorlage: **Farben** (alle Farben im Farbkreis drehen), **Tempo**, **Helligkeit** und **Musik-Reaktion** (schwächer bis doppelt so stark; reagiert die Vorlage noch nicht auf Musik, pulsiert sie nach rechts mit dem Bass).
+- **Variieren** würfelt Farben, Tempo, Helligkeit, Musik und die Feinwerte der Ebenen in sinnvollen Grenzen neu. **Zurück zur Vorlage** setzt alles zurück, **Als neuen Effekt speichern** legt eine Variante an, die Vorlage bleibt unverändert.
+- Profi bleibt genau wie bisher. Der Browser merkt sich den gewählten Modus.
+
+## 12. Dezember 2026 – Größere Effektbibliothek
 
 ### Effekte
 - **8 neue Ebenen-Arten** (Auswahl oben im Inspektor, wie Farbverlauf oder Welle), Ideen von WLED, LedFx, Resolume und Chromatik, selbst programmiert:

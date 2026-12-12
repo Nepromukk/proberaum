@@ -232,6 +232,10 @@
         <!-- Feste Leiste: was gerade bearbeitet wird, ob es geändert ist, Speichern. Seltenes im ⋯-Menü -->
         <div class="card fx-bar" id="fxBar">
           <div class="fx-bar-top">
+            <div class="seg fx-mode" id="fxMode" role="group" aria-label="Bedienung">
+              <button class="btn small" data-mode="simple" aria-pressed="false" title="Wenige große Regler und „Variieren“, für Einsteiger">Einfach</button>
+              <button class="btn small active" data-mode="pro" aria-pressed="true" title="Alle Ebenen und Einstellungen">Profi</button>
+            </div>
             <h2 id="fxTitle">Effekt</h2>
             <span class="badge ok" id="fxLiveBadge" hidden><span class="led ok" aria-hidden="true"></span>LIVE</span>
             <span class="badge warn fx-dirty" id="fxDirty" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg>geändert</span>
@@ -256,6 +260,31 @@
             <div class="fx-quick-fields" id="fxQuickFields"></div>
           </div>
           <p class="muted small preset-hint" id="fxPresetHint"></p>
+        </div>
+
+        <div class="card fx-simple" id="fxSimple" hidden>
+          <p class="muted small fx-simple-hint">Links eine <b>Vorlage</b> antippen, dann mit den vier Reglern anpassen oder <b>Variieren</b> drücken.
+            Die Vorschau rechts zeigt sofort, wie es aussieht. Gefällt es dir, „Als neuen Effekt speichern“. Die Vorlage selbst bleibt, wie sie ist.</p>
+          <div class="fx-simple-grid">
+            <label class="simple-knob"><span class="simple-title"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#palette"></use></svg>Farben <output id="fxSimpleHueOut"></output></span>
+              <input type="range" id="fxSimpleHue" min="-180" max="180" step="1" value="0" aria-describedby="fxSimpleHueHint">
+              <span class="muted small" id="fxSimpleHueHint">Alle Farben im Farbkreis drehen</span></label>
+            <label class="simple-knob"><span class="simple-title"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#gauge"></use></svg>Tempo <output id="fxSimpleSpeedOut"></output></span>
+              <input type="range" id="fxSimpleSpeed" min="0" max="3" step="0.05" value="1">
+              <span class="muted small">langsamer ◂ ▸ schneller</span></label>
+            <label class="simple-knob"><span class="simple-title"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg>Helligkeit <output id="fxSimpleBrightOut"></output></span>
+              <input type="range" id="fxSimpleBright" min="0" max="1" step="0.01" value="1">
+              <span class="muted small">dunkler ◂ ▸ heller</span></label>
+            <label class="simple-knob"><span class="simple-title"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg>Musik-Reaktion <output id="fxSimpleMusicOut"></output></span>
+              <input type="range" id="fxSimpleMusic" min="0" max="2" step="0.05" value="1">
+              <span class="muted small" id="fxSimpleMusicHint">reagiert weniger ◂ ▸ mehr</span></label>
+          </div>
+          <div class="row wrap fx-simple-actions">
+            <button class="btn" id="fxSimpleVary"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#dices"></use></svg>Variieren</button>
+            <button class="btn" id="fxSimpleReset"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#undo-2"></use></svg>Zurück zur Vorlage</button>
+            <span class="spacer"></span>
+            <button class="btn primary" id="fxSimpleSave"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Als neuen Effekt speichern</button>
+          </div>
         </div>
 
         <div class="fx-edit">
