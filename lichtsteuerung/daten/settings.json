@@ -87,7 +87,7 @@
     "drop_hold_s": 8.0,
     "drop_hold_unit": "bars",
     "noise_floor_db": -60.0,
-    "level_mode": "auto",
+    "level_mode": "fixed",
     "bands": [
       {
         "lo_db": -45.0,
