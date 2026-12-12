@@ -105,6 +105,8 @@ export function initMidi() {
         }, true);
       } else if (el.dataset.evon !== undefined) {
         saveConfig((c) => { c.out.events[el.dataset.evon].on = el.checked; });
+      } else if (el.dataset.evwhen !== undefined) {
+        saveConfig((c) => { c.out.events[el.dataset.evwhen].when = el.value; });
       }
     });
   }
@@ -313,6 +315,9 @@ function renderOut() {
   $("#midiEvents").innerHTML = info.events.map((e) => `<div class="midi-row">
       <label class="check midi-fn"><input type="checkbox" data-evon="${e.key}" ${ev[e.key].on ? "checked" : ""}> ${esc(e.label)}</label>
       <label class="midi-note">Note <input type="number" min="0" max="127" data-note="${e.key}" value="${ev[e.key].note}"></label>
+      ${e.held ? `<span class="midi-when-none"></span>` : `<select class="midi-when" data-evwhen="${e.key}" aria-label="Wann senden" title="Nur senden, solange dieser Abschnitt läuft (Audio-Analyse)">${
+        Object.entries(info.conditions || { always: "immer" }).map(([k, l]) =>
+          `<option value="${k}" ${(ev[e.key].when || "always") === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`}
       ${sendBtn(e.key)}
     </div>`).join("");
   const sc = info.config.out.scenes;

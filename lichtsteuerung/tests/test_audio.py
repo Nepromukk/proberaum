@@ -726,3 +726,18 @@ def test_silence_after_song_despite_input_noise():
 def test_neurofunk_profile_reaches_200_bpm():
     from lichtsteuerung.bandprofiles import BUILTIN
     assert BUILTIN["neurofunk"]["audio"]["bpm_max"] >= 195
+
+
+@pytest.mark.parametrize("measure,expect", [("short", True), ("avg", False)])
+def test_breakdown_as_soon_as_sub_missing_one_beat(measure, expect):
+    """Jan: Breakdown, sobald der Sub 1 Beat lang fehlt. Mit dem kurzen Pegel zählt schon eine Lücke von
+    2 Beats, mit dem Durchschnitt über 1,5 s (bisher) nicht. Mindestdauer in 0,1-Schritten."""
+    t = np.arange(int(SR * 6)) / SR
+    sub = (0.5 * np.sin(2 * np.pi * 60 * t)).astype(np.float32)
+    gap = int(SR * 0.63)                        # 2 Beats bei 190 BPM
+    sig = np.concatenate([sub, np.zeros(gap, np.float32), sub[: SR * 2]])
+    s = AudioSettings(level_mode="fixed", breakdown_measure=measure, min_breakdown_s=1.0,
+                      min_breakdown_unit="beats", default_bpm=190, bpm_min=160, bpm_max=200)
+    assert AudioSettings(min_breakdown_s=0.3).min_breakdown_s == 0.3
+    a = analyze(sig, s)
+    assert any(e.kind == "breakdown" for e in a.events) is expect

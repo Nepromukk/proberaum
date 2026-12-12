@@ -230,8 +230,11 @@ class AudioSettings(_Model):
     level_release_ms: float = Field(default=150.0, ge=0, le=5000)
     # Breakdown: Bass fällt unter diesen Anteil des üblichen Pegels, mindestens so lange
     breakdown_ratio: float = Field(default=0.35, gt=0, lt=1)
-    min_breakdown_s: float = Field(default=4.0, ge=0.5, le=60)
+    min_breakdown_s: float = Field(default=4.0, ge=0.1, le=60)
     min_breakdown_unit: TimeUnit = "s"   # Sekunden, Beats oder Takte
+    # Wie „Bass weg“ gemessen wird: "short" = kurzer Pegel, die ganze Mindestdauer ohne einen Ausschlag darüber
+    # (Breakdown, sobald der Sub z. B. 1 Beat fehlt), "avg" = Durchschnitt der letzten 1,5 s (träger, bis 0.23)
+    breakdown_measure: Literal["short", "avg"] = "short"
     # Drop: Bass springt nach einem Breakdown wieder über diesen Anteil
     drop_ratio: float = Field(default=0.6, gt=0, le=2)
     drop_hold_s: float = Field(default=8.0, ge=0, le=120)
