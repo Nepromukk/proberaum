@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – MIDI-Seite: Controller als Bild · v0.11.0
+
+### MIDI
+- **Controller als Bild:** Oben im Tab MIDI siehst du alle zugeordneten Tasten als Pads und alle Regler als Fader. Was du am Controller drückst, leuchtet dort auf, Fader zeigen ihren Wert. Antippen lernt eine Taste neu, Funktionen ohne Taste stehen darunter. Die bisherige Liste bleibt.
+
 ## 12. Dezember 2026 – Geräte-Seite: kompakte Statustabelle · v0.10.0
 
 ### Geräte

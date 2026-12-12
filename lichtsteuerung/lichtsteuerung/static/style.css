@@ -1079,3 +1079,25 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
   .dv-table .dv-strip { width: auto; }
   .dv-table tr.segment .dv-name { padding-left: 14px; }
 }
+
+/* ---------- MIDI (Konzept Schritt 4): Controller als Bild ---------- */
+.midi-layout .midi-pic-card { grid-column: 1 / -1; }
+.midi-pic { display: grid; gap: var(--s3); padding: var(--s3); background: #08090b; border: 1px solid var(--line); }
+.midi-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.midi-pad { position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 1.15; padding: 8px; text-align: left;
+  background: var(--card-2); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; transition: background .25s, box-shadow .25s; }
+.midi-pad span, .midi-fader > .mono { position: absolute; top: 5px; left: 7px; font-size: 10px; color: var(--muted); }
+.midi-pad b, .midi-fader b { font-size: 12px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.midi-pad.hit { background: color-mix(in srgb, var(--accent) 55%, var(--card-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent); transition: none; }
+.midi-pad.learning, .midi-fader.learning { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.midi-faders { display: flex; flex-wrap: wrap; gap: 10px; }
+.midi-fader { position: relative; display: grid; grid-template-rows: 120px auto; gap: 4px; width: 84px; padding: 18px 6px 6px; background: var(--card-2);
+  border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+.midi-fader-track { position: relative; width: 14px; margin: 0 auto; background: #000; border: 1px solid var(--line); }
+.midi-fader-track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); transition: height .08s; }
+.midi-fader.hit { box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
+.midi-open { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (min-width: 900px) {
+  .midi-pic:has(.midi-pads):has(.midi-faders) { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .midi-pic > .midi-open, .midi-pic > p { grid-column: 1 / -1; }
+}

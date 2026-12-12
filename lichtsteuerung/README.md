@@ -405,7 +405,10 @@ Abgleich zwischen Zuhause und Proberaum: Hochladen passiert beim Beenden. Den St
 
 ## MIDI
 
+
 Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, beide optional:
+
+**Controller als Bild:** Oben im Tab MIDI steht dein Controller als Bild: jede zugeordnete Taste als Pad (Nummer und Funktion), jeder Regler als Fader mit seinem letzten Wert. Was du am Controller drückst, leuchtet dort auf, so siehst du sofort, ob die richtige Taste ankommt. Pad oder Fader antippen lernt die Zuordnung neu, Funktionen ohne Taste stehen darunter. Die Liste „Steuern per Controller“ bleibt wie gehabt.
 
 **Controller steuert die Lichtsteuerung** (jeder Controller mit Pads oder Reglern)
 1. Controller anstecken, „Neu suchen“, unter „Controller (Eingang)“ auswählen
