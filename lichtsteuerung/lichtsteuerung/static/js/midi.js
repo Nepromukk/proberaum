@@ -6,6 +6,8 @@ let info = null;          // GET /api/midi
 let active = false;
 let poll = null;
 let stale = true;
+const ccVal = new Map();   // zuletzt gesehener Wert pro Regler (Kanal:Nummer), für die Balken im Bild
+let lastSeen = "";         // letzte Meldung, damit ein Druck nur einmal aufleuchtet
 
 export function initMidi() {
   on("tab", (name) => {
@@ -29,6 +31,15 @@ export function initMidi() {
   $("#midiClock").addEventListener("change", (e) => saveConfig((c) => { c.out.clock = e.target.checked; }));
   $("#midiScenesOn").addEventListener("change", (e) => saveConfig((c) => { c.out.scenes_on = e.target.checked; }));
 
+  $("#midiPic").addEventListener("click", async (e) => {
+    const t = e.target.closest("[data-pic]");
+    if (!t || !info.status.input_open) return;
+    const id = t.dataset.pic;
+    const stop = info.status.learning === id;
+    info.status = (await api("POST", "/api/midi/learn", { id: stop ? null : id })).status;
+    renderBindings();
+    renderPic();
+  });
   $("#midiBindings").addEventListener("click", async (e) => {
     const learn = e.target.closest("[data-learn]");
     const del = e.target.closest("[data-del]");
@@ -81,9 +92,10 @@ async function pollStatus() {
   const learned = r.status.learned && (!before.learned || before.learned.id !== r.status.learned.id
     || JSON.stringify(before.learned.msg) !== JSON.stringify(r.status.learned.msg));
   if (learned) { await load(); toast("Gelernt: " + describe(r.status.learned.msg)); return; }
-  if (before.learning !== r.status.learning) renderBindings();
+  if (before.learning !== r.status.learning) { renderBindings(); renderPic(); }
   if (portsChanged) renderPorts();
   renderStatus();
+  flashPic(r.status.last_in);
 }
 
 function describe(m) {
@@ -103,7 +115,56 @@ function render() {
   $("#midiScenesOn").checked = info.config.out.scenes_on;
   renderAddSelect();
   renderBindings();
+  renderPic();
   renderOut();
+}
+
+// ---------- Controller als Bild ----------
+// Ohne festes Modell: Tasten (Noten) als Pads im Raster nach Notennummer, Regler (CC) als Fader daneben.
+// Was ankommt, leuchtet auf; Regler zeigen ihren letzten Wert.
+
+const msgKey = (m) => `${m.type === "note" ? "n" : "c"}:${m.channel}:${m.number}`;
+
+function renderPic() {
+  const box = $("#midiPic");
+  if (!box || !info) return;
+  const list = info.config.bindings;
+  const learning = info.status.learning;
+  const pads = list.filter((b) => b.msg && b.msg.type === "note").sort((a, b) => a.msg.channel - b.msg.channel || a.msg.number - b.msg.number);
+  const faders = list.filter((b) => b.msg && b.msg.type === "cc").sort((a, b) => a.msg.channel - b.msg.channel || a.msg.number - b.msg.number);
+  const open = list.filter((b) => !b.msg);
+  const tile = (b) => `<button type="button" class="midi-pad ${learning === b.id ? "learning" : ""}" data-pic="${esc(b.id)}" data-k="${msgKey(b.msg)}"
+      title="${esc(fnLabel(b))}: ${esc(describe(b.msg))}. Antippen = neu lernen"><span class="mono">${b.msg.number}</span><b>${esc(fnLabel(b))}</b></button>`;
+  const fader = (b) => {
+    const v = ccVal.get(msgKey(b.msg));
+    return `<button type="button" class="midi-fader ${learning === b.id ? "learning" : ""}" data-pic="${esc(b.id)}" data-k="${msgKey(b.msg)}"
+      title="${esc(fnLabel(b))}: ${esc(describe(b.msg))}. Antippen = neu lernen"><span class="midi-fader-track"><i style="height:${v === undefined ? 0 : Math.round(v / 127 * 100)}%"></i></span>
+      <span class="mono">CC ${b.msg.number}</span><b>${esc(fnLabel(b))}</b></button>`;
+  };
+  box.innerHTML = !list.length ? `<p class="muted small">Noch keine Zuordnungen. Unten unter „Steuern per Controller“ eine Funktion wählen und „Zuordnen“.</p>` : `
+    ${pads.length ? `<div class="midi-pads">${pads.map(tile).join("")}</div>` : ""}
+    ${faders.length ? `<div class="midi-faders">${faders.map(fader).join("")}</div>` : ""}
+    ${open.length ? `<div class="midi-open"><span class="muted small">Noch ohne Taste:</span> ${open.map((b) =>
+      `<button type="button" class="btn small ${learning === b.id ? "primary" : ""}" data-pic="${esc(b.id)}" title="Antippen, dann am Controller drücken">${esc(fnLabel(b))}</button>`).join("")}</div>` : ""}
+    ${info.status.input_open ? "" : `<p class="muted small">Kein Controller verbunden: oben unter „Anschlüsse“ wählen, dann leuchtet hier mit, was du drückst.</p>`}`;
+}
+
+function flashPic(l) {
+  if (!l) return;
+  const sig = JSON.stringify(l);
+  if (sig === lastSeen) return;
+  lastSeen = sig;
+  const key = `${l.type === "note" ? "n" : "c"}:${l.channel}:${l.number}`;
+  if (l.type !== "note") {
+    ccVal.set(key, l.value);
+    const bar = $(`#midiPic .midi-fader[data-k="${key}"] i`);
+    if (bar) bar.style.height = `${Math.round(l.value / 127 * 100)}%`;
+  }
+  const el = $(`#midiPic [data-k="${key}"]`);
+  if (!el) return;
+  el.classList.toggle("hit", l.type !== "note" || l.on);
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("hit"), l.type === "note" && l.on ? 600 : 250);
 }
 
 function renderPorts() {
@@ -219,6 +280,7 @@ async function putConfig() {
     info.config = (await api("PUT", "/api/midi", info.config)).config;
   } catch (e) { toast(e.message, true); await load(); return; }
   renderBindings();
+  renderPic();
   renderOut();
 }
 const putLater = debounce(putConfig, 300);

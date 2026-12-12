@@ -424,6 +424,8 @@ Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, bei
   - Danach im Tab MIDI „Neu suchen“, den Anschluss als Ausgang wählen. Das Zielprogramm wählt denselben Anschluss als Eingang
 - MilkDrop3 selbst kann kein MIDI empfangen. Die Ableger Milkwave und MDropDX12 haben MIDI-Learn
 
+**Controller als Bild:** Oben im Tab MIDI steht dein Controller als Bild: jede zugeordnete Taste als Pad (Nummer und Funktion), jeder Regler als Fader mit seinem letzten Wert. Was du am Controller drückst, leuchtet dort auf, so siehst du sofort, ob die richtige Taste ankommt. Pad oder Fader antippen lernt die Zuordnung neu, Funktionen ohne Taste stehen darunter. Die Liste „Steuern per Controller“ bleibt wie gehabt.
+
 Die Auswahl der Anschlüsse gilt nur für diesen Rechner (`local-settings.json`). Zuordnungen und Noten stehen in `daten/midi.json` und wandern über GitHub mit. Nötig sind die Pakete `mido` und `python-rtmidi` (stehen in `requirements.txt`, `update-windows.bat` installiert sie).
 
 ## Ohne Hardware testen
