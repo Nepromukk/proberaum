@@ -953,3 +953,40 @@ dialog { max-height: 92dvh; overflow: auto; }
 /* Versionsnummer neben dem Titel */
 .app-version { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
 .news-version { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+/* ---------- Szenen (Konzept Schritt 3): Kacheln links, Editor daneben, Raum + Pads rechts ---------- */
+.scn-split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.scn-split > .card { margin: 0; }
+.scn-lib { position: sticky; top: calc(var(--topbar-h, 96px) + var(--s2)); max-height: calc(100vh - var(--topbar-h, 96px) - var(--s3)); overflow: auto; }
+.scn-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s2); }
+.scn-tile { position: relative; display: grid; }
+.scn-tile .scene-btn { min-height: 84px; padding-right: 40px; }
+.scn-tile.editing .scene-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scn-edit-btn { position: absolute; top: 6px; right: 6px; min-width: 32px; min-height: 32px; }
+.scn-hint { margin: 0 0 var(--s2); }
+.scn-lib-tools { margin-top: var(--s3); }
+.scn-lib-tools select { flex: 1 1 100%; }
+.scn-edit.dirty { border-color: var(--warn); }
+.scn-bar { position: sticky; top: var(--topbar-h, 96px); z-index: 5; background: var(--card); gap: var(--s2); }
+.scn-bar h2 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scn-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 36%); gap: var(--s3); align-items: start; }
+.scn-side { position: sticky; top: calc(var(--topbar-h, 96px) + 56px); display: grid; gap: var(--s2); }
+.scn-side .room-canvas.small { height: clamp(200px, 34vh, 380px); }
+.scn-side-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+.scn-side h3 { margin: var(--s2) 0 0; }
+.scn-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.scn-pad { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 4px;
+  background: var(--card-2); border: 1px dashed var(--line); color: var(--muted); cursor: pointer; font: inherit; text-align: center; }
+.scn-pad span { position: absolute; top: 3px; left: 5px; font-size: 10px; }
+.scn-pad.on { border-style: solid; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--text); }
+.scn-pad b { font-size: 12px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.scn-pad small { font-size: 10px; color: var(--muted); }
+.scn-pad:hover { border-color: var(--accent); }
+.scn-empty { padding: var(--s4) 0; }
+.pad-row.flash { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color .6s; }
+@media (max-width: 1180px) { .scn-work { grid-template-columns: minmax(0, 1fr); } .scn-side { position: static; order: -1; } }
+@media (max-width: 1000px) {
+  .scn-split { grid-template-columns: minmax(0, 1fr); }
+  .scn-lib { position: static; max-height: none; }
+  .scn-bar { top: var(--topbar-h, 96px); }
+}

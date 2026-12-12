@@ -10,6 +10,14 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Szenen-Seite: Kacheln, Editor daneben, Raumvorschau · v0.7.0
+
+### Szenen
+- **Neuer Aufbau:** Links die Szenen als Kacheln, daneben der Editor. Kachel antippen schaltet die Szene wie bisher live, der Stift auf der Kachel öffnet sie zum Bearbeiten.
+- **Raumvorschau:** Neben dem Editor zeigt der Raum die geöffnete Szene, auch ungespeichert, ohne dass etwas live geht. Jede Änderung siehst du sofort.
+- **Effekt-Pads auf einen Blick:** Die 8 Pad-Plätze stehen als Raster unter der Vorschau. Freien Platz antippen legt dort ein Pad an (Platz = MIDI-Nummer), belegten antippen springt zu seinen Einstellungen.
+- **„geändert“:** Ungespeicherte Änderungen zeigt die Leiste in Bernstein, Speichern und Ausprobieren stehen fest oben. Vor dem Wechsel zu einer anderen Szene fragt das Programm, ob Änderungen verworfen werden sollen.
+
 ## 12. Dezember 2026 – Playlists: mehrere Effekte an einer Stelle · v0.6.0
 
 ### Playlists

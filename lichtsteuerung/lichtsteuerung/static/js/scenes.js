@@ -1,6 +1,7 @@
 // Tab „Szenen": Szenen als große Knöpfe (mit Überblendung aktivieren) und Szenen-Editor.
 
-import { $, action, api, effectOptions, esc, icon, on, store, targetLabel, targetOptions, toast, unitSelect, unitShort } from "./core.js";
+import { $, $$, action, api, debounce, effectOptions, esc, icon, on, previewOn, store, targetLabel, targetOptions, toast, unitSelect, unitShort } from "./core.js";
+import { RoomView } from "./room.js";
 
 let scenes = [];
 let effects = [];
@@ -8,9 +9,36 @@ let effectFolders = null;
 const PAD_MODES = { hold: "Halten", toggle: "Umschalten", set: "Setzen" };
 let cur = null;   // {id, scene}
 let live = { active: null, modified: false };
+let active = false;
+let room = null;
+let savedJson = "";   // gespeicherter Stand der offenen Szene (für „geändert“)
 
 export function initScenes() {
-  on("tab", (name) => { if (name === "szenen") refresh(); });
+  room = new RoomView($("#scnRoom"), { mode: "3d", source: "live" });
+  $$("[data-scnview]").forEach((b) => b.addEventListener("click", () => {
+    room.setMode(b.dataset.scnview);
+    $$("[data-scnview]").forEach((x) => x.classList.toggle("active", x === b));
+  }));
+  on("tab", (name) => {
+    active = name === "szenen";
+    if (active) { refresh(); room.resize(); pushPreview(); }
+    else api("POST", "/api/scenes/preview", { scene: null }).catch(() => {});
+  });
+  on("preview", () => pushPreview());
+  $("#scnPads").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pad-slot]");
+    if (!b || !cur) return;
+    const i = +b.dataset.padSlot;
+    const s = cur.scene;
+    s.pads = s.pads || [];
+    if (!s.pads[i]) {   // freier Platz: Pad genau hier anlegen (MIDI-Nummer = Platz)
+      while (s.pads.length < i) s.pads.push(null);
+      s.pads[i] = { effect: effects[0] ? effects[0].id : "aus", mode: "hold" };
+      renderEditor();
+    }
+    const row = $(`#sceneEditor [data-pad-row="${i}"]`);
+    if (row) { row.scrollIntoView({ behavior: "smooth", block: "center" }); row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 900); }
+  });
   on("ws:scenes", refresh);
   on("effects-changed", refresh);
   on("live", (l) => {
@@ -20,6 +48,12 @@ export function initScenes() {
     if (changed) renderButtons();
   });
   $("#sceneButtons").addEventListener("click", (e) => {
+    const ed = e.target.closest("[data-scene-edit]");
+    if (ed) {
+      const sc = scenes.find((x) => x.id === ed.dataset.sceneEdit);
+      if (sc && confirmLeave()) edit(sc.id, structuredClone(sc));
+      return;
+    }
     const b = e.target.closest("[data-scene]");
     if (!b) return;
     const fade = $("#sceneFadeOverride").value;
@@ -29,11 +63,13 @@ export function initScenes() {
     const id = e.target.value;
     if (id === "") return;
     const s = scenes.find((x) => x.id === id);
-    if (s) edit(s.id, structuredClone(s));
+    if (s && confirmLeave()) edit(s.id, structuredClone(s));
+    else e.target.value = cur && cur.id ? cur.id : "";
   });
-  $("#sceneNew").addEventListener("click", () => edit(null, { name: "Neue Szene", description: "", fade_s: 2, color: "#ff7a30", faders: [], pads: [], entries: [{ target: "*", effect: effects[0] ? effects[0].id : "aus" }] }));
+  $("#sceneNew").addEventListener("click", () => confirmLeave() && edit(null, { name: "Neue Szene", description: "", fade_s: 2, color: "#ff7a30", faders: [], pads: [], entries: [{ target: "*", effect: effects[0] ? effects[0].id : "aus" }] }));
   $("#sceneCapture").addEventListener("click", async () => {
     try {
+      if (!confirmLeave()) return;
       const r = await api("POST", "/api/scenes/capture", {});
       edit(null, { description: "", color: "#ff7a30", faders: [], ...r.scene });
       if (r.warnings.length) toast(r.warnings.join(" · "), true);
@@ -51,29 +87,86 @@ async function refresh() {
     renderButtons();
     $("#sceneEditList").innerHTML = `<option value="">Szene zum Bearbeiten wählen …</option>` +
       scenes.map((x) => `<option value="${esc(x.id)}" ${cur && cur.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("");
-    if (cur) renderEditor();
+    renderEditor();
   } catch (err) { toast(err.message, true); }
 }
 
 function renderButtons() {
   $("#sceneButtons").innerHTML = scenes.map((s) => `
+    <div class="scn-tile ${cur && cur.id === s.id ? "editing" : ""}">
     <button class="scene-btn ${s.id === live.active ? "active" : ""}" data-scene="${esc(s.id)}" style="--c:${esc(s.color)}" title="${esc(s.description)}" aria-pressed="${s.id === live.active}">
       ${s.id === live.active ? icon("check", "check-mark") : ""}
       <span class="scene-name">${esc(s.name)}</span>
       <span class="scene-sub">${s.entries.length} Zuweisung${s.entries.length === 1 ? "" : "en"}${(s.pads || []).filter(Boolean).length ? ` · ${(s.pads || []).filter(Boolean).length} Pads` : ""} · ${s.fade_s} ${unitShort(s.fade_unit)}</span>
       ${s.id === live.active && live.modified ? '<span class="badge warn">geändert</span>' : ""}
-    </button>`).join("") || `<p class="muted">Noch keine Szenen.</p>`;
+    </button>
+    <button class="btn small icon scn-edit-btn" data-scene-edit="${esc(s.id)}" title="„${esc(s.name)}“ bearbeiten" aria-label="${esc(s.name)} bearbeiten">${icon("pencil")}</button>
+    </div>`).join("") || `<p class="muted">Noch keine Szenen.</p>`;
+}
+
+const isDirty = () => !!cur && JSON.stringify(cur.scene) !== savedJson;
+
+function confirmLeave() {
+  return !isDirty() || confirm(`Änderungen an „${cur.scene.name}“ verwerfen?`);
 }
 
 function edit(id, scene) {
   cur = { id, scene };
+  savedJson = id ? JSON.stringify(scene) : "";
   renderEditor();
+  renderButtons();
+  if (window.matchMedia("(max-width: 1000px)").matches) $(".scn-edit").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+function markDirty() {
+  $("#sceneDirty").hidden = !isDirty();
+  $(".scn-edit").classList.toggle("dirty", isDirty());
+  pushPreview();
+}
+
+// Szene im Raum zeigen, ohne sie live zu schalten (Entwurf, wie im Effekt-Editor)
+const pushPreview = debounce(async () => {
+  if (!active) return;
+  const show = !!cur && previewOn();
+  room.setSource(show ? "draft" : "live");
+  $("#scnRoomNote").textContent = show ? "Vorschau: diese Szene (nicht live)" : "Vorschau: live";
+  try {
+    const r = await api("POST", "/api/scenes/preview", { scene: show ? cur.scene : null });
+    if (r.warnings && r.warnings.length) $("#scnRoomNote").textContent += ` · ${r.warnings.join(" · ")}`;
+  } catch (e) { $("#scnRoomNote").textContent = e.message; }
+}, 120);
+
+function renderPadGrid() {
+  const box = $("#scnPads");
+  if (!cur) { box.innerHTML = `<p class="muted small">Erst eine Szene öffnen.</p>`; return; }
+  const pads = cur.scene.pads || [];
+  const name = (pd) => pd.name || (effects.find((x) => x.id === pd.effect) || {}).name || pd.effect;
+  box.innerHTML = [...Array(8).keys()].map((i) => {
+    const pd = pads[i];
+    return pd
+      ? `<button class="scn-pad on" data-pad-slot="${i}" title="Pad ${i + 1}: ${esc(name(pd))} (${PAD_MODES[pd.mode] || pd.mode}). Antippen = bearbeiten"><span class="mono">${i + 1}</span><b>${esc(name(pd))}</b><small>${PAD_MODES[pd.mode] || pd.mode}</small></button>`
+      : `<button class="scn-pad" data-pad-slot="${i}" title="Platz ${i + 1} frei: antippen = Effekt-Pad anlegen"><span class="mono">${i + 1}</span>${icon("plus")}</button>`;
+  }).join("");
+}
+const renderPadGridSoon = debounce(renderPadGrid, 150);
 
 function renderEditor() {
   const box = $("#sceneEditor");
-  if (!cur) { box.innerHTML = ""; return; }
+  renderPadGrid();
+  if (!cur) {
+    box.innerHTML = `<p class="muted scn-empty">Links eine Szene mit dem Stift öffnen, „Neu“ oder „Aus aktuellen Zuweisungen“.</p>`;
+    $("#sceneBarBtns").innerHTML = "";
+    $("#sceneEditTitle").textContent = "Szene bearbeiten";
+    markDirty();
+    return;
+  }
   const s = cur.scene;
+  const title = () => { $("#sceneEditTitle").textContent = cur.id ? s.name || "Szene" : `${s.name || "Szene"} (neu)`; };
+  title();
+  $("#sceneBarBtns").innerHTML = `
+      ${cur.id ? '<button class="btn small danger" id="sceneDelete">Löschen</button>' : ""}
+      <button class="btn small" id="sceneTry" title="Live schalten ohne zu speichern (ohne Überblendung)">Ausprobieren</button>
+      <button class="btn small primary" id="sceneSave">Speichern</button>`;
   const effOpts = (sel) => effectOptions(effects, effectFolders, sel)
     + (effects.some((e) => e.id === sel) ? "" : `<option value="${esc(sel)}" selected>${esc(sel)} (fehlt!)</option>`);
   const used = new Set(s.entries.flatMap((e) => (effects.find((x) => x.id === e.effect) || {}).faders || []));
@@ -122,7 +215,7 @@ function renderEditor() {
     <div class="scene-pads">
       <h3 class="small muted">Effekt-Pads in der Live-Ansicht</h3>
       ${(s.pads || []).map((pd, i) => pd ? `
-        <div class="entry-row pad-row">
+        <div class="entry-row pad-row" data-pad-row="${i}">
           <span class="pad-slot" title="Platz ${i + 1}, per MIDI auf „Effekt-Pad ${i + 1}“">${i + 1}</span>
           <select data-pad-effect="${i}" aria-label="Effekt">${effOpts(pd.effect)}</select>
           ${presetSelect(pd, i, "data-pad-preset")}
@@ -135,11 +228,9 @@ function renderEditor() {
         <b>Halten</b>: solange gedrückt. <b>Umschalten</b>: an bis zum nächsten Tippen. <b>Setzen</b>: bleibt bis zum nächsten Pad oder Szenenwechsel.
         Per MIDI auf Platz 1–8 (Tab MIDI → „Effekt-Pad 1“ …).</p>
     </div>
-    <div class="row end">
-      ${cur.id ? '<button class="btn small danger" id="sceneDelete">Löschen</button>' : ""}
-      <button class="btn small" id="sceneTry">Ausprobieren</button>
-      <button class="btn small primary" id="sceneSave">Speichern</button>
-    </div>`;
+`;
+  box.oninput = box.onchange = () => { markDirty(); renderPadGridSoon(); title(); };
+  markDirty();
   box.querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", () => {
     const k = el.dataset.f;
     s[k] = k === "fade_s" ? parseFloat(el.value) || 0 : el.value;
@@ -217,6 +308,7 @@ async function save() {
     const r = cur.id ? await api("PUT", `/api/scenes/${encodeURIComponent(cur.id)}`, { scene: cur.scene })
       : await api("POST", "/api/scenes", { scene: cur.scene });
     cur = { id: r.id, scene: r.scene };
+    savedJson = JSON.stringify(r.scene);
     toast(`Szene „${r.scene.name}" gespeichert`);
     refresh();
   } catch (e) { toast(e.message, true); }

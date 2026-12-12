@@ -865,6 +865,29 @@ class Core:
         self.engine.set_draft(target or "*", effect if render else None)
         return warnings + self.unknown_sources(effect)
 
+    def preview_scene(self, data: dict[str, Any] | None) -> list[str]:
+        """Entwurf einer Szene im Raum zeigen (Szenen-Editor), ohne sie zu speichern oder live zu schalten."""
+        if data is None:
+            self.engine.set_draft_map(None)
+            return []
+        entries = data.get("entries") if isinstance(data, dict) else None
+        if not isinstance(entries, list):
+            raise ConfigError("Szene ohne Zuweisungen")
+        effects: dict[str, Effect] = {}
+        warnings: list[str] = []
+        for e in entries[:64]:
+            if not isinstance(e, dict) or not isinstance(e.get("effect"), str):
+                continue
+            target = str(e.get("target") or "*")
+            try:
+                effects[target] = self.effect_variant(e["effect"], e.get("preset") or None)
+            except EffectNotFound:
+                warnings.append(f"Effekt '{e['effect']}' für {target} fehlt")
+            except (ConfigError, NotFound) as err:
+                warnings.append(f"{target}: {err}")
+        self.engine.set_draft_map(effects)
+        return warnings
+
     def effect_prompt(self, wish: str, current: dict[str, Any] | None) -> str:
         cur = self.parse_effect(current, lenient=True)[0] if current else None
         examples = [self.effects.get(k) for k in ("glut-drop-blitz", "kristallfunkeln", "beat-lauflicht")
