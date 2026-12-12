@@ -89,9 +89,9 @@
     "quiet_phase_s": 1.0,
     "quiet_phase_unit": "beats",
     "drop_ratio": 0.6,
-    "drop_hold_s": 2.0,
+    "drop_hold_s": 1.0,
     "drop_hold_unit": "beats",
-    "noise_floor_db": -40.0,
+    "noise_floor_db": -36.0,
     "level_mode": "fixed",
     "bands": [
       {
@@ -143,7 +143,8 @@
       "sub"
     ],
     "buildup_bands": [
-      "bass"
+      "bass",
+      "snare"
     ],
     "synth_bands": [
       "bass",
