@@ -49,7 +49,10 @@ class SimDevice:
         self.cfg = {
             "id": {"mdns": name, "name": self.wled_name},
             "wifi": {"sleep": True},
-            "hw": {"led": {"ins": [{"start": 0, "len": pixels, "pin": [2], "type": 22}]}},
+            "hw": {"led": {"total": pixels, "maxpwr": maxpwr_ma, "ledma": 55,
+                           "ins": [{"start": 0, "len": pixels, "pin": [2], "order": 0, "type": 22}]}},
+            "light": {"scale-bri": 100, "gc": {"bri": 1.0, "col": 2.8}, "tr": {"dur": 7}},
+            "nw": {"ins": [{"ssid": "Licht", "ip": [0, 0, 0, 0]}]},
             "def": {"ps": 0, "on": True, "bri": 128},
             "if": {"live": {"en": True, "mso": False, "port": 5568, "mc": False, "timeout": 25,
                             "maxbri": False, "no-gc": True, "offset": 0}},

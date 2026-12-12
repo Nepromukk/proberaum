@@ -339,6 +339,43 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             raise ConfigError("'reboot' muss true, false oder leer sein")
         return jsonify(core.setup_apply(dev_id, keys, reboot))
 
+    @app.get("/api/devices/<dev_id>/wled")
+    def api_wled_config(dev_id: str):
+        return jsonify(core.wled_config(dev_id))
+
+    @app.put("/api/devices/<dev_id>/wled")
+    def api_wled_config_write(dev_id: str):
+        b = body()
+        reboot = b.get("reboot")
+        if reboot is not None and not isinstance(reboot, bool):
+            raise ConfigError("'reboot' muss true, false oder leer sein")
+        if not isinstance(b.get("patch"), dict):
+            raise ConfigError("'patch' muss ein Objekt sein")
+        return jsonify(core.wled_config_write(dev_id, b["patch"], reboot))
+
+    @app.get("/api/devices/<dev_id>/wled/backup")
+    def api_wled_backup(dev_id: str):
+        data = core.wled_backup(dev_id)
+        resp = jsonify(data)
+        name = f"wled-{data['device']}-{data['saved'][:10]}.json"
+        resp.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+        return resp
+
+    @app.post("/api/devices/<dev_id>/wled/restore")
+    def api_wled_restore(dev_id: str):
+        b = body()
+        return jsonify(core.wled_restore(dev_id, b.get("backup"), bool(b.get("reboot", True))))
+
+    @app.post("/api/devices/<dev_id>/wled/copy")
+    def api_wled_copy(dev_id: str):
+        b = body()
+        targets, parts = b.get("targets"), b.get("parts")
+        if not (isinstance(targets, list) and all(isinstance(t, str) for t in targets) and targets):
+            raise ConfigError("'targets' muss eine Liste von Geräten sein")
+        if not (isinstance(parts, list) and all(isinstance(p, str) for p in parts) and parts):
+            raise ConfigError("'parts' muss eine Liste sein")
+        return jsonify(core.wled_copy(dev_id, targets, parts))
+
     @app.post("/api/devices/<dev_id>/reboot")
     def api_reboot(dev_id: str):
         core.reboot_device(dev_id)
