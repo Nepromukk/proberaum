@@ -311,11 +311,12 @@ class AudioSettings(_Model):
 class SetupSettings(_Model):
     """Geräte-Einrichtung (Phase 4): was das Programm auf Knopfdruck in WLED einstellt."""
 
-    realtime_timeout_s: float = Field(default=2.5, ge=0.5, le=60)  # danach zeigt WLED das Ausfall-Grundlicht
+    # So lange hält WLED ohne Daten das letzte Bild (z. B. beim Neustart oder Update), danach Ausfall-Grundlicht
+    realtime_timeout_s: float = Field(default=10.0, ge=0.5, le=60)
     fallback_preset: int = Field(default=250, ge=1, le=250)        # Preset-Platz auf dem Gerät
     fallback_color: str = Field(default="#ff5010", pattern=r"^#[0-9a-fA-F]{6}$")
     fallback_brightness: float = Field(default=0.15, ge=0.01, le=1)
-    fallback_effect: Literal["solid", "breathe"] = "solid"
+    fallback_effect: Literal["solid", "breathe", "off"] = "solid"   # off = dunkel statt Grundlicht
 
 
 class GitSettings(_Model):
