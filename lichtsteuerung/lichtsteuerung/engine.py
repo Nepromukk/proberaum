@@ -36,6 +36,11 @@ from .geometry import local_layout
 from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
 from .wintime import precise_timing
 
+
+STRIP_PIXELS = 48   # Breite der Mini-Vorschau pro Ebene
+STRIP_U = np.linspace(0.0, 1.0, STRIP_PIXELS, dtype=np.float32)
+STRIP_SEED = 2_147_483_000   # eigener Zustand (Feuer, Blitze), stört die Geräte nicht
+
 log = logging.getLogger(__name__)
 
 Resolver = Callable[[Device], "tuple[str, int] | None"]
@@ -104,6 +109,7 @@ class Engine:
         self._snapshot: dict[str, Any] = {}
         self._preview: dict[str, bytes] = {}
         self._draft_preview: dict[str, bytes] | None = None
+        self._draft_layers: list[bytes] | None = None   # Mini-Vorschau: Beitrag jeder Ebene des Entwurfs
         self._render_errors: set[str] = set()
         self._layout: dict[str, tuple[np.ndarray, int]] = {}
         self._rig = segments.Rig()
@@ -261,6 +267,11 @@ class Engine:
     def draft_preview(self) -> dict[str, bytes] | None:
         with self._snap_lock:
             return None if self._draft_preview is None else dict(self._draft_preview)
+
+    def draft_layers(self) -> list[bytes] | None:
+        """Pro Ebene des Entwurfs ein Streifen mit STRIP_PIXELS Pixeln (RGB, 8 Bit), sonst None."""
+        with self._snap_lock:
+            return None if self._draft_layers is None else list(self._draft_layers)
 
     def start(self) -> None:
         precise_timing()
@@ -591,8 +602,14 @@ class Engine:
 
         # Entwurf (Editor): wie live, aber ohne Master/Blackout und ohne Senden
         draft_frames = None
+        draft_layers = None
         if self._draft:
             target, c = self._draft
+            try:
+                draft_layers = [(np.clip(x, 0.0, 1.0) ** (1 / 2.2) * 255).astype(np.uint8).tobytes()
+                                for x in c.layer_strips(STRIP_U, STRIP_SEED)]
+            except Exception:
+                draft_layers = None
             draft_frames = {}
             for d in devices:
                 in_target = (target == "*" or target == d.id or self._rig.owner.get(d.id) == target
@@ -663,6 +680,7 @@ class Engine:
         with self._snap_lock:
             self._preview = preview
             self._draft_preview = draft_preview
+            self._draft_layers = draft_layers
 
     def _stats(self, t0: float, t1: float) -> None:
         self._frames += 1

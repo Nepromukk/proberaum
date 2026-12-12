@@ -110,6 +110,10 @@ class Hub:
                 if draft is not None:
                     self.broadcast({"t": "dframes", "d": {k: base64.b64encode(v).decode("ascii")
                                                           for k, v in draft.items()}}, frames=True)
+                layers = self.core.engine.draft_layers()
+                if layers is not None:
+                    self.broadcast({"t": "lframes", "d": [base64.b64encode(v).decode("ascii") for v in layers]},
+                                   frames=True)
             if self._clients:
                 now = time.monotonic()
                 if now - last_status >= self.STATUS_INTERVAL:
