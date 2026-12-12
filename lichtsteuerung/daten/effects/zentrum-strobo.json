@@ -1,0 +1,53 @@
+{
+  "name": "Zentrum-Strobo",
+  "description": "Violett-magentafarbene Streifen laufen von der Mitte nach außen und blitzen im Achteltakt. Auf der Snare schießen dünne pinke Streifen zur Mitte.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#06001c",
+        "#120030"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "direction": "center_out",
+      "colors": [
+        "#7a30ff",
+        "#c020d0",
+        "#3a1aff"
+      ],
+      "color": "x + t * 0.2",
+      "bright": "(fract(x * 3 - t) > 0.85) * (fract(beat * 2) < 0.3) * (0.45 + 0.55 * bass)",
+      "speed": 1.5
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "direction": "center_out",
+      "colors": [
+        "#e01880"
+      ],
+      "color": "0",
+      "bright": "(fract(x * 2 + t) > 0.92) * clamp((snare - 0.55) * 3)",
+      "speed": 1.0
+    }
+  ]
+}

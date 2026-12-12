@@ -1,0 +1,69 @@
+{
+  "name": "NF Aufbau Meteor",
+  "description": "Zwei Meteore in Violett und Cyan, die mit dem Build-up beschleunigen. Snare, Reese und Höhen steuern die Helligkeit.",
+  "tags": [
+    "Neurofunk",
+    "Aufbau",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "meteor",
+      "blend": "add",
+      "opacity": 0.6,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "attack": 0.3,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.4,
+          "attack": 0.003,
+          "release": 0.12
+        }
+      ],
+      "color": "#6040ff",
+      "size": 0.06,
+      "decay": 0.12
+    },
+    {
+      "generator": "meteor",
+      "blend": "add",
+      "opacity": 0.3,
+      "direction": "backward",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "color": "#20c0ff",
+      "size": 0.04,
+      "decay": 0.2,
+      "speed": 0.8
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "high",
+          "release": 0.2
+        }
+      ],
+      "color": "#3010a0",
+      "waves": 4.0,
+      "speed": 1.0,
+      "width": 0.2
+    }
+  ]
+}

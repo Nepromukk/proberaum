@@ -1,0 +1,36 @@
+{
+  "name": "Bassfeuer",
+  "description": "Klassisches Feuer, das sich auf jeden Bassschlag neu anfacht. Bei lauter Musik schlagen die Flammen höher.",
+  "tags": [
+    "Rock",
+    "Feuer",
+    "Fackel",
+    "Bass"
+  ],
+  "layers": [
+    {
+      "generator": "fire",
+      "mods": [
+        {
+          "param": "sparking",
+          "source": "bass"
+        },
+        {
+          "param": "cooling",
+          "source": "volume",
+          "amount": -0.3,
+          "attack": 0.5,
+          "release": 1.5
+        }
+      ],
+      "colors": [
+        "#000000",
+        "#6a1000",
+        "#ff6a00",
+        "#ffd080"
+      ],
+      "cooling": 0.6,
+      "sparking": 0.3
+    }
+  ]
+}

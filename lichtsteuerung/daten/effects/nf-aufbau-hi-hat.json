@@ -1,0 +1,43 @@
+{
+  "name": "NF Aufbau Hi-Hat",
+  "description": "Drei eisblaue Kometen, die mit den Hi-Hats aufleuchten und im Build-up immer schneller werden.",
+  "tags": [
+    "DnB",
+    "Build-up",
+    "blau"
+  ],
+  "layers": [
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "hihat",
+          "amount": 0.6,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 0.5
+        },
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.25,
+          "attack": 0.5,
+          "release": 0.5
+        }
+      ],
+      "color": "#7ab0ff",
+      "count": 3,
+      "length": 0.12,
+      "tail": 0.8,
+      "speed": 0.8
+    }
+  ]
+}

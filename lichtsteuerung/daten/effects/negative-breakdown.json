@@ -1,0 +1,70 @@
+{
+  "name": "Negative Breakdown",
+  "description": "Ruhig und tief: dunkles Blau-Lila atmet mit den Mitten. Die Reese-Stöße im Breakdown lassen Violett aus der Mitte aufglühen, aufkommende Hi-Hats setzen mehr kalte Funken.",
+  "tags": [
+    "Neurofunk",
+    "Breakdown",
+    "ruhig",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#020210",
+        "#0a0a2c",
+        "#140a3a"
+      ],
+      "speed": 0.03,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.35,
+          "attack": 0.1,
+          "release": 0.8
+        }
+      ],
+      "color": "#2414a8",
+      "waves": 0.0,
+      "speed": 0.12
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#5a2aff",
+        "#9a3aff"
+      ],
+      "color": "abs(x - 0.5)",
+      "bright": "clamp((bass - 0.45) * 2.5) * (1 - abs(x - 0.5) * 2)"
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "high",
+          "amount": 0.06,
+          "attack": 0.05,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#3a5cff",
+        "#8a50ff"
+      ],
+      "density": 0.02,
+      "speed": 0.5,
+      "sharpness": 4.0
+    }
+  ]
+}

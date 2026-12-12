@@ -1,0 +1,104 @@
+{
+  "name": "DnB Aufbau 2 (8 Takte)",
+  "description": "Build-up vor Drop 2, vollständiger Effekt: Breakdown-Blau, darüber ein blaues Theater-Lauflicht und violette Wellen zur Mitte, die über 8 Takte gleichmäßig schneller und heller werden. Snare-Treffer blitzen.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "blau",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#020210",
+        "#0a0a28",
+        "#140a38"
+      ],
+      "speed": 0.03,
+      "wrap": true
+    },
+    {
+      "generator": "theater",
+      "blend": "add",
+      "opacity": 0.1,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "lfo",
+          "amount": 0.4,
+          "attack": 0.0,
+          "release": 0.05,
+          "sync": "8",
+          "shape": "saw"
+        },
+        {
+          "param": "opacity",
+          "source": "lfo",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.05,
+          "sync": "8",
+          "shape": "saw"
+        }
+      ],
+      "color": "#4020ff",
+      "spacing": 4,
+      "speed": 3.0
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_in",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "lfo",
+          "amount": 0.4,
+          "attack": 0.0,
+          "release": 0.05,
+          "sync": "8",
+          "shape": "saw"
+        },
+        {
+          "param": "speed",
+          "source": "lfo",
+          "amount": 0.25,
+          "attack": 0.0,
+          "release": 0.05,
+          "sync": "8",
+          "shape": "saw"
+        }
+      ],
+      "color": "#9030ff",
+      "waves": 3.0,
+      "speed": 1.0,
+      "width": 0.3,
+      "softness": 0.5
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.5,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#6040ff"
+      ]
+    }
+  ]
+}

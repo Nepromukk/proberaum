@@ -1,0 +1,87 @@
+{
+  "name": "Splitter-Strobo",
+  "description": "Vier kurze Streifen in Blau und Violett springen im Achteltakt an zufällige Stellen, die Snare lässt magentafarbene Splitter dazukommen. Zwei langsame Indigo-Läufer halten Bewegung drin.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#06001c",
+        "#100030"
+      ]
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.35,
+      "color": "#3a1aff",
+      "count": 2,
+      "length": 0.2,
+      "tail": 0.8,
+      "speed": 0.4
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.7,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.3,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#2040ff",
+        "#7a30ff",
+        "#a030ff",
+        "#4a6cff"
+      ],
+      "speed": 8.0,
+      "duration": 0.04,
+      "count": 4,
+      "width": 0.04,
+      "blur": 0.2
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.8,
+          "attack": 0.0,
+          "release": 0.1
+        }
+      ],
+      "colors": [
+        "#d020c0",
+        "#9020ff"
+      ],
+      "speed": 4.0,
+      "duration": 0.05,
+      "count": 2,
+      "width": 0.07,
+      "blur": 0.4
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "NF Aufbau Sog",
+  "description": "Violett-magentafarbene Wellen ziehen sich zur Mitte zusammen. Die Mitten machen sie heller, der Build-up schneller.",
+  "tags": [
+    "DnB",
+    "Build-up",
+    "violett",
+    "magenta"
+  ],
+  "layers": [
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.15,
+      "direction": "center_in",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "attack": 0.02,
+          "release": 0.2
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 0.5
+        },
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.25,
+          "attack": 0.5,
+          "release": 0.5
+        }
+      ],
+      "color": "#c030ff",
+      "waves": 3.0,
+      "speed": 1.0,
+      "width": 0.3,
+      "softness": 0.5
+    }
+  ]
+}

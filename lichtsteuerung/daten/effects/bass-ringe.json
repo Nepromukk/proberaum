@@ -1,0 +1,36 @@
+{
+  "name": "Bass-Ringe",
+  "description": "Cyanfarbene Ringe laufen von der Mitte nach außen, jeder Bassschlag lässt sie aufleuchten.",
+  "tags": [
+    "Rap",
+    "Rock",
+    "Bass",
+    "cyan"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#100828"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.1,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.7,
+          "release": 0.4
+        }
+      ],
+      "color": "#20c0ff",
+      "waves": 2.0,
+      "width": 0.25,
+      "softness": 0.6
+    }
+  ]
+}

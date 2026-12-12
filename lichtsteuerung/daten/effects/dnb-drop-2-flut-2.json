@@ -1,0 +1,101 @@
+{
+  "name": "DnB Drop 2 Flut",
+  "description": "Zweite Hälfte von Drop 2: Eine blau-violette Flut glüht mit dem Sub und schlägt bei jeder Kick hoch, dazu Strobo-Streifen in Eisblau und Violett mit dem Reese. Jeder Snare-Treffer gibt einen hellen Fliederblitz.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#08002a",
+        "#1a0050"
+      ],
+      "speed": 0.1,
+      "wrap": true
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.5,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2030ff",
+        "#7010ff"
+      ],
+      "speed": 0.3,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.35,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.4,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#6080ff",
+        "#a030ff",
+        "#4020ff"
+      ],
+      "speed": 16.0,
+      "duration": 0.035,
+      "count": 4,
+      "width": 0.1,
+      "blur": 0.3
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.7,
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.7,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#d0c0ff"
+      ]
+    }
+  ]
+}

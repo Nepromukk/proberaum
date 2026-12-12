@@ -1,0 +1,56 @@
+{
+  "name": "NF Tiefsee",
+  "description": "Indigo-Wellen ziehen langsam über dunkles Blau, die Mitten heben sie an. Hi-Hats lassen vereinzelt eisblaue Funken aufglimmen.",
+  "tags": [
+    "DnB",
+    "Neurofunk",
+    "Grundstimmung",
+    "blau",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#06031c"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.6,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.4
+        }
+      ],
+      "color": "#3a14b0",
+      "waves": 1.5,
+      "speed": 0.2,
+      "min": 0.1
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "hihat",
+          "amount": 0.05,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#7aa8ff",
+        "#b080ff"
+      ],
+      "density": 0.01,
+      "speed": 0.6,
+      "sharpness": 4.0
+    }
+  ]
+}

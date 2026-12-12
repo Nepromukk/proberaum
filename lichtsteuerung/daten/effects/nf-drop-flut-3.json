@@ -1,0 +1,62 @@
+{
+  "name": "NF Drop Flut",
+  "description": "Ebenen für den Drop über dem Grundlicht: blau-violette Sub-Flut und Cyan-Violett-Streifen, die auf die Snare blitzen und nach dem Drop über 8 Beats auslaufen.",
+  "tags": [
+    "Neurofunk",
+    "Drop"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.9,
+          "attack": 0.005,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2030ff",
+        "#7010ff"
+      ],
+      "speed": 0.3,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 8.0,
+          "release_unit": "beats"
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.4,
+          "attack": 0.005,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#20c0ff",
+        "#a030ff"
+      ],
+      "speed": 8.0,
+      "duration": 0.04,
+      "count": 2,
+      "width": 0.15,
+      "blur": 0.4
+    }
+  ]
+}

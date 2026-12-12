@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "name": "Neurofunk – Trackaufbau",
+  "description": "Folgt dem klassischen DnB-Aufbau: Intro, Build-up, Drop 1 (2×16 Takte), Rollen, Breakdown, Build-up 2, Drop 2 (2×16 Takte), Rollen, Outro. Jeder Drop synchronisiert neu, dazwischen wird nach Takten gewechselt.",
+  "color": "#2a0a60",
+  "loop": true,
+  "entries": [
+    {
+      "name": "Intro A – Atmo (16 Takte)",
+      "effect": "dnb-intro-atmo",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 4.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-1",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "dnb-drop-1-farbstrobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "Intro B + Build-up 1 (bis Drop)",
+      "effect": "dnb-intro-groove",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 4.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-1",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "dnb-drop-1-farbstrobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "drop",
+      "advance_bars": 32
+    },
+    {
+      "name": "Drop 1 – erste 16 Takte",
+      "effect": "dnb-drop-1-farbstrobo",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "Drop 1 – zweite 16 Takte",
+      "effect": "dnb-drop-1-streifen",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "Rollen 1 / Switch-up (bis Breakdown)",
+      "effect": "dnb-rollen",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 1.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-1",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "dnb-drop-1-streifen",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "breakdown",
+      "advance_bars": 32
+    },
+    {
+      "name": "Breakdown + Build-up 2 (bis Drop)",
+      "effect": "dnb-breakdown",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-2",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "dnb-drop-2-rot",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "drop",
+      "advance_bars": 32
+    },
+    {
+      "name": "Drop 2 – erste 16 Takte",
+      "effect": "dnb-drop-2-rot",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "Drop 2 – zweite 16 Takte",
+      "effect": "dnb-drop-2-flut",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "Rollen 2 (16 Takte)",
+      "effect": "dnb-rollen",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 1.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "dnb-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-1",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "dnb-drop-2-flut",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "Outro (32 Takte)",
+      "effect": "dnb-intro-groove",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 8.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "buildup": {
+          "action": "layer",
+          "effect": "dnb-aufbau-1",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "switch",
+          "effect": "dnb-drop-1-farbstrobo",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        }
+      },
+      "advance": "bars",
+      "advance_bars": 32
+    }
+  ]
+}

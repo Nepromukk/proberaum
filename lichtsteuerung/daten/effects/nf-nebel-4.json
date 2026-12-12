@@ -1,0 +1,77 @@
+{
+  "name": "NF Nebel",
+  "description": "Wabernder dunkelblau-violetter Nebel. Der Reese lässt ihn etwas schneller fließen, die Lautstärke hebt eine blaue Welle an, Kicks setzen einen leisen Puls.",
+  "tags": [
+    "Neurofunk",
+    "Grundstimmung",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "mods": [
+        {
+          "param": "speed",
+          "source": "bass",
+          "amount": 0.05,
+          "attack": 1.0,
+          "release": 2.0
+        }
+      ],
+      "colors": [
+        "#02020c",
+        "#0a0a3a",
+        "#2a1070",
+        "#4a28a8"
+      ],
+      "scale": 3.0,
+      "speed": 0.25,
+      "flow": 0.15,
+      "contrast": 1.3
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.15,
+      "direction": "backward",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "volume",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 1.5
+        }
+      ],
+      "color": "#1a3ab0",
+      "waves": 1.5,
+      "speed": 0.15,
+      "width": 0.3
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.45,
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.45,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#20109a"
+      ]
+    }
+  ]
+}

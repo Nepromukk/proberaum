@@ -1,0 +1,92 @@
+{
+  "name": "NF Aufbau Lauf",
+  "description": "Zwei violette Läufer folgen den Mitten, ein eisblauer läuft gegenläufig mit dem Reese. Alle werden mit dem Build-up schneller. Jeder Snare-Treffer blitzt kurz auf, Snare-Rolls werden so sichtbar.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.3,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.25,
+          "attack": 0.5,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.4,
+          "attack": 0.02,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 0.5
+        }
+      ],
+      "color": "#5a30ff",
+      "count": 2,
+      "length": 0.18,
+      "tail": 0.8,
+      "speed": 0.4
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": -0.2,
+          "attack": 0.5,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "attack": 0.02,
+          "release": 0.25
+        }
+      ],
+      "color": "#6080ff",
+      "length": 0.1,
+      "tail": 0.6,
+      "speed": -0.6
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.5,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#5030ff"
+      ]
+    }
+  ]
+}

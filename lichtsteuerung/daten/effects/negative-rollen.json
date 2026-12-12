@@ -1,0 +1,88 @@
+{
+  "name": "Negative Rollen",
+  "description": "Grundlicht für Intro und rollende Parts: Dunkelblau-Lila zieht über die Röhren, blaue Wellen folgen dem Sub, violette laufen gegenläufig mit dem Reese. Schmale magenta-violette Streifen glimmen auf der Snare, Hi-Hats setzen blaue Funken.",
+  "tags": [
+    "Neurofunk",
+    "Rollen",
+    "Grundstimmung",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#04021a",
+        "#100838",
+        "#0a0c40",
+        "#1c0846"
+      ],
+      "repeat": 1.5,
+      "speed": 0.05,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.15,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.45
+        }
+      ],
+      "color": "#2040ff",
+      "waves": 2.5,
+      "speed": 0.4,
+      "width": 0.3
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.1,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "attack": 0.02
+        }
+      ],
+      "color": "#7a28e0",
+      "waves": 2.0,
+      "speed": -0.3,
+      "width": 0.3
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#c020d0",
+        "#7a30ff"
+      ],
+      "color": "x * 0.5 + t * 0.1",
+      "bright": "(fract(x * 3 + t) > 0.9) * clamp((snare - 0.5) * 2.5) * 0.8",
+      "speed": 0.6
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "hihat",
+          "amount": 0.08,
+          "attack": 0.02,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#4a6cff",
+        "#9a60ff"
+      ],
+      "density": 0.0,
+      "speed": 2.0,
+      "sharpness": 4.0
+    }
+  ]
+}

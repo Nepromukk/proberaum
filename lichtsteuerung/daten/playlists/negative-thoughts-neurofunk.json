@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "name": "Negative Thoughts – Neurofunk",
+  "description": "Auf den Song zugeschnitten: rollende Blau-Lila-Wellen in Intro und Strophen, Reese-Stöße im Breakdown, Snare-Läufer in Build-ups und Fills, farbige Streifen-Strobos im Drop.",
+  "color": "#3a1a9a",
+  "loop": false,
+  "genre": "neurofunk",
+  "detection": "bars",
+  "structure": [
+    {
+      "kind": "intro",
+      "bars": 8,
+      "on": true
+    },
+    {
+      "kind": "breakdown",
+      "bars": 6,
+      "on": true
+    },
+    {
+      "kind": "drop",
+      "bars": 4,
+      "on": true
+    },
+    {
+      "kind": "breakdown",
+      "bars": 2,
+      "on": true
+    },
+    {
+      "kind": "buildup",
+      "bars": 7,
+      "on": true
+    },
+    {
+      "kind": "drop",
+      "bars": 16,
+      "on": true
+    },
+    {
+      "kind": "strophe",
+      "bars": 19,
+      "on": true
+    },
+    {
+      "kind": "buildup",
+      "bars": 2,
+      "on": true
+    },
+    {
+      "kind": "strophe",
+      "bars": 30,
+      "on": true
+    },
+    {
+      "kind": "breakdown",
+      "bars": 24,
+      "on": true
+    },
+    {
+      "kind": "buildup",
+      "bars": 6,
+      "on": true
+    },
+    {
+      "kind": "drop",
+      "bars": 16,
+      "on": true
+    },
+    {
+      "kind": "strophe",
+      "bars": 18,
+      "on": true
+    },
+    {
+      "kind": "buildup",
+      "bars": 2,
+      "on": true
+    },
+    {
+      "kind": "strophe",
+      "bars": 30,
+      "on": true
+    },
+    {
+      "kind": "breakdown",
+      "bars": 17,
+      "on": true
+    }
+  ],
+  "origin": "ai",
+  "song": "YTSave.to_YouTube_Media_EwyZ9q6Vza8_Negative-Thoughts_009_vbr.mp3",
+  "tags": [
+    "Negative Thoughts",
+    "Neurofunk",
+    "175 BPM",
+    "dunkelblau",
+    "lila",
+    "Streifen-Strobo"
+  ],
+  "entries": [
+    {
+      "name": "Negative Thoughts",
+      "effect": "negative-rollen",
+      "target": "*",
+      "transition": {
+        "fade": 2.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {
+        "breakdown": {
+          "action": "switch",
+          "effect": "negative-breakdown",
+          "blend": "add",
+          "transition": {
+            "fade": 1.0,
+            "unit": "bars",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "buildup": {
+          "action": "layer",
+          "effect": "negative-aufbau",
+          "blend": "add",
+          "transition": {
+            "fade": 2.0,
+            "unit": "beats",
+            "drive": "mid",
+            "wait_level": 0.6,
+            "wait_max_bars": 4.0
+          }
+        },
+        "drop": {
+          "action": "layer",
+          "effect": "negative-drop",
+          "blend": "add",
+          "transition": {
+            "fade": 0.0,
+            "unit": "beats",
+            "wait_band": "sub",
+            "wait_level": 0.45,
+            "wait_max_bars": 1.0
+          }
+        }
+      },
+      "advance": "song",
+      "advance_bars": 32
+    }
+  ]
+}

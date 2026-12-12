@@ -1,0 +1,74 @@
+{
+  "name": "Reese-Riss",
+  "description": "Grundlicht für rollende Parts: dunkles Indigo, der Reese reißt violett-blaue Risse auf, jeder Beat setzt einen leisen Puls.",
+  "tags": [
+    "Neurofunk",
+    "Rollen",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#06001a",
+        "#140038",
+        "#08002a"
+      ],
+      "repeat": 1.5,
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "noise",
+      "blend": "add",
+      "opacity": 0.25,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.6,
+          "attack": 0.02
+        }
+      ],
+      "colors": [
+        "#000000",
+        "#000000",
+        "#1c0850",
+        "#4a20d0"
+      ],
+      "scale": 8.0,
+      "flow": 0.15,
+      "contrast": 2.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#3a1aff",
+        "#9a4dff",
+        "#5a8cff"
+      ],
+      "color": "x * 0.6 + t * 0.1",
+      "bright": "step(0.84 - bass * 0.14, noise(x * 14, t * 2)) * bass",
+      "speed": 1.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "beat",
+          "amount": 0.3,
+          "attack": 0.0,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2a0a80"
+      ]
+    }
+  ]
+}

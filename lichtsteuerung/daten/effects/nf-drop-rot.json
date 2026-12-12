@@ -1,0 +1,76 @@
+{
+  "name": "NF Drop Rot",
+  "description": "Der härteste Look: Strobo-Streifen in Rot, Magenta, Violett und Blau, dazu rote Vollblitze auf den Bass.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "rot"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#10001e",
+        "#30003a"
+      ],
+      "speed": 0.15,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.8,
+      "sync": "1",
+      "colors": [
+        "#ff0030",
+        "#ff10a0",
+        "#8020ff",
+        "#2040ff"
+      ],
+      "speed": 16.0,
+      "duration": 0.04,
+      "count": 3,
+      "width": 0.25,
+      "blur": 0.2
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.005,
+          "release": 0.1
+        }
+      ],
+      "colors": [
+        "#ff0040",
+        "#e010d0"
+      ],
+      "speed": 4.0,
+      "duration": 0.06,
+      "random": false
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "attack": 0.005,
+          "release": 0.2
+        }
+      ],
+      "color": "#6010a0",
+      "waves": 0.0,
+      "speed": 1.0
+    }
+  ]
+}

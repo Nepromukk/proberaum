@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "name": "Prolix – Choke Hold (64-96-32-96-16)",
+  "description": "Feste Taktwechsel nach dem Aufbau von Prolix – Choke Hold: Intro 64, Drop 1 96, Breakdown 32, Drop 2 96, Outro 16 = 304 Takte. Auf Takt 1 des Tracks starten.",
+  "color": "#2a0a60",
+  "loop": false,
+  "entries": [
+    {
+      "name": "T1–32 Intro A – Atmo",
+      "effect": "dnb-intro-atmo-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 4.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 32
+    },
+    {
+      "name": "T33–56 Intro B – Groove",
+      "effect": "dnb-intro-groove-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 24
+    },
+    {
+      "name": "T57–64 Build-up 1",
+      "effect": "dnb-aufbau-1-8-takte",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 8
+    },
+    {
+      "name": "T65–80 Drop 1 – Farbstrobo",
+      "effect": "dnb-drop-1-farbstrobo-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T81–96 Drop 1 – Streifen",
+      "effect": "dnb-drop-1-streifen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T97–128 Rollen 1",
+      "effect": "dnb-rollen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 1.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 32
+    },
+    {
+      "name": "T129–144 Drop 1 – Farbstrobo",
+      "effect": "dnb-drop-1-farbstrobo-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T145–160 Drop 1 – Streifen",
+      "effect": "dnb-drop-1-streifen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T161–184 Breakdown",
+      "effect": "dnb-breakdown-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 1.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 24
+    },
+    {
+      "name": "T185–192 Build-up 2",
+      "effect": "dnb-aufbau-2-8-takte",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 8
+    },
+    {
+      "name": "T193–208 Drop 2 – Rot",
+      "effect": "dnb-drop-2-rot-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T209–224 Drop 2 – Flut",
+      "effect": "dnb-drop-2-flut-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T225–256 Rollen 2",
+      "effect": "dnb-rollen-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 1.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 32
+    },
+    {
+      "name": "T257–272 Drop 2 – Rot",
+      "effect": "dnb-drop-2-rot-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T273–288 Drop 2 – Flut",
+      "effect": "dnb-drop-2-flut-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 0.0,
+        "unit": "beats",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    },
+    {
+      "name": "T289–304 Outro",
+      "effect": "dnb-intro-groove-2",
+      "target": "group:röhren",
+      "transition": {
+        "fade": 2.0,
+        "unit": "bars",
+        "wait_level": 0.6,
+        "wait_max_bars": 4.0
+      },
+      "cues": {},
+      "advance": "bars",
+      "advance_bars": 16
+    }
+  ]
+}

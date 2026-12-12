@@ -1,0 +1,74 @@
+{
+  "name": "NF Drop Flut",
+  "description": "Ebenen für den Drop über dem Grundlicht: Eine blau-violette Flut glüht mit dem Sub und schlägt bei jeder Kick hoch. Dazu kommen weiche Streifen, die zum Drop aufblitzen, über 8 Beats auslaufen und danach dem Reese folgen.",
+  "tags": [
+    "Neurofunk",
+    "Drop"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.5
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.5,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2030ff",
+        "#7010ff"
+      ],
+      "speed": 0.3,
+      "wrap": true
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 8.0,
+          "release_unit": "beats"
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.3,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#6080ff",
+        "#a030ff"
+      ],
+      "speed": 8.0,
+      "duration": 0.035,
+      "count": 2,
+      "width": 0.15,
+      "blur": 0.4
+    }
+  ]
+}

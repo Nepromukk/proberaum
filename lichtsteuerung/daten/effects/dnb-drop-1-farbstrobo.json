@@ -1,0 +1,67 @@
+{
+  "name": "DnB Drop 1 Farbstrobo",
+  "description": "Erste Hälfte von Drop 1: Strobo über das ganze Gerät im Achteltakt in Blau, Violett, Magenta und Eisblau. Der Reese macht die Blitze heller, jede Kick setzt einen violetten Puls.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#08002a",
+        "#1a0050"
+      ],
+      "speed": 0.1,
+      "wrap": true
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.7,
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.7,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#4010c0"
+      ]
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.35,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.4,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#2040ff",
+        "#8020ff",
+        "#e010d0",
+        "#6080ff"
+      ],
+      "speed": 8.0,
+      "duration": 0.035,
+      "random": false
+    }
+  ]
+}

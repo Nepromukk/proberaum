@@ -1,0 +1,53 @@
+{
+  "name": "NF Wellen",
+  "description": "Blaue und violette Lichtwellen laufen gegeneinander, Bass und Mitten treiben die Helligkeit.",
+  "tags": [
+    "Neurofunk",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#030314",
+        "#0a0a30"
+      ],
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.4,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.3
+        }
+      ],
+      "color": "#2040ff",
+      "waves": 3.0,
+      "speed": 0.4,
+      "width": 0.3
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.35,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.3,
+          "attack": 0.02
+        }
+      ],
+      "color": "#8020e0",
+      "waves": 2.0,
+      "speed": -0.3,
+      "width": 0.3
+    }
+  ]
+}

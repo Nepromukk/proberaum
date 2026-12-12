@@ -1,0 +1,84 @@
+{
+  "name": "DnB Aufbau 2",
+  "description": "Ebene für den zweiten, stärkeren Build-up: blaues Theater-Lauflicht beschleunigt, violette Wellen ziehen sich zur Mitte zusammen, Snare-Treffer blitzen.",
+  "tags": [
+    "Neurofunk",
+    "Build-up",
+    "blau",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "theater",
+      "blend": "add",
+      "opacity": 0.1,
+      "mods": [
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.4,
+          "attack": 0.3
+        },
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.6,
+          "attack": 0.3
+        }
+      ],
+      "color": "#4020ff",
+      "spacing": 4,
+      "speed": 3.0
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_in",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "buildup",
+          "amount": 0.4,
+          "attack": 0.5,
+          "release": 0.5
+        },
+        {
+          "param": "speed",
+          "source": "buildup",
+          "amount": 0.25,
+          "attack": 0.5,
+          "release": 0.5
+        }
+      ],
+      "color": "#9030ff",
+      "waves": 3.0,
+      "speed": 1.0,
+      "width": 0.3,
+      "softness": 0.5
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -0.5,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#6040ff"
+      ]
+    }
+  ]
+}

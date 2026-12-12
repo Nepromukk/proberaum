@@ -1,0 +1,44 @@
+{
+  "name": "Negative Drop",
+  "description": "Ebene für den Drop über dem Grundlicht: Streifen in Blau, Violett und Magenta laufen und blitzen im Achteltakt, der Reese macht sie heller. Gegenläufige Magenta-Streifen blitzen versetzt mit der Snare, der Sub lässt einen schmalen Kern in der Mitte aufglühen. Nie die ganze Röhre, kein Weiß.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "Streifen"
+  ],
+  "layers": [
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#2040ff",
+        "#7a30ff",
+        "#c020d0"
+      ],
+      "color": "floor(x * 4 - t) * 0.34",
+      "bright": "(fract(x * 4 - t) > 0.88) * (fract(beat * 2) < 0.3) * (0.5 + 0.5 * bass)",
+      "speed": 1.5
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#c020d0",
+        "#e01880"
+      ],
+      "color": "x",
+      "bright": "(fract(x * 3 + t) > 0.92) * (fract(beat * 2 + 0.5) < 0.3) * clamp((snare - 0.45) * 2.5)",
+      "speed": 1.2
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#3a1aff"
+      ],
+      "color": "0",
+      "bright": "clamp((sub - 0.6) * 3) * (abs(x - 0.5) < 0.08)"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "name": "DnB Intro Groove",
+  "description": "Für den zweiten Teil des Intros und das Outro: Dunkelblau-Lila zieht über die Röhren. Der Reese hebt die Wellen an, jede Kick setzt einen leisen Puls, Hi-Hats funkeln vereinzelt.",
+  "tags": [
+    "Neurofunk",
+    "Intro",
+    "Outro",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "mods": [
+        {
+          "param": "speed",
+          "source": "bass",
+          "amount": 0.05,
+          "attack": 1.0,
+          "release": 2.0
+        }
+      ],
+      "colors": [
+        "#04041a",
+        "#14084a",
+        "#0a1a5c",
+        "#2a0a5a"
+      ],
+      "repeat": 1.5,
+      "speed": 0.06,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.15,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.3,
+          "attack": 0.05,
+          "release": 0.4
+        }
+      ],
+      "color": "#3a20c0",
+      "waves": 2.0,
+      "speed": 0.25,
+      "width": 0.35
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.5,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#2a14a0"
+      ]
+    },
+    {
+      "generator": "twinkle",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "density",
+          "source": "hihat",
+          "amount": 0.06,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#8090ff",
+        "#a070ff"
+      ],
+      "density": 0.003,
+      "sharpness": 5.0
+    }
+  ]
+}

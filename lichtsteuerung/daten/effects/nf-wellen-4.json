@@ -1,0 +1,55 @@
+{
+  "name": "NF Wellen",
+  "description": "Blaue und violette Lichtwellen laufen gegeneinander. Die blaue folgt dem Sub, die violette dem Reese.",
+  "tags": [
+    "Neurofunk",
+    "Grundstimmung",
+    "blau",
+    "lila"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#030314",
+        "#0a0a30"
+      ],
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.25,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.4,
+          "attack": 0.02,
+          "release": 0.35
+        }
+      ],
+      "color": "#2040ff",
+      "waves": 3.0,
+      "speed": 0.4,
+      "width": 0.3
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "attack": 0.02
+        }
+      ],
+      "color": "#8020e0",
+      "waves": 2.0,
+      "speed": -0.3,
+      "width": 0.3
+    }
+  ]
+}

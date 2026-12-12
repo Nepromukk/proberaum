@@ -1,0 +1,93 @@
+{
+  "name": "DnB Drop 2 Rot",
+  "description": "Erste Hälfte von Drop 2, der Peak und die einzige Stelle mit Rot: Strobo-Streifen in Rot, Magenta, Violett und Blau, die der Reese heller macht. Jeder Snare-Treffer gibt einen roten Vollblitz, jede Kick einen violetten Puls.",
+  "tags": [
+    "Neurofunk",
+    "Drop",
+    "Strobo",
+    "rot"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "colors": [
+        "#10001e",
+        "#30003a"
+      ],
+      "speed": 0.15,
+      "wrap": true
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.15
+        },
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": -0.6,
+          "attack": 0.25,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#6010a0"
+      ]
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.4,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#ff0030",
+        "#ff10a0",
+        "#8020ff",
+        "#2040ff"
+      ],
+      "speed": 16.0,
+      "duration": 0.035,
+      "count": 3,
+      "width": 0.25,
+      "blur": 0.2
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.1
+        },
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": -1.0,
+          "attack": 0.2,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#ff0040"
+      ]
+    }
+  ]
+}
