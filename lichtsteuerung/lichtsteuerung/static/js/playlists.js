@@ -3,9 +3,10 @@
 
 import { $, action, api, effectOptions, esc, icon, on, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
 
-const SECTIONS = [["breakdown", "Breakdown"], ["buildup", "Build-up"], ["drop", "Drop"]];
+// „Ruhige Phase“ erkennt die Analyse nur mit den DnB-Abschnitten (Tab Audio)
+const SECTIONS = [["breakdown", "Breakdown"], ["quiet", "Ruhige Phase"], ["buildup", "Build-up"], ["drop", "Drop"]];
 const ADVANCE = { manual: "nur per Knopf", bars: "nach … Takten", song: "am Song-Ende", drop: "beim nächsten Drop",
-  breakdown: "beim nächsten Breakdown", buildup: "beim nächsten Build-up" };
+  breakdown: "beim nächsten Breakdown", buildup: "beim nächsten Build-up", quiet: "bei der nächsten ruhigen Phase" };
 const BLEND = { add: "Addieren", normal: "Überdecken", multiply: "Multiplizieren", mask: "Maskieren" };
 
 let playlists = [];
@@ -463,7 +464,7 @@ async function save(start) {
 // ---------- Song analysieren ----------
 
 let song = null;   // Ergebnis der Analyse: {file, bpm, duration, keys, names, per_bar, structure, text}
-const SEC_COLOR = { drop: "var(--accent)", buildup: "var(--warn)", breakdown: "#8a7dff", normal: "var(--line)" };
+const SEC_COLOR = { drop: "var(--accent)", buildup: "var(--warn)", breakdown: "#8a7dff", quiet: "#4a6a8a", normal: "var(--line)" };
 
 async function loadSongFiles(select) {
   try {

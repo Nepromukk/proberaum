@@ -10,6 +10,29 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Beat-Raster DnB Two-Step · v0.26.0
+
+### Audio
+- **Beat-Raster wählbar:** Unter Feineinstellung → „Beat-Raster“ gibt es neben „Gerade 4/4“ jetzt „DnB Two-Step“. Dann kommt der 3. Schlag jedes Takts einen halben Beat später, wie die zweite Kick im DnB (1, 2, 3 und, 4). Das gilt für alle Beat-Auslöser: Effekte, die auf „jeder Beat“ reagieren, und die Beat-Note bei MIDI. Takt-Eins und Tempo bleiben gleich.
+
+## 12. Dezember 2026 – Vier Abschnitte für DnB · v0.25.0
+
+### Audio
+- **DnB ohne „Normal“:** Unter Feineinstellung → „Abschnitte“ gibt es jetzt „DnB“. Dann läuft immer einer von vier Abschnitten: Drop, Breakdown, ruhige Phase oder Build-up. Nach dem Drop kommt immer der Breakdown, sobald der Bass fehlt. Kommt dann einen Takt lang keine Kick und keine Snare mehr, wird daraus die ruhige Phase. Das Profil Neurofunk/DnB stellt das so ein, „Klassisch“ bleibt wie bisher.
+- **Build-up im Modus Fest genauer:** Im DnB-Modell müssen die Build-up-Bänder über der Schwelle liegen und seit Beginn des Breakdowns lauter geworden sein. Vorher galt bei Neurofunk fast jeder Breakdown sofort als Build-up.
+
+### Playlists und MIDI
+- **Regel für die ruhige Phase:** Playlist-Einträge haben eine eigene Regel „Ruhige Phase“, auch „Weiter bei“ kennt sie. MIDI schickt Note 49, wenn sie beginnt, und Signale lassen sich auf „nur in der ruhigen Phase“ stellen.
+
+## 12. Dezember 2026 – Breakdown ab 1 Beat, MIDI je Abschnitt · v0.24.0
+
+### Audio
+- **Breakdown, sobald der Bass fehlt:** Die ruhige Stelle beginnt jetzt, wenn der Bass die ganze Mindestdauer unter der Schwelle bleibt, z. B. 1 Beat. Vorher zählte der Durchschnitt der letzten 1,5 Sekunden, das reagierte träger. Unter Feineinstellung → „Bass weg heißt“ lässt sich das alte Verhalten wieder wählen.
+- **Mindestdauer in 0,1-Schritten:** „Ruhige Stelle mindestens“ geht jetzt ab 0,1 in Zehnteln, in Sekunden, Beats oder Takten.
+
+### MIDI
+- **Signale nur in bestimmten Abschnitten:** Bei jedem Signal, das die Lichtsteuerung an andere Programme schickt, wählst du, wann es läuft: immer, nur im Drop, nur im Build-up, nur im Breakdown oder nur außerhalb davon. Zum Beispiel die Beat-Note auf jeden Beat, aber nur im Drop.
+
 ## 12. Dezember 2026 – Schneller DnB und Stille nach dem Song · v0.23.1
 
 ### Audio

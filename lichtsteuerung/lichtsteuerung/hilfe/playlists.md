@@ -26,7 +26,7 @@ Eine Playlist ist eine Folge von Einträgen; jeder hat einen Grund-Effekt und Re
 # Ausführlich
 
 ## Aufbau einer Playlist
-Jeder Eintrag hat einen **Grund-Effekt** mit Ziel (alle Geräte, Gruppe oder Gerät), Preset und Überblendung beim Start. Dazu kommen **Regeln** für Breakdown, Build-up und Drop:
+Jeder Eintrag hat einen **Grund-Effekt** mit Ziel (alle Geräte, Gruppe oder Gerät), Preset und Überblendung beim Start. Dazu kommen **Regeln** für Breakdown, ruhige Phase (nur mit dem DnB-Modell im Tab Audio), Build-up und Drop:
 
 - **nichts**: Der Grund-Effekt läuft weiter.
 - **wechseln auf**: Ein anderer Effekt übernimmt.

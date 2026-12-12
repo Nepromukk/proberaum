@@ -21,6 +21,7 @@ Aus der Musik erkennt das Programm Tempo, Pegel pro Frequenzband und die Abschni
 - TEMPO FALSCH: Gezählt wird nur zwischen „BPM min/max“. Liegt die Musik knapp daneben, erscheint unter BPM ein gelber Knopf, der den Bereich erweitert. Notfalls Tap (Taste **T**).
 - SCHWELLEN: Im Modus Fest lassen sich Schwellen und Bereiche direkt an den Pegelbalken ziehen, gespeichert wird beim Loslassen.
 - BÄNDER: Bis zu 8, Überlappung erlaubt. Jedes wird in Effekten zur Quelle „Pegel <Name>“.
+- DNB: Feineinstellung → „Abschnitte“ = „DnB: …“: immer Drop, Breakdown, ruhige Phase oder Build-up, kein „Normal“. Das Profil Neurofunk/DnB stellt das ein. „Beat-Raster: DnB Two-Step“ legt den 3. Schlag auf „3 und“.
 - DIAGNOSE: 60 s aufnehmen und per Download-Knopf als ZIP holen, es enthält ein Tempo-Protokoll.
 
 # Ausführlich
@@ -35,6 +36,17 @@ Das Tempo erkennt das Programm aus den Einsätzen von Kick, Snare und Hi-Hats de
 **Automatisch** misst jedes Band an seinem eigenen Spitzenwert, der langsam absinkt. Das passt zu unbekannten Quellen, nach langen ruhigen Stellen wirkt normale Lautstärke aber schnell wieder wie „voll“.
 
 **Fest (dBFS)** nutzt feste Werte. Die Balken zeigen den Eingangspegel jedes Bands, grau hinterlegt ist der Bereich, der 0–100 % ergibt. Dazu kommen Schwellen für **ruhige Stelle**, **Build-up** und **Drop**. **Pegel einmessen** rechnet diese Werte aus einem Song aus (2–5 Minuten mit ruhiger Stelle und Drop) und zeigt vorher und nachher. Ändert sich der Pegel am Pult, müssen die Werte neu gesetzt werden.
+
+## Beat-Raster
+Unter Feineinstellung → „Beat-Raster“: **Gerade 4/4** schlägt auf 1, 2, 3, 4. **DnB Two-Step** schlägt auf 1, 2, „3 und“, 4: der dritte Schlag kommt einen halben Beat später, wie die zweite Kick im DnB. Das gilt für alle Beat-Auslöser, also Effekte mit „jeder Beat“ und die Beat-Note bei MIDI. Takt-Eins und Tempo ändern sich nicht.
+
+## Abschnitte: Klassisch oder DnB
+Unter Feineinstellung wählst du bei „Abschnitte“ das Modell. **Klassisch** kennt Normal, Breakdown, Build-up und Drop; nach der Drop-Phase geht es zurück auf Normal. **DnB** kennt kein Normal, es läuft immer einer von vier Abschnitten:
+- **Drop:** Der Bass (Sub) ist da.
+- **Breakdown:** Der Bass fehlt so lange wie „Ruhige Stelle mindestens“ (z. B. 1 Beat), die Drums laufen weiter.
+- **Ruhige Phase:** Im Breakdown kommt so lange wie „Ruhige Phase nach“ (Standard 1 Takt) keine Kick und keine Snare mehr. Zurück zum Breakdown erst, wenn wieder mindestens zwei Schläge kommen, ein einzelner Fill reicht nicht.
+- **Build-up:** Aus Breakdown oder ruhiger Phase heraus werden die Build-up-Bänder lauter. Im Modus Fest müssen sie über der Build-up-Schwelle liegen und seit Beginn des Breakdowns gestiegen sein.
+Kommt der Bass über die Drop-Schwelle zurück, ist wieder Drop. Für die ruhige Phase gibt es in Playlists eine eigene Regel und bei MIDI die Note 49.
 
 ## Frequenzbänder und Rollen
 Ab Werk gibt es Bass, Mitten und Höhen. Ein Band hat einen Bereich in Hz. Der Haken **Bass** heißt: zählt für ruhige Stelle, Drop und Taktanfang, **Build-up** zählt für den Build-up. **Synth, Vocal, Hi-Hats** sind Rollen: Effekte, die an einer Rolle hängen, laufen weiter, wenn du die Bänder umbaust. Im Live-Spektrum ziehst du Bandgrenzen direkt. Bänder trennen nur nach Frequenz, ein Vocal-Band hört auch Synths in seinem Bereich.

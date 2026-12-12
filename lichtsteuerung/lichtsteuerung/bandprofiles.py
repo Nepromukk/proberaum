@@ -31,7 +31,7 @@ MAX_PROFILES = 50
 PROFILE_KEYS: tuple[str, ...] = (
     "bands", "volume_range", "section_bands", "buildup_bands", "synth_bands", "vocal_bands", "hihat_bands",
     "level_mode", "quiet_db", "buildup_db", "drop_db",
-    "breakdown_ratio", "min_breakdown_s", "min_breakdown_unit", "drop_ratio", "drop_hold_s", "drop_hold_unit",
+    "breakdown_ratio", "min_breakdown_s", "min_breakdown_unit", "breakdown_measure", "section_model", "quiet_phase_s", "quiet_phase_unit", "drop_ratio", "drop_hold_s", "drop_hold_unit",
     "beat_hp_hz", "beat_min_confidence", "bpm_min", "bpm_max", "default_bpm",
     "level_attack_ms", "level_release_ms",
 )
@@ -59,7 +59,8 @@ BUILTIN: dict[str, dict[str, Any]] = {
             "synth_bands": ["bass"], "vocal_bands": ["mid"], "hihat_bands": ["high"],
             "bpm_min": 160, "bpm_max": 200, "default_bpm": 174, "beat_hp_hz": 1000,
             "breakdown_ratio": 0.35, "drop_ratio": 0.6, "drop_hold_s": 16, "drop_hold_unit": "bars",
-            "min_breakdown_s": 8, "min_breakdown_unit": "beats",
+            "min_breakdown_s": 1, "min_breakdown_unit": "beats",
+            "section_model": "dnb", "quiet_phase_s": 1, "quiet_phase_unit": "bars",
             "level_attack_ms": 5, "level_release_ms": 120,
         },
     },

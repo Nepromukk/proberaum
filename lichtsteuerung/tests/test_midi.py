@@ -302,3 +302,40 @@ def test_old_midi_json_gets_new_events(tmp_path):
     store.write_json(M.FILE, old, "alt")
     m = M.Midi(store, lambda a, p: None, lambda: {}, backend=FakeBackend())
     assert m.config.out.events["snare_hit"].note == 46 and m.config.feedback_on == 127 and m.config.out.cc == {}
+
+
+def test_out_events_only_in_section(rig):
+    """Jans Wunsch: Beat-Note auf jeden Beat, aber nur solange Drop ist."""
+    m, be, _, state = rig
+    m.connect(None, "Lichtsteuerung Loop")
+    out = be.outs["Lichtsteuerung Loop"]
+    cfg = m.config_dict()
+    assert cfg["out"]["events"]["beat"]["when"] == "always"
+    cfg["out"]["events"]["beat"]["when"] = "drop"
+    m.set_config(cfg)
+    time.sleep(0.05)
+    m.triggers(frozenset({"beat", "bar"}))
+    assert wait_for(lambda: [0x90, 37, 127] in out.sent)          # Takt-Eins: immer
+    assert [0x90, 36, 127] not in out.sent                         # Beat: gerade kein Drop
+    state["section"] = "drop"
+    time.sleep(0.05)
+    m.triggers(frozenset({"beat"}))
+    assert wait_for(lambda: [0x90, 36, 127] in out.sent)
+    cfg["out"]["events"]["beat"]["when"] = "sonstwann"
+    with pytest.raises(Exception):
+        m.set_config(cfg)
+
+
+def test_quiet_phase_note_and_condition(rig):
+    """DnB-Abschnitte: eigene Note 49 beim Beginn der ruhigen Phase, Bedingung „ruhige Phase“ wählbar."""
+    m, be, _, state = rig
+    m.connect(None, "Lichtsteuerung Loop")
+    out = be.outs["Lichtsteuerung Loop"]
+    cfg = m.config_dict()
+    assert cfg["out"]["events"]["quiet"]["note"] == 49
+    cfg["out"]["events"]["beat"]["when"] = "quiet"
+    m.set_config(cfg)
+    state["section"] = "quiet"
+    time.sleep(0.05)
+    m.triggers(frozenset({"beat"}))
+    assert wait_for(lambda: [0x90, 36, 127] in out.sent)

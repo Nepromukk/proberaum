@@ -287,7 +287,10 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .midi-msg { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
 .midi-note { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .midi-note input { width: 68px; }
+.midi-row .midi-when-none { width: 150px; }
+.midi-row select.midi-when { width: 150px; min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
 #midiEvents .midi-row, #midiScenes .midi-row, #midiCc .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+#midiEvents .midi-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .midi-opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); font-size: 13px; }
 .midi-opts .check { font-size: 13px; color: var(--muted); }
 .midi-opts .midi-note input { width: 60px; }
@@ -616,6 +619,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .dbm-scale span:last-child { transform: translateX(-100%); }
 .section-badge { font-size: 12px; padding: 3px 10px; border-radius: var(--radius-sm); text-transform: uppercase; letter-spacing: .1em; background: var(--card-3); color: var(--muted); }
 .section-badge.s-normal { color: var(--text); }
+.section-badge.s-quiet { background: color-mix(in srgb, var(--info) 8%, transparent); color: color-mix(in srgb, var(--info) 70%, var(--muted)); }
 .section-badge.s-breakdown { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); }
 .section-badge.s-buildup { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 .section-badge.s-drop { background: var(--danger-fill); color: #fff; font-weight: 700; }

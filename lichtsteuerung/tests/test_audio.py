@@ -324,6 +324,7 @@ def test_offline_analysis_and_cache(tmp_path):
     assert offline.load_cached(path, AudioSettings()) == tl
     # Andere Schwellen → Ergebnis passt nicht mehr, neu analysieren
     assert offline.load_cached(path, AudioSettings(drop_ratio=0.9)) is None
+    assert offline.load_cached(path, AudioSettings(section_model="dnb")) is None   # anderes Abschnitts-Modell
     # Nur das Ausgabegerät geändert → Analyse bleibt gültig
     assert offline.load_cached(path, AudioSettings(output_device="x")) == tl
     path.write_bytes(path.read_bytes() + b"x")  # Datei geändert → Cache ungültig
@@ -726,3 +727,115 @@ def test_silence_after_song_despite_input_noise():
 def test_neurofunk_profile_reaches_200_bpm():
     from lichtsteuerung.bandprofiles import BUILTIN
     assert BUILTIN["neurofunk"]["audio"]["bpm_max"] >= 195
+
+
+@pytest.mark.parametrize("measure,expect", [("short", True), ("avg", False)])
+def test_breakdown_as_soon_as_sub_missing_one_beat(measure, expect):
+    """Jan: Breakdown, sobald der Sub 1 Beat lang fehlt. Mit dem kurzen Pegel zählt schon eine Lücke von
+    2 Beats, mit dem Durchschnitt über 1,5 s (bisher) nicht. Mindestdauer in 0,1-Schritten."""
+    t = np.arange(int(SR * 6)) / SR
+    sub = (0.5 * np.sin(2 * np.pi * 60 * t)).astype(np.float32)
+    gap = int(SR * 0.63)                        # 2 Beats bei 190 BPM
+    sig = np.concatenate([sub, np.zeros(gap, np.float32), sub[: SR * 2]])
+    s = AudioSettings(level_mode="fixed", breakdown_measure=measure, min_breakdown_s=1.0,
+                      min_breakdown_unit="beats", default_bpm=190, bpm_min=160, bpm_max=200)
+    assert AudioSettings(min_breakdown_s=0.3).min_breakdown_s == 0.3
+    a = analyze(sig, s)
+    assert any(e.kind == "breakdown" for e in a.events) is expect
+
+
+def _dnb_song(bpm=174.0, seed=4):
+    """Drop (8 Takte) → Breakdown mit Drums ohne Sub (4) → ruhige Phase ohne Drums (4) → Drop (4)."""
+    from audiogen import kick, snare
+    rng = np.random.default_rng(seed)
+    beat = 60.0 / bpm
+    parts = [("drop", 8), ("breakdown", 4), ("quiet", 4), ("drop", 4)]
+    total = sum(b for _, b in parts) * 4 * beat
+    sig = np.zeros(int((total + 1) * SR), np.float32)
+    tt = np.arange(len(sig)) / SR
+    k, sn = kick(), snare(rng)
+    starts, t0 = {}, 0.0
+    for name, bars in parts:
+        starts.setdefault(name, []).append(t0)
+        for b in range(bars * 4):
+            t = t0 + b * beat
+            if name != "quiet":
+                # Im Breakdown nur Snares (eine Kick hat selbst Sub-Anteile und hielte den Bass oben)
+                x = k if b % 4 in (0, 2) and name == "drop" else sn
+                i = int(t * SR)
+                sig[i:i + len(x)] += x[: len(sig) - i]
+        t1 = t0 + bars * 4 * beat
+        m = (tt >= t0) & (tt < t1)
+        if name == "drop":
+            sig += (np.sin(2 * np.pi * 45 * tt) * 0.25 * m).astype(np.float32)
+        else:
+            sig += (np.sin(2 * np.pi * 440 * tt) * 0.05 * m).astype(np.float32)
+        t0 = t1
+    return np.clip(sig * 0.7, -1, 1).astype(np.float32), starts
+
+
+@pytest.mark.parametrize("mode", ["auto", "fixed"])
+def test_dnb_model_four_sections(mode):
+    """Jan: bei DnB gibt es kein „Normal“. Nach dem Drop kommt der Breakdown (Sub fehlt 1 Beat), ohne Drums
+    wird daraus nach 1 Takt die ruhige Phase, mit Sub zurück wieder Drop."""
+    sig, starts = _dnb_song()
+    s = AudioSettings(section_model="dnb", level_mode=mode, min_breakdown_s=1, min_breakdown_unit="beats",
+                      quiet_phase_s=1, quiet_phase_unit="bars", default_bpm=174, bpm_min=160, bpm_max=200,
+                      quiet_db=-30, drop_db=-24, buildup_db=-20)
+    a = analyze(sig, s)
+    kinds = [e.kind for e in a.events]
+    assert "normal" not in kinds
+    bd = [e.t for e in a.events if e.kind == "breakdown"]
+    quiet = [e.t for e in a.events if e.kind == "quiet"]
+    drops = [e.t for e in a.events if e.kind == "drop"]
+    assert bd and bd[0] == pytest.approx(starts["breakdown"][0], abs=0.6)
+    assert quiet and quiet[0] == pytest.approx(starts["quiet"][0] + 4 * 60 / 174, abs=0.8)
+    assert drops and drops[-1] == pytest.approx(starts["drop"][1], abs=0.3)
+    # Zwischen ruhiger Phase und Drop kein Rücksprung in den Breakdown
+    assert not [t for t in bd if quiet[0] < t < drops[-1]]
+
+
+def test_classic_model_unchanged_and_quiet_settings():
+    s = AudioSettings()
+    assert s.section_model == "classic" and s.quiet_phase_unit == "bars"
+    from lichtsteuerung.bandprofiles import BUILTIN
+    assert BUILTIN["neurofunk"]["audio"]["section_model"] == "dnb"
+    sig, _ = _dnb_song()
+    kinds = {e.kind for e in analyze(sig, s).events}
+    assert "quiet" not in kinds
+
+
+def test_beat_grid_twostep():
+    """Jan: im DnB kommt der 3. Schlag einen halben Beat später (Kick 1, Snare 2, Kick „3 und“, Snare 4)."""
+    from lichtsteuerung.audio.engine import grid_crossed, next_grid_in
+
+    def hits(grid):
+        out, last = [], 0.0
+        for i in range(1, 401):                    # 1 Takt in Hundertstel-Beats
+            b = i * 0.01
+            if grid_crossed(last + 1e-9, b + 1e-9, grid):
+                out.append(round(b, 2))
+            last = b
+        return out
+    assert hits("straight") == [1.0, 2.0, 3.0, 4.0]
+    assert hits("twostep") == [1.0, 2.5, 3.0, 4.0]
+    assert next_grid_in(2.0, "straight") == pytest.approx(1.0)
+    assert next_grid_in(2.0, "twostep") == pytest.approx(0.5)
+    assert next_grid_in(2.5, "twostep") == pytest.approx(0.5)
+    assert next_grid_in(3.5, "twostep") == pytest.approx(0.5)
+
+
+def test_engine_twostep_beat_triggers(tmp_path, monkeypatch):
+    """Beat-Auslöser der Engine folgen dem Raster: pro Takt vier, der dritte auf „3 und“."""
+    eng = AudioEngine(AudioSettings(latency_comp_ms=0, beat_grid="twostep"), tmp_path)
+    eng.set_bpm(120)                               # 0,5 s pro Beat
+    t0 = eng.tracker.anchor_t + (eng.tracker.bar_offset - eng.tracker.anchor_beat) * 0.5
+    clock = [t0 + 0.001]
+    monkeypatch.setattr(eng, "audio_now", lambda mono_t=None: clock[0])
+    beats = []
+    for i in range(400):                           # 2 Takte in 10-ms-Schritten
+        clock[0] = t0 + 0.001 + i * 0.01
+        if "beat" in eng.context(0.01).triggers:
+            beats.append(round((clock[0] - t0) / 0.5, 1))
+    assert beats[:4] == [1.0, 2.5, 3.0, 4.0]
+    assert len(beats) == 7

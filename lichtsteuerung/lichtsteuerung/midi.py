@@ -40,7 +40,7 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
     "bar": ("Takt-Eins", 37, False),
     "drop": ("Drop", 38, False),
     "buildup": ("Build-up beginnt", 39, False),
-    "breakdown": ("Ruhige Stelle beginnt", 40, False),
+    "breakdown": ("Breakdown beginnt (ruhige Stelle)", 40, False),
     "flash": ("Flash (solange gehalten)", 41, True),
     "strobe": ("Strobo (solange gehalten)", 42, True),
     "blackout": ("Blackout (solange an)", 43, True),
@@ -49,6 +49,7 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
     "snare_hit": ("Snare-Treffer", 46, False),
     "hihat_on": ("Hi-Hats setzen ein", 47, False),
     "vocal_on": ("Vocal setzt ein", 48, False),
+    "quiet": ("Ruhige Phase beginnt (DnB-Abschnitte)", 49, False),
 }
 PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")   # kommen als Auslöser aus dem Bild
 FEEDBACK_ACTIONS = ("scene.activate", "blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
@@ -84,9 +85,16 @@ class CcOut(_M):
     number: int = Field(ge=0, le=127)
 
 
+SECTION_CONDITIONS = {   # wann ein Signal laufen darf (Abschnitt der Audio-Analyse)
+    "always": "immer", "drop": "nur im Drop", "buildup": "nur im Build-up",
+    "breakdown": "nur im Breakdown", "quiet": "nur in der ruhigen Phase", "normal": "nur außerhalb (normal)",
+}
+
+
 class OutEvent(_M):
     on: bool = True
     note: int = Field(ge=0, le=127)
+    when: Literal["always", "drop", "buildup", "breakdown", "quiet", "normal"] = "always"
 
 
 def _default_events() -> dict[str, OutEvent]:
@@ -596,18 +604,22 @@ class Midi:
                 self._note(note, False)
             if self._out is not None:
                 ev = self.config.out.events
+                sec = state.get("section")
+                ok = lambda name: name in ev and ev[name].on and ev[name].when in ("always", sec)   # noqa: E731
                 while self._triggers:
                     trig = self._triggers.popleft()
                     for name in PULSE_EVENTS:
-                        if name in trig and name in ev and ev[name].on:
+                        if name in trig and ok(name):
                             self._pulse(ev[name].note)
                 last = self._last_state
-                sec, prev_sec = state.get("section"), last.get("section")
+                prev_sec = last.get("section")
                 if prev_sec is not None and sec != prev_sec:
-                    if sec == "buildup" and ev["buildup"].on:
+                    if sec == "buildup" and ok("buildup"):
                         self._pulse(ev["buildup"].note)
-                    if sec == "breakdown" and ev["breakdown"].on:
+                    if sec == "breakdown" and ok("breakdown"):
                         self._pulse(ev["breakdown"].note)
+                    if sec == "quiet" and ok("quiet"):
+                        self._pulse(ev["quiet"].note)
                 for name in ("flash", "strobe", "blackout", "frozen"):
                     on, before = bool(state.get(name)), bool(last.get(name))
                     if name in last and on != before and ev[name].on:
