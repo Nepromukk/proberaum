@@ -31,7 +31,7 @@ Die Lichtsteuerung rechnet alle Effekte auf dem Rechner und schickt jedem WLED-G
 Bedient wird alles im Browser. Der **Editor** ist für das Einrichten und Bauen: Raum, Szenen, Effekte, Playlists, Audio, MIDI, Geräte und Einstellungen. Die **Live-Ansicht** ist für den Abend am Pult: dunkel, große Knöpfe, nichts, was man aus Versehen verstellt.
 
 ## Installieren
-Am einfachsten mit der Setup-Datei: Im Repo auf GitHub ganz oben auf den Knopf „Download für Windows“, `Lichtsteuerung-Setup.exe` starten, Ordner wählen und durchklicken. Adminrechte braucht es nicht, Git kommt unsichtbar mit. Auf Wunsch legt das Setup ein Symbol auf den Desktop und startet das Programm mit Windows. Andere Wege (Skript, von Hand, Linux, macOS) stehen im README.
+Am einfachsten mit der Setup-Datei: Im Repo auf GitHub ganz oben auf den Knopf „Download für Windows“, `Lichtsteuerung-Setup.exe` starten, Ordner wählen und durchklicken. Adminrechte braucht es nicht, Git kommt unsichtbar mit. Auf Wunsch legt das Setup ein Symbol auf den Desktop und startet das Programm mit Windows. Unter Linux und macOS lädt man vom selben Repo `install-unix.sh` (Knopf „Linux und macOS“) und startet es im Terminal mit `bash install-unix.sh`. Es fragt nach Ordner und Autostart und braucht keine Adminrechte. Nochmal ausführen = Update. Weitere Wege stehen im README.
 
 ## Der erste Abend
 Zuerst die Geräte: Im Tab [[geraete|Raum und Geräte]] sucht **Suchen (mDNS)** alle WLED-Geräte im Netz. **Einrichten** stellt bei einem Gerät die Punkte ein, die für geringe Verzögerung wichtig sind, und zeigt vorher, was es ändern will. Dann im Tab **Raum** die Geräte an ihren Platz ziehen.
