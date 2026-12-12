@@ -690,6 +690,11 @@ function renderSettings() {
     ${num("bpm_min", "BPM min", a.bpm_min, 1, "Erkanntes halbes/doppeltes Tempo wird in diesen Bereich gefaltet")}
     ${num("bpm_max", "BPM max", a.bpm_max, 1)}
     ${num("default_bpm", "Standard-BPM", a.default_bpm, 1, "Tempo ohne Musik")}
+    <label>Beat-Raster
+      <select name="beat_grid">
+        <option value="straight" ${a.beat_grid !== "twostep" ? "selected" : ""}>Gerade 4/4</option>
+        <option value="twostep" ${a.beat_grid === "twostep" ? "selected" : ""}>DnB Two-Step (3. Schlag ½ später)</option>
+      </select><span class="hint">Für alle Beat-Auslöser in Effekten und MIDI. Two-Step: der 3. Schlag kommt einen halben Beat später, wie die zweite Kick im DnB</span></label>
     ${num("beat_hp_hz", "aubio hört ab (Hz)", a.beat_hp_hz, 50, "Nur mit aubio: hört oberhalb (Snare, Hi-Hats) statt auf den Dauer-Bass. 0 = ganzes Signal")}
     ${num("tempo_min_confidence", "Tempo: Mindest-Sicherheit", a.tempo_min_confidence, 0.1, "Tempo-Schätzungen darunter werden ignoriert (Musik mit Beat meist 0,6–1,8). Sicherheit steht oben bei „Tempo“")}
     ${num("beat_min_confidence", "aubio: Mindest-Sicherheit", a.beat_min_confidence, 0.1, "Nur mit aubio: erkannte Beats darunter ziehen die Phase nicht nach")}
@@ -710,7 +715,7 @@ async function saveTuning(ev) {
     "beat_hp_hz", "beat_min_confidence", "tempo_min_confidence"]) {
     if (f.has(k)) patch[k] = parseFloat(f.get(k));
   }
-  for (const k of ["min_breakdown_unit", "drop_hold_unit", "breakdown_measure", "section_model", "quiet_phase_unit"]) if (f.has(k)) patch[k] = f.get(k);
+  for (const k of ["min_breakdown_unit", "drop_hold_unit", "breakdown_measure", "section_model", "quiet_phase_unit", "beat_grid"]) if (f.has(k)) patch[k] = f.get(k);
   if (f.has("volume_lo")) patch.volume_range = { lo_db: parseFloat(f.get("volume_lo")), hi_db: parseFloat(f.get("volume_hi")) };
   patch.source = f.get("autostart") === "on" ? "live" : "off";
   try { await api("PUT", "/api/settings", { audio: patch }); toast("Audio-Einstellungen gespeichert"); }

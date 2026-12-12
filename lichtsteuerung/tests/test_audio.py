@@ -803,3 +803,39 @@ def test_classic_model_unchanged_and_quiet_settings():
     sig, _ = _dnb_song()
     kinds = {e.kind for e in analyze(sig, s).events}
     assert "quiet" not in kinds
+
+
+def test_beat_grid_twostep():
+    """Jan: im DnB kommt der 3. Schlag einen halben Beat später (Kick 1, Snare 2, Kick „3 und“, Snare 4)."""
+    from lichtsteuerung.audio.engine import grid_crossed, next_grid_in
+
+    def hits(grid):
+        out, last = [], 0.0
+        for i in range(1, 401):                    # 1 Takt in Hundertstel-Beats
+            b = i * 0.01
+            if grid_crossed(last + 1e-9, b + 1e-9, grid):
+                out.append(round(b, 2))
+            last = b
+        return out
+    assert hits("straight") == [1.0, 2.0, 3.0, 4.0]
+    assert hits("twostep") == [1.0, 2.5, 3.0, 4.0]
+    assert next_grid_in(2.0, "straight") == pytest.approx(1.0)
+    assert next_grid_in(2.0, "twostep") == pytest.approx(0.5)
+    assert next_grid_in(2.5, "twostep") == pytest.approx(0.5)
+    assert next_grid_in(3.5, "twostep") == pytest.approx(0.5)
+
+
+def test_engine_twostep_beat_triggers(tmp_path, monkeypatch):
+    """Beat-Auslöser der Engine folgen dem Raster: pro Takt vier, der dritte auf „3 und“."""
+    eng = AudioEngine(AudioSettings(latency_comp_ms=0, beat_grid="twostep"), tmp_path)
+    eng.set_bpm(120)                               # 0,5 s pro Beat
+    t0 = eng.tracker.anchor_t + (eng.tracker.bar_offset - eng.tracker.anchor_beat) * 0.5
+    clock = [t0 + 0.001]
+    monkeypatch.setattr(eng, "audio_now", lambda mono_t=None: clock[0])
+    beats = []
+    for i in range(400):                           # 2 Takte in 10-ms-Schritten
+        clock[0] = t0 + 0.001 + i * 0.01
+        if "beat" in eng.context(0.01).triggers:
+            beats.append(round((clock[0] - t0) / 0.5, 1))
+    assert beats[:4] == [1.0, 2.5, 3.0, 4.0]
+    assert len(beats) == 7

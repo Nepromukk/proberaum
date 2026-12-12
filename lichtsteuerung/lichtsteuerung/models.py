@@ -238,6 +238,8 @@ class AudioSettings(_Model):
     # Abschnitte: "classic" = Normal, Breakdown, Build-up, Drop (Drop hält drop_hold, danach Normal).
     # "dnb" = immer einer von Drop, Breakdown, ruhige Phase, Build-up, kein Normal (Drop solange der Bass da ist)
     section_model: Literal["classic", "dnb"] = "classic"
+    # Beat-Raster für Beat-Auslöser (Effekte, MIDI): gerade 4/4 oder DnB Two-Step (3. Schlag ½ Beat später)
+    beat_grid: Literal["straight", "twostep"] = "straight"
     # DnB: ruhige Phase, wenn so lange keine Kick und keine Snare mehr kam
     quiet_phase_s: float = Field(default=1.0, ge=0.1, le=64)
     quiet_phase_unit: TimeUnit = "bars"

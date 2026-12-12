@@ -10,10 +10,15 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Beat-Raster DnB Two-Step · v0.26.0
+
+### Audio
+- **Beat-Raster wählbar:** Unter Feineinstellung → „Beat-Raster“ gibt es neben „Gerade 4/4“ jetzt „DnB Two-Step“. Dann kommt der 3. Schlag jedes Takts einen halben Beat später, wie die zweite Kick im DnB (1, 2, 3 und, 4). Das gilt für alle Beat-Auslöser: Effekte, die auf „jeder Beat“ reagieren, und die Beat-Note bei MIDI. Takt-Eins und Tempo bleiben gleich.
+
 ## 12. Dezember 2026 – Vier Abschnitte für DnB · v0.25.0
 
 ### Audio
-- **DnB ohne „Normal“:** Unter Feineinstellung → „Abschnitte“ gibt es jetzt „DnB (4 Abschnitte)“. Dann läuft immer einer von vier Abschnitten: Drop, Breakdown, ruhige Phase oder Build-up. Nach dem Drop kommt immer der Breakdown, sobald der Bass fehlt. Kommt dann einen Takt lang keine Kick und keine Snare mehr, wird daraus die ruhige Phase. Das Profil Neurofunk/DnB stellt das so ein, „Klassisch“ bleibt wie bisher.
+- **DnB ohne „Normal“:** Unter Feineinstellung → „Abschnitte“ gibt es jetzt „DnB“. Dann läuft immer einer von vier Abschnitten: Drop, Breakdown, ruhige Phase oder Build-up. Nach dem Drop kommt immer der Breakdown, sobald der Bass fehlt. Kommt dann einen Takt lang keine Kick und keine Snare mehr, wird daraus die ruhige Phase. Das Profil Neurofunk/DnB stellt das so ein, „Klassisch“ bleibt wie bisher.
 - **Build-up im Modus Fest genauer:** Im DnB-Modell müssen die Build-up-Bänder über der Schwelle liegen und seit Beginn des Breakdowns lauter geworden sein. Vorher galt bei Neurofunk fast jeder Breakdown sofort als Build-up.
 
 ### Playlists und MIDI

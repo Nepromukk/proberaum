@@ -46,6 +46,24 @@ class AudioError(ValueError):
     """Bedienfehler oder Gerät nicht verfügbar. Meldung ist für Menschen gedacht."""
 
 
+
+# Schläge im Takt (in Beats ab der Takt-Eins). DnB Two-Step: Kick 1, Snare 2, Kick „3 und“, Snare 4.
+BEAT_GRIDS = {"straight": (0.0, 1.0, 2.0, 3.0), "twostep": (0.0, 1.0, 2.5, 3.0)}
+
+
+def grid_crossed(last_b: float, b: float, grid: str) -> bool:
+    """Liegt zwischen zwei Positionen (Beats ab Takt-Eins, fortlaufend) ein Schlag des Rasters?"""
+    for off in BEAT_GRIDS.get(grid, BEAT_GRIDS["straight"]):
+        if math.floor((b - off) / 4.0) > math.floor((last_b - off) / 4.0):
+            return True
+    return False
+
+
+def next_grid_in(b: float, grid: str) -> float:
+    """Beats bis zum nächsten Schlag des Rasters."""
+    in_bar = b % 4.0
+    return min(((off - in_bar) % 4.0) or 4.0 for off in BEAT_GRIDS.get(grid, BEAT_GRIDS["straight"]))
+
 class AudioEngine:
     def __init__(self, settings: AudioSettings, files_dir: Path):
         self.s = settings
@@ -319,8 +337,8 @@ class AudioEngine:
         bpm = self.tracker.bpm
         if bpm <= 0:
             return None
-        pos = self.tracker.position(self.audio_now() + self.lookahead)
-        return (math.floor(pos) + 1 - pos) * 60.0 / bpm
+        b = self.tracker.bar_position(self.audio_now() + self.lookahead) * 4.0
+        return next_grid_in(b, self.s.beat_grid) * 60.0 / bpm
 
     def context(self, dt: float) -> ModContext:
         a = self.analyzer
@@ -335,7 +353,8 @@ class AudioEngine:
         pos = self.tracker.position(now)
         bar = self.tracker.bar_position(now)
         triggers = set()
-        if self._last_pos is not None and 0 < pos - self._last_pos < 1.5 and math.floor(pos) > math.floor(self._last_pos):
+        if (self._last_pos is not None and self._last_bar is not None and 0 < pos - self._last_pos < 1.5
+                and grid_crossed(self._last_bar * 4.0, bar * 4.0, self.s.beat_grid)):
             triggers.add("beat")
         if self._last_bar is not None and 0 < bar - self._last_bar < 0.5 and math.floor(bar) > math.floor(self._last_bar):
             triggers.add("bar")
