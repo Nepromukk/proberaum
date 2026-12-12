@@ -13,7 +13,7 @@
       "groups": [],
       "psu": null,
       "current_limit_a": 0.85,
-      "max_brightness": 0.6,
+      "max_brightness": 1.0,
       "color_gain": [
         1.0,
         1.0,

@@ -75,51 +75,59 @@
     "tempo_min_confidence": 0.4,
     "kick_sensitivity": 0.5,
     "snare_sensitivity": 0.5,
-    "bpm_min": 100.0,
-    "bpm_max": 220.0,
-    "default_bpm": 120.0,
-    "level_attack_ms": 8.0,
-    "level_release_ms": 200.0,
-    "breakdown_ratio": 0.3,
-    "min_breakdown_s": 4.0,
-    "min_breakdown_unit": "bars",
-    "drop_ratio": 0.7,
-    "drop_hold_s": 8.0,
-    "drop_hold_unit": "bars",
+    "bpm_min": 160.0,
+    "bpm_max": 185.0,
+    "default_bpm": 174.0,
+    "level_attack_ms": 5.0,
+    "level_release_ms": 120.0,
+    "breakdown_ratio": 0.35,
+    "min_breakdown_s": 0.5,
+    "min_breakdown_unit": "beats",
+    "drop_ratio": 0.6,
+    "drop_hold_s": 1.0,
+    "drop_hold_unit": "beats",
     "noise_floor_db": -60.0,
     "level_mode": "fixed",
     "bands": [
       {
         "lo_db": -45.0,
+        "hi_db": -12.0,
+        "id": "sub",
+        "name": "Sub",
+        "lo_hz": 25.0,
+        "hi_hz": 70.0
+      },
+      {
+        "lo_db": -45.0,
         "hi_db": -15.0,
         "id": "bass",
-        "name": "Kick/Bass",
-        "lo_hz": 40.0,
-        "hi_hz": 150.0
+        "name": "Reese",
+        "lo_hz": 80.0,
+        "hi_hz": 300.0
       },
       {
         "lo_db": -50.0,
         "hi_db": -20.0,
         "id": "mid",
-        "name": "Tiefe Mitten",
-        "lo_hz": 150.0,
-        "hi_hz": 800.0
+        "name": "Mitten",
+        "lo_hz": 300.0,
+        "hi_hz": 1500.0
       },
       {
-        "lo_db": -50.0,
-        "hi_db": -20.0,
-        "id": "gitarre",
-        "name": "Gitarren",
-        "lo_hz": 800.0,
-        "hi_hz": 3000.0
+        "lo_db": -55.0,
+        "hi_db": -25.0,
+        "id": "snare",
+        "name": "Snare",
+        "lo_hz": 1500.0,
+        "hi_hz": 5000.0
       },
       {
         "lo_db": -55.0,
         "hi_db": -25.0,
         "id": "high",
-        "name": "Becken",
-        "lo_hz": 3000.0,
-        "hi_hz": 12000.0
+        "name": "Höhen",
+        "lo_hz": 5000.0,
+        "hi_hz": 14000.0
       }
     ],
     "volume_range": {
@@ -127,24 +135,26 @@
       "hi_db": -12.0
     },
     "section_bands": [
-      "bass"
+      "sub"
     ],
     "buildup_bands": [
-      "gitarre",
+      "mid",
+      "snare",
       "high"
     ],
     "synth_bands": [
-      "gitarre"
+      "bass",
+      "mid"
     ],
     "vocal_bands": [
-      "gitarre"
+      "mid"
     ],
     "hihat_bands": [
       "high"
     ],
-    "quiet_db": -30.0,
+    "quiet_db": -34.0,
     "buildup_db": -35.0,
-    "drop_db": -20.0
+    "drop_db": -24.0
   },
   "setup": {
     "realtime_timeout_s": 2.5,
