@@ -353,6 +353,10 @@ Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automa
 
 `http://<IP des Rechners>:8080/live`, oder oben rechts im Editor auf **Live**. Gedacht für den DJ am Pult: dunkel, große Knöpfe, Bedienung unten in Daumenreichweite. Auf dem Tablet quer stehen die Knöpfe rechts.
 
+**Aufbau:** Unten fünf Reiter: Szenen (mit Effekt-Pads der Szene), Effekte, Playlist (nur wenn es welche gibt), Pads und Mehr (Fader, Gruppen, Ziel, Handy). Darüber immer die Not-Leiste mit Master, Blackout, Einfrieren, Flash und Strobo, am Handy in einer Zeile, am Handy quer als schmale Spalte rechts. Oben die Statuszeile: Tempo, Abschnitt der Audio-Erkennung, laufender Playlist-Teil und eine Verbindungs-LED (grün = verbunden, rot = keine Verbindung). Unter Mehr → Handy: Vibrieren bei Tipp (Android) an/aus. Der Bildschirm bleibt an, solange die Seite offen ist.
+
+**Handy verbinden:** Im Editor oben das Handy-Symbol: QR-Code mit der fertigen Adresse (die IP des Rechners, der Port, `/live`), darunter die Geräte, die in den letzten 15 Minuten verbunden waren. **Firewall prüfen** fragt unter Windows nur lesend ab, ob das Netzprofil „Privat“ ist und eine Regel Python eingehend erlaubt (Block-Regeln gewinnen), und nennt, welcher Haken fehlt. Ändern muss man es in Windows selbst (Adminrechte).
+
 | Knopf | Was passiert |
 |---|---|
 | Szene | Überblendung dorthin, wie im Editor. Hebt Einfrieren auf |

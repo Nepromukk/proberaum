@@ -245,6 +245,19 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .tabs .quit-btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
 .tabs .news-btn:hover { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .news-dialog { width: min(720px, 94vw); }
+/* Handy verbinden: QR-Code auf weißem Grund (Kameras lesen hell auf dunkel schlecht) */
+.handy-dialog { width: min(520px, 94vw); }
+.handy-qr { background: #fff; padding: 10px; border-radius: var(--radius-sm); width: min(240px, 70vw); margin: var(--s2) auto; }
+.handy-qr svg { display: block; width: 100%; height: auto; }
+.handy-url { text-align: center; font-size: 16px; margin: var(--s2) 0; }
+.handy-url code { font-family: var(--mono); user-select: all; }
+.handy-steps { margin: var(--s2) 0 var(--s3); padding-left: 20px; }
+.handy-body h4 { margin: var(--s3) 0 var(--s1); font-size: 13px; color: var(--muted); }
+.handy-seen { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono); font-size: 13px; }
+.handy-seen li, .handy-ok { display: flex; align-items: center; gap: 8px; }
+.handy-ok { color: var(--ok); }
+.handy-warn { color: var(--warn); margin-top: var(--s3); }
+.handy-warn ol { margin: var(--s1) 0 0; padding-left: 20px; color: var(--text); }
 .update-dialog { width: min(560px, 94vw); }
 .update-body p { margin: var(--s2) 0; }
 .update-body .ok { color: var(--ok); }

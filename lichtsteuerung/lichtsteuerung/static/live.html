@@ -30,11 +30,9 @@
   </div>
   <button class="btn live-tap" id="liveTap" title="Im Takt tippen, der erste Tap legt die Eins fest (Taste T)">
     <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
-  <span class="spacer"></span>
-  <div class="seg mode-switch" role="group" aria-label="Ansicht">
-    <button class="btn small" data-mode="live" aria-pressed="true">Live</button>
-    <button class="btn small" data-mode="pad" aria-pressed="false">Pad</button>
-  </div>
+  <span class="sec-badge" id="liveSec" title="Abschnitt aus der Audio-Erkennung"></span>
+  <span class="live-pl-mini" id="plMini"></span>
+  <span class="conn-led ok" id="connLed" role="img" aria-label="Verbunden" title="Verbunden"></span>
   <button class="btn icon" id="fullscreen" hidden title="Vollbild" aria-label="Vollbild">
     <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#maximize"></use></svg></button>
   <button class="btn icon" id="helpBtn" data-help-open title="Hilfe (Taste ?)" aria-label="Hilfe">
@@ -49,7 +47,7 @@
 </div>
 
 <main class="live-main" id="liveView">
-  <section id="plBox" aria-labelledby="plTitle" hidden>
+  <section id="plBox" data-tab="pl" aria-labelledby="plTitle" hidden>
     <h2 class="live-h" id="plTitle">Playlist <span class="muted small" id="plState"></span></h2>
     <div class="live-pl" id="plNow" hidden>
       <div class="live-pl-info"><span class="led ok" aria-hidden="true"></span><span id="plNowText"></span></div>
@@ -66,15 +64,15 @@
     </div>
     <div class="chips live-chips" id="plStart"></div>
   </section>
-  <section aria-labelledby="scenesTitle">
+  <section data-tab="sc" aria-labelledby="scenesTitle">
     <h2 class="live-h" id="scenesTitle">Szenen <span class="muted small" id="sceneState"></span></h2>
     <div class="live-scenes" id="scenes"></div>
   </section>
-  <section id="effPadBox" aria-labelledby="effPadTitle" hidden>
+  <section id="effPadBox" data-tab="sc" aria-labelledby="effPadTitle" hidden>
     <h2 class="live-h" id="effPadTitle">Effekt-Pads <span class="muted small">auf „Ziel“ unten, nichts gewählt = alle</span></h2>
     <div class="live-effpads" id="effPads"></div>
   </section>
-  <section id="fxBox" aria-labelledby="fxTitle" hidden>
+  <section id="fxBox" data-tab="fx" aria-labelledby="fxTitle" hidden>
     <h2 class="live-h" id="fxTitle">Effekte <span class="muted small">antippen = läuft auf „Ziel“ unten, nichts gewählt = alle</span></h2>
     <div class="live-fx-tools">
       <input type="search" class="live-fx-filter" id="fxFilter" placeholder="Effekt suchen" aria-label="Effekt suchen" autocomplete="off">
@@ -86,21 +84,32 @@
     </div>
     <div class="live-fx" id="liveFx"></div>
   </section>
-  <section id="faderBox" aria-labelledby="fadersTitle" hidden>
+  <section id="faderBox" data-tab="mo" aria-labelledby="fadersTitle" hidden>
     <h2 class="live-h" id="fadersTitle">Fader</h2>
     <div class="live-faders" id="faders"></div>
   </section>
-  <section id="groupBox" aria-labelledby="groupsTitle" hidden>
+  <section id="groupBox" data-tab="mo" aria-labelledby="groupsTitle" hidden>
     <h2 class="live-h" id="groupsTitle">Gruppen an/aus</h2>
     <div class="chips live-chips" id="liveGroups"></div>
     <h2 class="live-h live-h2">Ziel für Flash, Strobo und Effekt-Pads <span class="muted small">nichts gewählt = alle</span></h2>
     <div class="chips live-chips" id="liveHold"></div>
   </section>
-  <p class="live-keys muted small">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+  <section id="fxEmpty" data-tab="fx" hidden><p class="live-empty">Noch keine Effekte. Im Editor unter Effekte anlegen.</p></section>
+  <section id="phoneBox" data-tab="mo" aria-labelledby="phoneTitle">
+    <h2 class="live-h" id="phoneTitle">Handy</h2>
+    <div class="chips live-chips">
+      <button class="chip" id="vibrateToggle" aria-pressed="true" title="Kurzes Vibrieren bei jedem Tipp (Android, nicht iPhone)">Vibrieren bei Tipp</button>
+      <span class="chip on" id="awakeChip" title="Der Bildschirm geht nicht aus, solange diese Seite offen ist">Bildschirm bleibt an</span>
+      <button class="chip" id="moreFullscreen" hidden>Vollbild</button>
+      <button class="chip" data-help-open>Hilfe</button>
+      <a class="chip" href="/editor">Editor öffnen</a>
+    </div>
+  </section>
+  <p class="live-keys muted small" data-tab="mo">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
 </main>
 
 <!-- Pad-Ansicht: Raster wie ein MIDI-Controller. Pads lösen beim Drücken aus, nicht erst beim Loslassen -->
-<section class="pad-view" id="padView" aria-label="Pads" hidden>
+<section class="pad-view" id="padView" data-tab="pd" aria-label="Pads" hidden>
   <div class="pad-wrap">
     <div class="seg pad-bank" id="padBank" role="group" aria-label="Obere Pads zeigen">
       <button class="btn small" data-bank="scenes" aria-pressed="true">Szenen</button>
@@ -147,6 +156,13 @@
   </div>
 </footer>
 
+<nav class="live-tabs" id="liveTabs" role="tablist" aria-label="Bereiche">
+  <button role="tab" data-tab-btn="sc" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg><span>Szenen</span></button>
+  <button role="tab" data-tab-btn="fx" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg><span>Effekte</span></button>
+  <button role="tab" data-tab-btn="pl" aria-selected="false" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#list"></use></svg><span>Playlist</span></button>
+  <button role="tab" data-tab-btn="pd" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Pads</span></button>
+  <button role="tab" data-tab-btn="mo" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg><span>Mehr</span></button>
+</nav>
 <div id="toast" class="toast hidden" role="status"></div>
 <script type="module" src="/static/js/live.js"></script>
 </body>

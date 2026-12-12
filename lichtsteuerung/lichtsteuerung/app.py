@@ -19,6 +19,7 @@ from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
 from . import changelog
+from . import handy
 from . import hilfe
 from . import version as app_version
 from .core import ConfigError, Core, NotFound
@@ -141,6 +142,8 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.before_request
     def _guard():
+        if request.path in ("/live", "/api/live", "/ws"):
+            handy.note_remote(request.remote_addr)   # für „Handy verbinden“: welches Gerät war zuletzt da
         if authorized():
             return None
         path = request.path
@@ -289,6 +292,12 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.get("/api/help")
     def api_help():   # ohne PIN, auch die Live-Ansicht hat Hilfe
         return jsonify(pages=hilfe.load())
+
+    @app.get("/api/handy")
+    def api_handy():   # Adresse für den QR-Code, zuletzt verbundene Geräte, auf Wunsch Firewall-Prüfung
+        host_port = request.host.rsplit(":", 1)[-1] if ":" in request.host.split("]")[-1] else ""
+        port = int(host_port) if host_port.isdigit() else core.settings.web.port   # tatsächlicher Port, auch mit --port
+        return jsonify(handy.status(port, request.args.get("firewall") == "1"))
 
     @app.get("/api/live")
     def api_live():

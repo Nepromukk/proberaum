@@ -277,6 +277,8 @@ def test_keyboard_focus_is_visible(server, browser, path, tab):
         for _ in range(25):
             page.keyboard.press("Tab")
             f = page.evaluate(FOCUS_JS)
+            if f is None and len(seen) > 10:
+                break  # Ende der Seite erreicht (Live zeigt nur den gewählten Reiter)
             assert f is not None, f"Tab bleibt hängen nach {seen[-3:]}"
             assert f["ring"], f"Kein sichtbarer Fokus an {f['tag']} „{f['text']}“"
             seen.append(f["text"])
