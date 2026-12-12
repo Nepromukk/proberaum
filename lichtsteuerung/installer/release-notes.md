@@ -6,3 +6,5 @@
 4. Starten über das Symbol „Lichtsteuerung“ auf dem Desktop. Der Editor läuft unter http://localhost:8080/editor.
 
 Updates danach per Knopf im Editor (oben rechts). Was neu ist, steht im Programm unter „Neuigkeiten“ (Megafon oben rechts). Ausführliche Anleitung: [Installation](https://github.com/Nepromukk/proberaum/blob/main/lichtsteuerung/README.md#installation)
+
+**Linux und macOS:** `install-unix.sh` herunterladen und im Terminal `bash install-unix.sh` ausführen. Es fragt nach Ordner und Autostart, keine Adminrechte nötig. Nochmal ausführen = Update.

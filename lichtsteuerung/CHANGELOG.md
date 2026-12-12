@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Installer für Linux und macOS · v0.33.0
+
+### Installation
+- **Linux und macOS:** Neues Installer-Skript `install-unix.sh` (Download-Knopf im README, hängt an jedem Release). Es prüft Python und git, lädt das Programm, legt eine eigene Python-Umgebung an und richtet Startmenü (Linux) bzw. Schreibtisch-Symbol (macOS) und auf Wunsch den Autostart ein. Keine Adminrechte nötig. Nochmal ausführen = Update, die Daten bleiben.
+- **Autostart unter macOS:** `service install` legt jetzt auch unter macOS einen Autostart an (LaunchAgent, Neustart nach Absturz).
+
 ## 12. Dezember 2026 – Volle WLED-Konfiguration · v0.32.0
 
 ### Geräte
