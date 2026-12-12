@@ -214,9 +214,91 @@ def test_midi_api_without_packages(tmp_path):
     assert not info["status"]["available"] and "fehlen" in info["status"]["error"]
     assert any(f["action"] == "live.flash" and f["kind"] == "hold" for f in info["functions"])
     assert [e["key"] for e in info["events"]][:3] == ["beat", "bar", "drop"]
+    keys = [c["key"] for c in info["cc_sources"]]
+    assert "bass" in keys and keys[-1] == "buildup" and "pad.press" in info["velocity_actions"]
     assert client.put("/api/midi", json={"bindings": [{"id": "x", "action": "a", "msg": {"type": "note", "channel": 17, "number": 1}}]}).status_code == 400
     ok = client.put("/api/midi", json={"bindings": [{"id": "x", "action": "tempo.tap"}]})
     assert ok.status_code == 200 and (core.store.path / "midi.json").exists()
     assert client.post("/api/midi/send", json={"what": "beat"}).status_code == 400   # kein Ausgang offen
     r = client.post("/api/midi/connect", json={"input": "Irgendwas", "output": None})
     assert r.status_code == 200 and core.settings.midi.input == "Irgendwas"
+
+
+def test_velocity_controls_intensity(rig):
+    m, be, ran, _ = rig
+    m.connect("APC MINI 0", None)
+    m.set_config({"bindings": [
+        {"id": "p1", "action": "pad.press", "params": {"slot": 1}, "velocity": True,
+         "msg": {"type": "note", "channel": 1, "number": 36}},
+        {"id": "fl", "action": "live.flash", "msg": {"type": "note", "channel": 1, "number": 37}},   # ohne Anschlag
+        {"id": "st", "action": "live.strobe", "velocity": True, "msg": {"type": "cc", "channel": 1, "number": 20}},
+        {"id": "bo", "action": "blackout.toggle", "velocity": True, "msg": {"type": "note", "channel": 1, "number": 38}},
+    ]})
+    press(be, 36, vel=64); release(be, 36)
+    press(be, 37, vel=20)
+    cc(be, 20, 127)                                              # Regler-Taste: kein Anschlag, volle Stärke
+    press(be, 38, vel=10)                                        # Blackout kennt keine Intensität
+    press(be, 36, vel=1)
+    assert ran[0] == ("pad.press", {"slot": 1, "level": 0.504, "on": True})
+    assert ran[1] == ("pad.press", {"slot": 1, "on": False})
+    assert ran[2] == ("live.flash", {"on": True})
+    assert ran[3] == ("live.strobe", {"on": True})
+    assert ran[4] == ("blackout.toggle", {})
+    assert ran[5][1]["level"] == 0.1                             # ganz leicht bleibt sichtbar
+
+
+def test_feedback_values_per_binding(rig):
+    m, be, _, state = rig
+    m.set_config({"feedback_on": 5, "feedback_off": 1, "bindings": [
+        {"id": "s1", "action": "scene.activate", "params": {"scene": "glut"}, "msg": {"type": "note", "channel": 1, "number": 36}},
+        {"id": "bo", "action": "blackout.toggle", "led": 3, "msg": {"type": "note", "channel": 1, "number": 38}},
+    ]})
+    m.connect("APC MINI 0", None)
+    fb = be.outs["APC MINI 1"]
+    assert wait_for(lambda: [0x90, 36, 1] in fb.sent and [0x90, 38, 1] in fb.sent)   # gedimmt = Note an mit „aus“-Wert
+    state["scene"] = "glut"; state["blackout"] = True
+    assert wait_for(lambda: [0x90, 36, 5] in fb.sent and [0x90, 38, 3] in fb.sent)
+    cfg = m.config_dict()
+    cfg["feedback_off"] = 0
+    m.set_config(cfg)
+    state["scene"] = None
+    assert wait_for(lambda: [0x80, 36, 0] in fb.sent)
+
+
+def test_levels_as_cc_and_hit_notes(tmp_path):
+    levels = {"bass": 0.0, "volume": 0.5, "buildup": 0.0}
+    be = FakeBackend()
+    m = M.Midi(DataStore(tmp_path / "d", use_git=False), lambda a, p: None, lambda: {}, backend=be,
+               levels_fn=lambda: dict(levels))
+    cfg = m.config_dict()
+    cfg["out"]["cc"] = {"bass": {"number": 20}, "buildup": {"number": 21}, "volume": {"on": False, "number": 22}}
+    m.set_config(cfg)
+    m.start()
+    try:
+        m.connect(None, "Lichtsteuerung Loop")
+        out = be.outs["Lichtsteuerung Loop"]
+        assert wait_for(lambda: [0xB0, 20, 0] in out.sent and [0xB0, 21, 0] in out.sent)
+        levels["bass"] = 1.0; levels["buildup"] = 0.5
+        assert wait_for(lambda: [0xB0, 20, 127] in out.sent and [0xB0, 21, 64] in out.sent)
+        time.sleep(0.1)
+        assert sum(1 for x in out.sent if x == [0xB0, 20, 127]) == 1    # nur Änderungen
+        assert not any(x[:2] == [0xB0, 22] for x in out.sent)          # abgeschaltet
+        m.send_test("cc:buildup")
+        assert wait_for(lambda: out.sent.count([0xB0, 21, 64]) == 2)   # nach dem Ausschlag wieder der echte Wert
+        assert [0xB0, 21, 127] in out.sent
+        m.triggers(frozenset({"kick_hit", "vocal_on"}))
+        assert wait_for(lambda: [0x90, 45, 127] in out.sent and [0x90, 48, 127] in out.sent)
+        assert not any(x[:2] == [0x90, 46] for x in out.sent)
+    finally:
+        m.stop()
+
+
+def test_old_midi_json_gets_new_events(tmp_path):
+    store = DataStore(tmp_path / "d", use_git=False)
+    old = M.MidiConfig().model_dump(mode="json")
+    for k in ("kick_hit", "snare_hit", "hihat_on", "vocal_on"):
+        del old["out"]["events"][k]
+    del old["out"]["cc"], old["feedback_on"], old["feedback_off"]
+    store.write_json(M.FILE, old, "alt")
+    m = M.Midi(store, lambda a, p: None, lambda: {}, backend=FakeBackend())
+    assert m.config.out.events["snare_hit"].note == 46 and m.config.feedback_on == 127 and m.config.out.cc == {}

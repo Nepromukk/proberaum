@@ -225,3 +225,29 @@ def test_live_effect_from_library_on_target(setup):
     # Unbekannter Effekt: Fehler, nichts geändert
     assert client.post("/api/action/live.effect", json={"effect": "gibtsnicht"}).status_code in (400, 404)
     assert _assigned(core)[b] == "regenbogen"
+
+
+def test_velocity_level_dims_flash_and_pads(setup):
+    """Anschlagstärke (MIDI): Flash und Effekt-Pads leuchten entsprechend schwächer."""
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    client.post("/api/action/live.flash", json={"on": True})
+    assert wait_for(lambda: white(sims[0].frame[:3]), timeout=1)
+    full = sims[0].frame[0]
+    client.post("/api/action/live.flash", json={"on": False})
+    time.sleep(0.1)
+    client.post("/api/action/live.flash", json={"on": True, "level": 0.5})
+    assert wait_for(lambda: 0 < sims[0].frame[0] and abs(sims[0].frame[0] - full / 2) <= 3, timeout=1)
+    client.post("/api/action/live.flash", json={"on": False})
+
+    r = client.post("/api/scenes", json={"scene": {"name": "Anschlag", "entries": [{"target": "*", "effect": "aus"}],
+                                                   "pads": [{"effect": "test-weiss", "mode": "hold"}]}})
+    client.post(f"/api/scenes/{r.json['id']}/activate", json={"fade": 0})
+    client.post("/api/action/pad.press", json={"slot": 1})
+    assert wait_for(lambda: sims[0].frame[0] > 10, timeout=1)
+    time.sleep(0.2)
+    pad_full = sims[0].frame[0]
+    client.post("/api/action/pad.press", json={"slot": 1, "on": False})
+    client.post("/api/action/pad.press", json={"slot": 1, "level": 0.5})
+    # Effekt-Helligkeit halb (die Gamma-Korrektur macht daraus deutlich weniger als die Hälfte der Ausgabewerte)
+    assert wait_for(lambda: 0 < sims[0].frame[0] < pad_full * 0.6, timeout=1)

@@ -2,10 +2,11 @@
 
 Eingang: Jede Zuordnung verbindet eine Note oder einen Regler (CC, Control Change) mit einer zentralen Aktion
 (Szene, Blackout, Flash halten, Master, Fader …). Pads lösen beim Drücken aus, Halten-Aktionen enden beim
-Loslassen. Optional leuchten die Pads des Controllers mit (LED-Rückmeldung: dieselbe Note zurück, 127 = an).
+Loslassen. Auf Wunsch steuert die Anschlagstärke die Intensität (Effekt-Pads, Flash, Strobo). Optional leuchten
+die Pads des Controllers mit (LED-Rückmeldung: dieselbe Note zurück, Wert für an/aus einstellbar = LED-Farbe).
 
-Ausgang: Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Szenenwechsel und die Live-Knöpfe als Noten,
-dazu optional MIDI Clock (24 Takte pro Viertel). Unter Linux und macOS als eigenes Gerät „Lichtsteuerung“,
+Ausgang: Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Kick/Snare-Treffer, Einsätze, Szenenwechsel und die
+Live-Knöpfe als Noten, die Bandpegel als Regler (CC), dazu optional MIDI Clock (24 Takte pro Viertel). Unter Linux und macOS als eigenes Gerät „Lichtsteuerung“,
 unter Windows über einen Loopback-Anschluss (Windows MIDI Services oder loopMIDI).
 
 Zuordnungen und Notennummern liegen in midi.json (versioniert), die Wahl der Anschlüsse in local-settings.json.
@@ -44,7 +45,17 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
     "strobe": ("Strobo (solange gehalten)", 42, True),
     "blackout": ("Blackout (solange an)", 43, True),
     "frozen": ("Einfrieren (solange an)", 44, True),
+    "kick_hit": ("Kick-Treffer", 45, False),
+    "snare_hit": ("Snare-Treffer", 46, False),
+    "hihat_on": ("Hi-Hats setzen ein", 47, False),
+    "vocal_on": ("Vocal setzt ein", 48, False),
 }
+PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")   # kommen als Auslöser aus dem Bild
+FEEDBACK_ACTIONS = ("scene.activate", "blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
+                    "group.toggle", "pad.press")   # Pads, die mitleuchten
+VELOCITY_ACTIONS = ("pad.press", "live.flash", "live.strobe")   # können die Anschlagstärke als Intensität nutzen
+CC_START = 20                 # erste Regler-Nummer, die beim Einschalten einer Pegel-Quelle vorgeschlagen wird
+CC_MIN_S = 0.015              # Pegel höchstens so oft senden (gut 60 Mal pro Sekunde)
 
 
 # ---------- Datenmodell ----------
@@ -64,6 +75,13 @@ class Binding(_M):
     action: str
     params: dict[str, Any] = Field(default_factory=dict)
     msg: MidiMsg | None = None
+    velocity: bool = False           # Anschlagstärke des Pads als Intensität (nur Effekt-Pads, Flash, Strobo)
+    led: int | None = Field(default=None, ge=1, le=127)   # eigene LED-Farbe/-Helligkeit für „an“ (sonst global)
+
+
+class CcOut(_M):
+    on: bool = True
+    number: int = Field(ge=0, le=127)
 
 
 class OutEvent(_M):
@@ -81,11 +99,14 @@ class OutConfig(_M):
     scenes_on: bool = True
     scenes: dict[str, int] = Field(default_factory=dict)   # Szenen-ID → Note
     clock: bool = False
+    cc: dict[str, CcOut] = Field(default_factory=dict)   # Pegel-Quelle (Band-ID, Rolle, volume, buildup) → Regler
 
 
 class MidiConfig(_M):
     bindings: list[Binding] = Field(default_factory=list)
     feedback: bool = True
+    feedback_on: int = Field(default=127, ge=1, le=127)    # Anschlagwert für leuchtende Pads (bei vielen Controllern = Farbe)
+    feedback_off: int = Field(default=0, ge=0, le=127)     # für dunkle Pads (0 = aus, manche Controller: gedimmte Farbe)
     out: OutConfig = Field(default_factory=OutConfig)
 
 
@@ -148,6 +169,11 @@ def parse(data: bytes | list[int] | tuple[int, ...]) -> tuple[str, int, int, int
     if kind == 0xB0:
         return ("cc", ch, a, b)
     return None
+
+
+def velocity_level(val: int) -> float:
+    """Anschlagstärke 1–127 → Intensität 0,1–1 (ganz leicht angeschlagen bleibt sichtbar)."""
+    return round(max(0.1, min(1.0, val / 127.0)), 3)
 
 
 def describe(m: MidiMsg | dict | None) -> str:
@@ -214,11 +240,12 @@ class Midi:
 
     def __init__(self, store, run_action: Callable[[str, dict], Any], state_fn: Callable[[], dict],
                  tempo_fn: Callable[[], tuple[float, float]] | None = None, backend: Backend | None = None,
-                 backend_error: str | None = None) -> None:
+                 backend_error: str | None = None, levels_fn: Callable[[], dict[str, float]] | None = None) -> None:
         self.store = store
         self.run_action = run_action
         self.state_fn = state_fn            # {"scene", "blackout", "flash", "strobe", "frozen", "groups_off", "section"}
         self.tempo_fn = tempo_fn            # () → (bpm, Position in Beats inkl. Licht-Vorlauf)
+        self.levels_fn = levels_fn          # () → {Quelle: 0..1} für die Pegel als Regler (CC)
         self.backend, self.backend_error = (backend, backend_error) if backend or backend_error else default_backend()
         self.config = self._load()
         self._lock = threading.RLock()
@@ -238,6 +265,8 @@ class Midi:
         self._offs: list[tuple[float, tuple[int, int, int]]] = []
         self._last_state: dict[str, Any] = {}
         self._fb_sent: dict[tuple, int] = {}
+        self._cc_sent: dict[int, int] = {}   # Regler-Nummer → zuletzt gesendeter Wert
+        self._cc_t = 0.0
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
@@ -275,6 +304,7 @@ class Midi:
         with self._lock:
             self.config = cfg
             self._fb_sent.clear()
+            self._cc_sent.clear()
             self._save_data = None   # ein noch wartender Lern-Stand ist hiermit überholt
         with self._save_lock:
             self.store.write_json(FILE, cfg.model_dump(mode="json"), message)
@@ -348,6 +378,7 @@ class Midi:
                         self.errors["output"] = f"Ausgang lässt sich nicht öffnen: {e}"
             self._last_state = {}
             self._fb_sent.clear()
+            self._cc_sent.clear()
         self._wake.set()
 
     def _open_feedback(self, input_name: str) -> None:
@@ -481,6 +512,8 @@ class Midi:
             (self._cc_down.add if pressed else self._cc_down.discard)(key)
         else:
             pressed = kind == "note_on"
+        if b.velocity and pressed and kind == "note_on" and b.action in VELOCITY_ACTIONS:
+            params["level"] = velocity_level(val)
         if k == "hold":
             self.run_action(b.action, {**params, "on": pressed})
         elif pressed:
@@ -499,6 +532,14 @@ class Midi:
         with self._lock:
             if self._out is None:
                 raise RuntimeError("Kein Ausgang offen")
+            if what.startswith("cc:"):
+                c = self.config.out.cc.get(what[3:])
+                if c is None:
+                    raise KeyError(what)
+                # Voll ausschlagen; der echte Pegel kommt danach von selbst wieder (Wert vergessen)
+                self._send([0xB0 | (self.config.out.channel - 1), c.number, 127])
+                self._cc_sent.pop(c.number, None)
+                return
             if what.startswith("scene:"):
                 note = self.config.out.scenes.get(what[6:])
                 if note is None:
@@ -557,8 +598,8 @@ class Midi:
                 ev = self.config.out.events
                 while self._triggers:
                     trig = self._triggers.popleft()
-                    for name in ("beat", "bar", "drop"):
-                        if name in trig and ev[name].on:
+                    for name in PULSE_EVENTS:
+                        if name in trig and name in ev and ev[name].on:
                             self._pulse(ev[name].note)
                 last = self._last_state
                 sec, prev_sec = state.get("section"), last.get("section")
@@ -577,13 +618,33 @@ class Midi:
                     if note is not None:
                         self._pulse(note)
                 self._last_state = dict(state)
+                self._send_levels(now)
             else:
                 self._triggers.clear()
             if self._fb is not None and self.config.feedback:
                 self._feedback(state)
 
+    def _send_levels(self, now: float) -> None:
+        """Bandpegel als Regler (CC, 0–127) an andere Programme. Nur geänderte Werte, höchstens alle CC_MIN_S."""
+        cc = {k: c for k, c in self.config.out.cc.items() if c.on}
+        if not cc or self.levels_fn is None or now - self._cc_t < CC_MIN_S:
+            return
+        try:
+            levels = self.levels_fn()
+        except Exception:
+            return
+        self._cc_t = now
+        ch = self.config.out.channel - 1
+        for key, c in cc.items():
+            val = max(0, min(127, round(float(levels.get(key, 0.0)) * 127)))
+            if self._cc_sent.get(c.number) == val:
+                continue
+            self._cc_sent[c.number] = val
+            self._send([0xB0 | ch, c.number, val])
+
     def _feedback(self, state: dict) -> None:
-        """Pads des Controllers leuchten lassen: Note mit 127 = an, 0 = aus (die meisten Controller)."""
+        """Pads des Controllers leuchten lassen: Note mit feedback_on (Standard 127) = an, feedback_off = aus.
+        Bei vielen Controllern wählt der Wert die LED-Farbe; pro Zuordnung lässt sich ein eigener Wert setzen."""
         off_groups = set(state.get("groups_off") or [])
         for b in self.config.bindings:
             if not b.msg or b.msg.type != "note":
@@ -605,13 +666,14 @@ class Midi:
             else:
                 continue
             key = (b.msg.channel, b.msg.number)
-            val = 127 if lit else 0
+            val = (b.led or self.config.feedback_on) if lit else self.config.feedback_off
             if self._fb_sent.get(key) == val:
                 continue
             self._fb_sent[key] = val
             try:
                 ch = b.msg.channel - 1
-                self._fb.send([(0x90 if lit else 0x80) | ch, b.msg.number, val])
+                # Note-On mit Wert > 0 färbt, Note-Off löscht; ein „aus“-Wert > 0 (gedimmt) braucht Note-On
+                self._fb.send([(0x90 if val > 0 else 0x80) | ch, b.msg.number, val])
             except Exception as e:
                 log.info("LED-Rückmeldung fehlgeschlagen: %s", e)
                 self._close("_fb")

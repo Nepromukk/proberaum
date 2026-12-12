@@ -605,6 +605,11 @@
         <div class="row wrap midi-add"><select id="midiAddFn" aria-label="Funktion"></select><button class="btn small primary" id="midiAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Zuordnen</button></div>
         <div id="midiBindings" class="midi-table"></div>
         <label class="check"><input type="checkbox" id="midiFeedback"> Pads leuchten mit (aktive Szene, Blackout, Gruppen …)</label>
+        <div class="row wrap midi-led" id="midiLedRow">
+          <label class="midi-note" title="Wert, den der Controller für „an“ bekommt. Bei vielen Controllern wählt er die LED-Farbe (Liste im Handbuch).">LED an <input type="number" min="1" max="127" id="midiFbOn"></label>
+          <label class="midi-note" title="Wert für „aus“. 0 = dunkel, manche Controller zeigen mit anderen Werten eine gedimmte Farbe.">LED aus <input type="number" min="0" max="127" id="midiFbOff"></label>
+          <span class="muted small">Werte = Farben laut Handbuch des Controllers, pro Zuordnung änderbar.</span>
+        </div>
         <p class="muted small" id="midiLast">Zuletzt empfangen: –</p>
       </div>
       <div class="card">
@@ -617,6 +622,9 @@
         <div id="midiEvents" class="midi-table"></div>
         <label class="check"><input type="checkbox" id="midiScenesOn"> Szenenwechsel senden (eine Note pro Szene)</label>
         <div id="midiScenes" class="midi-table"></div>
+        <h3 class="midi-sub">Pegel als Regler (CC)</h3>
+        <p class="muted small">Bänder und Build-up laufend als Regler-Wert 0–127, z. B. für Bewegung oder Farbe in Visuals. „Senden“ schlägt einmal voll aus, zum Anlernen.</p>
+        <div id="midiCc" class="midi-table"></div>
       </div>
     </div>
   </section>

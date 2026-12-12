@@ -131,7 +131,9 @@ class Engine:
         self._identify: dict[str, float] = {}
         # Live-Knöpfe: Flash/Strobo bis zu dieser Zeit (monotonic), Freeze hält das letzte Effektbild
         self._flash_until = 0.0
+        self._flash_level = 1.0     # Anschlagstärke des Pads (0..1)
         self._strobe_until = 0.0
+        self._strobe_level = 1.0
         self._strobe: Assignment | None = None
         self._frozen = False
         self._freeze_frames: dict[str, np.ndarray] | None = None
@@ -211,14 +213,16 @@ class Engine:
     def identify(self, device_id: str, seconds: float = 5.0) -> None:
         self._cmds.put(("identify", (device_id, float(seconds))))
 
-    def set_flash(self, on: bool) -> None:
-        """Halten-Knopf: alles weiß (bis zur Helligkeitsgrenze, auch über Blackout und Master)."""
-        self._cmds.put(("flash", bool(on)))
+    def set_flash(self, on: bool, level: float = 1.0) -> None:
+        """Halten-Knopf: alles weiß (bis zur Helligkeitsgrenze, auch über Blackout und Master).
+        level 0..1 dämpft (Anschlagstärke am Pad)."""
+        self._cmds.put(("flash", (bool(on), float(level))))
         self._wake.set()
 
-    def set_strobe(self, on: bool, effect_id: str | None = None, effect: Effect | None = None) -> None:
-        """Halten-Knopf: Strobo-Effekt über allem. Beim ersten "an" mit Effekt."""
-        self._cmds.put(("strobe", (bool(on), effect_id, effect)))
+    def set_strobe(self, on: bool, effect_id: str | None = None, effect: Effect | None = None,
+                   level: float = 1.0) -> None:
+        """Halten-Knopf: Strobo-Effekt über allem. Beim ersten "an" mit Effekt. level 0..1 dämpft."""
+        self._cmds.put(("strobe", (bool(on), effect_id, effect, float(level))))
         self._wake.set()
 
     def set_freeze(self, on: bool) -> None:
@@ -467,13 +471,17 @@ class Engine:
                 dev_id, seconds = arg
                 self._identify[dev_id] = time.monotonic() + seconds
             elif cmd == "flash":
-                self._flash_until = time.monotonic() + HOLD_TIMEOUT if arg else 0.0
+                on, level = arg
+                if on and self._flash_until <= time.monotonic():
+                    self._flash_level = min(1.0, max(0.0, level))   # Wiederholung beim Halten ändert die Stärke nicht
+                self._flash_until = time.monotonic() + HOLD_TIMEOUT if on else 0.0
             elif cmd == "strobe":
-                on, effect_id, effect = arg
+                on, effect_id, effect, level = arg
                 if effect is not None and (self._strobe is None or self._strobe.effect_id != effect_id):
                     self._strobe = Assignment({"effect": effect_id}, CompiledEffect(effect), effect_id)
                 if on and self._strobe is not None:
                     if self._strobe_until <= time.monotonic():
+                        self._strobe_level = min(1.0, max(0.0, level))
                         # Frisch gedrückt: Blitzfolge von vorn, damit der erste Blitz sofort kommt
                         self._strobe = Assignment(self._strobe.spec, CompiledEffect(self._strobe.compiled.effect),
                                                   self._strobe.effect_id)
@@ -655,9 +663,9 @@ class Engine:
                     continue   # nicht im Ziel: bleibt wie es ist
                 cap = device_max_brightness(d, self._settings)
                 if flash:
-                    frames[d.id][:] = cap
+                    frames[d.id][:] = cap * self._flash_level
                 else:
-                    frames[d.id] = self._render_device(strobe, d) * cap
+                    frames[d.id] = self._render_device(strobe, d) * (cap * self._strobe_level)
 
         out, preview, report = self._finish(frames)
         if self._output:

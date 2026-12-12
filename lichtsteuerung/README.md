@@ -425,10 +425,12 @@ Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, bei
 1. Controller anstecken, „Neu suchen“, unter „Controller (Eingang)“ auswählen
 2. Funktion wählen (Szene, Blackout, Flash/Strobo halten, Einfrieren, Master, Fader 1–4, Gruppe an/aus, Tap, Wiedergabe …), „Zuordnen“, dann am Controller das Pad drücken oder den Regler bewegen
 3. Pads lösen beim Drücken aus. Flash und Strobo laufen, solange das Pad gehalten wird. Regler (CC, Control Change) setzen Master und Fader. Eine Taste, die schon belegt war, wird dort gelöst
-4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (127 = an, 0 = aus), für aktive Szene, Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller, die Farbe hängt vom Modell ab
+4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (Standard 127 = an, 0 = aus), für aktive Szene, aktive Effekt-Pads, Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller. Bei vielen wählt der Wert die LED-Farbe (Tabelle im Handbuch des Controllers): „LED an“ und „LED aus“ gelten für alle Pads, bei jeder Zuordnung lässt sich unter „LED-Farbe“ ein eigener Wert für „an“ setzen. Ein „aus“-Wert über 0 lässt dunkle Pads gedimmt leuchten
+5. „Anschlagstärke steuert die Intensität“ (bei Effekt-Pads, Flash und Strobo): Leicht angeschlagen leuchtet es schwächer, voll angeschlagen voll. Der Anschlag beim Drücken gilt, solange das Pad läuft; ganz leicht bleibt bei 10 %, damit man etwas sieht
 
 **Lichtsteuerung steuert andere Programme** (z. B. Milkwave, MDropDX12, NestDrop, Resolume)
-- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Flash/Strobo/Blackout/Einfrieren (solange an) und Szenenwechsel (jede Szene hat ihre Note ab 60), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
+- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, jede Kick und Snare, Einsätze von Hi-Hats und Vocal, Flash/Strobo/Blackout/Einfrieren (solange an) und Szenenwechsel (jede Szene hat ihre Note ab 60), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
+- **Pegel als Regler (CC):** Jedes Band (Sub, Bass …), der Gesamtpegel, die Rollen Synth/Vocal/Hi-Hats und die Build-up-Spannung lassen sich laufend als Regler-Wert 0–127 senden, z. B. damit Visuals mit dem Bass atmen. Einschalten vergibt die nächste freie Regler-Nummer ab 20, änderbar. Gesendet wird nur, wenn sich der Wert ändert (höchstens gut 60 Mal pro Sekunde), mit demselben Vorlauf wie das Licht
 - Ereignisse kommen um den Licht-Vorlauf früher, genau wie beim Licht
 - Im Zielprogramm MIDI-Learn starten und hier „Senden“ drücken, so lernt es jedes Signal einzeln
 - **Linux und macOS:** Ausgang „Eigenes Gerät „Lichtsteuerung““ wählen, das Zielprogramm sieht dann ein MIDI-Gerät dieses Namens

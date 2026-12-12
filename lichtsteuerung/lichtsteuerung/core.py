@@ -45,6 +45,20 @@ from .scenes import Scene, SceneEntry, SceneLibrary
 log = logging.getLogger(__name__)
 
 
+def _level(value: Any) -> float:
+    """Intensität aus der Anschlagstärke (0..1); kaputte Werte zählen als voll."""
+    try:
+        return min(1.0, max(0.0, float(value)))
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def _scaled(effect: Effect, level: float) -> Effect:
+    """Effekt mit gedämpfter Gesamthelligkeit (leicht angeschlagenes Pad). Voll = unverändert."""
+    if level >= 1.0:
+        return effect
+    return effect.model_copy(update={"brightness": round(effect.brightness * level, 4)})
+
 class ConfigError(Exception):
     """Ungültige Eingabe. Die Meldung ist für Menschen gedacht."""
 
@@ -98,7 +112,9 @@ class Core:
         self.actions = ActionRegistry()
         self._register_actions()
         self.actions.on_run(self._after_action)
-        self.midi = midi_mod.Midi(self.store, self.actions.run, self._midi_state, self._midi_tempo)
+        self._last_levels: dict[str, float] = {}
+        self.midi = midi_mod.Midi(self.store, self.actions.run, self._midi_state, self._midi_tempo,
+                                  levels_fn=self._midi_levels)
         self.wishes = Wishes(self.store)
         self.band_profiles = BandProfiles(self.store)
         self._pads: dict[int, dict[str, Any]] = {}   # aktive Effekt-Pads (Halten/Umschalten): Platz → {"prev": {Einheit: Spec|None}}
@@ -145,6 +161,7 @@ class Core:
     def _frame_context(self, dt: float):
         """Kontext fürs Bild aus der Audio-Engine, Beat/Takt/Drop gehen nebenbei an den MIDI-Ausgang."""
         ctx = self.audio.context(dt)
+        self._last_levels = {**ctx.levels, "buildup": ctx.buildup}   # dasselbe, was das Licht sieht (inkl. Vorlauf)
         m = getattr(self, "midi", None)
         if m is not None and ctx.triggers:
             m.triggers(ctx.triggers)
@@ -159,6 +176,19 @@ class Core:
                 "groups_off": list(rt.get("groups_off") or []),
                 "section": a.snapshot().section if a is not None else "silence"}
 
+    def _midi_levels(self) -> dict[str, float]:
+        return self._last_levels
+
+    def _midi_cc_sources(self) -> list[dict[str, str]]:
+        """Pegel, die als Regler (CC) rausgehen können: Bänder, Gesamtpegel, Rollen, Build-up."""
+        a = self.settings.audio
+        out = [{"key": b.id, "label": b.name} for b in a.bands]
+        out.append({"key": "volume", "label": "Gesamtpegel"})
+        labels = {"synth": "Synth", "vocal": "Vocal", "hihat": "Hi-Hats"}
+        out += [{"key": r, "label": labels.get(r, r)} for r in ROLE_SOURCES]
+        out.append({"key": "buildup", "label": "Build-up-Spannung"})
+        return out
+
     def _midi_tempo(self) -> tuple[float, float]:
         au = self.audio
         return au.tracker.bpm, au.tracker.position(au.audio_now() + au.lookahead)
@@ -168,6 +198,8 @@ class Core:
         return {"config": self.midi.config_dict(), "status": self.midi.status(), "ports": self.midi.ports(),
                 "functions": midi_mod.functions(scenes, self.groups(), self.playlists.list()),
                 "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
+                "cc_sources": self._midi_cc_sources(), "velocity_actions": list(midi_mod.VELOCITY_ACTIONS),
+                "feedback_actions": list(midi_mod.FEEDBACK_ACTIONS), "cc_start": midi_mod.CC_START,
                 "scenes": [{"id": s["id"], "name": s["name"]} for s in scenes],
                 "settings": self.settings.midi.model_dump(mode="json")}
 
@@ -1139,7 +1171,7 @@ class Core:
         units = segments.build(self.devices, self.settings).units
         return [u.id for u in units if not chosen or chosen & set(u.groups)]
 
-    def press_pad(self, slot: int, on: bool = True) -> None:
+    def press_pad(self, slot: int, on: bool = True, level: float = 1.0) -> None:
         if not self.active_scene:
             raise ConfigError("Keine Szene aktiv, Effekt-Pads gehören zur Szene")
         scene = self.scenes.get(self.active_scene)
@@ -1150,16 +1182,16 @@ class Core:
             active = slot in self._pads
             if pad.mode == "hold":
                 if on and not active:
-                    self._pad_on(slot, pad)
+                    self._pad_on(slot, pad, level)
                 elif not on and active:
                     self._pad_off(slot)
             elif pad.mode == "toggle":
                 if on:
-                    self._pad_off(slot) if active else self._pad_on(slot, pad)
+                    self._pad_off(slot) if active else self._pad_on(slot, pad, level)
             elif on:   # Setzen: bleibt, bis ein anderes Pad oder eine Szene kommt
                 units = self._pad_units()
                 self._pad_release_units(units)
-                effect = self.effect_variant(pad.effect, pad.preset)
+                effect = _scaled(self.effect_variant(pad.effect, pad.preset), level)
                 spec = {"effect": pad.effect, **({"preset": pad.preset} if pad.preset else {})}
                 for u in units:
                     self.engine.assign(u, spec, effect)
@@ -1199,9 +1231,9 @@ class Core:
                 del self._pads[s]
         return prev
 
-    def _pad_on(self, slot: int, pad) -> None:
+    def _pad_on(self, slot: int, pad, level: float = 1.0) -> None:
         units = self._pad_units()
-        effect = self.effect_variant(pad.effect, pad.preset)   # wirft, bevor etwas umgeschaltet ist
+        effect = _scaled(self.effect_variant(pad.effect, pad.preset), level)   # wirft, bevor etwas umgeschaltet ist
         self.engine.sync()
         current = self.engine.runtime_state().get("assignments") or {}
         prev = self._pad_release_units(units)
@@ -1455,9 +1487,10 @@ class Core:
             self.activate_scene(scene, fade)
 
         @reg.register("pad.press", "Effekt-Pad der Szene", "button", {
-            "slot": {"type": "int", "min": 1, "max": 8}, "on": {"type": "bool", "default": True}})
-        def _pad(slot: int, on: bool):
-            self.press_pad(int(slot), bool(on))
+            "slot": {"type": "int", "min": 1, "max": 8}, "on": {"type": "bool", "default": True},
+            "level": {"type": "float", "default": 1.0, "min": 0.0, "max": 1.0}})
+        def _pad(slot: int, on: bool, level: float):
+            self.press_pad(int(slot), bool(on), _level(level))
 
         @reg.register("live.effect", "Effekt aus der Bibliothek setzen (auf Ziel)", "button", {
             "effect": {"type": "str"}, "preset": {"type": "str", "default": None}})
@@ -1541,15 +1574,17 @@ class Core:
         def _record(on: bool):
             au.start_recording() if on else au.stop_recording()
 
-        @reg.register("live.flash", "Flash (halten)", "button", {"on": {"type": "bool", "default": True}})
-        def _flash(on: bool):
-            eng.set_flash(bool(on))
+        @reg.register("live.flash", "Flash (halten)", "button", {
+            "on": {"type": "bool", "default": True}, "level": {"type": "float", "default": 1.0, "min": 0.0, "max": 1.0}})
+        def _flash(on: bool, level: float):
+            eng.set_flash(bool(on), _level(level))
 
-        @reg.register("live.strobe", "Strobo (halten)", "button", {"on": {"type": "bool", "default": True}})
-        def _strobe(on: bool):
+        @reg.register("live.strobe", "Strobo (halten)", "button", {
+            "on": {"type": "bool", "default": True}, "level": {"type": "float", "default": 1.0, "min": 0.0, "max": 1.0}})
+        def _strobe(on: bool, level: float):
             if on:
                 key, effect = self._strobe_effect()
-                eng.set_strobe(True, key, effect)
+                eng.set_strobe(True, key, effect, _level(level))
             else:
                 eng.set_strobe(False)
 
