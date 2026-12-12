@@ -514,3 +514,27 @@ def test_band_profiles_api(tmp_path):
     assert c.delete("/api/audio/profiles/builtin:rock").status_code == 400
     assert c.delete("/api/audio/profiles/gibtsnicht").status_code == 404
     assert c.post("/api/audio/profiles/gibtsnicht/apply").status_code == 404
+
+
+def test_effect_list_names_profile_bands_and_roles():
+    """Effekt-Liste nennt Bänder und Rollen, damit „Nur passend zum Soundprofil“ filtern kann."""
+    from lichtsteuerung.effects.library import profile_sources
+    from lichtsteuerung.effects.model import Effect
+    e = Effect.model_validate({"name": "T", "mods": [{"param": "brightness", "source": "sub"}], "layers": [
+        {"generator": "formula", "colors": ["#ffffff"], "color": "0", "bright": "snare * beat + synth"},
+        {"generator": "gradient", "colors": ["#ff0000"],
+         "mods": [{"param": "opacity", "source": "hihat"}, {"param": "opacity", "source": "lfo"},
+                  {"param": "opacity", "source": "volume"}, {"param": "opacity", "source": "fader2"}]}]})
+    assert profile_sources(e) == {"bands": ["snare", "sub"], "roles": ["hihat", "synth"]}
+    calm = Effect.model_validate({"name": "Ruhig", "layers": [{"generator": "gradient", "colors": ["#ff0000"]}]})
+    assert profile_sources(calm) == {"bands": [], "roles": []}
+
+
+def test_effect_list_api_has_bands(tmp_path):
+    from lichtsteuerung.app import create_app
+    from lichtsteuerung.core import Core
+    core = Core(tmp_path / "daten", use_git=False)
+    app, _ = create_app(core)
+    fx = {e["id"]: e for e in app.test_client().get("/api/effects").json["effects"]}
+    assert fx["bass-puls"]["bands"] == ["bass"] and fx["bass-puls"]["roles"] == []
+    assert all("bands" in e and "roles" in e for e in fx.values())

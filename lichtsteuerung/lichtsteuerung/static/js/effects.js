@@ -15,6 +15,8 @@ let savedFolder = null;
 const tagFilter = new Set();
 let sortMode = loadPref("fx.sort", "custom");
 let audioFilter = loadPref("fx.audio", "all");   // all | audio (reagiert auf Musik) | calm (reagiert nicht)
+let profileOnly = !!loadPref("fx.profile", false);   // nur Effekte, die Bänder/Rollen des eingestellten Soundprofils nutzen
+let bandSig = "";
 const closedFolders = new Set(loadPref("fx.closed", []));
 // Bei Suche/Filter stehen Ordner mit Treffern offen. Einklappen geht trotzdem, gilt aber nur für diesen Filter
 const filterClosed = new Set();
@@ -48,7 +50,12 @@ export async function initEffects() {
     room.setMode(b.dataset.fxview);
     $$("[data-fxview]").forEach((x) => x.classList.toggle("active", x === b));
   }));
-  on("state", () => { $("#fxTarget").innerHTML = targetOptions(target); });
+  on("state", () => {
+    $("#fxTarget").innerHTML = targetOptions(target);
+    // Anderes Soundprofil geladen oder Bänder geändert: Liste neu filtern
+    const sig = currentBands().join(",");
+    if (sig !== bandSig) { bandSig = sig; renderList(); }
+  });
   on("effects-changed", refreshList);
   on("live", onLive);
   $("#fxLiveNow").addEventListener("click", (e) => {
@@ -70,6 +77,12 @@ export async function initEffects() {
     if (!b) return;
     audioFilter = b.dataset.audio;
     savePref("fx.audio", audioFilter);
+    renderList();
+  });
+  $("#fxProfileOnly").checked = profileOnly;
+  $("#fxProfileOnly").addEventListener("change", (e) => {
+    profileOnly = e.target.checked;
+    savePref("fx.profile", profileOnly);
     renderList();
   });
   $("#fxTags").addEventListener("click", (e) => {
@@ -298,17 +311,41 @@ function renderTags() {
   box.innerHTML = tags.map((t) => `<button class="chip ${[...tagFilter].some((x) => norm(x) === norm(t)) ? "on" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
 }
 
+// Bänder des eingestellten Soundprofils (IDs)
+function currentBands() {
+  return ((store.state && store.state.settings.audio.bands) || []).map((b) => b.id);
+}
+
+// Passt der Effekt zum Soundprofil? Er nutzt Bänder oder Rollen, und jedes seiner Bänder gibt es im Profil
+function fitsProfile(x, have) {
+  const bands = x.bands || [];
+  const roles = x.roles || [];
+  return (bands.length > 0 || roles.length > 0) && bands.every((b) => have.has(b));
+}
+
+function renderProfileInfo(have) {
+  const names = ((store.state && store.state.settings.audio.bands) || []).map((b) => b.name || b.id);
+  const info = $("#fxProfileInfo");
+  if (!info) return;
+  info.textContent = names.length ? `(${names.join(", ")})` : "(keine Bänder eingestellt)";
+  $("#fxProfileBox").title = "Zeigt nur Effekte, die Frequenzbänder oder Rollen (Synth, Vocal, Hi-Hats) nutzen "
+    + "und deren Bänder es im eingestellten Soundprofil gibt. Bänder jetzt: " + ([...have].join(", ") || "keine");
+}
+
 function renderList() {
   renderTags();
+  const have = new Set(currentBands());
+  renderProfileInfo(have);
   const q = $("#fxSearch").value.trim().toLowerCase();
   const want = [...tagFilter].map(norm);
   const byId = new Map(list.map((x) => [x.id, x]));
   const match = (x) => (!q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q)
       || (x.tags || []).some((t) => norm(t).includes(q)))
     && want.every((t) => (x.tags || []).some((y) => norm(y) === t))
-    && (audioFilter === "all" || !!x.audio === (audioFilter === "audio"));
-  const filtering = !!q || want.length > 0 || audioFilter !== "all";
-  const sig = filtering ? JSON.stringify([q, want, audioFilter]) : "";
+    && (audioFilter === "all" || !!x.audio === (audioFilter === "audio"))
+    && (!profileOnly || fitsProfile(x, have));
+  const filtering = !!q || want.length > 0 || audioFilter !== "all" || profileOnly;
+  const sig = filtering ? JSON.stringify([q, want, audioFilter, profileOnly, [...have]]) : "";
   if (sig !== filterSig) { filterSig = sig; filterClosed.clear(); }
   filteringNow = filtering;
   for (const b of $$("#fxAudioFilter [data-audio]")) {

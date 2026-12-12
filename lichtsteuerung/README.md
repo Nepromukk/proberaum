@@ -225,6 +225,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 - **Ordner:** Knopf mit dem Ordner-Plus legt einen an, auch in einem anderen Ordner (beliebig tief). „…“ am Ordner: umbenennen, verschieben, löschen (der Inhalt wandert eine Ebene höher, Effekte bleiben). Pfeil oder Name klappt auf und zu, das merkt sich der Browser
 - **Reihenfolge:** an den Punkten links ziehen, mit Maus oder Finger. Auf einen Ordnerkopf ziehen = hinein, an den Rand = davor oder dahinter. Ziehen geht bei „Eigene Reihenfolge“, solange nicht gesucht oder gefiltert wird. Alternativ im Editor das Feld „Ordner“ ändern und speichern
 - **Sortierung:** Eigene Reihenfolge, Name A–Z oder zuletzt geändert (innerhalb der Ordner)
+- **Nur passend zum Soundprofil** (Haken unter „Alle | Musik | Ohne“): zeigt nur Effekte, die Frequenzbänder oder Rollen (Synth, Vocal, Hi-Hats) nutzen und deren Bänder es im eingestellten Soundprofil gibt. Effekte mit einem Band, das im Profil fehlt (z. B. „sub“ beim Hip-Hop-Profil), fallen raus, weil sie darauf nicht reagieren würden. Neben dem Haken stehen die aktuellen Bänder
 - **Schlagwörter** (im Editor, mit Komma getrennt, z. B. „Drop, ruhig, rot“): erscheinen über der Liste als Filter. Mehrere angetippt = Effekte mit allen davon. Die Suche findet sie auch
 - Neue Effekte landen im Ordner des gerade offenen Effekts, Kopien direkt hinter dem Original
 - Die Auswahlfelder (Raum, Szenen, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
