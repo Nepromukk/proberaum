@@ -1,0 +1,46 @@
+---
+titel: Updates und Daten
+reihenfolge: 90
+tabs: einstellungen
+suche: Update, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, Autostart, PIN, Wunschliste, Claude Desktop
+---
+
+# Kurz
+
+## Das Wichtigste
+Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sichert das Programm sie per Git und lädt sie zu GitHub hoch, so haben Zuhause und Proberaum denselben Stand.
+
+## So geht's
+1. **Update**: Pfeil nach unten oben rechts, dann **Jetzt aktualisieren**. Das Programm sichert, holt die neue Version und startet neu.
+2. **Beenden** mit dem Ein/Aus-Knopf: sichert, lädt zu GitHub hoch und zeigt, ob alles geklappt hat.
+3. Den Stand vom anderen Rechner holt ebenfalls **Update**. Bei Konflikten gewinnen die Daten des Rechners, auf dem du gerade bist.
+4. **Megafon** zeigt, was sich mit den Updates geändert hat. Nach einem Update geht es einmal von selbst auf.
+5. Unter **Einstellungen** stehen Bildrate, Gamma, Strobo der Live-Ansicht, Raummaße, Strom, Gerätetypen, Ausfall-Grundlicht und PIN.
+
+## Gut zu wissen
+- VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update`.
+- ABSTURZ: Wird das Fenster einfach geschlossen, holt das Programm die Sicherung beim nächsten Start nach.
+- NUR HIER: Soundkarte, Verstärkung, Licht-Vorlauf und Port stehen in `local-settings.json` und bleiben pro Rechner.
+- VERSION: Steht oben neben dem Namen. Zweite Zahl = neue Funktionen, dritte = Fehlerbehebungen.
+
+# Ausführlich
+
+## Wo die Daten liegen
+Standard ist der Ordner `lichtsteuerung/daten` im Repo: Geräte, Netzteile, Einstellungen, Effekte, Ordner, Szenen, Playlists, Band-Profile, MIDI-Zuordnungen und die Wunschliste. Alles sind lesbare Dateien und von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld.
+
+Nicht in Git sind `local-settings.json` (Soundkarte und alles, was nur zu diesem Rechner gehört), `runtime.json` (letzter Zustand), `secret.json` (PIN), Aufnahmen und Logs.
+
+## Sichern und Hochladen
+Änderungen werden sofort in die Dateien geschrieben. Ein Git-Commit entsteht erst beim Beenden, einer für die ganze Sitzung und nur für den Datenordner. Danach lädt das Programm zu GitHub hoch. Beides lässt sich unter Einstellungen → Daten abschalten. Steckt Git in einem unfertigen Zustand, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen.
+
+## Update
+Der Knopf **Update** fragt GitHub nach einer neuen Version. **Jetzt aktualisieren** sichert die Daten, committet sie, holt den neuen Stand und installiert fehlende Pakete. Danach startet das Programm neu und die Seite lädt sich selbst. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest.
+
+## Mit Windows starten
+Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: Szene, Zuweisungen und Master.
+
+## Zugang
+Unter Einstellungen → Zugang setzt du eine PIN für den Editor. Die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne PIN. Das schützt vor neugierigen Gästen, ist aber keine echte Sicherheit, weil die Verbindung im WLAN unverschlüsselt ist.
+
+## KI über Claude Desktop
+Mit `claude-desktop-einrichten.bat` kann Claude Desktop (normales Pro-Abo, kein API-Schlüssel) Effekte und Playlists lesen und anlegen. Löschen, live schalten oder Geräte ändern kann Claude nicht. Details stehen im README.

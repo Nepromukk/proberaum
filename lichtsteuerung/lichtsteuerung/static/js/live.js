@@ -3,6 +3,7 @@
 // Läuft ohne PIN, nutzt nur die Live-Aktionen.
 
 import { $, $$, action, api, connect, esc, icon, keepAwake, on, showVersion, toast } from "./core.js";
+import { initHelp } from "./help.js";
 
 let panel = { scenes: [] };
 let live = null;          // letzter Live-Status
@@ -641,7 +642,7 @@ function initKeys() {
   const typing = () => ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)
     && document.activeElement.type !== "range";
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || typing() || $("#helpDialog[open]")) return;
     const k = e.key.toLowerCase();
     if (k === "f" && !e.repeat) holds[mode].f.start();
     else if (k === "s" && !e.repeat) holds[mode].s.start();
@@ -765,6 +766,7 @@ initEffPads();
 initFx();
 initPlaylists();
 initKeys();
+initHelp(() => "live");
 startMode();
 loadPanel();
 connect({ onOpen: loadPanel, frames: false });

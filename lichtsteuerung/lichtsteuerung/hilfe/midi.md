@@ -1,0 +1,38 @@
+---
+titel: MIDI
+reihenfolge: 70
+tabs: midi
+suche: MIDI, Controller, Pad, Regler, Fader, Zuordnen, Lernen, LED, Anschlagstärke, Velocity, Ausgang, Loopback, loopMIDI, Clock, CC, Visuals, Milkwave, Resolume
+---
+
+# Kurz
+
+## Das Wichtigste
+MIDI geht in zwei Richtungen: Ein Controller steuert die Lichtsteuerung, und die Lichtsteuerung schickt Beat, Drops und Pegel an andere Programme wie Visuals.
+
+## So geht's
+1. Controller anstecken, **Neu suchen**, unter „Controller (Eingang)“ auswählen.
+2. Funktion wählen (Szene, Blackout, Flash, Master, Effekt-Pad …), **Zuordnen**, dann am Controller das Pad drücken oder den Regler bewegen.
+3. Oben zeigt das Bild deines Controllers jede belegte Taste. Was du drückst, leuchtet dort auf. Pad antippen lernt es neu.
+4. **Pads leuchten mit**: Das Programm schickt den Status zurück. **LED an** und **LED aus** wählen bei vielen Controllern die Farbe.
+5. Für Visuals einen Ausgang wählen, im Zielprogramm MIDI-Learn starten und hier **Senden** drücken.
+
+## Gut zu wissen
+- ANSCHLAG: Bei Effekt-Pads, Flash und Strobo steuert die Anschlagstärke die Intensität, ganz leicht bleibt bei 10 %.
+- WINDOWS: Für einen Ausgang an andere Programme einmal einen Loopback anlegen (Windows MIDI Services oder loopMIDI).
+- PEGEL: Bänder, Rollen und Build-up-Spannung lassen sich laufend als Regler-Wert (CC) 0–127 senden, ab Nummer 20.
+- DATEIEN: Zuordnungen stehen in `daten/midi.json` und wandern mit, die Anschlusswahl gilt nur für diesen Rechner.
+
+# Ausführlich
+
+## Controller steuert die Lichtsteuerung
+Jeder Controller mit Pads oder Reglern geht, ein festes Modell braucht es nicht. Pads lösen beim Drücken aus, Flash und Strobo laufen, solange das Pad gehalten wird. Regler (CC) setzen Master und Fader. Eine Taste, die schon belegt war, wird dort gelöst. „Effekt-Pad 1“ bis „Effekt-Pad 8“ lernst du einmal, dann liegt darauf immer das Pad der laufenden Szene.
+
+## Pads leuchten mit
+Das Programm schickt dem Controller die Note zurück: für die aktive Szene, aktive Effekt-Pads, Blackout, Einfrieren, Flash, Strobo und Gruppen. Bei vielen Controllern wählt der Wert die LED-Farbe, die Tabelle steht im Handbuch des Controllers. Bei jeder Zuordnung lässt sich unter „LED-Farbe“ ein eigener Wert für „an“ setzen. Ein „aus“-Wert über 0 lässt dunkle Pads gedimmt leuchten.
+
+## Lichtsteuerung steuert andere Programme
+Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Kick, Snare, Einsätze von Hi-Hats und Vocal, Flash, Strobo, Blackout, Einfrieren und Szenenwechsel, dazu optional das Tempo als MIDI Clock. Alles ist einzeln abschaltbar. Die Signale kommen um den Licht-Vorlauf früher, genau wie beim Licht. Pegel als Regler werden nur gesendet, wenn sich der Wert ändert.
+
+## Ausgang einrichten
+Unter Linux und macOS den Ausgang „Eigenes Gerät „Lichtsteuerung““ wählen. Unter Windows kann ein Programm kein eigenes MIDI-Gerät anlegen: einmal pro Rechner in „MIDI Settings“ (Windows MIDI Services) einen Loopback anlegen oder das Gratis-Programm loopMIDI nutzen, dann hier **Neu suchen** und den Anschluss wählen. MilkDrop3 selbst kann kein MIDI, die Ableger Milkwave und MDropDX12 schon.
