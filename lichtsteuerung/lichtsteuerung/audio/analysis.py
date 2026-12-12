@@ -464,7 +464,7 @@ class Analyzer:
         if self._section in ("normal", "drop"):
             if self._section == "drop" and self.t - self._section_t > self._len(s.drop_hold_s, s.drop_hold_unit):
                 self._set_section("normal")
-            if r_slow < s.breakdown_ratio:
+            if (r_fast if s.breakdown_measure == "short" else r_slow) < s.breakdown_ratio:
                 self._low_since = self._low_since if self._low_since is not None else self.t
                 if self.t - self._low_since >= self._len(s.min_breakdown_s, s.min_breakdown_unit):
                     self._set_section("breakdown", at=self._low_since)
@@ -498,7 +498,7 @@ class Analyzer:
         if self._section in ("normal", "drop"):
             if self._section == "drop" and self.t - self._section_t > self._len(s.drop_hold_s, s.drop_hold_unit):
                 self._set_section("normal")
-            if slow_db < s.quiet_db:
+            if (fast_db if s.breakdown_measure == "short" else slow_db) < s.quiet_db:
                 self._low_since = self._low_since if self._low_since is not None else self.t
                 if self.t - self._low_since >= self._len(s.min_breakdown_s, s.min_breakdown_unit):
                     self._set_section("breakdown", at=self._low_since)

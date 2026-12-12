@@ -198,6 +198,7 @@ class Core:
         return {"config": self.midi.config_dict(), "status": self.midi.status(), "ports": self.midi.ports(),
                 "functions": midi_mod.functions(scenes, self.groups(), self.playlists.list()),
                 "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
+                "conditions": midi_mod.SECTION_CONDITIONS,
                 "cc_sources": self._midi_cc_sources(), "velocity_actions": list(midi_mod.VELOCITY_ACTIONS),
                 "feedback_actions": list(midi_mod.FEEDBACK_ACTIONS), "cc_start": midi_mod.CC_START,
                 "scenes": [{"id": s["id"], "name": s["name"]} for s in scenes],

@@ -84,9 +84,16 @@ class CcOut(_M):
     number: int = Field(ge=0, le=127)
 
 
+SECTION_CONDITIONS = {   # wann ein Signal laufen darf (Abschnitt der Audio-Analyse)
+    "always": "immer", "drop": "nur im Drop", "buildup": "nur im Build-up",
+    "breakdown": "nur im Breakdown", "normal": "nur außerhalb (normal)",
+}
+
+
 class OutEvent(_M):
     on: bool = True
     note: int = Field(ge=0, le=127)
+    when: Literal["always", "drop", "buildup", "breakdown", "normal"] = "always"
 
 
 def _default_events() -> dict[str, OutEvent]:
@@ -596,17 +603,19 @@ class Midi:
                 self._note(note, False)
             if self._out is not None:
                 ev = self.config.out.events
+                sec = state.get("section")
+                ok = lambda name: name in ev and ev[name].on and ev[name].when in ("always", sec)   # noqa: E731
                 while self._triggers:
                     trig = self._triggers.popleft()
                     for name in PULSE_EVENTS:
-                        if name in trig and name in ev and ev[name].on:
+                        if name in trig and ok(name):
                             self._pulse(ev[name].note)
                 last = self._last_state
-                sec, prev_sec = state.get("section"), last.get("section")
+                prev_sec = last.get("section")
                 if prev_sec is not None and sec != prev_sec:
-                    if sec == "buildup" and ev["buildup"].on:
+                    if sec == "buildup" and ok("buildup"):
                         self._pulse(ev["buildup"].note)
-                    if sec == "breakdown" and ev["breakdown"].on:
+                    if sec == "breakdown" and ok("breakdown"):
                         self._pulse(ev["breakdown"].note)
                 for name in ("flash", "strobe", "blackout", "frozen"):
                     on, before = bool(state.get(name)), bool(last.get(name))

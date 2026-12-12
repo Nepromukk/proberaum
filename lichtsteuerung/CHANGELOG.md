@@ -10,6 +10,15 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Breakdown ab 1 Beat, MIDI je Abschnitt · v0.24.0
+
+### Audio
+- **Breakdown, sobald der Bass fehlt:** Die ruhige Stelle beginnt jetzt, wenn der Bass die ganze Mindestdauer unter der Schwelle bleibt, z. B. 1 Beat. Vorher zählte der Durchschnitt der letzten 1,5 Sekunden, das reagierte träger. Unter Feineinstellung → „Bass weg heißt“ lässt sich das alte Verhalten wieder wählen.
+- **Mindestdauer in 0,1-Schritten:** „Ruhige Stelle mindestens“ geht jetzt ab 0,1 in Zehnteln, in Sekunden, Beats oder Takten.
+
+### MIDI
+- **Signale nur in bestimmten Abschnitten:** Bei jedem Signal, das die Lichtsteuerung an andere Programme schickt, wählst du, wann es läuft: immer, nur im Drop, nur im Build-up, nur im Breakdown oder nur außerhalb davon. Zum Beispiel die Beat-Note auf jeden Beat, aber nur im Drop.
+
 ## 12. Dezember 2026 – Schneller DnB und Stille nach dem Song · v0.23.1
 
 ### Audio

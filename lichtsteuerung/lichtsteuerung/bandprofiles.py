@@ -31,7 +31,7 @@ MAX_PROFILES = 50
 PROFILE_KEYS: tuple[str, ...] = (
     "bands", "volume_range", "section_bands", "buildup_bands", "synth_bands", "vocal_bands", "hihat_bands",
     "level_mode", "quiet_db", "buildup_db", "drop_db",
-    "breakdown_ratio", "min_breakdown_s", "min_breakdown_unit", "drop_ratio", "drop_hold_s", "drop_hold_unit",
+    "breakdown_ratio", "min_breakdown_s", "min_breakdown_unit", "breakdown_measure", "drop_ratio", "drop_hold_s", "drop_hold_unit",
     "beat_hp_hz", "beat_min_confidence", "bpm_min", "bpm_max", "default_bpm",
     "level_attack_ms", "level_release_ms",
 )
