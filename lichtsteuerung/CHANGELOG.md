@@ -10,6 +10,14 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – MIDI: Pegel senden, Anschlagstärke, LED-Farben · v0.21.0
+
+### MIDI
+- **Pegel als Regler an andere Programme:** Bänder, Gesamtpegel, Synth/Vocal/Hi-Hats und die Build-up-Spannung gehen auf Wunsch laufend als Regler (CC 0–127) raus, z. B. für Visuals, die mit dem Bass atmen. Neuer Abschnitt „Pegel als Regler (CC)“ in der Karte „An andere Programme senden“.
+- **Kick, Snare und Einsätze als Noten:** Jede erkannte Kick und Snare und das Einsetzen von Hi-Hats und Vocal gehen als eigene Note an andere Programme (Noten 45–48, änderbar).
+- **Anschlagstärke:** Bei Effekt-Pads, Flash und Strobo lässt sich pro Zuordnung einschalten, dass leichter Anschlag schwächer leuchtet.
+- **LED-Farben für den Controller:** Werte für „an“ und „aus“ einstellbar (bei vielen Controllern ist das die Farbe), pro Pad ein eigener Wert. Bisheriges Verhalten bleibt der Standard.
+
 ## 12. Dezember 2026 – Design abgesichert · v0.20.1
 
 ### Bedienung

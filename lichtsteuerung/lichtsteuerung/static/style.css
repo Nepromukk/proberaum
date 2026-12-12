@@ -287,7 +287,12 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .midi-msg { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
 .midi-note { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .midi-note input { width: 68px; }
-#midiEvents .midi-row, #midiScenes .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+#midiEvents .midi-row, #midiScenes .midi-row, #midiCc .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.midi-opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); font-size: 13px; }
+.midi-opts .check { font-size: 13px; color: var(--muted); }
+.midi-opts .midi-note input { width: 60px; }
+.midi-led { gap: var(--s2) var(--s3); margin: 0 0 var(--s2); }
+.midi-sub { margin: var(--s4) 0 var(--s1); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-weight: 600; }
 @media (max-width: 560px) {
   .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .midi-row .midi-msg { grid-column: 1; grid-row: 2; }

@@ -30,6 +30,40 @@ export function initMidi() {
   $("#midiChannel").addEventListener("change", (e) => saveConfig((c) => { c.out.channel = parseInt(e.target.value, 10); }));
   $("#midiClock").addEventListener("change", (e) => saveConfig((c) => { c.out.clock = e.target.checked; }));
   $("#midiScenesOn").addEventListener("change", (e) => saveConfig((c) => { c.out.scenes_on = e.target.checked; }));
+  for (const [sel, key, min] of [["#midiFbOn", "feedback_on", 1], ["#midiFbOff", "feedback_off", 0]]) {
+    $(sel).addEventListener("change", (e) => {
+      const v = clamp(e.target.value, min, info.config[key]);
+      e.target.value = v;
+      saveConfig((c) => { c[key] = v; }, true);
+    });
+  }
+  $("#midiBindings").addEventListener("change", (e) => {
+    const el = e.target;
+    const id = el.dataset.vel ?? el.dataset.led;
+    if (id === undefined) return;
+    saveConfig((c) => {
+      const b = c.bindings.find((x) => x.id === id);
+      if (!b) return;
+      if (el.dataset.vel !== undefined) b.velocity = el.checked;
+      else b.led = el.value === "" ? null : clamp(el.value, 1, null);
+    }, el.dataset.led !== undefined);
+  });
+  $("#midiCc").addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.dataset.ccon !== undefined) {
+      const key = el.dataset.ccon;
+      saveConfig((c) => {
+        const cur = c.out.cc[key];
+        if (cur) cur.on = el.checked;
+        else if (el.checked) c.out.cc[key] = { on: true, number: freeCc(c.out.cc) };
+      });
+    } else if (el.dataset.cc !== undefined) {
+      const key = el.dataset.cc;
+      const v = clamp(el.value, 0, 0);
+      el.value = v;
+      saveConfig((c) => { c.out.cc[key] = { on: c.out.cc[key]?.on ?? true, number: v }; }, true);
+    }
+  });
 
   $("#midiPic").addEventListener("click", async (e) => {
     const t = e.target.closest("[data-pic]");
@@ -52,13 +86,14 @@ export function initMidi() {
       saveConfig((c) => { c.bindings = c.bindings.filter((b) => b.id !== del.dataset.del); });
     }
   });
-  for (const box of ["#midiEvents", "#midiScenes"]) {
+  for (const box of ["#midiEvents", "#midiScenes", "#midiCc"]) {
     $(box).addEventListener("click", async (e) => {
       const b = e.target.closest("[data-send]");
       if (!b) return;
       try { await api("POST", "/api/midi/send", { what: b.dataset.send }); toast("Gesendet"); }
       catch (err) { toast(err.message, true); }
     });
+    if (box === "#midiCc") continue;
     $(box).addEventListener("change", (e) => {
       const el = e.target;
       if (el.dataset.note !== undefined) {
@@ -98,6 +133,20 @@ async function pollStatus() {
   flashPic(r.status.last_in);
 }
 
+/** Zahl 0–127 aus einem Feld, sonst Ersatzwert. */
+function clamp(v, min, fallback) {
+  const n = parseInt(v, 10);
+  return Number.isNaN(n) ? (fallback ?? min) : Math.max(min, Math.min(127, n));
+}
+
+/** Nächste freie Regler-Nummer ab cc_start (20). */
+function freeCc(cc) {
+  const used = new Set(Object.values(cc).map((x) => x.number));
+  let n = info.cc_start ?? 20;
+  while (used.has(n) && n < 127) n++;
+  return n;
+}
+
 function describe(m) {
   if (!m) return "–";
   return `${m.type === "note" ? "Note" : "Regler (CC)"} ${m.number}, Kanal ${m.channel}`;
@@ -110,6 +159,8 @@ function render() {
   renderPorts();
   renderStatus();
   $("#midiFeedback").checked = info.config.feedback;
+  $("#midiFbOn").value = info.config.feedback_on;
+  $("#midiFbOff").value = info.config.feedback_off;
   $("#midiChannel").value = String(info.config.out.channel);
   $("#midiClock").checked = info.config.out.clock;
   $("#midiScenesOn").checked = info.config.out.scenes_on;
@@ -238,11 +289,19 @@ function renderBindings() {
     const f = info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
     const kind = f ? f.kind : "pad";
     const wait = learning === b.id;
+    const isNote = !b.msg || b.msg.type === "note";
+    const vel = isNote && info.velocity_actions.includes(b.action);
+    const led = isNote && info.config.feedback && info.feedback_actions.includes(b.action);
+    const opts = vel || led ? `<div class="midi-opts">
+        ${vel ? `<label class="check"><input type="checkbox" data-vel="${esc(b.id)}" ${b.velocity ? "checked" : ""}> Anschlagstärke steuert die Intensität</label>` : ""}
+        ${led ? `<label class="midi-note">LED-Farbe <input type="number" min="1" max="127" data-led="${esc(b.id)}" value="${b.led ?? ""}" placeholder="${info.config.feedback_on}" aria-label="LED-Wert für ${esc(fnLabel(b))}"></label>` : ""}
+      </div>` : "";
     return `<div class="midi-row ${wait ? "learning" : ""}">
       <span class="midi-fn">${esc(fnLabel(b))} <span class="muted small">${hint[kind]}</span></span>
       <span class="midi-msg ${b.msg ? "" : "muted"}">${wait ? (kind === "fader" ? "Regler bewegen …" : "Pad drücken …") : esc(describe(b.msg))}</span>
       <button class="btn small ${wait ? "primary" : ""}" data-learn="${esc(b.id)}" ${info.status.input_open ? "" : "disabled title=\"Erst oben einen Controller wählen\""}>${wait ? "Abbrechen" : "Lernen"}</button>
       <button class="btn small icon" data-del="${esc(b.id)}" title="Zuordnung entfernen" aria-label="Zuordnung entfernen">${icon("x")}</button>
+      ${opts}
     </div>`;
   }).join("") : `<p class="muted small">Noch keine Zuordnungen.</p>`;
 }
@@ -262,6 +321,15 @@ function renderOut() {
       <label class="midi-note">Note <input type="number" min="0" max="127" data-note="scene:${esc(s.id)}" value="${sc[s.id] ?? ""}"></label>
       ${sendBtn("scene:" + s.id)}
     </div>`).join("") : `<p class="muted small">Noch keine Szenen.</p>`;
+  const cc = info.config.out.cc;
+  $("#midiCc").innerHTML = info.cc_sources.map((s) => {
+    const c = cc[s.key];
+    return `<div class="midi-row">
+      <label class="check midi-fn"><input type="checkbox" data-ccon="${esc(s.key)}" ${c && c.on ? "checked" : ""}> ${esc(s.label)}</label>
+      <label class="midi-note">CC <input type="number" min="0" max="127" data-cc="${esc(s.key)}" value="${c ? c.number : ""}" placeholder="–" aria-label="Regler-Nummer für ${esc(s.label)}"></label>
+      ${c && c.on ? sendBtn("cc:" + s.key) : `<button class="btn small" disabled title="Erst einschalten">Senden</button>`}
+    </div>`;
+  }).join("");
 }
 
 async function addBinding() {
