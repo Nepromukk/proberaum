@@ -1,7 +1,7 @@
 # Audio-Seite (Editor, Tab „Audio“): Abweichungen vom Master
 
 Leitfrage: Hört die Analyse die Musik richtig, und wo stelle ich nach, wenn nicht?
-Neu aufgebaut in v0.33.0 nach dem Signalweg (vorher über Versionen gewachsen: Karten Quelle, Tempo, Analyse, Treffer,
+Neu aufgebaut in v0.34.0 nach dem Signalweg (vorher über Versionen gewachsen: Karten Quelle, Tempo, Analyse, Treffer,
 Frequenzbänder, Pegel einmessen, Aufnahme, Dateien, Fader, Feineinstellung). Farben, Schrift, Fingergrößen wie in `MASTER.md`.
 Eigene Regeln in `static/audio.css`, gemeinsame Bausteine (Karten, Felder, Pegel, Abschnitts-Abzeichen, Beat-Zellen, Treffer-Lampen) aus `style.css`.
 

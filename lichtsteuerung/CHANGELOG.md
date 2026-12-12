@@ -10,7 +10,7 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 12. Dezember 2026 – Audio-Seite neu aufgebaut · v0.33.0
+## 12. Dezember 2026 – Audio-Seite neu aufgebaut · v0.34.0
 
 ### Audio
 - **Aufbau nach dem Signalweg:** Die Leiste oben ist jetzt die Navigation: Eingang, Bänder, Treffer, Tempo, Abschnitt und Dateien. Jeder Schritt zeigt live, was die Analyse gerade hört. Antippen öffnet darunter, was zu ihm gehört, links was ankommt, rechts was man einstellt. Die Sammelkarten „Analyse“ und „Feineinstellung“ gibt es nicht mehr, jede Einstellung steht bei ihrem Schritt.
