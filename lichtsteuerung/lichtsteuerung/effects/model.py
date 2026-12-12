@@ -34,6 +34,8 @@ MOD_SOURCE_LABELS = {
     "volume": "Gesamtpegel",
     "synth": "Synth (Rolle)", "vocal": "Vocal (Rolle)", "hihat": "Hi-Hats (Rolle)",
     "beat": "Beat (Impuls)", "bar": "Taktanfang (Impuls)", "drop": "Drop (Impuls)",
+    "kick_hit": "Kick (Impuls)", "snare_hit": "Snare (Impuls)",
+    "hihat_on": "Hi-Hats setzen ein (Impuls)", "vocal_on": "Vocal setzt ein (Impuls)",
     "buildup": "Build-up (steigt an)", "lfo": "LFO (Schwingung)", "random": "Zufall (weich)",
     "fader1": "Fader 1", "fader2": "Fader 2", "fader3": "Fader 3", "fader4": "Fader 4",
 }
@@ -319,8 +321,9 @@ class FormulaLayer(LayerBase):
 
 # ---------- Neue Ebenen-Arten (12.12.): Ideen aus WLED, LedFx, Resolume, Chromatik, eigener Code ----------
 
-TRIGGER_LABELS = {"time": "Zeit (Rate)", "beat": "jeder Beat", "bar": "jeder Takt", "drop": "jeder Drop"}
-Trigger = Literal["time", "beat", "bar", "drop"]
+TRIGGER_LABELS = {"time": "Zeit (Rate)", "beat": "jeder Beat", "bar": "jeder Takt", "drop": "jeder Drop",
+                  "kick_hit": "jede Kick", "snare_hit": "jede Snare"}
+Trigger = Literal["time", "beat", "bar", "drop", "kick_hit", "snare_hit"]
 ORIGIN_LABELS = {"random": "zufällig", "center": "Mitte", "start": "Anfang", "end": "Ende"}
 Origin = Literal["random", "center", "start", "end"]
 

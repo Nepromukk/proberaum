@@ -32,6 +32,7 @@ from scipy.signal import butter, sosfilt, sosfilt_zi
 
 from ..models import ROLE_SOURCES, AudioSettings
 from ..timing import to_seconds
+from .hits import HitDetector
 from .tempo import TempoEstimator, TempoTracker
 
 try:  # aubio ist optional: ohne läuft alles außer der automatischen Beat-Erkennung
@@ -70,6 +71,7 @@ class Snapshot:
     section: str = "silence"
     buildup: float = 0.0
     drops: int = 0
+    hits: dict[str, int] = field(default_factory=dict)   # Zähler je Treffer-Quelle (kick_hit …)
     audio_t: float = 0.0
 
 
@@ -159,6 +161,7 @@ class Analyzer:
         self._beat_bins = np.zeros(4)
         self._beat_max = 0.0
         self._last_beat = None
+        self.hits = HitDetector(samplerate)
         self._snap = Snapshot()
 
     @property
@@ -230,6 +233,7 @@ class Analyzer:
             self._onset_prev = None
             self._low_since = None
             self._last_beat = None
+            self.hits.reset()
 
     # ---------- Zustand sichern/wiederherstellen (Springen in Dateien) ----------
 
@@ -261,7 +265,7 @@ class Analyzer:
             self._buildup = st["buildup"]
             self._beat_bins = np.array(st["bins"])
             self._snap = Snapshot(levels=dict(self._snap.levels), section=self._section,
-                                  buildup=self._buildup, drops=self._drops, audio_t=t)
+                                  buildup=self._buildup, drops=self._drops, hits=dict(self.hits.counts), audio_t=t)
 
     def spectrum(self, bins: int = SPECTRUM_BINS) -> list[float]:
         """Spektrum der letzten ca. 85 ms in dBFS, log-verteilt von 20 Hz bis 20 kHz (für die Band-Anzeige)."""
@@ -283,6 +287,11 @@ class Analyzer:
                 sel = mag[[min(len(mag) - 1, int(round((lo + hi) / 2 / (freqs[1] or 1))))]]
             out.append(round(max(-100.0, 20 * math.log10(float(sel.max()) + 1e-9)), 1))
         return out
+
+    def hit_status(self) -> dict:
+        """Treffer für die Anzeige (Zähler, wie lange her, letzte Sekunden, Ausschlag)."""
+        with self._lock:
+            return self.hits.status(self.t, self._s.kick_sensitivity, self._s.snare_sensitivity)
 
     def snapshot(self) -> Snapshot:
         with self._lock:
@@ -346,6 +355,11 @@ class Analyzer:
             self._lvl[role] = max((self._lvl[k] for k in getattr(s, f"{role}_bands") if k in self._sos), default=0.0)
         jump = max(self._lvl[k] - before.get(k, 0.0) for k in self._sos)
 
+        # Treffer (Kick, Snare) und Einsätze (Hi-Hats, Vocal)
+        hits_before = sum(self.hits.counts.values())
+        self.hits.process(x, self.t, dt, self._lvl, silent, s.kick_sensitivity, s.snare_sensitivity,
+                          {r: bool(getattr(s, f"{r}_bands")) for r in ("hihat", "vocal")})
+
         # Tempo-Erkennung (eigene) → Taktuhr nachführen
         self._onset(x, silent)
 
@@ -374,7 +388,7 @@ class Analyzer:
         if self.on_event is not None:
             if self._drops > drops_before:
                 self.on_event("drop")
-            elif jump > TRANSIENT:
+            elif jump > TRANSIENT or sum(self.hits.counts.values()) > hits_before:
                 self.on_event("transient")
 
         self._snap = Snapshot(
@@ -383,7 +397,8 @@ class Analyzer:
             bass_slow_db=round(_db(self._bass_win.mean), 1), bass_fast_db=round(_db(self._bass_fast), 1),
             hm_db=round(_db(self._hm_win.mean), 1),
             level_db=level_db, clipping=peak_abs > 0.99,
-            section=self._section, buildup=self._buildup, drops=self._drops, audio_t=self.t,
+            section=self._section, buildup=self._buildup, drops=self._drops, hits=dict(self.hits.counts),
+            audio_t=self.t,
         )
 
     def _onset(self, x: np.ndarray, silent: bool) -> None:

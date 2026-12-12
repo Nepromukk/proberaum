@@ -366,6 +366,9 @@
         </div>
       </div>
       <div class="al-sec"><span class="section-badge" id="section">–</span><span class="small muted">Drops <b id="drops">0</b></span></div>
+      <div class="al-hits" aria-hidden="true" title="Erkannte Kick und Snare (Karte „Treffer“)">
+        <span class="hit-dot" data-hit-dot="kick_hit">K</span><span class="hit-dot" data-hit-dot="snare_hit">S</span>
+      </div>
       <div class="al-bands" id="liveBands" aria-hidden="true"></div>
       <div class="al-input">
         <span class="small muted">Eingang</span>
@@ -419,6 +422,22 @@
           <label>Build-up<span class="meter"><i id="buildupBar"></i></span></label>
         </div>
         <p class="small muted" id="latencyInfo"></p>
+      </div>
+
+      <div class="card" id="hitsCard">
+        <div class="card-head"><h2>Treffer</h2>
+          <div class="seg" id="hitsView">
+            <button class="btn small" data-view="simple" title="Nur die Lampen">Einfach</button>
+            <button class="btn small" data-view="pro" title="Empfindlichkeit, Ausschlag und Verlauf der letzten 4 Sekunden">Profi</button>
+          </div>
+        </div>
+        <div class="hit-lamps" id="hitLamps"></div>
+        <p class="small muted hits-simple-hint">Leuchtet bei jeder erkannten Kick und Snare und wenn Hi-Hats oder Vocal nach einer Pause einsetzen. In Effekten als Quelle „Kick (Impuls)“, „Snare (Impuls)“ usw., bei Pulsringen als Auslöser.</p>
+        <div class="hits-pro" id="hitsPro">
+          <div class="hit-tune" id="hitTune"></div>
+          <canvas class="hit-lane" id="hitLane" height="96" aria-label="Treffer der letzten 4 Sekunden"></canvas>
+          <p class="small muted">Kick: 60–200 Hz, Snare: 1–5 kHz, je fester Bereich, unabhängig von den Frequenzbändern. Der Balken zeigt den Pegelsprung im Verhältnis zur Schwelle (Strich = Treffer). Hi-Hats und Vocal nutzen die Rollen-Bänder aus „Frequenzbänder“: Einsatz, wenn die Rolle mindestens 2 s leise war und dann über 45 % steigt. Verlauf: rechts ist jetzt.</p>
+        </div>
       </div>
 
       <div class="card wide">

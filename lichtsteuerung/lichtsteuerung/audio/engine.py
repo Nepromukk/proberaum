@@ -66,6 +66,7 @@ class AudioEngine:
         self._last_pos: float | None = None
         self._last_bar: float | None = None
         self._last_drops = 0
+        self._last_hits: dict[str, int] = {}
         self._timeline: dict | None = None
         self._analysis: dict[str, Any] = {"state": "none"}
         self._analysis_cancel = threading.Event()
@@ -93,6 +94,7 @@ class AudioEngine:
     def _new_analyzer(self, sr: int) -> None:
         self.analyzer = Analyzer(sr, self.s, self.tracker, on_event=self._on_analysis_event)
         self._last_drops = 0
+        self._last_hits = {}
         self._lat_avg = self._lat_max = 0.0
         self._last_block_mono = None
 
@@ -340,6 +342,10 @@ class AudioEngine:
         if snap.drops > self._last_drops:
             triggers.add("drop")
         self._last_drops = snap.drops
+        for k, n in snap.hits.items():
+            if n > self._last_hits.get(k, n):
+                triggers.add(k)
+        self._last_hits = dict(snap.hits)
         self._last_pos, self._last_bar = pos, bar
         levels = snap.levels if active else {k: 0.0 for k in snap.levels}
         buildup = snap.buildup if active and snap.section in ("breakdown", "buildup") else 0.0
@@ -376,6 +382,7 @@ class AudioEngine:
             "section": snap.section,
             "buildup": round(snap.buildup, 3),
             "drops": snap.drops,
+            "hits": a.hit_status() if a is not None else None,
             "recording": {"file": self.recorder.path.name, "seconds": round(self.recorder.seconds, 1)}
             if self.recorder else None,
             "faders": self.faders,

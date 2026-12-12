@@ -68,6 +68,10 @@ Feste Quellen:
 - `beat`: Beat (Impuls)
 - `bar`: Taktanfang (Impuls)
 - `drop`: Drop (Impuls)
+- `kick_hit`: Kick (Impuls)
+- `snare_hit`: Snare (Impuls)
+- `hihat_on`: Hi-Hats setzen ein (Impuls)
+- `vocal_on`: Vocal setzt ein (Impuls)
 - `buildup`: Build-up (steigt an)
 - `lfo`: LFO (Schwingung)
 - `random`: Zufall (weich)
@@ -243,7 +247,7 @@ Pulsringe: Ringe breiten sich von einem Punkt aus und verblassen, auf Wunsch bei
 | Feld | Typ | Bereich | Standard | Bedeutung |
 |---|---|---|---|---|
 | `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ffffff", "#5b9cff"]` | Farben: Jeder Ring nimmt die nächste Farbe |
-| `trigger` | `time` \| `beat` \| `bar` \| `drop` |  | `"beat"` | Auslöser: Wann ein neuer Ring startet |
+| `trigger` | `time` \| `beat` \| `bar` \| `drop` \| `kick_hit` \| `snare_hit` |  | `"beat"` | Auslöser: Wann ein neuer Ring startet |
 | `rate` | Zahl | 0.05 … 10 | `1.0` | Rate: Ringe pro Sekunde, nur bei Auslöser Zeit |
 | `origin` | `random` \| `center` \| `start` \| `end` |  | `"random"` | Ursprung |
 | `speed` | Zahl | 0.05 … 8 | `1.0` | Tempo: Ausbreitung in Gerätelängen pro Sekunde |

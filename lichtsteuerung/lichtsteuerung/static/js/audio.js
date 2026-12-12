@@ -32,6 +32,15 @@ let audioAt = 0;           // Empfangszeitpunkt (performance.now)
 let timeline = null;
 let timelineFile = null;
 let active = false;
+// Treffer-Erkennung (Kick, Snare) und Einsätze (Hi-Hats, Vocal)
+const HITS = [
+  { key: "kick_hit", label: "Kick", sens: "kick_sensitivity" },
+  { key: "snare_hit", label: "Snare", sens: "snare_sensitivity" },
+  { key: "hihat_on", label: "Hi-Hats setzen ein", role: "hihat_bands" },
+  { key: "vocal_on", label: "Vocal setzt ein", role: "vocal_bands" },
+];
+const HIT_FLASH_S = 0.18;
+let hitsView = localStorage.getItem("audio.hits") === "pro" ? "pro" : "simple";
 
 export function initAudio() {
   on("live", (l) => {
@@ -42,6 +51,7 @@ export function initAudio() {
     maybeLoadTimeline();
   });
   on("state", renderSettings);
+  initHits();
   on("tab", (name) => {
     active = name === "audio";
     if (active) { loadDevices(); loadFiles(); resizeTimeline(); }
@@ -251,7 +261,7 @@ const HZ_MIN = 20, HZ_MAX = 20000;
 const hzPos = (hz) => `${(Math.log(Math.min(HZ_MAX, Math.max(HZ_MIN, hz)) / HZ_MIN) / Math.log(HZ_MAX / HZ_MIN) * 100).toFixed(2)}%`;
 const fmtHz = (hz) => (hz >= 1000 ? `${+(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`);
 const RESERVED = ["volume", "beat", "bar", "drop", "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4",
-  "synth", "vocal", "hihat"];
+  "synth", "vocal", "hihat", "kick_hit", "snare_hit", "hihat_on", "vocal_on"];
 let bandDraft = null;      // bearbeitete Kopie: {bands, roles: {section: Set, buildup: Set, synth: Set …}}
 let bandDirty = false;
 
@@ -615,6 +625,7 @@ const saveGain = debounce(() => saveAudio({ gain_db: parseFloat($("#gain").value
 
 function renderSettings() {
   const a = store.state.settings.audio;
+  renderHitSettings(a);
   $("#gain").value = a.gain_db;
   $("#gainVal").textContent = `${a.gain_db.toFixed(1)} dB`;
   $("#playOutput").checked = a.play_output;
@@ -738,6 +749,7 @@ function renderStatus() {
   sec.className = `section-badge s-${a.section}`;
   bar($("#buildupBar"), a.buildup);
   $("#drops").textContent = a.drops;
+  renderHits(a);
   const L = a.latency;
   $("#latencyInfo").innerHTML = src.kind === "off" ? "Gemessen wird, sobald eine Quelle läuft."
     : src.kind === "live"
@@ -786,6 +798,132 @@ function animate() {
   });
   if (active && audio.source.kind === "file") drawTimeline();
   if (active) drawSpectrum();
+  animateHits();
+}
+
+// ---------- Treffer ----------
+
+function initHits() {
+  $("#hitLamps").innerHTML = HITS.map((h) => `
+    <div class="hit-lamp" data-hit="${h.key}">
+      <span class="hit-light"></span>
+      <span class="hit-name">${esc(h.label)}</span>
+      <span class="hit-count mono" data-hit-count="${h.key}">0</span>
+    </div>`).join("");
+  $("#hitTune").innerHTML = HITS.filter((h) => h.sens).map((h) => `
+    <label class="hit-row">${esc(h.label)}
+      <span class="hit-meter" title="Pegelsprung im Verhältnis zur Schwelle"><i data-hit-meter="${h.key}"></i><b></b></span>
+      <span class="range" title="Empfindlichkeit: rechts zählen auch leisere Schläge">
+        <input type="range" min="0" max="1" step="0.05" data-hit-sens="${h.sens}" aria-label="Empfindlichkeit ${esc(h.label)}">
+        <span class="readout" data-hit-sens-out="${h.sens}"></span>
+      </span>
+    </label>`).join("");
+  for (const el of $$("[data-hit-sens]")) {
+    const save = debounce(() => saveAudio({ [el.dataset.hitSens]: parseFloat(el.value) }), 250);
+    el.addEventListener("input", () => { $(`[data-hit-sens-out="${el.dataset.hitSens}"]`).textContent = `${Math.round(el.value * 100)} %`; save(); });
+  }
+  $$("#hitsView [data-view]").forEach((b) => b.addEventListener("click", () => {
+    hitsView = b.dataset.view;
+    localStorage.setItem("audio.hits", hitsView);
+    renderHitsView();
+  }));
+  renderHitsView();
+}
+
+function renderHitsView() {
+  $$("#hitsView [data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === hitsView));
+  $("#hitsCard").classList.toggle("pro", hitsView === "pro");
+}
+
+function renderHitSettings(a) {
+  for (const el of $$("[data-hit-sens]")) {
+    if (document.activeElement === el) continue;
+    el.value = a[el.dataset.hitSens] ?? 0.5;
+    $(`[data-hit-sens-out="${el.dataset.hitSens}"]`).textContent = `${Math.round(el.value * 100)} %`;
+  }
+  for (const h of HITS.filter((x) => x.role)) {
+    const off = !(a[h.role] || []).length;
+    const lamp = $(`[data-hit="${h.key}"]`);
+    lamp.classList.toggle("off", off);
+    lamp.title = off ? `Keine Bänder für ${h.label.split(" ")[0]} angehakt (Karte „Frequenzbänder“)` : "";
+  }
+}
+
+function hitAgo(key) {
+  const h = audio && audio.hits;
+  if (!h || h.ago[key] == null) return null;
+  return h.ago[key] + (performance.now() - audioAt) / 1000;
+}
+
+function animateHits() {
+  if (!audio || !audio.hits) return;
+  for (const h of HITS) {
+    const ago = hitAgo(h.key);
+    const f = ago == null ? 0 : Math.max(0, 1 - ago / (h.role ? 1.2 : HIT_FLASH_S));
+    const lamp = $(`[data-hit="${h.key}"]`);
+    if (lamp) lamp.style.setProperty("--flash", f.toFixed(3));
+    const dot = $(`[data-hit-dot="${h.key}"]`);
+    if (dot) dot.style.setProperty("--flash", f.toFixed(3));
+  }
+  if (active && hitsView === "pro") drawHitLane();
+}
+
+function renderHits(a) {
+  const h = a.hits;
+  if (!h) return;
+  for (const x of HITS) $(`[data-hit-count="${x.key}"]`).textContent = h.counts[x.key] ?? 0;
+  for (const [k, v] of Object.entries(h.meter || {})) {
+    const el = $(`[data-hit-meter="${k}"]`);
+    if (el) el.style.width = `${Math.min(100, v / 2 * 100)}%`;
+  }
+}
+
+function drawHitLane() {
+  const cv = $("#hitLane");
+  const w = cv.clientWidth;
+  if (!w) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(96 * dpr); }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, 96);
+  const css = getComputedStyle(document.documentElement);
+  const line = css.getPropertyValue("--line").trim() || "#262a31";
+  const muted = css.getPropertyValue("--muted").trim() || "#888";
+  const accent = css.getPropertyValue("--accent").trim() || "#5b9cff";
+  const warn = css.getPropertyValue("--warn").trim() || "#ffb020";
+  const rowH = 96 / HITS.length;
+  const labelW = 70;
+  const span = 4;
+  const elapsed = (performance.now() - audioAt) / 1000;
+  ctx.font = "11px 'IBM Plex Sans Condensed', sans-serif";
+  ctx.textBaseline = "middle";
+  // Taktgitter: jeder Beat ein Strich, rechts = jetzt
+  const bpm = audio.bpm || 120;
+  const pos = audio.beat_pos + elapsed * bpm / 60;
+  ctx.strokeStyle = line;
+  for (let b = Math.floor(pos); b > pos - span * bpm / 60 - 1; b--) {
+    const ago = (pos - b) * 60 / bpm;
+    const x = w - (ago / span) * (w - labelW);
+    if (x < labelW) break;
+    ctx.globalAlpha = b % 4 === 0 ? 0.9 : 0.4;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 96); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  HITS.forEach((h, i) => {
+    const y = i * rowH + rowH / 2;
+    ctx.fillStyle = muted;
+    ctx.fillText(h.label.split(" ")[0], 4, y);
+  });
+  for (const [ago0, key] of audio.hits.recent || []) {
+    const i = HITS.findIndex((h) => h.key === key);
+    if (i < 0) continue;
+    const ago = ago0 + elapsed;
+    if (ago > span) continue;
+    const x = w - (ago / span) * (w - labelW);
+    ctx.fillStyle = HITS[i].role ? warn : accent;
+    ctx.fillRect(x - 2, i * rowH + 4, 4, rowH - 8);
+  }
 }
 
 // ---------- Dateien ----------

@@ -1133,3 +1133,33 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
 .simple-knob input[type=range] { width: 100%; height: 32px; }
 .fx-simple-actions .btn { min-height: 44px; }
 @media (max-width: 700px) { .fx-simple-grid { grid-template-columns: 1fr; } }
+
+/* Treffer: Kick/Snare und Einsätze als Lampen (Einfach), mit Empfindlichkeit und Verlauf (Profi) */
+.al-hits { display: flex; gap: 6px; }
+.hit-dot { --flash: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-sm);
+  font: 600 12px var(--mono, monospace); color: var(--muted); background: var(--card-3);
+  box-shadow: 0 0 calc(var(--flash) * 12px) var(--accent); }
+.hit-dot { background: color-mix(in srgb, var(--accent) calc(var(--flash) * 100%), var(--card-3)); color: color-mix(in srgb, #06101f calc(var(--flash) * 100%), var(--muted)); }
+.hit-lamps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hit-lamp { --flash: 0; display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); text-align: center; }
+.hit-light { width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--accent) calc(var(--flash) * 100%), var(--card-3));
+  box-shadow: 0 0 calc(var(--flash) * 18px) var(--accent); }
+.hit-lamp[data-hit$="_on"] .hit-light { background: color-mix(in srgb, var(--warn) calc(var(--flash) * 100%), var(--card-3)); box-shadow: 0 0 calc(var(--flash) * 18px) var(--warn); }
+.hit-lamp.off { opacity: .45; }
+.hit-name { font-size: 12px; line-height: 1.2; }
+.hit-count { font-size: 12px; color: var(--muted); }
+#hitsCard .hits-pro { display: none; }
+#hitsCard.pro .hits-pro { display: grid; gap: 8px; margin-top: 10px; }
+#hitsCard.pro .hits-simple-hint { display: none; }
+#hitsCard.pro .hit-light { width: 28px; height: 28px; }
+.hit-tune { display: grid; gap: 6px; }
+.hit-row { display: grid; grid-template-columns: 52px minmax(60px, 1fr) minmax(120px, 1.4fr); align-items: center; gap: 8px; font-size: 13px; }
+.hit-meter { position: relative; height: 10px; background: var(--line); }
+.hit-meter > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); }
+.hit-meter > b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+.hit-lane { width: 100%; height: 96px; background: var(--bg); border: 1px solid var(--line); }
+@media (max-width: 700px) {
+  .hit-lamps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hit-row { grid-template-columns: 52px 1fr; }
+  .hit-row .range { grid-column: 1 / -1; }
+}
