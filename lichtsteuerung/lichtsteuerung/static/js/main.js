@@ -17,6 +17,7 @@ import { initNews } from "./news.js";
 import { initUpdate } from "./update.js";
 import { initMidi } from "./midi.js";
 import { initWishes } from "./wishes.js";
+import { initColorPicker } from "./colorpick.js";
 
 // ---------- Tabs ----------
 
@@ -379,6 +380,7 @@ initHeader();
 initRoom();
 initDevices();
 initSettings();
+initColorPicker();
 initAudio();
 initCalibrate();
 initScenes();
