@@ -1,21 +1,25 @@
-// Tab „Audio": Quelle, Analyse (Pegel, BPM, Abschnitt), Tap-Tempo, Aufnahme, Dateien mit Zeitleiste,
-// Fader und Feineinstellung. Dazu BPM/Beat-Anzeige und Tap in der Kopfzeile.
+// Tab „Audio“ als Signalweg in Reitern: Die Live-Leiste oben ist zugleich die Navigation
+// (Eingang › Bänder › Treffer › Tempo › Abschnitte, dazu Dateien). Jeder Reiter zeigt links, was ankommt,
+// und rechts, was man einstellt. Felder speichern beim Verlassen, die Bänder mit „Speichern“.
+// Darüber die Profil-Leiste (Profil umfasst Bänder, Rollen, Tempo-Bereich, Beat-Erkennung und Abschnitte).
+// Dazu BPM/Beat-Anzeige und Tap in der Kopfzeile. Layout: design-system/pages/audio.md
 
 import { $, $$, action, api, debounce, esc, icon, on, store, toast, unitSelect } from "./core.js";
 
 const SECTION_LABELS = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", quiet: "Ruhige Phase", buildup: "Build-up", drop: "DROP" };
-// Fester Pegelmodus: Anzeige von -72 bis 0 dBFS
-const DB_MIN = -72, DB_MAX = 0;
-// Messwerte der Abschnitts-Erkennung und ihre Schwelle (Richtung: Schwelle unter- bzw. überschritten)
-// Beschriftung mit den Namen der Bänder, die für ruhige Stelle/Drop bzw. Build-up zählen
-const SECTION_ROWS = [
-  { key: "bass_slow_db", label: (b, _) => `${b} Ø 1,5 s`, mark: "quiet", setting: "quiet_db", below: true, title: "Ruhige Stelle, wenn der Durchschnitt unter dem blauen Strich liegt" },
-  { key: "hm_db", label: (_, h) => `${h} Ø 1 s`, mark: "buildup", setting: "buildup_db", below: false, title: "Build-up (nur in einer ruhigen Stelle), wenn der Pegel über dem gelben Strich liegt" },
-  { key: "bass_fast_db", label: (b, _) => `${b} kurz`, mark: "drop", setting: "drop_db", below: false, title: "Drop (nur nach einer ruhigen Stelle), wenn der Pegel über den roten Strich springt" },
-];
+const STEPS = ["eingang", "baender", "treffer", "tempo", "abschnitte", "dateien"];
+// Abschnitts-Modelle: Reihenfolge für die Anzeige und Erklärung
+const MODELS = {
+  dnb: { flow: ["drop", "breakdown", "quiet", "buildup"],
+    hint: "Immer einer von vier Abschnitten, kein Normal. Der Drop hat Vorrang: Kommt der Bass zurück, ist sofort Drop." },
+  classic: { flow: ["normal", "breakdown", "buildup", "drop"],
+    hint: "Normal, Breakdown, Build-up, Drop. Nach der Drop-Phase geht es zurück auf Normal." },
+};
+// Fester Pegelmodus: Anzeige von -72 bis 0 dBFS. Automatisch: Anteil am üblichen Bass-Pegel 0 bis 1,5
+const DB_MIN = -72, DB_MAX = 0, RATIO_MAX = 1.5;
 // Zuordnung der Bänder: Bass/Build-up steuern die Abschnitte, Synth/Vocal/Hi-Hats sind eigene Quellen für Effekte
 const ROLES = [
-  { key: "section", setting: "section_bands", label: "Bass", title: "Zählt für ruhige Stelle, Drop und Taktanfang" },
+  { key: "section", setting: "section_bands", label: "Bass", title: "Zählt für Breakdown, Drop und Taktanfang" },
   { key: "buildup", setting: "buildup_bands", label: "Build-up", title: "Zählt für den Build-up" },
   { key: "synth", setting: "synth_bands", label: "Synth", title: "Quelle „Synth (Rolle)“ in Effekten: lautestes der angehakten Bänder" },
   { key: "vocal", setting: "vocal_bands", label: "Vocal", title: "Quelle „Vocal (Rolle)“ in Effekten: lautestes der angehakten Bänder" },
@@ -23,15 +27,6 @@ const ROLES = [
 ];
 const SOURCE_ROLES = ROLES.filter((r) => !["section", "buildup"].includes(r.key));
 const bandNames = (a, ids) => ids.map((id) => (a.bands.find((b) => b.id === id) || { name: id }).name).join("+");
-// Pegel-Zeilen: alle Bänder plus Gesamtpegel
-const levelRows = (a) => [...a.bands.map((b) => ({ id: b.id, name: b.name, lo_db: b.lo_db, hi_db: b.hi_db })),
-  { id: "volume", name: "Gesamt", ...a.volume_range }];
-let meterSig = "";
-let audio = null;          // letzter Audio-Status
-let audioAt = 0;           // Empfangszeitpunkt (performance.now)
-let timeline = null;
-let timelineFile = null;
-let active = false;
 // Treffer-Erkennung (Kick, Snare) und Einsätze (Hi-Hats, Vocal)
 const HITS = [
   { key: "kick_hit", label: "Kick", sens: "kick_sensitivity" },
@@ -40,7 +35,15 @@ const HITS = [
   { key: "vocal_on", label: "Vocal setzt ein", role: "vocal_bands" },
 ];
 const HIT_FLASH_S = 0.18;
-let hitsView = localStorage.getItem("audio.hits") === "pro" ? "pro" : "simple";
+
+let audio = null;          // letzter Audio-Status
+let audioAt = 0;           // Empfangszeitpunkt (performance.now)
+let timeline = null;
+let timelineFile = null;
+let active = false;        // Tab Audio offen
+let step = STEPS.includes(localStorage.getItem("audio.step")) ? localStorage.getItem("audio.step") : "eingang";
+let meterSig = "";
+let secSig = "";
 
 export function initAudio() {
   on("live", (l) => {
@@ -50,11 +53,11 @@ export function initAudio() {
     renderStatus();
     maybeLoadTimeline();
   });
-  on("state", renderSettings);
+  on("state", () => { renderSettings(); checkProfileChanged(); });
   initHits();
   on("tab", (name) => {
     active = name === "audio";
-    if (active) { loadDevices(); loadFiles(); resizeTimeline(); }
+    if (active) { loadDevices(); loadFiles(); showStep(step); }
   });
 
   // Kopfzeile
@@ -63,29 +66,50 @@ export function initAudio() {
     if (e.key === "t" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) action("tempo.tap");
   });
 
-  // Quelle
+  bindSteps();
+  bindFields();
+  showStep(step);
+
+  // Eingang
   $("#srcOff").addEventListener("click", () => api("DELETE", "/api/audio/source").catch((e) => toast(e.message, true)));
   $("#srcLive").addEventListener("click", async () => {
     try { await api("POST", "/api/audio/live", { device: $("#inDevice").value || null }); toast("Live-Eingang läuft"); }
     catch (e) { toast(e.message, true); }
   });
+  $("#srcFile").addEventListener("click", () => showStep("dateien"));
   $("#inDevice").addEventListener("change", (e) => saveAudio({ input_device: e.target.value || null }));
   $("#outDevice").addEventListener("change", (e) => saveAudio({ output_device: e.target.value || null }));
   $("#playOutput").addEventListener("change", (e) => saveAudio({ play_output: e.target.checked }));
   $("#exclusive").addEventListener("change", (e) => saveAudio({ wasapi_exclusive: e.target.checked }));
+  $("#autostart").addEventListener("change", (e) => saveField("source", e.target.checked ? "live" : "off"));
   $("#asio").addEventListener("change", setAsio);
   $("#gain").addEventListener("input", (e) => { $("#gainVal").textContent = `${(+e.target.value).toFixed(1)} dB`; saveGain(); });
+
+  // Bänder und Pegel
+  $("#levelMode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (b) saveAudio({ level_mode: b.dataset.mode });
+  });
+  $("#calToggle").addEventListener("click", () => {
+    const open = $("#calCard").hidden;
+    $("#calCard").hidden = !open;
+    $("#calToggle").setAttribute("aria-expanded", String(open));
+  });
+  bindBands();
+  bindLaneDrag();
+  bindDbDrag($("#bandRows"));
+  bindDbDrag($("#secMeters"));
+  bindProfiles();
 
   // Tempo
   $("#bigTap").addEventListener("click", () => action("tempo.tap"));
   $("#tempoAuto").addEventListener("click", () => action("tempo.auto"));
   $("#tempoOutside").addEventListener("click", widenTempo);
   $("#bpmSet").addEventListener("change", (e) => { const v = parseFloat(e.target.value); if (v > 0) action("tempo.set", { bpm: v }); });
+  bindConfDrag();
 
-  // Aufnahme
+  // Dateien, Aufnahme, Fader
   $("#recBtn").addEventListener("click", () => action("audio.record", { on: !(audio && audio.recording) }));
-
-  // Dateien
   $("#fileUpload").addEventListener("change", upload);
   $("#fileList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-file]");
@@ -106,81 +130,137 @@ export function initAudio() {
   $("#tDrop").addEventListener("click", () => action("audio.next_drop"));
   $("#tLoopOff").addEventListener("click", () => action("audio.loop", {}));
   bindTimeline();
-
-  // Fader
   $$("[data-fader]").forEach((el) => el.addEventListener("input", () =>
     action("fader.set", { index: +el.dataset.fader, value: parseFloat(el.value) })));
 
-  $("#audioSettings").addEventListener("submit", saveTuning);
-  $("#levelMode").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-mode]");
-    if (b) saveAudio({ level_mode: b.dataset.mode });
-  });
-  bindBands();
-  bindLaneDrag();
-  bindDbDrag();
-  bindProfiles();
   requestAnimationFrame(animate);
 }
 
-// ---------- Fester Pegelmodus: Pegel in dBFS mit Bereichen und Schwellen ----------
+// ---------- Reiter (Live-Leiste) ----------
+
+function showStep(name, focus = false) {
+  if (!STEPS.includes(name)) name = "eingang";
+  step = name;
+  try { localStorage.setItem("audio.step", name); } catch { /* egal */ }
+  for (const b of $$("#audioLive [data-astep]")) {
+    const on = b.dataset.astep === name;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const p of $$("#tab-audio .audio-panel")) p.hidden = p.id !== `ap-${name}`;
+  const btn = $(`#as-${name}`), strip = $("#audioLive");
+  if (focus) btn.focus();
+  // Handy: Die Leiste wischt seitlich, der gewählte Schritt bleibt sichtbar
+  if (strip.scrollWidth > strip.clientWidth
+    && (btn.offsetLeft < strip.scrollLeft || btn.offsetLeft + btn.offsetWidth > strip.scrollLeft + strip.clientWidth)) {
+    strip.scrollLeft = Math.max(0, btn.offsetLeft - 24);
+  }
+  if (name === "dateien") resizeTimeline();
+  // Leiste klebt oben: Ist der Reiter darunter weggescrollt, zu seinem Anfang springen
+  const panel = $(`#ap-${name}`);
+  if (active && panel) {
+    const gap = panel.getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
+    if (gap < 0) window.scrollBy(0, gap - 8);
+  }
+}
+
+function bindSteps() {
+  const strip = $("#audioLive");
+  strip.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-astep]");
+    if (b) showStep(b.dataset.astep);
+  });
+  strip.addEventListener("keydown", (e) => {
+    const i = STEPS.indexOf(step);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: STEPS.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    showStep(STEPS[(to + STEPS.length) % STEPS.length], true);
+  });
+  $("#tab-audio").addEventListener("click", (e) => {
+    const go = e.target.closest("[data-astep-go]");
+    if (go) showStep(go.dataset.astepGo);
+  });
+}
+
+// ---------- Felder: speichern beim Verlassen ----------
+
+const getKey = (a, key) => key.split(".").reduce((o, k) => (o == null ? o : o[k]), a);
+
+function bindFields() {
+  // Einheiten-Auswahl (Sekunden, Beats, Takte) einsetzen
+  for (const el of $$("#tab-audio [data-unit]")) el.outerHTML = unitSelect(`data-a="${esc(el.dataset.unit)}"`, "s");
+  const tab = $("#tab-audio");
+  tab.addEventListener("change", (e) => {
+    const el = e.target.closest("[data-a]");
+    if (!el) return;
+    const v = el.type === "number" ? parseFloat(el.value) : el.value;
+    if (el.type === "number" && !Number.isFinite(v)) { renderSettings(true); return; }
+    saveField(el.dataset.a, v);
+  });
+  tab.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-seg] [data-v]");
+    if (b) saveField(b.closest("[data-seg]").dataset.seg, b.dataset.v);
+  });
+}
+
+async function saveField(key, v) {
+  const a = store.state.settings.audio;
+  if (getKey(a, key) === v) return;
+  const patch = key.startsWith("volume_range.") ? { volume_range: { ...a.volume_range, [key.split(".")[1]]: v } } : { [key]: v };
+  if (await saveAudio(patch)) toast("Gespeichert");
+}
+
+async function saveAudio(patch) {
+  try { await api("PUT", "/api/settings", { audio: patch }); return true; }
+  catch (e) { toast(e.message, true); renderSettings(true); return false; }
+}
+
+// ---------- Pegel je Band: live in den Band-Zeilen, im festen Modus mit Bereich zum Ziehen ----------
 
 const dbPos = (db) => `${(Math.min(1, Math.max(0, (db - DB_MIN) / (DB_MAX - DB_MIN))) * 100).toFixed(2)}%`;
+const ratioPos = (r) => `${(Math.min(1, Math.max(0, r / RATIO_MAX)) * 100).toFixed(2)}%`;
 const fmtDb = (db) => (db <= -119 ? "–" : `${db.toFixed(0)} dB`);
+const fmtRatio = (r) => r.toFixed(2).replace(".", ",");
 
-/** Pegelanzeigen passend zu den Bändern bauen (nur wenn sich Bänder oder Auswahl geändert haben). */
+/** Bereich (0 %/100 %) eines Bands: im Entwurf, solange die Bänder ungespeichert sind, sonst gespeichert. */
+function rangeOf(id) {
+  const a = store.state.settings.audio;
+  if (id === "volume") return a.volume_range;
+  return (bandDraft && bandDraft.bands.find((b) => b.id === id)) || a.bands.find((b) => b.id === id);
+}
+
+/** Leiste (Bänder) und Rollen-Pegel neu bauen, wenn sich Bänder oder Rollen geändert haben. */
 function buildMeters() {
   const a = store.state.settings.audio;
   const sig = JSON.stringify([a.bands.map((b) => [b.id, b.name]), ROLES.map((r) => a[r.setting])]);
   if (sig === meterSig) return;
   meterSig = sig;
-  const rows = levelRows(a);
-  const lvlRow = (id, name, title = "") =>
-    `<label title="${esc(title)}">${esc(name)}<span class="meter"><i data-lvl="${esc(id)}"></i></span></label>`;
-  const roleRows = SOURCE_ROLES.map((r) => lvlRow(r.key, r.label,
-    `Rolle aus: ${bandNames(a, a[r.setting]) || "kein Band (liefert 0)"}`)).join("");
+  const rows = [...a.bands.map((b) => ({ id: b.id, name: b.name })), { id: "volume", name: "Gesamt" }];
   $("#liveBands").innerHTML = rows.map((r) =>
     `<span class="al-band" title="${esc(r.name)}"><span class="al-band-track"><i data-lvl="${esc(r.id)}" data-vert></i></span><span class="al-band-name">${esc(r.name)}</span></span>`).join("");
-  $("#autoMeters").innerHTML = rows.map((r) => lvlRow(r.id, r.name)).join("")
-    + `<h4 class="meters-sub">Rollen</h4>` + roleRows;
-  const row = (key, label, title, inner) => `
-    <div class="dbm" data-dbm="${esc(key)}" title="${esc(title)}"><span>${esc(label)}</span>
-      <span class="dbm-track">${inner}<i class="bar"></i></span><span class="readout"></span></div>`;
-  const ticks = [];
-  for (let d = DB_MIN; d <= DB_MAX; d += 24) ticks.push(`<span style="left:${dbPos(d)}">${d}</span>`);
-  const bass = bandNames(a, a.section_bands), hm = bandNames(a, a.buildup_bands);
-  $("#dbMeters").innerHTML = `
-    <div class="dbm"><span></span><span class="dbm-scale">${ticks.join("")}</span><span class="readout">dBFS</span></div>`
-    + rows.map((r) => row(r.id, r.name, "Grau: Bereich, der für die Effekte 0 bis 100 % ergibt", `<i class="range"></i>`)).join("")
-    + `<h4>Rollen</h4><div class="meters">${roleRows}</div>`
-    + `<h4>Abschnitte</h4>`
-    + SECTION_ROWS.map((r) => row(r.key, r.label(bass, hm), r.title, `<i class="mark ${r.mark}"></i>`)).join("")
-    + `<p class="muted small">Grau = Bereich für 0–100 %. Striche = Schwellen: blau ruhige Stelle, gelb Build-up, rot Drop. Der Balken färbt sich, wenn die Schwelle gerade greift. Ziehen stellt ein: Strich = Schwelle, Rand des grauen Bereichs = 0 % oder 100 %. Gespeichert wird beim Loslassen.</p>`;
+  $("#roleMeters").innerHTML = SOURCE_ROLES.map((r) => {
+    const from = bandNames(a, a[r.setting]);
+    return `<label title="${esc(r.title)}">${esc(r.label)}<span class="meter"><i data-lvl="${r.key}"></i></span>`
+      + `<span class="muted small">${from ? `aus ${esc(from)}` : "kein Band (liefert 0)"}</span></label>`;
+  }).join("");
 }
 
-function renderDbMeters(a) {
+function renderBandLevels(a) {
   const st = store.state.settings.audio;
-  for (const r of levelRows(st)) {
-    const el = $(`[data-dbm="${CSS.escape(r.id)}"]`);
-    if (!el) continue;
-    const db = a.db && a.db[r.id] != null ? a.db[r.id] : DB_MIN;
-    if (!dbDrag || dbDrag.key !== r.id) setRange(el, r.lo_db, r.hi_db);
-    el.querySelector(".bar").style.width = dbPos(db);
-    el.querySelector(".readout").textContent = db <= -119 ? "–" : `${db.toFixed(0)} dB · ${Math.round((a.levels[r.id] || 0) * 100)} %`;
+  if (st.level_mode !== "fixed") {
+    for (const el of $$("#bandRows [data-lvl-pct]")) el.textContent = `${Math.round((a.levels[el.dataset.lvlPct] || 0) * 100)} %`;
+    return;
   }
-  // Farbig nur, wenn die Schwelle gerade zählt: Build-up und Drop gibt es nur nach einer ruhigen Stelle
-  const armed = ["breakdown", "buildup", "quiet"].includes(a.section);
-  const counts = { quiet: true, buildup: armed, drop: armed || a.section === "drop" };
-  for (const r of SECTION_ROWS) {
-    const el = $(`[data-dbm="${r.key}"]`);
-    if (!el) continue;
-    const db = a[r.key] ?? DB_MIN, th = st[r.setting];
-    const bar = el.querySelector(".bar");
-    if (!dbDrag || dbDrag.key !== r.key) el.querySelector(".mark").style.left = dbPos(th);
-    bar.style.width = dbPos(db);
-    const hit = counts[r.mark] && db > -119 && (r.below ? db < th : db > th);
-    bar.className = `bar${hit ? ` hit-${r.mark}` : ""}`;
-    el.querySelector(".readout").textContent = fmtDb(db);
+  for (const el of $$("#bandRows [data-dbm]")) {
+    const id = el.dataset.dbm, r = rangeOf(id);
+    if (!r) continue;
+    const db = a.db && a.db[id] != null ? a.db[id] : DB_MIN;
+    if (!dbDrag || dbDrag.row !== el) setRange(el, r.lo_db, r.hi_db);
+    el.querySelector(".bar").style.width = dbPos(db);
+    if (!dbDrag || dbDrag.row !== el) {
+      el.querySelector(".readout").textContent = db <= -119 ? "–" : `${db.toFixed(0)} dB · ${Math.round((a.levels[id] || 0) * 100)} %`;
+    }
   }
 }
 
@@ -190,14 +270,78 @@ function setRange(el, lo, hi) {
   r.style.width = `calc(${dbPos(hi)} - ${dbPos(lo)})`;
 }
 
-// Ziehen an den Pegelbalken: Schwellen-Striche und Ränder der grauen Bereiche. Gespeichert wird beim Loslassen.
+// ---------- Abschnitte: Messwerte mit Schwellen-Strichen ----------
+
+/** Messwerte der Abschnitts-Erkennung und ihre Schwellen. Fest: dBFS, Automatisch: Anteil am üblichen Bass-Pegel.
+ *  „Bass weg heißt“ entscheidet, ob der Breakdown am kurzen Pegel oder am Durchschnitt hängt. */
+function sectionRows(a) {
+  const bass = bandNames(a, a.section_bands), hm = bandNames(a, a.buildup_bands);
+  const short = a.breakdown_measure !== "avg";
+  if (a.level_mode === "fixed") {
+    return [
+      { key: short ? "bass_fast_db" : "bass_slow_db", label: `${bass} ${short ? "kurz" : "Ø 1,5 s"}`, mark: "quiet", setting: "quiet_db", below: true,
+        title: "Breakdown, wenn der Pegel die Mindestdauer lang unter dem blauen Strich liegt" },
+      { key: "hm_db", label: `${hm} Ø 1 s`, mark: "buildup", setting: "buildup_db",
+        title: "Build-up (nur aus Breakdown heraus), wenn der Pegel über dem gelben Strich liegt" },
+      { key: "bass_fast_db", label: `${bass} kurz`, mark: "drop", setting: "drop_db",
+        title: "Drop (nach einem Breakdown), wenn der Pegel über den roten Strich springt" },
+    ];
+  }
+  return [
+    { key: short ? "ratio_fast" : "ratio_slow", label: `${bass} ${short ? "kurz" : "Ø"} / üblich`, mark: "quiet", setting: "breakdown_ratio", below: true, ratio: true,
+      min: 0.05, max: 0.95, title: "Breakdown, wenn der Bass die Mindestdauer lang unter dem blauen Strich liegt (Anteil am üblichen Pegel)" },
+    { key: "ratio_fast", label: `${bass} kurz / üblich`, mark: "drop", setting: "drop_ratio", ratio: true,
+      min: 0.05, max: RATIO_MAX, title: "Drop (nach einem Breakdown), wenn der Bass über den roten Strich springt" },
+  ];
+}
+
+function buildSecMeters() {
+  const a = store.state.settings.audio;
+  const rows = sectionRows(a);
+  const sig = JSON.stringify([a.level_mode, rows.map((r) => [r.key, r.label])]);
+  if (sig === secSig) return;
+  secSig = sig;
+  const ratio = a.level_mode !== "fixed";
+  const ticks = ratio ? [0, 0.5, 1, 1.5].map((r) => `<span style="left:${ratioPos(r)}">${fmtRatio(r)}</span>`)
+    : [-72, -48, -24, 0].map((d) => `<span style="left:${dbPos(d)}">${d}</span>`);
+  $("#secMeters").innerHTML = `<div class="dbm"><span></span><span class="dbm-scale">${ticks.join("")}</span><span class="readout">${ratio ? "Anteil" : "dBFS"}</span></div>`
+    + rows.map((r) => `<div class="dbm" data-dbm="sec:${r.setting}" title="${esc(r.title)}"><span>${esc(r.label)}</span>
+      <span class="dbm-track"><i class="mark ${r.mark}"></i><i class="bar"></i></span><span class="readout"></span></div>`).join("");
+  $("#secMetersHint").textContent = ratio
+    ? "Automatisch: Bass im Verhältnis zum üblichen Pegel, den das Programm aus der Musik lernt. Striche ziehen = Schwelle setzen: blau Breakdown, rot Drop. Gespeichert beim Loslassen."
+    : "Striche ziehen = Schwelle setzen: blau Breakdown, gelb Build-up, rot Drop. Der Balken färbt sich, wenn die Schwelle gerade greift. Gespeichert beim Loslassen.";
+}
+
+function renderSecMeters(a) {
+  const st = store.state.settings.audio;
+  // Farbig nur, wenn die Schwelle gerade zählt: Build-up und Drop gibt es nur nach einem Breakdown
+  const armed = ["breakdown", "buildup", "quiet"].includes(a.section);
+  const counts = { quiet: !armed, buildup: armed, drop: armed || a.section === "drop" };
+  for (const r of sectionRows(st)) {
+    const el = $(`#secMeters [data-dbm="sec:${r.setting}"]`);
+    if (!el) continue;
+    const pos = r.ratio ? ratioPos : dbPos;
+    const v = a[r.key] ?? (r.ratio ? 0 : DB_MIN), th = st[r.setting];
+    const dragging = dbDrag && dbDrag.row === el;
+    if (!dragging) el.querySelector(".mark").style.left = pos(th);
+    const bar = el.querySelector(".bar");
+    bar.style.width = pos(v);
+    const known = r.ratio ? v > 0 : v > -119;
+    const hit = counts[r.mark] && known && (r.below ? v < th : v > th);
+    bar.className = `bar${hit ? ` hit-${r.mark}` : ""}`;
+    if (!dragging) el.querySelector(".readout").textContent = !known ? "–" : r.ratio ? fmtRatio(v) : fmtDb(v);
+  }
+}
+
+// Ziehen an den Pegelbalken: Schwellen-Striche (Abschnitte) und Ränder der grauen Bereiche (Bänder).
+// Schwellen und der Gesamt-Bereich speichern beim Loslassen. Band-Bereiche auch, außer die Bänder haben
+// ungespeicherte Änderungen: Dann landet der Wert im Entwurf und geht mit „Speichern“ raus.
 let dbDrag = null;
-function bindDbDrag() {
-  const box = $("#dbMeters");
-  const dbAt = (track, x) => {
+function bindDbDrag(box) {
+  const valueAt = (track, x, ratio) => {
     const b = track.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (x - b.left) / b.width));
-    return Math.round((DB_MIN + f * (DB_MAX - DB_MIN)) * 2) / 2;
+    return ratio ? Math.round(f * RATIO_MAX * 20) / 20 : Math.round((DB_MIN + f * (DB_MAX - DB_MIN)) * 2) / 2;
   };
   box.addEventListener("pointerdown", (ev) => {
     const track = ev.target.closest(".dbm-track");
@@ -205,52 +349,62 @@ function bindDbDrag() {
     if (!row || ev.button > 0) return;
     const st = store.state.settings.audio;
     const key = row.dataset.dbm;
-    const sec = SECTION_ROWS.find((r) => r.key === key);
-    const db = dbAt(track, ev.clientX);
-    if (sec) {
+    if (key.startsWith("sec:")) {
+      const sec = sectionRows(st).find((r) => r.setting === key.slice(4));
+      if (!sec) return;
       dbDrag = { key, row, track, sec, value: st[sec.setting] };
     } else {
-      const r = levelRows(st).find((x) => x.id === key);
+      const r = rangeOf(key);
       if (!r) return;
+      const db = valueAt(track, ev.clientX, false);
       const edge = Math.abs(db - r.lo_db) <= Math.abs(db - r.hi_db) ? "lo" : "hi";
       dbDrag = { key, row, track, edge, lo: r.lo_db, hi: r.hi_db };
     }
     ev.preventDefault();
     track.setPointerCapture(ev.pointerId);
     row.classList.add("dragging");
-    moveDb(ev);
+    move(ev);
   });
-  const moveDb = (ev) => {
-    if (!dbDrag) return;
-    const v = dbAt(dbDrag.track, ev.clientX);
-    if (dbDrag.sec) {
-      dbDrag.value = v;
-      dbDrag.row.querySelector(".mark").style.left = dbPos(v);
-      dbDrag.row.querySelector(".readout").textContent = `Schwelle ${v} dB`;
+  const move = (ev) => {
+    if (!dbDrag || !box.contains(dbDrag.row)) return;
+    const d = dbDrag;
+    if (d.sec) {
+      let v = valueAt(d.track, ev.clientX, !!d.sec.ratio);
+      if (d.sec.ratio) v = Math.min(d.sec.max, Math.max(d.sec.min, v));
+      d.value = v;
+      d.row.querySelector(".mark").style.left = d.sec.ratio ? ratioPos(v) : dbPos(v);
+      d.row.querySelector(".readout").textContent = `Schwelle ${d.sec.ratio ? fmtRatio(v) : `${v} dB`}`;
     } else {
-      if (dbDrag.edge === "lo") dbDrag.lo = Math.min(v, dbDrag.hi - 1);
-      else dbDrag.hi = Math.max(v, dbDrag.lo + 1);
-      setRange(dbDrag.row, dbDrag.lo, dbDrag.hi);
-      dbDrag.row.querySelector(".readout").textContent = `0 % ${dbDrag.lo} · 100 % ${dbDrag.hi}`;
+      const v = valueAt(d.track, ev.clientX, false);
+      if (d.edge === "lo") d.lo = Math.min(v, d.hi - 1);
+      else d.hi = Math.max(v, d.lo + 1);
+      setRange(d.row, d.lo, d.hi);
+      d.row.querySelector(".readout").textContent = `${d.lo} … ${d.hi} dB`;
+      const bandRow = d.row.closest(".band-row");
+      const lo = bandRow && bandRow.querySelector('[data-k="lo_db"], [data-a="volume_range.lo_db"]');
+      const hi = bandRow && bandRow.querySelector('[data-k="hi_db"], [data-a="volume_range.hi_db"]');
+      if (lo) lo.value = d.lo;
+      if (hi) hi.value = d.hi;
     }
   };
-  box.addEventListener("pointermove", moveDb);
+  box.addEventListener("pointermove", move);
   const end = async () => {
-    if (!dbDrag) return;
+    if (!dbDrag || !box.contains(dbDrag.row)) return;
     const d = dbDrag;
     dbDrag = null;
     d.row.classList.remove("dragging");
     const st = store.state.settings.audio;
-    let patch;
     if (d.sec) {
-      if (d.value === st[d.sec.setting]) return;
-      patch = { [d.sec.setting]: d.value };
+      if (d.value !== st[d.sec.setting]) await saveAudio({ [d.sec.setting]: d.value });
     } else if (d.key === "volume") {
-      patch = { volume_range: { lo_db: d.lo, hi_db: d.hi } };
+      await saveAudio({ volume_range: { lo_db: d.lo, hi_db: d.hi } });
+    } else if (bandDirty) {
+      const b = bandDraft.bands.find((x) => x.id === d.key);
+      if (b) { b.lo_db = d.lo; b.hi_db = d.hi; }
+      toast("Bereich im Entwurf: mit „Speichern“ übernehmen");
     } else {
-      patch = { bands: st.bands.map((b) => (b.id === d.key ? { ...b, lo_db: d.lo, hi_db: d.hi } : b)) };
+      await saveAudio({ bands: st.bands.map((b) => (b.id === d.key ? { ...b, lo_db: d.lo, hi_db: d.hi } : b)) });
     }
-    await saveAudio(patch);
   };
   box.addEventListener("pointerup", end);
   box.addEventListener("pointercancel", end);
@@ -286,9 +440,13 @@ function bandId(name, taken) {
   return id;
 }
 
-function renderBands() {
+/** Band-Zeilen samt Live-Pegel. force: auch neu bauen, wenn gerade ein Feld darin den Fokus hat. */
+function renderBands(force = false) {
+  // Nicht unter den Fingern umbauen: beim Ziehen oder Tippen in einer Zeile wartet das bis zum nächsten Mal
+  if (!force && (dbDrag || $("#bandRows").contains(document.activeElement))) return;
   if (!bandDraft || !bandDirty) bandsFromSettings();
-  const fixed = store.state.settings.audio.level_mode === "fixed";
+  const st = store.state.settings.audio;
+  const fixed = st.level_mode === "fixed";
   const d = bandDraft;
   const ticks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
   $("#bandViz").innerHTML = `<canvas id="bandSpec" class="band-spec" aria-hidden="true"></canvas>`
@@ -298,15 +456,29 @@ function renderBands() {
         title="${esc(b.name)}: ${fmtHz(b.lo_hz)}–${fmtHz(b.hi_hz)} Hz. Rand ziehen = Grenze, Mitte ziehen = verschieben">${esc(b.name)}</i></div>`).join("");
   const num = (i, k, label, step, min, max) =>
     `<label>${label}<input type="number" data-band="${i}" data-k="${k}" step="${step}" min="${min}" max="${max}" value="${d.bands[i][k]}"></label>`;
+  const lvl = (id) => {
+    if (!id) return `<span class="muted small">nach dem Speichern</span>`;
+    return fixed
+      ? `<div class="dbm" data-dbm="${esc(id)}" title="Grau: Bereich, der für die Effekte 0 bis 100 % ergibt. Ränder ziehen"><span class="dbm-track"><i class="range"></i><i class="bar"></i></span><span class="readout"></span></div>`
+      : `<span class="band-meter"><span class="meter"><i data-lvl="${esc(id)}"></i></span><span class="readout" data-lvl-pct="${esc(id)}"></span></span>`;
+  };
+  const vr = st.volume_range;
   $("#bandRows").innerHTML = d.bands.map((b, i) => `
     <div class="band-row ${fixed ? "fixed" : ""}">
       <label>Name<input data-band="${i}" data-k="name" maxlength="20" value="${esc(b.name)}"><span class="band-id">${b.id ? `Quelle: ${esc(b.id)}` : "neu"}</span></label>
       ${num(i, "lo_hz", "von Hz", 1, 10, 20000)}
       ${num(i, "hi_hz", "bis Hz", 1, 20, 24000)}
       ${fixed ? num(i, "lo_db", "0 % bei dBFS", 1, -120, 0) + num(i, "hi_db", "100 % bei dBFS", 1, -120, 0) : ""}
+      <div class="band-lvl"><span class="band-lbl">Pegel</span>${lvl(b.id)}</div>
       <span class="band-roles">${ROLES.map((r) => `<label class="check" title="${esc(r.title)}"><input type="checkbox" data-band="${i}" data-sel="${r.key}" ${d.roles[r.key].has(b.id) ? "checked" : ""}> ${r.label}</label>`).join("")}</span>
       <button class="btn small icon danger" data-band-del="${i}" title="Band löschen" aria-label="Band ${esc(b.name)} löschen" ${d.bands.length <= 1 ? "disabled" : ""}>${icon("x")}</button>
-    </div>`).join("");
+    </div>`).join("")
+    + `<div class="band-row total ${fixed ? "fixed" : ""}">
+      <div class="band-total"><b>Gesamt</b><span class="band-id">Quelle: volume · ganzes Signal</span></div>
+      ${fixed ? `<label>0 % bei dBFS<input type="number" data-a="volume_range.lo_db" step="1" min="-120" max="0" value="${vr.lo_db}"></label>
+        <label>100 % bei dBFS<input type="number" data-a="volume_range.hi_db" step="1" min="-120" max="0" value="${vr.hi_db}"></label>` : ""}
+      <div class="band-lvl"><span class="band-lbl">Pegel</span>${lvl("volume")}</div>
+    </div>`;
   $("#bandAdd").disabled = d.bands.length >= 8;
 }
 
@@ -319,9 +491,7 @@ function bindBands() {
     const b = bandDraft.bands[i];
     if (el.dataset.k === "name") b.name = el.value;
     else if (el.dataset.k) b[el.dataset.k] = parseFloat(el.value);
-    if (el.dataset.k === "lo_hz" || el.dataset.k === "hi_hz" || el.dataset.k === "name") {
-      placeLane(i);
-    }
+    if (el.dataset.k === "lo_hz" || el.dataset.k === "hi_hz" || el.dataset.k === "name") placeLane(i);
   });
   rows.addEventListener("change", (e) => {
     const el = e.target, i = +el.dataset.band;
@@ -338,7 +508,7 @@ function bindBands() {
     const b = bandDraft.bands.splice(+del.dataset.bandDel, 1)[0];
     for (const set of Object.values(bandDraft.roles)) set.delete(b.id);
     bandDirty = true;
-    renderBands();
+    renderBands(true);
   });
   $("#bandAdd").addEventListener("click", () => {
     if (bandDraft.bands.length >= 8) return;
@@ -346,9 +516,9 @@ function bindBands() {
     const lo = Math.min(10000, last ? last.hi_hz : 100);
     bandDraft.bands.push({ id: "", name: `Band ${bandDraft.bands.length + 1}`, lo_hz: lo, hi_hz: Math.min(20000, lo * 4), lo_db: -50, hi_db: -20 });
     bandDirty = true;
-    renderBands();
+    renderBands(true);
   });
-  $("#bandReset").addEventListener("click", () => { bandDirty = false; renderBands(); });
+  $("#bandReset").addEventListener("click", () => { bandDirty = false; renderBands(true); });
   $("#bandSave").addEventListener("click", saveBands);
 }
 
@@ -419,7 +589,7 @@ function bindLaneDrag() {
 let specCur = [];
 function drawSpectrum() {
   const c = $("#bandSpec");
-  if (!c || !active) return;
+  if (!c) return;
   const target = (audio && audio.spectrum) || [];
   if (specCur.length !== target.length) specCur = target.map(() => -100);
   for (let i = 0; i < target.length; i++) specCur[i] += (target[i] - specCur[i]) * 0.2;
@@ -469,15 +639,18 @@ async function saveBands() {
   } catch (e) { toast(e.message, true); }
 }
 
-// ---------- Band-Profile: speichern, laden, exportieren, importieren ----------
+// ---------- Profile: speichern, laden, exportieren, importieren; „geändert“, wenn der Stand abweicht ----------
 
 let profiles = [];
+const profileAudio = new Map();   // id → audio-Teil des Profils, für den Vergleich
 
 async function loadProfiles(select) {
   try {
     profiles = (await api("GET", "/api/audio/profiles")).items;
   } catch (e) { toast(e.message, true); return; }
   renderProfiles(select);
+  if (!select) await pickMatchingProfile();
+  checkProfileChanged();
 }
 
 function renderProfiles(select) {
@@ -485,9 +658,11 @@ function renderProfiles(select) {
   const keep = select || sel.value;
   const opt = (p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
   const own = profiles.filter((p) => !p.builtin), fixed = profiles.filter((p) => p.builtin);
-  sel.innerHTML = `<optgroup label="Musikrichtungen">${fixed.map(opt).join("")}</optgroup>`
+  // „kein Profil“: Der Stand passt zu keinem Profil und noch keins wurde gewählt
+  sel.innerHTML = `<option value="">– kein Profil gewählt –</option>`
+    + `<optgroup label="Musikrichtungen">${fixed.map(opt).join("")}</optgroup>`
     + (own.length ? `<optgroup label="Eigene">${own.map(opt).join("")}</optgroup>` : "");
-  if (profiles.some((p) => p.id === keep)) sel.value = keep;
+  sel.value = profiles.some((p) => p.id === keep) ? keep : "";
   profileInfo();
 }
 
@@ -497,7 +672,43 @@ function profileInfo() {
   $("#bandProfileLoad").disabled = $("#bandProfileExport").disabled = !p;
   $("#bandProfileInfo").textContent = p
     ? `${p.description ? `${p.description} ` : ""}Bänder: ${p.bands.join(", ")}`
-    : "";
+    : "Eigener Stand. Profil wählen und „Laden“ übernimmt es, „Speichern als …“ sichert den jetzigen Stand.";
+}
+
+async function audioOfProfile(id) {
+  if (!profileAudio.has(id)) profileAudio.set(id, (await api("GET", `/api/audio/profiles/${encodeURIComponent(id)}`)).audio || {});
+  return profileAudio.get(id);
+}
+
+/** Weicht der aktuelle Stand von den Werten des Profils ab? Verglichen wird nur, was das Profil enthält. */
+function differs(want, have) {
+  if (Array.isArray(want)) return !Array.isArray(have) || want.length !== have.length || want.some((w, i) => differs(w, have[i]));
+  if (want && typeof want === "object") return !have || typeof have !== "object" || Object.keys(want).some((k) => differs(want[k], have[k]));
+  return want !== have;
+}
+
+/** Beim Öffnen: das Profil vorwählen, das genau zum Stand passt, sonst das zuletzt gewählte. */
+async function pickMatchingProfile() {
+  if (!store.state) return;
+  const cur = store.state.settings.audio;
+  for (const p of profiles) {
+    try { if (!differs(await audioOfProfile(p.id), cur)) { $("#bandProfile").value = p.id; profileInfo(); return; } }
+    catch { /* nächstes */ }
+  }
+  const last = localStorage.getItem("audio.profile");
+  if (last && profiles.some((p) => p.id === last)) { $("#bandProfile").value = last; profileInfo(); }
+}
+
+async function checkProfileChanged() {
+  const id = $("#bandProfile").value;
+  const badge = $("#bandProfileChanged");
+  if (!id || !store.state) { badge.hidden = true; return; }
+  try { badge.hidden = !differs(await audioOfProfile(id), store.state.settings.audio); }
+  catch { badge.hidden = true; }
+}
+
+function rememberProfile() {
+  try { localStorage.setItem("audio.profile", $("#bandProfile").value); } catch { /* egal */ }
 }
 
 async function applyProfile() {
@@ -515,6 +726,7 @@ async function applyProfile() {
   try {
     await api("POST", `/api/audio/profiles/${encodeURIComponent(p.id)}/apply`);
     bandDirty = false;
+    rememberProfile();
     toast(`Profil „${p.name}“ geladen`);
   } catch (e) { toast(e.message, true); }
 }
@@ -527,7 +739,10 @@ async function saveProfile() {
   try {
     const r = await api("POST", "/api/audio/profiles", { name });
     profiles = r.items;
+    profileAudio.delete(r.id);
     renderProfiles(r.id);
+    rememberProfile();
+    checkProfileChanged();
     toast("Profil gespeichert");
   } catch (e) { toast(e.message, true); }
 }
@@ -555,7 +770,9 @@ async function importProfile(e) {
   try {
     const r = await api("POST", "/api/audio/profiles/import", { text: await file.text() });
     profiles = r.items;
+    profileAudio.delete(r.id);
     renderProfiles(r.id);
+    checkProfileChanged();
     toast(`Profil importiert. Mit „Laden“ übernehmen.${r.notes.length ? ` ${r.notes.join(" ")}` : ""}`);
   } catch (err) { toast(err.message, true); }
 }
@@ -565,23 +782,26 @@ async function deleteProfile() {
   if (!p || p.builtin || !confirm(`Profil „${p.name}“ löschen?`)) return;
   try {
     await api("DELETE", `/api/audio/profiles/${encodeURIComponent(p.id)}`);
+    profileAudio.delete(p.id);
     await loadProfiles();
     toast("Profil gelöscht");
   } catch (e) { toast(e.message, true); }
 }
 
 function bindProfiles() {
-  $("#bandProfile").addEventListener("change", profileInfo);
+  $("#bandProfile").addEventListener("change", () => { profileInfo(); rememberProfile(); checkProfileChanged(); });
   $("#bandProfileLoad").addEventListener("click", applyProfile);
   $("#bandProfileSave").addEventListener("click", saveProfile);
   $("#bandProfileExport").addEventListener("click", exportProfile);
   $("#bandProfileImport").addEventListener("click", () => $("#bandProfileFile").click());
   $("#bandProfileFile").addEventListener("change", importProfile);
   $("#bandProfileDelete").addEventListener("click", deleteProfile);
-  loadProfiles();
+  let asked = false;   // Profile einmal laden, sobald die Einstellungen da sind
+  on("state", () => { if (!asked) { asked = true; loadProfiles(); } });
+  if (store.state) { asked = true; loadProfiles(); }
 }
 
-// ---------- Einstellungen ----------
+// ---------- Einstellungen anzeigen ----------
 
 let asioError = "";
 
@@ -618,108 +838,65 @@ function renderAsio() {
   if ($("#asioInfo").textContent !== txt && !$("#asio").disabled) $("#asioInfo").textContent = txt;
 }
 
-async function saveAudio(patch) {
-  try { await api("PUT", "/api/settings", { audio: patch }); }
-  catch (e) { toast(e.message, true); }
-}
 async function widenTempo() {
   const fix = audio && outsideFix(audio);
   if (!fix) return;
   const { text, ...patch } = fix;
-  await saveAudio(patch);
-  toast(`Tempo-Bereich ${text} BPM erweitert`);
+  if (await saveAudio(patch)) toast(`Tempo-Bereich ${text} BPM erweitert`);
 }
 const saveGain = debounce(() => saveAudio({ gain_db: parseFloat($("#gain").value) }), 300);
 
-function renderSettings() {
+/** Werte aus den Einstellungen in die Felder. force: auch das Feld mit Fokus (nach einem abgelehnten Speichern). */
+function renderSettings(force = false) {
+  if (!store.state) return;
   const a = store.state.settings.audio;
+  const fixed = a.level_mode === "fixed";
   renderHitSettings(a);
-  $("#gain").value = a.gain_db;
-  $("#gainVal").textContent = `${a.gain_db.toFixed(1)} dB`;
+  // Eingang
+  if (force || document.activeElement !== $("#gain")) {
+    $("#gain").value = a.gain_db;
+    $("#gainVal").textContent = `${a.gain_db.toFixed(1)} dB`;
+  }
   $("#playOutput").checked = a.play_output;
   $("#exclusive").checked = a.wasapi_exclusive;
+  $("#autostart").checked = a.source === "live";
   if (!$("#asio").disabled) $("#asio").checked = a.asio;
-  const fixed = a.level_mode === "fixed";
-  $$("#levelMode [data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === a.level_mode));
-  $("#autoMeters").hidden = fixed;
-  $("#dbMeters").hidden = !fixed;
-  buildMeters();
-  renderBands();
-  const f = $("#audioSettings");
-  const num = (name, label, v, step, hint = "", unit = null) =>
-    `<label>${esc(label)}${unit
-      ? `<span class="with-unit"><input type="number" name="${name}" step="${step}" value="${v}">${unitSelect(`name="${unit}"`, a[unit])}</span>`
-      : `<input type="number" name="${name}" step="${step}" value="${v}">`}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</label>`;
-  const bass = bandNames(a, a.section_bands), hm = bandNames(a, a.buildup_bands);
-  const measure = `<label>Bass weg heißt
-      <select name="breakdown_measure">
-        <option value="short" ${a.breakdown_measure !== "avg" ? "selected" : ""}>kurzer Pegel: die ganze Mindestdauer darunter</option>
-        <option value="avg" ${a.breakdown_measure === "avg" ? "selected" : ""}>Durchschnitt der letzten 1,5 s darunter (träger)</option>
-      </select><span class="hint">Kurz: Breakdown, sobald ${esc(bass)} z. B. 1 Beat lang fehlt. Kurze Lücken zählen dann auch</span></label>`;
-  const dnb = a.section_model === "dnb";
-  const model = `<label>Abschnitte
-      <select name="section_model">
-        <option value="classic" ${dnb ? "" : "selected"}>Normal, Breakdown, Build-up, Drop</option>
-        <option value="dnb" ${dnb ? "selected" : ""}>DnB: Drop, Breakdown, ruhige Phase, Build-up (kein Normal)</option>
-      </select><span class="hint">DnB: Drop, solange ${esc(bass)} da ist. Breakdown, sobald er fehlt. Ruhige Phase, wenn auch Kick und Snare fehlen</span></label>
-    ${dnb ? num("quiet_phase_s", "Ruhige Phase: ohne Kick/Snare mindestens", a.quiet_phase_s, 0.1, "Kick und Snare aus der Karte „Treffer“", "quiet_phase_unit") : ""}`;
-  const quietHint = a.breakdown_measure === "avg" ? "Durchschnitt der letzten 1,5 s" : "Kurzer Pegel, die ganze Mindestdauer lang";
-  const sections = fixed
-    ? `<h3 class="full">Fester Pegel (dBFS)</h3>
-      ${num("volume_lo", "Gesamt: 0 % bei", a.volume_range.lo_db, 1, "Bereiche der Bänder: Karte „Frequenzbänder“")}
-      ${num("volume_hi", "Gesamt: 100 % bei", a.volume_range.hi_db, 1)}
-      <h3 class="full">Abschnitte (dBFS)</h3>
-      ${num("quiet_db", `Ruhige Stelle: ${bass} unter`, a.quiet_db, 1, quietHint)}
-      ${num("min_breakdown_s", "Ruhige Stelle mindestens", a.min_breakdown_s, 0.1, "In 0,1-Schritten, Sekunden, Beats oder Takte", "min_breakdown_unit")}
-      ${measure}
-      ${model}
-      ${num("buildup_db", `Build-up: ${hm} über`, a.buildup_db, 1, "Nur in einer ruhigen Stelle, Ø der letzten 1 s")}
-      ${num("drop_db", `Drop: ${bass} über`, a.drop_db, 1, "Nur nach einer ruhigen Stelle. Muss über der Schwelle für ruhige Stellen liegen")}
-      ${num("drop_hold_s", "Drop-Phase", a.drop_hold_s, 1, "", "drop_hold_unit")}
-      ${num("noise_floor_db", "Stille unter (dB)", a.noise_floor_db, 1)}
-      <h3 class="full">Allgemein</h3>`
-    : `${num("breakdown_ratio", "Breakdown unter (Anteil Bass)", a.breakdown_ratio, 0.05)}
-      ${num("min_breakdown_s", "Breakdown mindestens", a.min_breakdown_s, 0.1, "In 0,1-Schritten, Sekunden, Beats oder Takte", "min_breakdown_unit")}
-      ${measure}
-      ${model}
-      ${num("drop_ratio", "Drop ab (Anteil Bass)", a.drop_ratio, 0.05)}
-      ${num("drop_hold_s", "Drop-Phase", a.drop_hold_s, 1, "", "drop_hold_unit")}
-      ${num("noise_floor_db", "Stille unter (dB)", a.noise_floor_db, 1)}`;
-  f.innerHTML = `
-    ${fixed ? sections : ""}
-    ${num("bpm_min", "BPM min", a.bpm_min, 1, "Erkanntes halbes/doppeltes Tempo wird in diesen Bereich gefaltet")}
-    ${num("bpm_max", "BPM max", a.bpm_max, 1)}
-    ${num("default_bpm", "Standard-BPM", a.default_bpm, 1, "Tempo ohne Musik")}
-    <label>Beat-Raster
-      <select name="beat_grid">
-        <option value="straight" ${a.beat_grid !== "twostep" ? "selected" : ""}>Gerade 4/4</option>
-        <option value="twostep" ${a.beat_grid === "twostep" ? "selected" : ""}>DnB Two-Step (3. Schlag ½ später)</option>
-      </select><span class="hint">Für alle Beat-Auslöser in Effekten und MIDI. Two-Step: der 3. Schlag kommt einen halben Beat später, wie die zweite Kick im DnB</span></label>
-    ${num("beat_hp_hz", "aubio hört ab (Hz)", a.beat_hp_hz, 50, "Nur mit aubio: hört oberhalb (Snare, Hi-Hats) statt auf den Dauer-Bass. 0 = ganzes Signal")}
-    ${num("tempo_min_confidence", "Tempo: Mindest-Sicherheit", a.tempo_min_confidence, 0.1, "Tempo-Schätzungen darunter werden ignoriert (Musik mit Beat meist 0,6–1,8). Sicherheit steht oben bei „Tempo“")}
-    ${num("beat_min_confidence", "aubio: Mindest-Sicherheit", a.beat_min_confidence, 0.1, "Nur mit aubio: erkannte Beats darunter ziehen die Phase nicht nach")}
-    ${num("latency_comp_ms", "Licht-Vorlauf (ms)", a.latency_comp_ms, 1, "So lange braucht ein Bild bis zu den LEDs (WLAN, WLED). Takt-Effekte und Dateien kommen um so viel früher. Messen: Geräte → Latenz messen")}
-    ${num("level_attack_ms", "Pegel Anstieg (ms)", a.level_attack_ms, 1)}
-    ${num("level_release_ms", "Pegel Abklingen (ms)", a.level_release_ms, 10)}
-    ${fixed ? "" : sections}
-    <label class="check"><input type="checkbox" name="autostart" ${a.source === "live" ? "checked" : ""}> Live-Eingang beim Start öffnen</label>
-    <div class="full row end"><button class="btn primary" type="submit">Speichern</button></div>`;
-}
-
-async function saveTuning(ev) {
-  ev.preventDefault();
-  const f = new FormData(ev.target);
-  const patch = {};
-  for (const k of ["bpm_min", "bpm_max", "default_bpm", "latency_comp_ms", "level_attack_ms", "level_release_ms",
-    "breakdown_ratio", "min_breakdown_s", "quiet_phase_s", "drop_ratio", "drop_hold_s", "noise_floor_db", "quiet_db", "buildup_db", "drop_db",
-    "beat_hp_hz", "beat_min_confidence", "tempo_min_confidence"]) {
-    if (f.has(k)) patch[k] = parseFloat(f.get(k));
+  // Alle Felder mit data-a (außer in den Band-Zeilen, die baut renderBands)
+  for (const el of $$("#tab-audio [data-a]")) {
+    if (el.closest("#bandRows") || (!force && document.activeElement === el)) continue;
+    const v = getKey(a, el.dataset.a);
+    if (v != null && String(el.value) !== String(v)) el.value = v;
   }
-  for (const k of ["min_breakdown_unit", "drop_hold_unit", "breakdown_measure", "section_model", "quiet_phase_unit", "beat_grid"]) if (f.has(k)) patch[k] = f.get(k);
-  if (f.has("volume_lo")) patch.volume_range = { lo_db: parseFloat(f.get("volume_lo")), hi_db: parseFloat(f.get("volume_hi")) };
-  patch.source = f.get("autostart") === "on" ? "live" : "off";
-  try { await api("PUT", "/api/settings", { audio: patch }); toast("Audio-Einstellungen gespeichert"); }
-  catch (e) { toast(e.message, true); }
+  for (const seg of $$("#tab-audio [data-seg]")) {
+    for (const b of $$("[data-v]", seg)) b.classList.toggle("active", a[seg.dataset.seg] === b.dataset.v);
+  }
+  $$("#levelMode [data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === a.level_mode));
+  // Nur zeigen, was im aktuellen Modus wirkt; ausgeblendete Werte bleiben gespeichert
+  for (const el of $$("#tab-audio [data-when]")) el.hidden = el.dataset.when !== a.level_mode;
+  for (const el of $$("#tab-audio [data-model]")) el.hidden = el.dataset.model !== a.section_model;
+  const bass = bandNames(a, a.section_bands), hm = bandNames(a, a.buildup_bands);
+  $$("#tab-audio [data-bass]").forEach((el) => { el.textContent = bass; });
+  $$("#tab-audio [data-hm]").forEach((el) => { el.textContent = hm; });
+  $("#levelHint").textContent = fixed
+    ? "Fest: feste Eingangspegel in dBFS. Grau = Bereich, der für die Effekte 0 bis 100 % ergibt; die Ränder lassen sich in der Zeile ziehen. Für abgemischten Sound mit verlässlichem Pegel, am besten per „Einmessen“."
+    : "Automatisch: Jedes Band misst sich an seinem eigenen Spitzenwert, der langsam absinkt. Für unbekannte Quellen wie Gast-DJs.";
+  $("#secBandsInfo").textContent = `Zählt: Bass = ${bass} · Build-up = ${hm}.`;
+  // Abschnitte: Modell
+  const M = MODELS[a.section_model] || MODELS.classic;
+  $("#secFlow").innerHTML = M.flow.map((s) => `<span class="section-badge s-${s}" data-flow="${s}">${SECTION_LABELS[s]}</span>`).join(`<span class="sec-arrow" aria-hidden="true">⇄</span>`)
+    + `<span class="sec-arrow" aria-hidden="true">·</span><span class="section-badge s-silence" data-flow="silence">Stille</span>`;
+  $("#secModelHint").textContent = M.hint;
+  // Tempo: Beat-Raster und Bereich
+  const on8 = a.beat_grid === "twostep" ? [0, 2, 5, 6] : [0, 2, 4, 6];
+  $("#beatGrid8").innerHTML = ["1", "+", "2", "+", "3", "+", "4", "+"].map((l, i) => `<span class="${on8.includes(i) ? "on" : ""}">${l}</span>`).join("");
+  const bpmX = (v) => `${((Math.min(300, Math.max(40, v)) - 40) / 260 * 100).toFixed(2)}%`;
+  const rin = $("#bpmRange .in");
+  rin.style.left = bpmX(a.bpm_min);
+  rin.style.width = `calc(${bpmX(a.bpm_max)} - ${bpmX(a.bpm_min)})`;
+  if (!confDrag) $("#confMark").style.left = `${(Math.min(1, a.tempo_min_confidence / 3) * 100).toFixed(2)}%`;
+  buildMeters();
+  buildSecMeters();
+  renderBands(force);
 }
 
 async function loadDevices() {
@@ -742,6 +919,42 @@ async function loadDevices() {
   } catch (e) { toast(e.message, true); }
 }
 
+// ---------- Tempo: Sicherheit mit ziehbarem Strich ----------
+
+let confDrag = null;
+function bindConfDrag() {
+  const track = $("#confTrack");
+  const valAt = (x) => {
+    const b = track.getBoundingClientRect();
+    return Math.round(Math.min(1, Math.max(0, (x - b.left) / b.width)) * 30) / 10;
+  };
+  track.addEventListener("pointerdown", (ev) => {
+    if (ev.button > 0) return;
+    ev.preventDefault();
+    track.setPointerCapture(ev.pointerId);
+    confDrag = { value: valAt(ev.clientX) };
+    track.classList.add("dragging");
+    moveConf(ev);
+  });
+  const moveConf = (ev) => {
+    if (!confDrag) return;
+    confDrag.value = valAt(ev.clientX);
+    $("#confMark").style.left = `${(confDrag.value / 3 * 100).toFixed(2)}%`;
+    $("#confInfo").textContent = `Mindest-Sicherheit ${confDrag.value.toFixed(1).replace(".", ",")}`;
+  };
+  track.addEventListener("pointermove", moveConf);
+  const end = async () => {
+    if (!confDrag) return;
+    const v = confDrag.value;
+    confDrag = null;
+    track.classList.remove("dragging");
+    $("#confInfo").textContent = "Musik mit Beat liegt meist bei 0,6–1,8. Schätzungen unter dem Strich zählen nicht. Strich ziehen stellt die Mindest-Sicherheit ein.";
+    if (v !== store.state.settings.audio.tempo_min_confidence && await saveAudio({ tempo_min_confidence: v })) toast("Gespeichert");
+  };
+  track.addEventListener("pointerup", end);
+  track.addEventListener("pointercancel", end);
+}
+
 // ---------- Status ----------
 
 /** Tempo liegt wohl außerhalb von BPM min/max (z. B. 190 bei max 185): Hinweis mit Knopf zum Erweitern. */
@@ -758,11 +971,12 @@ function renderTempoOutside(a) {
   const btn = $("#tempoOutside");
   const fix = outsideFix(a);
   btn.hidden = !fix;
+  $("#tempoOutsideMark").hidden = !fix;
   if (!fix) return;
   const st = store.state.settings.audio;
   btn.textContent = `Läuft wohl mit ${Math.round(a.tempo_outside)} BPM · Bereich ${st.bpm_min}–${st.bpm_max} · ${fix.text} erweitern`;
   btn.title = "Die Tempo-Erkennung zählt nur zwischen BPM min und max. Die Musik passt knapp daneben besser. "
-    + "Antippen erweitert den Bereich (Feineinstellung → BPM min/max).";
+    + "Antippen erweitert den Bereich (Reiter Tempo → Bereich).";
 }
 
 function bar(el, v) { el.style.width = `${Math.round(Math.min(1, Math.max(0, v)) * 100)}%`; }
@@ -770,50 +984,79 @@ function bar(el, v) { el.style.width = `${Math.round(Math.min(1, Math.max(0, v))
 function renderStatus() {
   const a = audio;
   renderAsio();
-  $("#bpmHead").innerHTML = `${a.bpm.toFixed(1)}<span class="unit"> BPM</span>`;
-  $("#bpmBig").textContent = a.bpm.toFixed(1);
+  const bpm = a.bpm.toFixed(1);
+  $("#bpmHead").innerHTML = `${bpm}<span class="unit"> BPM</span>`;
+  $("#bpmBig").textContent = bpm;
+  $("#bpmNow").textContent = bpm;
   const minConf = store.state ? store.state.settings.audio.tempo_min_confidence : 0.4;
-  const quiet = a.source.kind === "off";
-  $("#tempoMode").textContent = a.manual ? "manuell (Tap)"
-    : quiet ? "automatisch · keine Quelle"
-    : `automatisch${a.tempo_source === "auto" ? "" : " · sucht noch"} · Sicherheit ${a.confidence.toFixed(1)}${a.confidence < minConf ? ` (zählt erst ab ${minConf})` : ""}`;
-  if (document.activeElement !== $("#bpmSet")) $("#bpmSet").value = a.bpm.toFixed(1);
-  renderTempoOutside(a);
   const src = a.source;
+  const quiet = src.kind === "off";
+  const conf = a.confidence.toFixed(1).replace(".", ",");
+  $("#tempoMode").textContent = a.manual ? "manuell (Tap)" : quiet ? "keine Quelle" : `Sicherheit ${conf}`;
+  $("#tempoModeBig").textContent = a.manual ? "manuell (Tap)"
+    : quiet ? "automatisch · keine Quelle"
+    : `automatisch${a.tempo_source === "auto" ? "" : " · sucht noch"} · Sicherheit ${conf}${a.confidence < minConf ? ` (zählt erst ab ${String(minConf).replace(".", ",")})` : ""}`;
+  bar($("#confBar"), a.confidence / 3);
+  $("#confBar").classList.toggle("low", a.confidence < minConf);
+  if (document.activeElement !== $("#bpmSet")) $("#bpmSet").value = bpm;
+  $("#bpmRange .cur").style.left = `${((Math.min(300, Math.max(40, a.bpm)) - 40) / 260 * 100).toFixed(2)}%`;
+  renderTempoOutside(a);
+  // Eingang
   $("#srcOff").classList.toggle("active", src.kind === "off");
   $("#srcLive").classList.toggle("active", src.kind === "live");
+  $("#srcFile").classList.toggle("active", src.kind === "file");
   let info = "Keine Quelle: Pegel sind 0, die Taktuhr läuft mit dem eingestellten Tempo.";
   if (src.kind === "live") info = `${src.loopback ? "Mithören" : "Live"}: ${src.device} · ${src.hostapi}${src.exclusive ? " exklusiv" : ""} · ${src.samplerate} Hz · Treiberlatenz ${src.latency_ms} ms${src.note ? ` · ${src.note}` : ""}`;
   if (src.kind === "file") info = `Datei: ${src.file} · ${src.audible ? "hörbar" : "stumm"}${src.output_error ? ` (${src.output_error})` : ""}`;
   $("#srcInfo").textContent = info;
+  $("#srcShort").textContent = src.kind === "live" ? `${src.loopback ? "Mithören" : "Live"} · ${src.device}` : src.kind === "file" ? "Datei" : "keine Quelle";
   $("#audioError").textContent = a.error || "";
+  const lvl = (a.level_db + 60) / 60;
+  bar($("#lvl-db"), lvl);
+  bar($("#inMeter"), lvl);
+  $("#inMeter").parentElement.classList.toggle("limited", a.level_db > -6 && !a.clipping);
+  $("#inMeter").parentElement.classList.toggle("warn", !!a.clipping);
+  const dbTxt = a.level_db > -119 ? `${a.level_db.toFixed(0)} dB` : "–";
+  $("#dbVal").textContent = dbTxt;
+  $("#inMeterDb").textContent = dbTxt;
+  $("#clip").hidden = $("#clipBig").hidden = !a.clipping;
+  // Bänder
   if (store.state) {
     buildMeters();
-    if (store.state.settings.audio.level_mode === "fixed") renderDbMeters(a);
-    $$("#autoMeters [data-lvl], #dbMeters [data-lvl]").forEach((el) => bar(el, a.levels[el.dataset.lvl] || 0));
-    $$("#liveBands [data-lvl]").forEach((el) => { el.style.height = `${Math.round(Math.min(1, Math.max(0, a.levels[el.dataset.lvl] || 0)) * 100)}%`; });
+    buildSecMeters();
+    $$("#tab-audio [data-lvl]").forEach((el) => {
+      const v = Math.round(Math.min(1, Math.max(0, a.levels[el.dataset.lvl] || 0)) * 100);
+      if (el.hasAttribute("data-vert")) el.style.height = `${v}%`; else el.style.width = `${v}%`;
+    });
+    renderBandLevels(a);
+    renderSecMeters(a);
   }
-  bar($("#lvl-db"), (a.level_db + 60) / 60);
-  $("#dbVal").textContent = a.level_db > -119 ? `${a.level_db.toFixed(0)} dB` : "–";
-  $("#clip").hidden = !a.clipping;
-  const sec = $("#section");
-  sec.textContent = SECTION_LABELS[a.section] || a.section;
-  sec.className = `section-badge s-${a.section}`;
+  // Abschnitte
+  for (const el of [$("#section"), $("#sectionBig")]) {
+    el.textContent = SECTION_LABELS[a.section] || a.section;
+    el.className = `section-badge s-${a.section}`;
+  }
+  $$("#secFlow [data-flow]").forEach((el) => el.classList.toggle("now", el.dataset.flow === a.section));
+  $$("#tab-audio [data-sec-card]").forEach((el) => el.classList.toggle("now", el.dataset.secCard === a.section));
   bar($("#buildupBar"), a.buildup);
-  $("#drops").textContent = a.drops;
+  $("#drops").textContent = $("#dropsBig").textContent = a.drops;
   renderHits(a);
   const L = a.latency;
   $("#latencyInfo").innerHTML = src.kind === "off" ? "Gemessen wird, sobald eine Quelle läuft."
     : src.kind === "live"
-      ? `Gemessen: Ton am Eingang → Bild gerechnet <b>Ø ${L.to_frame_avg_ms} ms</b> (max ${L.to_frame_max_ms} ms), davon Treiber ${L.input_ms} ms. Blockgröße ${L.block_ms} ms.`
+      ? `Ton am Eingang → Bild gerechnet <b>Ø ${L.to_frame_avg_ms} ms</b> (max ${L.to_frame_max_ms} ms), davon Treiber ${L.input_ms} ms. Blockgröße ${L.block_ms} ms.`
         + ` Dazu kommen WLAN und ESP. Takt-Effekte gleicht der Licht-Vorlauf (${L.lookahead_ms} ms) aus, Pegel und Drops live nicht.`
       : `Datei: Licht wird ${L.lookahead_ms} ms vor dem Ton gerechnet (Licht-Vorlauf), Takt, Pegel und Drops kommen also gleichzeitig mit dem Ton an.`
         + (L.lookahead_ok ? "" : " <b>Vorlauf größer als der Ausgabepuffer: Datei neu öffnen.</b>");
+  // Dateien, Aufnahme, Fader
   const rec = a.recording;
   $("#recBtn span").textContent = rec ? "Aufnahme stoppen" : "Aufnahme starten";
   $("#recBtn").classList.toggle("danger", !!rec);
   $("#recBtn").disabled = src.kind !== "live";
   $("#recInfo").innerHTML = rec ? `${icon("circle-dot", "rec-dot")} ${esc(rec.file)} · ${fmtTime(rec.seconds)}` : src.kind === "live" ? "" : "Nur mit Live-Eingang";
+  const fs = $("#filesShort");
+  fs.classList.toggle("rec", !!rec);
+  fs.textContent = rec ? `● Aufnahme ${fmtTime(rec.seconds)}` : src.kind === "file" ? `${src.playing ? "▶" : "Ⅱ"} ${src.file}` : "Aufnahme, Mitschnitte";
   for (const el of $$("[data-fader]")) {
     if (document.activeElement !== el) el.value = a.faders[+el.dataset.fader - 1];
   }
@@ -844,12 +1087,13 @@ function animate() {
   const beat = ((Math.floor(pos) % 4) + 4) % 4;
   const flash = 1 - (pos - Math.floor(pos));
   $("#beatDot").style.opacity = 0.25 + 0.75 * flash * flash;
-  $$(".beat-cell").forEach((el, i) => {
+  if (!active) return;
+  $$("#tab-audio .beat-cells").forEach((cells) => $$(".beat-cell", cells).forEach((el, i) => {
     el.classList.toggle("on", i === beat);
     el.style.opacity = i === beat ? 0.4 + 0.6 * flash : 1;
-  });
-  if (active && audio.source.kind === "file") drawTimeline();
-  if (active) drawSpectrum();
+  }));
+  if (step === "dateien" && audio.source.kind === "file") drawTimeline();
+  if (step === "baender") drawSpectrum();
   animateHits();
 }
 
@@ -874,17 +1118,6 @@ function initHits() {
     const save = debounce(() => saveAudio({ [el.dataset.hitSens]: parseFloat(el.value) }), 250);
     el.addEventListener("input", () => { $(`[data-hit-sens-out="${el.dataset.hitSens}"]`).textContent = `${Math.round(el.value * 100)} %`; save(); });
   }
-  $$("#hitsView [data-view]").forEach((b) => b.addEventListener("click", () => {
-    hitsView = b.dataset.view;
-    localStorage.setItem("audio.hits", hitsView);
-    renderHitsView();
-  }));
-  renderHitsView();
-}
-
-function renderHitsView() {
-  $$("#hitsView [data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === hitsView));
-  $("#hitsCard").classList.toggle("pro", hitsView === "pro");
 }
 
 function renderHitSettings(a) {
@@ -895,9 +1128,12 @@ function renderHitSettings(a) {
   }
   for (const h of HITS.filter((x) => x.role)) {
     const off = !(a[h.role] || []).length;
+    const name = h.label.split(" ")[0];
     const lamp = $(`[data-hit="${h.key}"]`);
     lamp.classList.toggle("off", off);
-    lamp.title = off ? `Keine Bänder für ${h.label.split(" ")[0]} angehakt (Karte „Frequenzbänder“)` : "";
+    lamp.title = off ? `Keine Bänder für ${name} angehakt (Reiter „Bänder“)` : "";
+    const dot = $(`[data-hit-dot="${h.key}"]`);
+    if (dot) dot.classList.toggle("off", off);
   }
 }
 
@@ -917,7 +1153,7 @@ function animateHits() {
     const dot = $(`[data-hit-dot="${h.key}"]`);
     if (dot) dot.style.setProperty("--flash", f.toFixed(3));
   }
-  if (active && hitsView === "pro") drawHitLane();
+  if (step === "treffer") drawHitLane();
 }
 
 function renderHits(a) {
@@ -1050,7 +1286,7 @@ function resizeTimeline() {
 }
 
 function drawTimeline() {
-  if (!tlCtx) resizeTimeline();
+  if (!tlCtx || !tlW) resizeTimeline();
   if (!tlCtx || !audio) return;
   const c = tlCtx, s = audio.source, dur = s.duration || 1;
   const X = (t) => (t / dur) * tlW;
@@ -1070,9 +1306,9 @@ function drawTimeline() {
       c.fillStyle = "rgba(255,122,48,0.7)"; c.fillRect(i * bw, tlH - b, Math.max(1, bw), b);
     }
     const bars = timeline.bars;
-    const step = bars.length && X(bars[Math.min(bars.length - 1, 4)] - bars[0]) / 4 < 6 ? 16 : 4;
+    const step4 = bars.length && X(bars[Math.min(bars.length - 1, 4)] - bars[0]) / 4 < 6 ? 16 : 4;
     c.fillStyle = "rgba(255,255,255,0.08)";
-    for (let i = 0; i < bars.length; i += step) c.fillRect(X(bars[i]), 0, 1, tlH);
+    for (let i = 0; i < bars.length; i += step4) c.fillRect(X(bars[i]), 0, 1, tlH);
     c.font = "11px system-ui";
     for (const e of ev.filter((x) => x.kind === "drop")) {
       c.fillStyle = "#e5484d"; c.fillRect(X(e.t) - 1, 0, 2, tlH);

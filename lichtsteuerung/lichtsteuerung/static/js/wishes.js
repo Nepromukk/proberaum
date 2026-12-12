@@ -14,7 +14,7 @@ const AREAS = [
   ["raum", "Raum", ["Raumansicht", "Effekt zuweisen", "Position"]],
   ["szenen", "Szenen", ["Szenen-Knöpfe", "Szene bearbeiten", "Effekt-Pads"]],
   ["effekte", "Effekte", ["Bibliothek", "Vorschau", "Presets", "Ebenen", "Farben", "Modulation", "Mit KI bauen"]],
-  ["audio", "Audio", ["Quelle", "Tempo", "Analyse", "Frequenzbänder", "Aufnahme", "Dateien & Zeitleiste", "Fader", "Feineinstellung"]],
+  ["audio", "Audio", ["Profil", "Eingang", "Bänder", "Pegel einmessen", "Treffer", "Tempo", "Abschnitte", "Dateien & Aufnahme", "Fader"]],
   ["midi", "MIDI", ["Anschlüsse", "Steuern per Controller", "An andere Programme senden"]],
   ["geraete", "Geräte", ["Geräteliste", "Einrichtung", "Segmente", "Gruppen", "Farbabgleich", "Netzteile"]],
   ["einstellungen", "Einstellungen", ["Zugang"]],
