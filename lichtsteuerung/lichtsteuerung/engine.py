@@ -22,7 +22,7 @@ import queue
 import threading
 import time
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable
 
 import numpy as np
@@ -141,6 +141,10 @@ class Engine:
         self._groups_off: set[str] = {str(g) for g in rt.get("groups_off", []) if isinstance(g, str)}
         self._hold_groups: set[str] = set()
         self._last_ctx = ModContext()
+        # Test-Auslöser an der Effekt-Vorschau: wirken nur auf den Entwurf, nie auf die Lampen
+        self._test_pulses: set[str] = set()
+        self._test_section: str | None = None
+        self._test_section_t = 0.0
         self._snapshot_due = False
 
         # Statistik
@@ -204,6 +208,11 @@ class Engine:
 
     def set_draft(self, target: str | None, effect: Effect | None) -> None:
         self._cmds.put(("draft", (target, effect)))
+
+    def test_signal(self, pulse: str | None = None, section: str | None = None, set_section: bool = False) -> None:
+        """Vorschau ohne Musik: einen Impuls (beat, bar, drop, kick_hit, snare_hit) auslösen und/oder
+        einen Abschnitt festhalten (set_section=True, section=None hebt ihn auf). Nur für Entwürfe."""
+        self._cmds.put(("test", (pulse, section, set_section)))
 
     def set_draft_map(self, effects: dict[str, Effect] | None) -> None:
         """Entwurf einer ganzen Szene für die Vorschau: Ziel → Effekt (Gerät schlägt Gruppe schlägt alle).
@@ -455,6 +464,7 @@ class Engine:
                 target, effect = arg
                 if effect is None:
                     self._draft = None
+                    self._test_section = None
                 else:
                     prev = self._draft[1] if self._draft else None
                     self._draft = (target or "*", CompiledEffect(effect, prev))
@@ -467,6 +477,12 @@ class Engine:
                     self._draft_map = {t: Assignment({}, CompiledEffect(e, old_map[t].compiled if t in old_map else None), None)
                                        for t, e in arg.items()}
                     self._draft = None
+            elif cmd == "test":
+                pulse, section, set_section = arg
+                if pulse:
+                    self._test_pulses.add(pulse)
+                if set_section:
+                    self._test_section, self._test_section_t = section, 0.0
             elif cmd == "identify":
                 dev_id, seconds = arg
                 self._identify[dev_id] = time.monotonic() + seconds
@@ -567,6 +583,18 @@ class Engine:
             preview[d.id] = (perc * 255.0 + 0.5).astype(np.uint8).tobytes()
         return out, preview, report
 
+    def _test_context(self, ctx: ModContext, dt: float) -> ModContext:
+        """Zustand für Entwürfe: echte Musik plus Test-Auslöser. Ein festgehaltener Abschnitt ersetzt den echten;
+        im Build-up steigt der Build-up-Wert über 8 s an, wie bei echter Musik."""
+        if not self._test_pulses and self._test_section is None:
+            return ctx
+        out = replace(ctx, triggers=ctx.triggers | frozenset(self._test_pulses))
+        if self._test_section is not None:
+            self._test_section_t += dt
+            buildup = min(1.0, self._test_section_t / 8.0) if self._test_section == "buildup" else 0.0
+            out = replace(out, section=self._test_section, buildup=buildup)
+        return out
+
     def _tick(self, dt: float) -> None:
         devices = self._units
         ctx = self._context(dt)
@@ -581,14 +609,20 @@ class Engine:
             compiled = {id(a.compiled): a.compiled for a in self._assign.values()}
             if self._fade_from:
                 compiled.update({id(a.compiled): a.compiled for a in self._fade_from.values()})
+        drafts: dict[int, CompiledEffect] = {}
         if self._draft:
-            compiled[id(self._draft[1])] = self._draft[1]
+            drafts[id(self._draft[1])] = self._draft[1]
         if self._draft_map:
-            compiled.update({id(a.compiled): a.compiled for a in self._draft_map.values()})
+            drafts.update({id(a.compiled): a.compiled for a in self._draft_map.values()})
         if strobe is not None:
             compiled[id(strobe.compiled)] = strobe.compiled
         for c in compiled.values():
             c.advance(dt, ctx)
+        if drafts:
+            dctx = self._test_context(ctx, dt)
+            for c in drafts.values():
+                c.advance(dt, dctx)
+        self._test_pulses.clear()
 
         frames: dict[str, np.ndarray] = {}
         for d in devices:

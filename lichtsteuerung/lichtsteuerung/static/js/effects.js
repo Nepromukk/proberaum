@@ -76,7 +76,9 @@ export async function initEffects() {
   on("tab", (name) => {
     active = name === "effekte";
     if (active) { room.resize(); pushDraft(); } else api("POST", "/api/draft", { effect: null }).catch(() => {});
+    if (!active) showTestSection("");   // ohne Entwurf vergisst das Programm den Test-Abschnitt
   });
+  initTestButtons();
   $("#fxTarget").addEventListener("change", (e) => { target = e.target.value; pushDraft(); });
   $("#fxSearch").addEventListener("input", renderList);
   $("#fxSort").value = sortMode;
@@ -1348,6 +1350,36 @@ function jumpToMod(holder, key, pane, fresh = false) {
   void row.offsetWidth;
   row.classList.add("flash");
   if (fresh) toast("Modulation angelegt: Quelle und Stärke unten einstellen");
+}
+
+// ---------- Test ohne Musik (Vorschau) ----------
+
+function showTestSection(sec) {
+  for (const b of document.querySelectorAll("[data-test-sec]")) b.classList.toggle("active", b.dataset.testSec === sec);
+  $("#fxTest").classList.toggle("on", !!sec);
+}
+
+function initTestButtons() {
+  $("#fxTest").addEventListener("click", async (e) => {
+    const p = e.target.closest("[data-test-pulse]");
+    const s = e.target.closest("[data-test-sec]");
+    if (!p && !s) return;
+    if (!previewOn()) return toast("Test braucht die 3D-Vorschau (oben einschalten)", true);
+    try {
+      if (p) await api("POST", "/api/draft/test", { pulse: p.dataset.testPulse });
+      else {
+        await api("POST", "/api/draft/test", { section: s.dataset.testSec || null });
+        showTestSection(s.dataset.testSec);
+      }
+    } catch (err) { toast(err.message, true); }
+  });
+  // Bei Abschnitten „DnB“ gibt es kein Normal
+  const sync = () => {
+    const dnb = store.state.settings?.audio?.section_model === "dnb";
+    $("[data-test-sec=normal]").hidden = dnb;
+  };
+  sync();
+  on("state", sync);
 }
 
 function modsBlock(holder, params, title) {

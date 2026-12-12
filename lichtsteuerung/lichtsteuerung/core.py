@@ -898,6 +898,18 @@ class Core:
         self.engine.set_draft(target or "*", effect if render else None)
         return warnings + self.unknown_sources(effect)
 
+    def preview_test(self, data: dict[str, Any]) -> None:
+        """Test-Auslöser der Effekt-Vorschau: Impuls und/oder festgehaltener Abschnitt, nur für den Entwurf."""
+        from .effects.modulation import SECTION_SOURCES, TRIGGER_SOURCES
+        pulse = data.get("pulse")
+        if pulse is not None and pulse not in TRIGGER_SOURCES:
+            raise ConfigError(f"Unbekannter Impuls „{pulse}“")
+        set_section = "section" in data
+        section = data.get("section")
+        if section is not None and f"sec_{section}" not in SECTION_SOURCES:
+            raise ConfigError(f"Unbekannter Abschnitt „{section}“")
+        self.engine.test_signal(pulse, section, set_section)
+
     def preview_scene(self, data: dict[str, Any] | None) -> list[str]:
         """Entwurf einer Szene im Raum zeigen (Szenen-Editor), ohne sie zu speichern oder live zu schalten."""
         if data is None:

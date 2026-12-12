@@ -28,7 +28,9 @@ Drei Spalten: **Bibliothek** (250 px) | **Editor** | **Vorschau** (280–400 px,
 
 ## Vorschau (fest)
 
-3D | Draufsicht, Hinweis „Entwurf“, Raum, darunter Ziel, Gruppen und „Live schalten“ (volle Breite), dann „Live bearbeiten“ und Hinweise.
+3D | Draufsicht, Hinweis „Entwurf“, Raum, darunter Ziel, Gruppen und „Live schalten“ (volle Breite), dann „Live bearbeiten“, **Test ohne Musik** und Hinweise.
+
+**Test ohne Musik** (seit v0.30): oben eine Reihe Impulse (Beat, Takt 1, Kick, Snare, Drop-Impuls), darunter ein Umschalter für den Abschnitt (Echt | Drop | Build-up | Breakdown | Ruhig | Normal | Stille; Normal fehlt bei Abschnitten „DnB“). Ein festgehaltener Abschnitt färbt die Überschrift Bernstein, damit man nicht vergisst, dass die Vorschau nicht die echte Musik zeigt. Wirkt nur auf den Entwurf; Tab-Wechsel setzt auf „Echt“ zurück.
 
 ## Schmal (Tablet hochkant, Handy, bis 1000 px)
 

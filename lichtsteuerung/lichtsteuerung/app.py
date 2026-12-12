@@ -458,6 +458,11 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         data = body()
         return jsonify(warnings=core.set_draft(data.get("target"), data.get("effect"), render=bool(data.get("render", True))))
 
+    @app.post("/api/draft/test")
+    def api_draft_test():
+        core.preview_test(body())
+        return jsonify(ok=True)
+
     @app.post("/api/scenes/preview")
     def api_scene_preview():
         return jsonify(warnings=core.preview_scene(body().get("scene")))
