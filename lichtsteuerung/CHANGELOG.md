@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Rückgängig im Effekt-Editor · v0.13.0
+
+### Effekte
+- **Rückgängig und Wiederholen:** Im Effekt-Editor nimmt Strg+Z die letzte Änderung zurück, Strg+Y oder Strg+Umschalt+Z holt sie wieder. Auf Tablet und Handy gehen die zwei runden Pfeile oben in der Leiste neben „Verwerfen“. Ein gezogener Regler zählt als ein Schritt, nicht jeder Zwischenwert. Bis zu 100 Schritte pro Effekt; beim Öffnen eines anderen Effekts beginnt die Liste neu. In Textfeldern gilt weiter das normale Rückgängig des Browsers.
+
 ## 12. Dezember 2026 – Effekte passend zum Soundprofil · v0.12.0
 
 ### Effekte
