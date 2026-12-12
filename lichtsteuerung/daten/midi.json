@@ -8,55 +8,73 @@
     "events": {
       "beat": {
         "on": true,
-        "note": 36
+        "note": 36,
+        "when": "drop"
       },
       "bar": {
         "on": false,
-        "note": 37
+        "note": 37,
+        "when": "always"
       },
       "drop": {
         "on": true,
-        "note": 38
+        "note": 38,
+        "when": "always"
       },
       "buildup": {
         "on": true,
-        "note": 39
+        "note": 39,
+        "when": "always"
       },
       "breakdown": {
         "on": true,
-        "note": 40
+        "note": 40,
+        "when": "always"
       },
       "flash": {
         "on": false,
-        "note": 41
+        "note": 41,
+        "when": "always"
       },
       "strobe": {
         "on": false,
-        "note": 42
+        "note": 42,
+        "when": "always"
       },
       "blackout": {
         "on": false,
-        "note": 43
+        "note": 43,
+        "when": "always"
       },
       "frozen": {
         "on": false,
-        "note": 44
+        "note": 44,
+        "when": "always"
       },
       "kick_hit": {
         "on": false,
-        "note": 45
+        "note": 45,
+        "when": "always"
       },
       "snare_hit": {
         "on": false,
-        "note": 46
+        "note": 46,
+        "when": "always"
       },
       "hihat_on": {
         "on": false,
-        "note": 47
+        "note": 47,
+        "when": "always"
       },
       "vocal_on": {
         "on": false,
-        "note": 48
+        "note": 48,
+        "when": "always"
+      },
+      "quiet": {
+        "on": true,
+        "note": 1,
+        "when": "always"
       }
     },
     "scenes_on": false,
