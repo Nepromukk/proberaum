@@ -1018,8 +1018,11 @@ function sourceSpec(spec, current) {
   const labels = { ...Object.fromEntries(bands.map((b) => [b.id, `Pegel ${b.name}`])), ...(spec.labels || {}) };
   // Feste Quellen in sinnvoller Reihenfolge (der Server liefert sie alphabetisch)
   const order = ["volume", "synth", "vocal", "hihat", "beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on",
-    "buildup", "lfo", "random", "fader1", "fader2", "fader3", "fader4"];
-  const fixed = Object.keys(spec.labels || {}).sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
+    "buildup", "sec_drop", "sec_buildup", "sec_breakdown", "sec_quiet", "sec_normal", "sec_silence",
+    "lfo", "random", "fader1", "fader2", "fader3", "fader4"];
+  // Bei Abschnitten „DnB“ gibt es kein Normal: Quelle ausblenden (außer sie ist schon gewählt)
+  const dnb = store.state.settings.audio.section_model === "dnb";
+  const fixed = Object.keys(spec.labels || {}).filter((k) => !(dnb && k === "sec_normal" && current !== k)).sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
   const options = [...bands.map((b) => b.id), ...fixed];
   if (current && !options.includes(current)) {
     options.unshift(current);
@@ -1365,6 +1368,7 @@ function modsBlock(holder, params, title) {
         fieldControl("param", paramSpec, m.param, (v) => { m.param = v; changed(); }),
         fieldControl("source", sourceSpec(M.source, m.source), m.source, (v) => { m.source = v; render(); changed(); }),
         fieldControl("amount", M.amount, m.amount, (v) => { m.amount = v; changed(); }),
+        fieldControl("invert", M.invert, !!m.invert, (v) => { m.invert = v; changed(); }),
         withUnit(fieldControl("attack", M.attack, m.attack, (v) => { m.attack = v; changed(); }), m, "attack_unit"),
         withUnit(fieldControl("release", M.release, m.release, (v) => { m.release = v; changed(); }), m, "release_unit"),
       );

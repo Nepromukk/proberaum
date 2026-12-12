@@ -36,7 +36,11 @@ MOD_SOURCE_LABELS = {
     "beat": "Beat (Impuls)", "bar": "Taktanfang (Impuls)", "drop": "Drop (Impuls)",
     "kick_hit": "Kick (Impuls)", "snare_hit": "Snare (Impuls)",
     "hihat_on": "Hi-Hats setzen ein (Impuls)", "vocal_on": "Vocal setzt ein (Impuls)",
-    "buildup": "Build-up (steigt an)", "lfo": "LFO (Schwingung)", "random": "Zufall (weich)",
+    "buildup": "Build-up (steigt an)",
+    "sec_drop": "Drop läuft (Abschnitt)", "sec_buildup": "Build-up läuft (Abschnitt)",
+    "sec_breakdown": "Breakdown läuft (Abschnitt)", "sec_quiet": "Ruhige Phase läuft (Abschnitt)",
+    "sec_normal": "Normal läuft (Abschnitt)", "sec_silence": "Stille (Abschnitt)",
+    "lfo": "LFO (Schwingung)", "random": "Zufall (weich)",
     "fader1": "Fader 1", "fader2": "Fader 2", "fader3": "Fader 3", "fader4": "Fader 4",
 }
 LfoShape = Literal["sine", "triangle", "saw", "square"]
@@ -65,6 +69,8 @@ class Modulation(_Strict):
     amount: float = Field(0.5, ge=-1, le=1, title="Stärke",
                           description="Anteil des Wertebereichs, um den die Quelle den Wert anhebt "
                                       "(negativ = absenken)", json_schema_extra={"step": 0.01})
+    invert: bool = Field(False, title="Umkehren",
+                         description="Quelle umdrehen (1 − Wert): z. B. „Drop läuft“ umgekehrt = immer, wenn kein Drop ist")
     attack: float = Field(0.01, ge=0, le=16, title="Anstieg", description="In der Einheit attack_unit",
                           json_schema_extra={"step": 0.01})
     attack_unit: TimeUnit = Field("s", title="Einheit Anstieg", description="Sekunden, Beats oder Takte",

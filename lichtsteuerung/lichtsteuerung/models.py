@@ -167,7 +167,8 @@ ROLE_SOURCES = ("synth", "vocal", "hihat")
 # Treffer und Einsätze (audio/hits.py) als Impulse
 HIT_SOURCES = ("kick_hit", "snare_hit", "hihat_on", "vocal_on")
 RESERVED_SOURCES = ("volume", "beat", "bar", "drop", "buildup", "lfo", "random",
-                    "fader1", "fader2", "fader3", "fader4", *ROLE_SOURCES, *HIT_SOURCES)
+                    "fader1", "fader2", "fader3", "fader4", *ROLE_SOURCES, *HIT_SOURCES,
+                    "sec_drop", "sec_buildup", "sec_breakdown", "sec_quiet", "sec_normal", "sec_silence")
 MAX_BANDS = 8
 
 
