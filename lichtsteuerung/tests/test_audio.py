@@ -698,3 +698,31 @@ def test_frames_respect_wled_gap_and_land_on_beats(tmp_path):
     assert gaps.min() >= MIN_GAP - 0.0003, gaps.min()
     assert len(late) >= 4 and max(late) < 4, late
     assert 50 <= len(times) / 2.0 <= 61
+
+
+def test_tempo_outside_range_hint(monkeypatch):
+    """190 BPM bei BPM max 185: Die Uhr bleibt im Bereich, aber der Hinweis nennt das echte Tempo.
+    Mit erweitertem Bereich zählt sie 190 und der Hinweis verschwindet (Jans Aufnahme vom 12.12.)."""
+    monkeypatch.setattr("lichtsteuerung.audio.analysis.aubio", None)
+    sig = neuro(bpm=190, seconds=16)
+    a = analyze(sig, AudioSettings(bpm_min=160, bpm_max=185, default_bpm=174))
+    assert a.tempo_outside == pytest.approx(190, abs=1.0)
+    b = analyze(sig, AudioSettings(bpm_min=160, bpm_max=200, default_bpm=174))
+    assert b.tracker.bpm == pytest.approx(190, abs=0.5) and b.tempo_outside is None
+    c = analyze(neuro(bpm=174, seconds=16), AudioSettings(bpm_min=160, bpm_max=185, default_bpm=174))
+    assert c.tempo_outside is None
+
+
+def test_silence_after_song_despite_input_noise():
+    """Nach dem Song-Ende rauscht der Eingang leise weiter (Mithören, -85 dBFS): trotzdem „Stille“,
+    statt dass der letzte Abschnitt stehen bleibt."""
+    sig, _, _ = track(bpm=174, intro_bars=4, breakdown_bars=0, drop_bars=0)
+    rng = np.random.default_rng(5)
+    noise = (rng.standard_normal(SR * 8) * 10 ** (-85 / 20)).astype(np.float32)
+    a = analyze(np.concatenate([sig, noise]), AudioSettings(gain_db=20.0))
+    assert a.snapshot().section == "silence"
+
+
+def test_neurofunk_profile_reaches_200_bpm():
+    from lichtsteuerung.bandprofiles import BUILTIN
+    assert BUILTIN["neurofunk"]["audio"]["bpm_max"] >= 195

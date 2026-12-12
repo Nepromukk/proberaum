@@ -79,6 +79,7 @@ export function initAudio() {
   // Tempo
   $("#bigTap").addEventListener("click", () => action("tempo.tap"));
   $("#tempoAuto").addEventListener("click", () => action("tempo.auto"));
+  $("#tempoOutside").addEventListener("click", widenTempo);
   $("#bpmSet").addEventListener("change", (e) => { const v = parseFloat(e.target.value); if (v > 0) action("tempo.set", { bpm: v }); });
 
   // Aufnahme
@@ -621,6 +622,13 @@ async function saveAudio(patch) {
   try { await api("PUT", "/api/settings", { audio: patch }); }
   catch (e) { toast(e.message, true); }
 }
+async function widenTempo() {
+  const fix = audio && outsideFix(audio);
+  if (!fix) return;
+  const { text, ...patch } = fix;
+  await saveAudio(patch);
+  toast(`Tempo-Bereich ${text} BPM erweitert`);
+}
 const saveGain = debounce(() => saveAudio({ gain_db: parseFloat($("#gain").value) }), 300);
 
 function renderSettings() {
@@ -714,6 +722,27 @@ async function loadDevices() {
 
 // ---------- Status ----------
 
+/** Tempo liegt wohl außerhalb von BPM min/max (z. B. 190 bei max 185): Hinweis mit Knopf zum Erweitern. */
+function outsideFix(a) {
+  const st = store.state && store.state.settings.audio;
+  const t = a.tempo_outside;
+  if (!st || !t || a.manual) return null;
+  if (t > st.bpm_max) return { bpm_max: Math.min(300, Math.ceil((t + 5) / 5) * 5), text: `bis ${Math.min(300, Math.ceil((t + 5) / 5) * 5)}` };
+  if (t < st.bpm_min) return { bpm_min: Math.max(40, Math.floor((t - 5) / 5) * 5), text: `ab ${Math.max(40, Math.floor((t - 5) / 5) * 5)}` };
+  return null;
+}
+
+function renderTempoOutside(a) {
+  const btn = $("#tempoOutside");
+  const fix = outsideFix(a);
+  btn.hidden = !fix;
+  if (!fix) return;
+  const st = store.state.settings.audio;
+  btn.textContent = `Läuft wohl mit ${Math.round(a.tempo_outside)} BPM · Bereich ${st.bpm_min}–${st.bpm_max} · ${fix.text} erweitern`;
+  btn.title = "Die Tempo-Erkennung zählt nur zwischen BPM min und max. Die Musik passt knapp daneben besser. "
+    + "Antippen erweitert den Bereich (Feineinstellung → BPM min/max).";
+}
+
 function bar(el, v) { el.style.width = `${Math.round(Math.min(1, Math.max(0, v)) * 100)}%`; }
 
 function renderStatus() {
@@ -727,6 +756,7 @@ function renderStatus() {
     : quiet ? "automatisch · keine Quelle"
     : `automatisch${a.tempo_source === "auto" ? "" : " · sucht noch"} · Sicherheit ${a.confidence.toFixed(1)}${a.confidence < minConf ? ` (zählt erst ab ${minConf})` : ""}`;
   if (document.activeElement !== $("#bpmSet")) $("#bpmSet").value = a.bpm.toFixed(1);
+  renderTempoOutside(a);
   const src = a.source;
   $("#srcOff").classList.toggle("active", src.kind === "off");
   $("#srcLive").classList.toggle("active", src.kind === "live");

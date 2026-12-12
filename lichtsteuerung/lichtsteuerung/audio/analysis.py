@@ -41,6 +41,7 @@ except ImportError:  # pragma: no cover - abhängig von der Installation
     aubio = None
 
 HOP = 256
+SILENCE_S = 2.0    # so lange unter der Rauschgrenze = Stille (Song zu Ende), auch wenn der Eingang leise rauscht
 TEMPO_HOP = 512    # aubio intern: Beat-Erkennung ist nicht latenzkritisch (die Taktuhr rechnet voraus),
                    # und aubios Konfidenzwerte sind auf diese Blockgröße abgestimmt
 TRANSIENT = 0.12   # Pegelsprung pro Block, ab dem die Render-Schleife sofort geweckt wird
@@ -133,6 +134,10 @@ class Analyzer:
         self._tempo = aubio.tempo("default", 1024, TEMPO_HOP, samplerate) if aubio else None
         # Eigene Tempo-Erkennung: Einsatz-Kurve aus vier festen Frequenzbereichen
         self._est = TempoEstimator(samplerate / HOP)
+        self._silent_since: float | None = None
+        self.tempo_outside: float | None = None   # Tempo liegt wohl außerhalb von BPM min/max
+        self._outside_hits = self._outside_miss = 0
+        self._outside_last = 0.0
         nyq = samplerate / 2
         self._onset_sos = [butter(2, [lo, min(hi, nyq * 0.9)], "bandpass", fs=samplerate, output="sos")
                            for lo, hi in ((30, 150), (150, 1000), (1000, 4000), (4000, 12000)) if lo < nyq * 0.8]
@@ -412,6 +417,15 @@ class Analyzer:
         if self._est.feed(onset):
             s, tr = self.s, self.tracker
             r = self._est.estimate(s.bpm_min, s.bpm_max, tr.bpm, s.default_bpm)
+            out = self._est.outside_bpm if r is not None else None
+            # Hinweis erst nach 3 Schätzungen hintereinander (1,5 s), weg nach 10 ohne (5 s)
+            if out:
+                self._outside_hits, self._outside_miss, self._outside_last = self._outside_hits + 1, 0, out
+            else:
+                self._outside_miss += 1
+                if self._outside_miss >= 10 or self._outside_hits < 3:
+                    self._outside_hits = 0
+            self.tempo_outside = self._outside_last if self._outside_hits >= 3 else None
             if r is not None:
                 bpm, conf, age = r
                 tr.on_tempo(bpm, conf, self.t - age, self.t, tempo_locked=self._section in ("breakdown", "buildup"))
@@ -425,7 +439,11 @@ class Analyzer:
         self._bass_win.add(bass)
         self._hm_win.add(hm)
 
-        if silent and self._bass_slow < 1e-9:
+        # Stille: Bass praktisch weg, oder der Eingang liegt seit SILENCE_S unter der Rauschgrenze.
+        # Früher galt nur die erste Bedingung (-90 dB), die Rauschen am Eingang (z. B. Mithören) nie
+        # unterschritt: Nach dem Song-Ende blieb dann der letzte Abschnitt (etwa Build-up) stehen.
+        self._silent_since = (self._silent_since if self._silent_since is not None else self.t) if silent else None
+        if silent and (self._bass_slow < 1e-9 or self.t - self._silent_since >= SILENCE_S):
             self._set_section("silence")
             return
         if s.level_mode == "fixed":

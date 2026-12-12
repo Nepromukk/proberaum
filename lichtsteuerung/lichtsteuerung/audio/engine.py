@@ -367,6 +367,7 @@ class AudioEngine:
             "bpm": round(self.tracker.bpm, 2),
             "manual": self.tracker.manual,
             "confidence": round(self.tracker.tempo_confidence, 2),
+            "tempo_outside": a.tempo_outside if a is not None else None,   # Tempo wohl außerhalb BPM min/max
             "beat_confidence": round(self.tracker.confidence, 2),
             "tempo_source": self.tracker.source,
             "beat_pos": round(self.tracker.bar_position(now) * 4.0, 4),
