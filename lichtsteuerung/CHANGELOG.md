@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Build-up nur mit Kick · v0.27.1
+
+### Audio
+- **Build-up braucht die Kick:** Im DnB-Modell gilt ein Build-up nur, solange mindestens eine Kick pro Takt kommt. Fehlt sie einen Takt lang, wird daraus wieder Breakdown und ohne Drums dann die ruhige Phase. Kommt der Bass zurück, ist sofort Drop, das hat immer Vorrang.
+
 ## 12. Dezember 2026 – MIDI-Signal bei Stille · v0.27.0
 
 ### MIDI
