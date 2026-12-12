@@ -1,0 +1,87 @@
+{
+  "name": "dnb by lenny",
+  "description": "",
+  "audio": {
+    "bands": [
+      {
+        "lo_db": -45.0,
+        "hi_db": -12.0,
+        "id": "sub",
+        "name": "Sub",
+        "lo_hz": 25.0,
+        "hi_hz": 70.0
+      },
+      {
+        "lo_db": -45.0,
+        "hi_db": -15.0,
+        "id": "bass",
+        "name": "kick",
+        "lo_hz": 80.0,
+        "hi_hz": 120.0
+      },
+      {
+        "lo_db": -50.0,
+        "hi_db": -20.0,
+        "id": "mid",
+        "name": "Mitten",
+        "lo_hz": 300.0,
+        "hi_hz": 1500.0
+      },
+      {
+        "lo_db": -30.0,
+        "hi_db": -15.0,
+        "id": "snare",
+        "name": "Snare",
+        "lo_hz": 170.0,
+        "hi_hz": 400.0
+      },
+      {
+        "lo_db": -55.0,
+        "hi_db": -25.0,
+        "id": "high",
+        "name": "Höhen",
+        "lo_hz": 5000.0,
+        "hi_hz": 14000.0
+      }
+    ],
+    "volume_range": {
+      "lo_db": -45.0,
+      "hi_db": -12.0
+    },
+    "section_bands": [
+      "sub"
+    ],
+    "buildup_bands": [
+      "mid",
+      "snare",
+      "high"
+    ],
+    "synth_bands": [
+      "bass",
+      "mid"
+    ],
+    "vocal_bands": [
+      "mid"
+    ],
+    "hihat_bands": [
+      "high"
+    ],
+    "level_mode": "fixed",
+    "quiet_db": -38.0,
+    "buildup_db": -29.0,
+    "drop_db": -19.0,
+    "breakdown_ratio": 0.35,
+    "min_breakdown_s": 0.5,
+    "min_breakdown_unit": "beats",
+    "drop_ratio": 0.6,
+    "drop_hold_s": 1.0,
+    "drop_hold_unit": "beats",
+    "beat_hp_hz": 1000.0,
+    "beat_min_confidence": 1.0,
+    "bpm_min": 160.0,
+    "bpm_max": 185.0,
+    "default_bpm": 174.0,
+    "level_attack_ms": 5.0,
+    "level_release_ms": 120.0
+  }
+}

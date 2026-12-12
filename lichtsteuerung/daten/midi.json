@@ -7,7 +7,7 @@
     "channel": 1,
     "events": {
       "beat": {
-        "on": false,
+        "on": true,
         "note": 36
       },
       "bar": {
