@@ -152,7 +152,7 @@ Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht ge
 
 Der Dialog warnt außerdem vor zwei Hardware-Ursachen für Verzögerung: schwaches WLAN-Signal (unter 50 %) und beim ESP8266 ein LED-Datenpin außer GPIO2 (D4) oder GPIO3 (RX). An den anderen Pins sperrt WLED beim Ausgeben die Interrupts, WLAN-Pakete bleiben dann liegen.
 
-Von Hand bleiben: LED-Anzahl und Farbreihenfolge in WLED (*LED Preferences*), feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %). Unter Einstellungen → Einrichtung kann es auch ganz „Dunkel“ sein.
+Alles Weitere in WLED geht über die **WLED-Konfiguration** (Regler-Symbol in der Gerätezeile): erklärte Felder, alle Rohdaten (`/json/cfg`), Sichern/Wiederherstellen (ohne Netzwerk) und Übertragen auf andere Geräte. Von Hand bleiben: feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %). Unter Einstellungen → Einrichtung kann es auch ganz „Dunkel“ sein.
 
 ## Latenz: so gering wie möglich
 

@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Volle WLED-Konfiguration · v0.32.0
+
+### Geräte
+- **WLED-Konfiguration:** Neues Regler-Symbol in jeder Gerätezeile. Es zeigt alle WLED-Einstellungen des Geräts: wichtige als erklärte Felder (Name, LEDs, Pin, Farbreihenfolge, Strombegrenzung, Einschalten, Realtime, Gamma, Übergang, WLAN-Schlaf), alles Weitere als Rohdaten zum Bearbeiten. Geschrieben wird nur mit „Schreiben“. Wenn nötig, startet das Gerät danach neu.
+- **Sichern und Wiederherstellen:** Konfiguration und Presets als Datei. Beim Zurückschreiben bleibt das WLAN immer, wie es ist.
+- **Auf andere Geräte übertragen:** Realtime, Einschalten, Licht, Strombegrenzung oder WLAN-Schlafmodus mit einem Klick auf mehrere Geräte. Pins und LED-Zahl bleiben je Gerät.
+
 ## 12. Dezember 2026 – Kein Gelb mehr beim Neustart · v0.31.0
 
 ### Geräte
