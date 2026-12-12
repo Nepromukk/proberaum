@@ -88,3 +88,4 @@ Farbe hat Bedeutung: Blau = Auswahl und Hauptaktion, Rot = Gefahr, Grün = läuf
 - [ ] `prefers-reduced-motion` beachtet
 - [ ] 375, 768, 1024, 1440 px ohne waagerechtes Scrollen, Safe Areas beachtet
 - [ ] Fingerziele ab 44 px
+- [ ] `python -m pytest tests/test_ui_design.py` grün (Kontrast, Namen, Fokus; Screenshots bei gewollter Änderung mit `LICHT_VISUAL_UPDATE=1` neu)
