@@ -10,6 +10,15 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Vier Abschnitte für DnB · v0.25.0
+
+### Audio
+- **DnB ohne „Normal“:** Unter Feineinstellung → „Abschnitte“ gibt es jetzt „DnB (4 Abschnitte)“. Dann läuft immer einer von vier Abschnitten: Drop, Breakdown, ruhige Phase oder Build-up. Nach dem Drop kommt immer der Breakdown, sobald der Bass fehlt. Kommt dann einen Takt lang keine Kick und keine Snare mehr, wird daraus die ruhige Phase. Das Profil Neurofunk/DnB stellt das so ein, „Klassisch“ bleibt wie bisher.
+- **Build-up im Modus Fest genauer:** Im DnB-Modell müssen die Build-up-Bänder über der Schwelle liegen und seit Beginn des Breakdowns lauter geworden sein. Vorher galt bei Neurofunk fast jeder Breakdown sofort als Build-up.
+
+### Playlists und MIDI
+- **Regel für die ruhige Phase:** Playlist-Einträge haben eine eigene Regel „Ruhige Phase“, auch „Weiter bei“ kennt sie. MIDI schickt Note 49, wenn sie beginnt, und Signale lassen sich auf „nur in der ruhigen Phase“ stellen.
+
 ## 12. Dezember 2026 – Breakdown ab 1 Beat, MIDI je Abschnitt · v0.24.0
 
 ### Audio

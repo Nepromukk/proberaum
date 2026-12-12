@@ -383,7 +383,7 @@ class Analyzer:
                 # get_last() zählt Samples seit dem Anlegen des aubio-Objekts
                 beat_t = self._tempo_t0 + self._tempo.get_last() / self.sr
                 self.tracker.on_beat(beat_t, float(self._tempo.get_confidence()),
-                                     tempo_locked=self._section in ("breakdown", "buildup"))
+                                     tempo_locked=self._section in ("breakdown", "buildup", "quiet"))
 
         drops_before = self._drops
         bass = sum(energy.get(k, 0.0) for k in s.section_bands)
@@ -428,7 +428,7 @@ class Analyzer:
             self.tempo_outside = self._outside_last if self._outside_hits >= 3 else None
             if r is not None:
                 bpm, conf, age = r
-                tr.on_tempo(bpm, conf, self.t - age, self.t, tempo_locked=self._section in ("breakdown", "buildup"))
+                tr.on_tempo(bpm, conf, self.t - age, self.t, tempo_locked=self._section in ("breakdown", "buildup", "quiet"))
 
     def _sections(self, bass: float, hm: float, dt: float, silent: bool) -> None:
         """bass: Energie der Bänder für ruhige Stelle/Drop, hm: der Build-up-Bänder."""
@@ -446,16 +446,13 @@ class Analyzer:
         if silent and (self._bass_slow < 1e-9 or self.t - self._silent_since >= SILENCE_S):
             self._set_section("silence")
             return
+        if s.section_model == "dnb":
+            self._sections_dnb(dt)
+            return
         if s.level_mode == "fixed":
             self._sections_fixed(dt)
             return
-        # Bezugspegel: wie viel Bass "normal" ist. Nur außerhalb von Breakdowns lernen.
-        if self._section in ("silence", "normal", "drop"):
-            if self._bass_ref == 0.0:
-                self._bass_ref = self._bass_slow
-            else:
-                self._bass_ref += (self._bass_slow - self._bass_ref) * _ema_coef(dt, 20.0)
-                self._bass_ref = max(self._bass_ref, self._bass_slow * 0.8)
+        self._learn_bass_ref(dt)
         ref = max(self._bass_ref, 1e-9)
         r_slow, r_fast = self._bass_slow / ref, self._bass_fast / ref
 
@@ -484,6 +481,88 @@ class Analyzer:
                 self._buildup = 0.0
                 self._low_since = None
                 self._set_section("drop")
+
+    def _learn_bass_ref(self, dt: float) -> None:
+        """Automatischer Modus: Bezugspegel, wie viel Bass üblich ist. Nur außerhalb ruhiger Abschnitte lernen."""
+        if self._section in ("silence", "normal", "drop"):
+            if self._bass_ref == 0.0:
+                self._bass_ref = self._bass_slow
+            else:
+                self._bass_ref += (self._bass_slow - self._bass_ref) * _ema_coef(dt, 20.0)
+                self._bass_ref = max(self._bass_ref, self._bass_slow * 0.8)
+
+    def _sections_dnb(self, dt: float) -> None:
+        """DnB: immer einer von vier Abschnitten, kein „Normal“ (Jan, 12.12.2026).
+
+        Drop = Bass (Sub) da. Breakdown = Bass fehlt die Mindestdauer lang, Drums laufen noch.
+        Ruhige Phase = zusätzlich keine Kick und keine Snare mehr (quiet_phase_s lang).
+        Build-up = aus Breakdown oder ruhiger Phase heraus steigen die Build-up-Bänder.
+        Der Bass zurück über der Drop-Schwelle = wieder Drop."""
+        s = self.s
+        if s.level_mode == "fixed":
+            fast_db = _db(self._bass_fast)
+            low = (fast_db if s.breakdown_measure == "short" else _db(self._bass_win.mean)) < s.quiet_db
+            back = fast_db > s.drop_db
+        else:
+            self._learn_bass_ref(dt)
+            ref = max(self._bass_ref, 1e-9)
+            r_fast = self._bass_fast / ref
+            low = (r_fast if s.breakdown_measure == "short" else self._bass_slow / ref) < s.breakdown_ratio
+            back = r_fast > s.drop_ratio
+        drums = [t for t in (self.hits.last_t.get("kick_hit"), self.hits.last_t.get("snare_hit")) if t is not None]
+        no_drums = self.t - max(drums) if drums else math.inf
+        quiet_len = self._len(s.quiet_phase_s, s.quiet_phase_unit)
+
+        if self._section == "silence":
+            # Nach Stille gleich einordnen, nicht erst über einen Drop
+            self._low_since = None
+            if not low:
+                self._section, self._section_t = "drop", self.t
+            else:
+                self._enter_calm("quiet" if no_drums >= quiet_len else "breakdown")
+            return
+        if self._section == "drop":
+            if low:
+                self._low_since = self._low_since if self._low_since is not None else self.t
+                if self.t - self._low_since >= self._len(s.min_breakdown_s, s.min_breakdown_unit):
+                    self._enter_calm("breakdown", at=self._low_since)
+            else:
+                self._low_since = None
+            return
+        # breakdown, quiet, buildup
+        if back:
+            self._drops += 1
+            self._buildup = 0.0
+            self._low_since = None
+            self._set_section("drop")
+            return
+        self._buildup_step(dt)
+        if self._section != "buildup" and self._buildup > 0.25:
+            self._set_section("buildup")
+        elif self._section == "breakdown" and no_drums >= quiet_len:
+            self._set_section("quiet")
+        elif self._section == "quiet":
+            # Zurück zum Breakdown erst, wenn die Drums wirklich wieder laufen (2 Schläge in der Zeitspanne),
+            # nicht bei einem einzelnen Fill: sonst springt es zwischen ruhiger Phase und Breakdown hin und her
+            recent = sum(1 for t, k in self.hits.recent if k in ("kick_hit", "snare_hit") and self.t - t < quiet_len)
+            if recent >= 2:
+                self._set_section("breakdown")
+
+    def _enter_calm(self, name: str, at: float | None = None) -> None:
+        self._set_section(name, at=at)
+        self._hm_start = max(self._hm_slow, 1e-9)
+        self._buildup = 0.0
+
+    def _buildup_step(self, dt: float) -> None:
+        """Build-up-Wert nachführen: fest = Build-up-Bänder über der Schwelle, automatisch = Anstieg seit Beginn."""
+        s = self.s
+        rise = self._hm_slow / max(self._hm_start, 1e-9)
+        target = min(1.0, max(0.0, (rise - 1.2) / 2.0))
+        if s.level_mode == "fixed":
+            # Fest: Build-up-Bänder über der Schwelle UND gestiegen seit Beginn des Breakdowns. Nur die Schwelle
+            # reicht bei Neurofunk nicht, dort sind die Mitten im Breakdown oft schon lauter als jede feste Grenze.
+            target = min(target, max(0.0, (_db(self._hm_win.mean) - s.buildup_db + 2.0) / 8.0))
+        self._buildup += (target - self._buildup) * _ema_coef(dt, 0.5)
 
     def _len(self, value: float, unit: str) -> float:
         """Dauer in Sekunden; in Beats/Takten mit dem aktuellen Tempo der Taktuhr."""
@@ -522,7 +601,7 @@ class Analyzer:
         if name != self._section:
             self._section = name
             self._section_t = self.t
-            if name in ("breakdown", "buildup", "drop"):
+            if name in ("breakdown", "buildup", "drop", "quiet"):
                 # Breakdown wird erst nach der Mindestdauer erkannt, das Ereignis zählt ab Beginn
                 self.events.append(Event(self.t if at is None else at, name))
                 del self.events[:-500]

@@ -30,11 +30,12 @@ from .effects.model import Blend, Effect
 from .library import Library
 from .timing import TimeUnit, to_seconds
 
-SECTIONS: tuple[str, ...] = ("breakdown", "buildup", "drop")
-SECTION_LABELS = {"breakdown": "Breakdown", "buildup": "Build-up", "drop": "Drop"}
+SECTIONS: tuple[str, ...] = ("breakdown", "quiet", "buildup", "drop")
+# "quiet" (ruhige Phase) gibt es nur mit den DnB-Abschnitten (Tab Audio)
+SECTION_LABELS = {"breakdown": "Breakdown", "quiet": "Ruhige Phase", "buildup": "Build-up", "drop": "Drop"}
 ADVANCE_LABELS = {"manual": "nur per Knopf", "bars": "nach Takten", "song": "am Song-Ende (Aufbau)",
                   "drop": "beim nächsten Drop", "breakdown": "beim nächsten Breakdown",
-                  "buildup": "beim nächsten Build-up"}
+                  "buildup": "beim nächsten Build-up", "quiet": "bei der nächsten ruhigen Phase"}
 KIND_LABELS = {"song": "Für einen Song", "bars": "Nach Takten", "auto": "Automatische Erkennung"}
 ORIGIN_LABELS = {"user": "Eigene", "ai": "Von der KI"}
 DETECTION_LABELS = {"auto": "automatisch (Audio-Erkennung)", "bars": "manuell nach Takten (Song-Aufbau)"}
@@ -136,9 +137,9 @@ class PlaylistEntry(_Varied):
     preset: str | None = Field(None, min_length=1, max_length=63)
     target: str = Field("*", min_length=1, description='"*" = alle, "group:<name>" oder Geräte-ID')
     transition: Transition = Field(default_factory=Transition, description="Übergang beim Start des Eintrags")
-    cues: dict[Literal["breakdown", "buildup", "drop"], Cue] = Field(
+    cues: dict[Literal["breakdown", "quiet", "buildup", "drop"], Cue] = Field(
         default_factory=dict, description="Regeln pro Abschnitt der Musik")
-    advance: Literal["manual", "bars", "song", "drop", "breakdown", "buildup"] = Field(
+    advance: Literal["manual", "bars", "song", "drop", "breakdown", "buildup", "quiet"] = Field(
         "manual", description="Wann es automatisch weitergeht (per Knopf geht es immer)")
     advance_bars: int = Field(32, ge=1, le=512, description="Nur bei advance = bars: nach so vielen Takten weiter")
 

@@ -3,7 +3,7 @@
 
 import { $, $$, action, api, debounce, esc, icon, on, store, toast, unitSelect } from "./core.js";
 
-const SECTION_LABELS = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", buildup: "Build-up", drop: "DROP" };
+const SECTION_LABELS = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", quiet: "Ruhige Phase", buildup: "Build-up", drop: "DROP" };
 // Fester Pegelmodus: Anzeige von -72 bis 0 dBFS
 const DB_MIN = -72, DB_MAX = 0;
 // Messwerte der Abschnitts-Erkennung und ihre Schwelle (Richtung: Schwelle unter- bzw. überschritten)
@@ -169,7 +169,7 @@ function renderDbMeters(a) {
     el.querySelector(".readout").textContent = db <= -119 ? "–" : `${db.toFixed(0)} dB · ${Math.round((a.levels[r.id] || 0) * 100)} %`;
   }
   // Farbig nur, wenn die Schwelle gerade zählt: Build-up und Drop gibt es nur nach einer ruhigen Stelle
-  const armed = ["breakdown", "buildup"].includes(a.section);
+  const armed = ["breakdown", "buildup", "quiet"].includes(a.section);
   const counts = { quiet: true, buildup: armed, drop: armed || a.section === "drop" };
   for (const r of SECTION_ROWS) {
     const el = $(`[data-dbm="${r.key}"]`);
@@ -656,6 +656,13 @@ function renderSettings() {
         <option value="short" ${a.breakdown_measure !== "avg" ? "selected" : ""}>kurzer Pegel: die ganze Mindestdauer darunter</option>
         <option value="avg" ${a.breakdown_measure === "avg" ? "selected" : ""}>Durchschnitt der letzten 1,5 s darunter (träger)</option>
       </select><span class="hint">Kurz: Breakdown, sobald ${esc(bass)} z. B. 1 Beat lang fehlt. Kurze Lücken zählen dann auch</span></label>`;
+  const dnb = a.section_model === "dnb";
+  const model = `<label>Abschnitte
+      <select name="section_model">
+        <option value="classic" ${dnb ? "" : "selected"}>Normal, Breakdown, Build-up, Drop</option>
+        <option value="dnb" ${dnb ? "selected" : ""}>DnB: Drop, Breakdown, ruhige Phase, Build-up (kein Normal)</option>
+      </select><span class="hint">DnB: Drop, solange ${esc(bass)} da ist. Breakdown, sobald er fehlt. Ruhige Phase, wenn auch Kick und Snare fehlen</span></label>
+    ${dnb ? num("quiet_phase_s", "Ruhige Phase: ohne Kick/Snare mindestens", a.quiet_phase_s, 0.1, "Kick und Snare aus der Karte „Treffer“", "quiet_phase_unit") : ""}`;
   const quietHint = a.breakdown_measure === "avg" ? "Durchschnitt der letzten 1,5 s" : "Kurzer Pegel, die ganze Mindestdauer lang";
   const sections = fixed
     ? `<h3 class="full">Fester Pegel (dBFS)</h3>
@@ -665,6 +672,7 @@ function renderSettings() {
       ${num("quiet_db", `Ruhige Stelle: ${bass} unter`, a.quiet_db, 1, quietHint)}
       ${num("min_breakdown_s", "Ruhige Stelle mindestens", a.min_breakdown_s, 0.1, "In 0,1-Schritten, Sekunden, Beats oder Takte", "min_breakdown_unit")}
       ${measure}
+      ${model}
       ${num("buildup_db", `Build-up: ${hm} über`, a.buildup_db, 1, "Nur in einer ruhigen Stelle, Ø der letzten 1 s")}
       ${num("drop_db", `Drop: ${bass} über`, a.drop_db, 1, "Nur nach einer ruhigen Stelle. Muss über der Schwelle für ruhige Stellen liegen")}
       ${num("drop_hold_s", "Drop-Phase", a.drop_hold_s, 1, "", "drop_hold_unit")}
@@ -673,6 +681,7 @@ function renderSettings() {
     : `${num("breakdown_ratio", "Breakdown unter (Anteil Bass)", a.breakdown_ratio, 0.05)}
       ${num("min_breakdown_s", "Breakdown mindestens", a.min_breakdown_s, 0.1, "In 0,1-Schritten, Sekunden, Beats oder Takte", "min_breakdown_unit")}
       ${measure}
+      ${model}
       ${num("drop_ratio", "Drop ab (Anteil Bass)", a.drop_ratio, 0.05)}
       ${num("drop_hold_s", "Drop-Phase", a.drop_hold_s, 1, "", "drop_hold_unit")}
       ${num("noise_floor_db", "Stille unter (dB)", a.noise_floor_db, 1)}`;
@@ -697,11 +706,11 @@ async function saveTuning(ev) {
   const f = new FormData(ev.target);
   const patch = {};
   for (const k of ["bpm_min", "bpm_max", "default_bpm", "latency_comp_ms", "level_attack_ms", "level_release_ms",
-    "breakdown_ratio", "min_breakdown_s", "drop_ratio", "drop_hold_s", "noise_floor_db", "quiet_db", "buildup_db", "drop_db",
+    "breakdown_ratio", "min_breakdown_s", "quiet_phase_s", "drop_ratio", "drop_hold_s", "noise_floor_db", "quiet_db", "buildup_db", "drop_db",
     "beat_hp_hz", "beat_min_confidence", "tempo_min_confidence"]) {
     if (f.has(k)) patch[k] = parseFloat(f.get(k));
   }
-  for (const k of ["min_breakdown_unit", "drop_hold_unit", "breakdown_measure"]) if (f.has(k)) patch[k] = f.get(k);
+  for (const k of ["min_breakdown_unit", "drop_hold_unit", "breakdown_measure", "section_model", "quiet_phase_unit"]) if (f.has(k)) patch[k] = f.get(k);
   if (f.has("volume_lo")) patch.volume_range = { lo_db: parseFloat(f.get("volume_lo")), hi_db: parseFloat(f.get("volume_hi")) };
   patch.source = f.get("autostart") === "on" ? "live" : "off";
   try { await api("PUT", "/api/settings", { audio: patch }); toast("Audio-Einstellungen gespeichert"); }

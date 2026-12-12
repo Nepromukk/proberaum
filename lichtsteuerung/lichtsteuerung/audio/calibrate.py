@@ -112,7 +112,7 @@ def stats(m: dict[str, Any]) -> dict[str, Any]:
         bands[k] = {f"p{q}": (round(_pct(v, q), 1) if v else None) for q in (5, 15, 50, 85, 95, 99)}
     secs = {}
     min_n = MIN_SECTION_S / m["block_s"]
-    for name, wanted in (("normal", ("normal",)), ("breakdown", ("breakdown",)),
+    for name, wanted in (("normal", ("normal",)), ("breakdown", ("breakdown", "quiet")),
                          ("buildup", ("buildup",)), ("drop", ("drop",))):
         cnt = sum(1 for s in m["sections"] if s in wanted)
         row: dict[str, Any] = {"s": round(cnt * m["block_s"], 1)}
@@ -152,7 +152,7 @@ def suggest(m: dict[str, Any], settings: AudioSettings, punch: str = "normal") -
 def _thresholds(m: dict[str, Any]) -> dict[str, float]:
     """Schwellen zwischen den Pegeln, die die automatische Erkennung je Abschnitt gemessen hat."""
     min_n = MIN_SECTION_S / m["block_s"]
-    quiet_secs, loud_secs = ("breakdown", "buildup"), ("normal", "drop")
+    quiet_secs, loud_secs = ("breakdown", "quiet", "buildup"), ("normal", "drop")
     slow_loud = _by_section(m, "bass_slow_db", loud_secs) or m["meas"]["bass_slow_db"]
     slow_quiet = _by_section(m, "bass_slow_db", quiet_secs)
     n_slow = float(np.median(slow_loud)) if slow_loud else -30.0
@@ -168,7 +168,7 @@ def _thresholds(m: dict[str, Any]) -> dict[str, float]:
     else:
         drop = (float(np.median(fast_loud)) if fast_loud else -20.0) - 3.0
     hm_up = _by_section(m, "hm_db", ("buildup",))
-    hm_bd = _by_section(m, "hm_db", ("breakdown",))
+    hm_bd = _by_section(m, "hm_db", ("breakdown", "quiet"))
     if len(hm_up) >= min_n and len(hm_bd) >= min_n:
         buildup = (float(np.median(hm_up)) + float(np.median(hm_bd))) / 2
     elif len(hm_bd) >= min_n:
@@ -213,7 +213,9 @@ def _usage(m: dict[str, Any], s: AudioSettings) -> dict[str, dict[str, int]]:
 
 
 def _count(events: list[dict]) -> dict[str, int]:
-    return {k: sum(1 for e in events if e["kind"] == k) for k in ("breakdown", "buildup", "drop")}
+    c = {k: sum(1 for e in events if e["kind"] == k) for k in ("breakdown", "buildup", "drop")}
+    c["breakdown"] += sum(1 for e in events if e["kind"] == "quiet")   # ruhige Phase (DnB) zählt als ruhige Stelle
+    return c
 
 
 def _agree(ref: list[str], other: list[str]) -> int:

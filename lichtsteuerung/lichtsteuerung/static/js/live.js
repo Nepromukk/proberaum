@@ -170,7 +170,7 @@ function renderPlaylists() {
   $("#plState").textContent = pl ? `· ${pl.name}` : "";
   if (pl) {
     $("#plNowText").innerHTML = `${pl.index + 1}/${pl.count} ${esc(pl.entry)}${pl.variant ? ` · ${pl.variant.n}/${pl.variant.of}` : ""}`
-      + `${pl.cue ? ` <span class="sub">· ${esc({ drop: "Drop", buildup: "Build-up", breakdown: "Breakdown" }[pl.cue])}</span>` : ""}`
+      + `${pl.cue ? ` <span class="sub">· ${esc({ drop: "Drop", buildup: "Build-up", breakdown: "Breakdown", quiet: "Ruhige Phase" }[pl.cue])}</span>` : ""}`
       + ` <span class="sub">${pl.ended ? "· Ende" : pl.next ? `· danach ${esc(pl.next)}` : ""}</span>`;
     $("#plNext").disabled = !!pl.ended && !pl.next;
     const song = pl.detection === "bars" || pl.advance === "song";

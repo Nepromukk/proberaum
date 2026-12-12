@@ -324,3 +324,18 @@ def test_out_events_only_in_section(rig):
     cfg["out"]["events"]["beat"]["when"] = "sonstwann"
     with pytest.raises(Exception):
         m.set_config(cfg)
+
+
+def test_quiet_phase_note_and_condition(rig):
+    """DnB-Abschnitte: eigene Note 49 beim Beginn der ruhigen Phase, Bedingung „ruhige Phase“ wählbar."""
+    m, be, _, state = rig
+    m.connect(None, "Lichtsteuerung Loop")
+    out = be.outs["Lichtsteuerung Loop"]
+    cfg = m.config_dict()
+    assert cfg["out"]["events"]["quiet"]["note"] == 49
+    cfg["out"]["events"]["beat"]["when"] = "quiet"
+    m.set_config(cfg)
+    state["section"] = "quiet"
+    time.sleep(0.05)
+    m.triggers(frozenset({"beat"}))
+    assert wait_for(lambda: [0x90, 36, 127] in out.sent)
