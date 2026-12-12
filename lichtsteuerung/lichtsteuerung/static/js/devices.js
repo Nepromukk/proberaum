@@ -29,6 +29,12 @@ export function initDevices() {
     if (btn.dataset.act === "setup") emitSetup(id);
   });
   $("#addDevice").addEventListener("click", () => deviceForm(null, true));
+  $("#devices").addEventListener("change", (ev) => {
+    if (ev.target.id !== "devOnlyProblems") return;
+    onlyProblems = ev.target.checked;
+    const t = $("#devices .dv-table");
+    if (t) t.classList.toggle("only-problems", onlyProblems);
+  });
   $("#discoverMdns").addEventListener("click", () => discover("mdns"));
   $("#discoverScan").addEventListener("click", () => discover("scan"));
   $("#discoverResult").addEventListener("click", onFoundClick);
@@ -66,48 +72,32 @@ function renderDevices() {
   const psuName = (id) => { const p = st.psus.find((x) => x.id === id); return p ? (p.name || p.id) : null; };
   const capBadge = (d) => d.brightness_cap < 1 ? ` <span class="badge" title="Helligkeitsgrenze">max. ${Math.round(d.brightness_cap * 100)} %</span>` : "";
   const groups = (d) => d.groups.length ? " · " + d.groups.map(esc).join(", ") : "";
-  const device = (d) => `
-    <div class="item ${d.enabled ? "" : "disabled"}" data-dev="${esc(d.id)}">
-      <div class="item-main">
-        <span class="dot off" data-st></span>
-        <div><div class="title">${esc(d.id)}</div><div class="sub">${esc(d.name || typeName(d.type))}${d.enabled ? "" : " · deaktiviert"}${groups(d)}</div></div>
-        <div><div>${esc(d.host)}</div><div class="sub" data-info>–</div></div>
-        <div><div>${d.pixel_count} px${capBadge(d)}</div><div class="sub">${isSplit(d) ? `${d.segments.length} Segmente · ` : ""}${esc(psuName(d.psu) || "kein Netzteil")}</div></div>
-        <div>
-          <div class="sub"><span data-ma>–</span> / ${d.limit_a} A <span data-badges></span></div>
-          <div class="meter" data-meter><i></i></div>
-        </div>
-        <div class="actions">
-          <button class="btn small" data-act="identify" title="Gerät 5 s weiß blinken lassen">Blinken</button>
-          <button class="btn small" data-act="segments" title="LEDs in Teile aufteilen, die wie eigene Geräte funktionieren">Segmente</button>
-          <button class="btn small" data-act="setup" title="WLED-Einstellungen prüfen und einrichten">Einrichten</button>
-          <button class="btn small" data-act="edit">Bearbeiten</button>
-          <button class="btn small icon danger" data-act="delete" title="Entfernen" aria-label="Entfernen">${icon("trash-2")}</button>
-        </div>
-      </div>
-      <canvas class="strip" width="${d.pixel_count}" height="1" data-strip></canvas>
-    </div>`;
-  const segment = (d) => `
-    <div class="item segment ${d.enabled ? "" : "disabled"}" data-dev="${esc(d.id)}">
-      <div class="item-main">
-        <span class="dot off" data-st></span>
-        <div><div class="title">${esc(d.id)}</div><div class="sub">${esc(d.name || "Segment")}${d.enabled ? "" : " · deaktiviert"}${groups(d)}</div></div>
-        <div><div>${ledRange(d)}</div><div class="sub" data-info>–</div></div>
-        <div><div>${d.pixel_count} px${capBadge(d)}</div><div class="sub">${esc(typeName(d.type))}</div></div>
-        <div>
-          <div class="sub"><span data-ma>–</span> A <span data-badges></span></div>
-          <div class="meter" data-meter><i></i></div>
-        </div>
-        <div class="actions">
-          <button class="btn small" data-act="identify" title="Segment 5 s weiß blinken lassen">Blinken</button>
-          <button class="btn small" data-act="edit">Bearbeiten</button>
-          <button class="btn small icon danger" data-act="delete" title="Segment entfernen" aria-label="Segment ${esc(d.id)} entfernen">${icon("trash-2")}</button>
-        </div>
-      </div>
-      <canvas class="strip" width="${d.pixel_count}" height="1" data-strip></canvas>
-    </div>`;
+  // Kompakte Statustabelle: eine Zeile pro Gerät, Segmente eingerückt darunter
+  const acts = (d) => d.controller ? `
+          <button class="btn small icon" data-act="identify" title="Segment 5 s weiß blinken lassen" aria-label="${esc(d.id)} blinken">${icon("lightbulb")}</button>
+          <button class="btn small icon" data-act="edit" title="Bearbeiten" aria-label="${esc(d.id)} bearbeiten">${icon("pencil")}</button>
+          <button class="btn small icon danger" data-act="delete" title="Segment entfernen" aria-label="Segment ${esc(d.id)} entfernen">${icon("trash-2")}</button>` : `
+          <button class="btn small icon" data-act="identify" title="Gerät 5 s weiß blinken lassen" aria-label="${esc(d.id)} blinken">${icon("lightbulb")}</button>
+          <button class="btn small icon" data-act="segments" title="Segmente: LEDs in Teile aufteilen, die wie eigene Geräte funktionieren" aria-label="${esc(d.id)} Segmente">${icon("layout-grid")}</button>
+          <button class="btn small icon" data-act="setup" title="Einrichten: WLED-Einstellungen prüfen und einrichten" aria-label="${esc(d.id)} einrichten">${icon("settings")}</button>
+          <button class="btn small icon" data-act="edit" title="Bearbeiten" aria-label="${esc(d.id)} bearbeiten">${icon("pencil")}</button>
+          <button class="btn small icon danger" data-act="delete" title="Entfernen" aria-label="${esc(d.id)} entfernen">${icon("trash-2")}</button>`;
+  const row = (d) => `
+    <tr class="${d.enabled ? "" : "disabled"} ${d.controller ? "segment" : ""}" data-dev="${esc(d.id)}">
+      <td class="dv-st"><span class="dot off" data-st></span></td>
+      <td class="dv-name"><b>${esc(d.id)}</b><small>${esc(d.name || (d.controller ? "Segment" : typeName(d.type)))}${d.enabled ? "" : " · deaktiviert"}${groups(d)}</small></td>
+      <td class="dv-net"><span class="mono">${d.controller ? ledRange(d) : esc(d.host)}</span><small data-info>–</small></td>
+      <td class="dv-px"><span class="mono">${d.pixel_count} px</span>${capBadge(d)}<small>${d.controller ? esc(typeName(d.type))
+        : `${isSplit(d) ? `${d.segments.length} Segmente · ` : ""}${esc(psuName(d.psu) || "kein Netzteil")}`}</small></td>
+      <td class="dv-pow"><span class="mono"><span data-ma>–</span>${d.controller ? " A" : ` / ${d.limit_a} A`}</span> <span data-badges></span><div class="meter" data-meter><i></i></div></td>
+      <td class="dv-strip"><canvas class="strip" width="${d.pixel_count}" height="1" data-strip></canvas></td>
+      <td class="actions dv-act">${acts(d)}</td>
+    </tr>`;
   const list = orderedDevices();
-  box.innerHTML = `<div class="list">${list.map((d) => d.controller ? segment(d) : device(d)).join("")}</div>`;
+  box.innerHTML = `<div class="dv-summary" id="devSummary"></div>
+    <div class="dv-wrap"><table class="dv-table ${onlyProblems ? "only-problems" : ""}">
+      <thead><tr><th class="dv-st" aria-label="Status"></th><th>Gerät</th><th>Netz</th><th>LEDs</th><th>Strom</th><th>Bild</th><th></th></tr></thead>
+      <tbody>${list.map(row).join("")}</tbody></table></div>`;
   segAt.clear();
   for (const d of list) {
     const canvas = $(`[data-dev="${CSS.escape(d.id)}"] [data-strip]`);
@@ -116,6 +106,8 @@ function renderDevices() {
     if (d.controller) segAt.set(d.id, { ctrl: d.controller, start: d.start });
   }
 }
+
+let onlyProblems = false;
 
 function paint(s, data, offset) {
   const px = s.img.data;
@@ -145,6 +137,7 @@ function applyLive(l) {
   const st = store.state;
   if (!l || !st) return;
   const power = (l.engine && l.engine.power) || { devices: {}, psus: {} };
+  const count = { all: 0, on: 0, off: 0, problem: 0 };
   for (const d of st.devices) {
     const el = $(`[data-dev="${CSS.escape(d.id)}"]`);
     if (!el) continue;
@@ -178,6 +171,17 @@ function applyLive(l) {
       if (p.warn) badges.push('<span class="badge bad" title="Wird häufig spürbar begrenzt">oft begrenzt</span>');
     }
     $("[data-badges]", el).innerHTML = badges.join("");
+    const ok = dot.className === "dot on" && !badges.some((x) => x.includes("badge warn") || x.includes("badge bad"));
+    el.classList.toggle("problem", !ok && d.enabled);
+    if (d.enabled) { count.all++; if (dot.className === "dot on") count.on++; else if (dot.className !== "dot off") count.off++; if (!ok) count.problem++; }
+  }
+  const sum = $("#devSummary");
+  if (sum) {
+    const html = `<span class="mono"><b>${count.on}</b>/${count.all} online</span>
+      ${count.off ? `<span class="badge bad">${count.off} offline</span>` : ""}
+      ${count.problem ? `<span class="badge warn">${count.problem} mit Hinweis</span>` : `<span class="badge ok">alles in Ordnung</span>`}
+      <label class="check small"><input type="checkbox" id="devOnlyProblems" ${onlyProblems ? "checked" : ""}> nur Geräte mit Hinweis</label>`;
+    if (sum.dataset.h !== html) { sum.dataset.h = html; sum.innerHTML = html; }   // nicht 4× pro Sekunde neu bauen
   }
   for (const psu of st.psus) {
     const el = $(`[data-psu="${CSS.escape(psu.id)}"]`);
