@@ -1,0 +1,22 @@
+{
+  "name": "Polarlicht",
+  "description": "Weiche grüne, blaue und violette Lichtvorhänge, die langsam wandern.",
+  "tags": [
+    "ruhig",
+    "grün",
+    "blau"
+  ],
+  "layers": [
+    {
+      "generator": "aurora",
+      "colors": [
+        "#00ff80",
+        "#00a0ff",
+        "#8000ff"
+      ],
+      "scale": 2,
+      "speed": 0.12,
+      "drift": 0.04
+    }
+  ]
+}

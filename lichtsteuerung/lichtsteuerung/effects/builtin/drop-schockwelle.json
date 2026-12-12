@@ -1,0 +1,34 @@
+{
+  "name": "Drop-Schockwelle",
+  "description": "Glut als Grundstimmung, bei jedem Drop eine weiße Schockwelle aus der Mitte.",
+  "tags": [
+    "Drop",
+    "rot"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#2a0300",
+        "#7a1200",
+        "#d04000"
+      ],
+      "scale": 3,
+      "speed": 0.15,
+      "contrast": 1.2
+    },
+    {
+      "generator": "ripple",
+      "blend": "add",
+      "colors": [
+        "#ffffff"
+      ],
+      "trigger": "drop",
+      "origin": "center",
+      "speed": 1.5,
+      "width": 0.12,
+      "life": 1.2
+    }
+  ]
+}

@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Größere Effektbibliothek · v0.17.0
+
+### Effekte
+- **8 neue Ebenen-Arten** (Auswahl oben im Inspektor, wie Farbverlauf oder Welle), Ideen von WLED, LedFx, Resolume und Chromatik, selbst programmiert:
+  **Plasma** (fließende Farbfelder wie eine Lavalampe), **Scanner** (Licht gleitet hin und her mit Schweif, bremst an den Enden), **Pulsringe** (Ringe breiten sich aus, bei jedem Beat, Takt, Drop oder nach Zeit), **Pendel** (mehrere Punkte schwingen verschieden schnell), **Polarlicht** (weiche wandernde Lichtvorhänge), **Tropfen** (fallen beschleunigt und glimmen am Ende auf), **Glitch** (digitale Störblöcke, im Takt möglich) und **Funkenflug** (Funken fliegen hoch und verglühen). Alle rechnen pro Gerät und lassen sich modulieren.
+- **12 neue fertige Effekte** im Dungeon- und Neurofunk-Stil: Lava-Plasma, Wächterauge, Pulsringe, Drop-Schockwelle, Irrlichter, Polarlicht, Kerkertropfen, Neuro-Glitch, Funkenschmiede, Höllenschlund, Bass-Scanner und Geisterpendel. Sie stehen unten in der Bibliothek.
+
 ## 12. Dezember 2026 – Mini-Vorschau pro Ebene · v0.16.0
 
 ### Effekte

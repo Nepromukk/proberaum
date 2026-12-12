@@ -479,10 +479,263 @@ class Formula(Generator):
         return palette(self.cols, c, True), a.astype(F)
 
 
+# ---------- Neue Ebenen-Arten (12.12.) ----------
+# Plasma, Scanner, Pendel, Polarlicht und Glitch rechnen nur aus der Phase (kein Zustand, Takt-Sync geht).
+# Tropfen und Funkenflug leiten jedes Teilchen aus seiner Nummer ab (Zufall per Hash, pro Gerät verschieden),
+# brauchen also auch keinen Zustand. Pulsringe merken sich, wann welcher Ring gestartet ist.
+
+
+def _blob(u: np.ndarray, center: float, size: float) -> np.ndarray:
+    """Weicher Lichtpunkt (Gauß) um center mit Halbbreite size."""
+    return np.exp(-((u - center) / max(size, 1e-4)) ** 2).astype(F)
+
+
+class _Clocked(Generator):
+    """Eigene Uhr in Sekunden × Tempo-Faktor des Effekts (unabhängig vom speed-Feld der Ebene)."""
+
+    def setup(self):
+        if not hasattr(self, "clock"):
+            self.clock = 0.0
+
+    def take_state(self, other):
+        super().take_state(other)
+        self.clock = getattr(other, "clock", 0.0)
+
+    def advance(self, dt, ctx):
+        self.clock += dt
+
+
+class Plasma(Generator):
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        t = self.phase * 2 * np.pi
+        x = u * p.scale * 2 * np.pi
+        off = (seed % 97) * 0.37   # jedes Gerät etwas anders
+        v = (np.sin(x + t + off) + np.sin(0.63 * x - 1.3 * t + 1.7 + off)
+             + np.sin(1.71 * x + 0.7 * t + 4.1) + np.sin(0.29 * x + 0.4 * t)) / 4.0   # -1..1
+        col = palette(self.cols, (v * 0.5 + 0.5) * 1.5 + self.phase * 0.25, True)
+        lum = 1.0 - p.contrast * (1.0 - np.abs(np.sin(2.2 * x - 0.9 * t + off)) ** 0.5)
+        return col, np.clip(lum, 0.0, 1.0).astype(F)
+
+
+TRAIL_SAMPLES = 10
+
+
+class Scanner(Generator):
+    def setup(self):
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        alpha = np.zeros(len(u), F)
+        count = max(1, int(p.count))
+        back = 0.12 * p.tail   # Schweif: frühere Positionen, so weit zurück (in Durchgängen)
+        for j in range(count):
+            for k in range(TRAIL_SAMPLES if p.tail > 0 else 1):
+                ph = self.phase + j / count - back * k / TRAIL_SAMPLES * (1 if self.p.speed >= 0 else -1)
+                head = 0.5 - 0.5 * np.cos(np.pi * triangle(2.0 * ph))   # bremst an den Enden wie KITT
+                w = (1.0 - k / TRAIL_SAMPLES) ** 2
+                alpha = np.maximum(alpha, _blob(u, head, p.width * 0.6) * w)
+        return np.broadcast_to(self.col, (len(u), 3)), np.clip(alpha, 0.0, 1.0)
+
+
+class Juggle(Generator):
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        rgb = np.zeros((n, 3), F)
+        alpha = np.zeros(n, F)
+        count = max(1, int(p.count))
+        back = 0.08 * p.tail
+        for j in range(count):
+            f = 1.0 + j * p.spread * 0.5
+            col = self.cols[j % len(self.cols)]
+            a = np.zeros(n, F)
+            for k in range(TRAIL_SAMPLES if p.tail > 0 else 1):
+                ph = (self.phase - back * k / TRAIL_SAMPLES) * f + j * 0.13
+                pos = 0.5 + 0.5 * np.sin(2 * np.pi * ph)
+                a = np.maximum(a, _blob(u, pos, p.size) * (1.0 - k / TRAIL_SAMPLES) ** 2)
+            take = a > alpha
+            rgb[take] = col
+            alpha = np.maximum(alpha, a)
+        return rgb, np.clip(alpha, 0.0, 1.0).astype(F)
+
+
+class Aurora(_Clocked):
+    def setup(self):
+        super().setup()
+        self.cols = hex_to_rgb(self.layer.colors)
+        if not hasattr(self, "flow"):
+            self.flow = 0.0
+
+    def take_state(self, other):
+        super().take_state(other)
+        self.flow = getattr(other, "flow", 0.0)
+
+    def advance(self, dt, ctx):
+        super().advance(dt, ctx)
+        self.flow += dt * self.p.drift
+
+    def render(self, u, seed):
+        p = self.p
+        x = (u - self.flow) * p.scale
+        y = np.full_like(x, self.phase)
+        v = 0.6 * value_noise(x, y, seed) + 0.4 * value_noise(2.3 * x + 5.1, 1.7 * y + 3.3, seed + 3)
+        edge = 0.08 + 0.4 * p.softness
+        a = np.clip((v - 0.45) / edge + 0.5, 0.0, 1.0) ** 1.5
+        c = value_noise(0.5 * x + 11.0, 0.5 * y + 2.0, seed + 7)
+        return palette(self.cols, np.clip((c - 0.25) * 2.0, 0.0, 1.0), False), a.astype(F)
+
+
+class Glitch(Generator):
+    def setup(self):
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        steps = self.phase * (max(1, round(abs(p.speed))) if self.layer.sync != "free" else 1.0)
+        k = int(np.floor(abs(steps)))
+        nb = max(2, int(p.blocks))
+        # Unregelmäßige Blockgrenzen: jeder Block wird um bis zu „Zerhacken“ verschoben
+        x = u * nb + (hash01(np.floor(u * nb).astype(np.int64), np.full(n, k, np.int64), seed) - 0.5) * p.jitter
+        b = np.floor(x).astype(np.int64)
+        kk = np.full(n, k, np.int64)
+        on = hash01(b, kk * 2 + 1, seed) < p.density
+        idx = np.minimum((hash01(b, kk * 2 + 2, seed) * len(self.cols)).astype(np.int64), len(self.cols) - 1)
+        return self.cols[idx], on.astype(F)
+
+
+class Drip(_Clocked):
+    def setup(self):
+        super().setup()
+        self.col = hex_to_rgb([self.layer.color])[0]
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        fall = 1.0 / max(p.speed, 0.05)              # Sekunden bis zum Ende
+        flash = 0.25
+        life = fall + flash
+        t = self.clock
+        i0 = int(np.floor((t - life) * p.rate)) - 1
+        i1 = int(np.floor(t * p.rate)) + 1
+        alpha = np.zeros(n, F)
+        for i in range(max(i0, -1), i1 + 1):
+            birth = (i + 0.8 * hash01(np.array([i]), np.array([1]), seed)[0]) / p.rate
+            age = t - birth
+            if age < 0 or age > life:
+                continue
+            if age < fall:
+                pos = (age / fall) ** 2                 # beschleunigt fallen
+                alpha = np.maximum(alpha, _blob(u, pos, p.size))
+            else:
+                f = 1.0 - (age - fall) / flash
+                alpha = np.maximum(alpha, _blob(u, 1.0, p.size * 3) * p.splash * f)
+        return np.broadcast_to(self.col, (n, 3)), np.clip(alpha, 0.0, 1.0).astype(F)
+
+
+class Sparks(_Clocked):
+    def setup(self):
+        super().setup()
+        self.cols = hex_to_rgb(self.layer.colors)
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        t = self.clock * p.speed
+        life = 2.0                                     # Flugzeit eines Funkens, in Tempo-Zeit
+        i0 = int(np.floor((t - life) * p.rate / p.speed)) - 1
+        i1 = int(np.floor(t * p.rate / p.speed)) + 1
+        idx = np.arange(max(i0, -1), i1 + 1, dtype=np.int64)
+        if len(idx) == 0:
+            return np.zeros((n, 3), F), np.zeros(n, F)
+        z = np.zeros(len(idx), np.int64)
+        birth = (idx + hash01(idx, z + 1, seed)) * p.speed / p.rate
+        h = p.height * (0.4 + 0.6 * hash01(idx, z + 2, seed))   # Gipfelhöhe des Funkens
+        age = (t - birth) / life                                # 0..1
+        live = (age >= 0) & (age <= 1)
+        if not live.any():
+            return np.zeros((n, 3), F), np.zeros(n, F)
+        age, h = age[live], h[live]
+        pos = 4.0 * h * age * (1.0 - age)                       # Wurfparabel: hoch und zurück
+        glow = (1.0 - age) ** 1.5
+        d = np.exp(-((u[:, None] - pos[None, :]) / max(p.size, 1e-4)) ** 2) * glow[None, :]
+        j = d.argmax(axis=1)
+        alpha = d.max(axis=1)
+        col = palette(self.cols, age[j], False)
+        return col, np.clip(alpha, 0.0, 1.0).astype(F)
+
+
+class Ripple(_Clocked):
+    """Ringe: (Startzeit, Nummer). Gilt für alle Geräte gleich, der Ursprung ist pro Gerät zufällig."""
+
+    def setup(self):
+        super().setup()
+        self.cols = hex_to_rgb(self.layer.colors)
+        if not hasattr(self, "rings"):
+            self.rings: list[tuple[float, int]] = []
+            self.count = 0
+            self.acc = 0.0
+
+    def take_state(self, other):
+        super().take_state(other)
+        self.rings = list(getattr(other, "rings", []))
+        self.count = getattr(other, "count", 0)
+        self.acc = getattr(other, "acc", 0.0)
+
+    def _spawn(self):
+        self.rings.append((self.clock, self.count))
+        self.count += 1
+
+    def advance(self, dt, ctx):
+        super().advance(dt, ctx)
+        p = self.p
+        if p.trigger == "time":
+            self.acc += dt * p.rate
+            while self.acc >= 1.0:
+                self.acc -= 1.0
+                self._spawn()
+        elif p.trigger in ctx.triggers:
+            self._spawn()
+        self.rings = [r for r in self.rings if self.clock - r[0] <= p.life][-16:]
+
+    def render(self, u, seed):
+        p = self.p
+        n = len(u)
+        rgb = np.zeros((n, 3), F)
+        alpha = np.zeros(n, F)
+        for birth, k in self.rings:
+            age = self.clock - birth
+            fade = max(0.0, 1.0 - age / p.life)
+            if p.origin == "center":
+                o = 0.5
+            elif p.origin == "start":
+                o = 0.0
+            elif p.origin == "end":
+                o = 1.0
+            else:
+                o = float(hash01(np.array([k]), np.array([5]), seed)[0])
+            r = age * p.speed
+            a = np.exp(-((np.abs(u - o) - r) / max(p.width, 1e-4)) ** 2) * fade
+            take = a > alpha
+            rgb[take] = self.cols[k % len(self.cols)]
+            alpha = np.maximum(alpha, a.astype(F))
+        return rgb, np.clip(alpha, 0.0, 1.0).astype(F)
+
+
 GENERATORS: dict[str, type[Generator]] = {
     "gradient": Gradient, "wave": Wave, "chase": Chase, "noise": Noise, "twinkle": Twinkle,
     "fire": Fire, "candle": Candle, "theater": Theater, "meteor": Meteor, "lightning": Lightning,
     "strobe": Strobe, "formula": Formula,
+    "plasma": Plasma, "scanner": Scanner, "ripple": Ripple, "juggle": Juggle, "aurora": Aurora,
+    "drip": Drip, "glitch": Glitch, "sparks": Sparks,
 }
 
 

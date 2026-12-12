@@ -1,0 +1,21 @@
+{
+  "name": "Pulsringe",
+  "description": "Bei jedem Beat breitet sich ein Ring aus und verblasst, Weiß und Blau im Wechsel.",
+  "tags": [
+    "Beat",
+    "blau"
+  ],
+  "layers": [
+    {
+      "generator": "ripple",
+      "colors": [
+        "#ffffff",
+        "#5b9cff"
+      ],
+      "trigger": "beat",
+      "speed": 1.2,
+      "width": 0.05,
+      "life": 0.7
+    }
+  ]
+}
