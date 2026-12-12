@@ -154,7 +154,7 @@ def analyze_file(path: Path, settings: AudioSettings, progress: Callable[[float]
 
 # ---------- Song-Log: Aufbau und Text für die KI ----------
 
-SEC_KIND = {"drop": "drop", "breakdown": "breakdown", "buildup": "buildup"}
+SEC_KIND = {"drop": "drop", "breakdown": "breakdown", "buildup": "buildup", "quiet": "breakdown"}
 
 
 def _snap4(n: int) -> int:
@@ -199,7 +199,7 @@ def song_structure(result: dict) -> list[dict]:
             merged.append([lab, n])
     out = []
     for i, (lab, n) in enumerate(merged):
-        if lab in SEC_KIND:
+        if lab in SEC_KIND and not (lab == "quiet" and i in (0, len(merged) - 1)):   # ruhig am Rand = Intro/Outro
             kind = SEC_KIND[lab]
         elif i == 0:
             kind = "intro"
@@ -211,7 +211,7 @@ def song_structure(result: dict) -> list[dict]:
     return out[:16]
 
 
-SEC_LABELS = {"normal": "Normal", "breakdown": "Breakdown (ruhig)", "buildup": "Build-up", "drop": "Drop"}
+SEC_LABELS = {"normal": "Normal", "breakdown": "Breakdown (ruhig)", "quiet": "Ruhige Phase", "buildup": "Build-up", "drop": "Drop"}
 
 
 def song_log_text(result: dict, max_rows: int = 400) -> str:

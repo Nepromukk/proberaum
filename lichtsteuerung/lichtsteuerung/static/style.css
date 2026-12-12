@@ -619,6 +619,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .dbm-scale span:last-child { transform: translateX(-100%); }
 .section-badge { font-size: 12px; padding: 3px 10px; border-radius: var(--radius-sm); text-transform: uppercase; letter-spacing: .1em; background: var(--card-3); color: var(--muted); }
 .section-badge.s-normal { color: var(--text); }
+.section-badge.s-quiet { background: color-mix(in srgb, var(--info) 8%, transparent); color: color-mix(in srgb, var(--info) 70%, var(--muted)); }
 .section-badge.s-breakdown { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); }
 .section-badge.s-buildup { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 .section-badge.s-drop { background: var(--danger-fill); color: #fff; font-weight: 700; }
