@@ -10,6 +10,17 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Audio-Seite neu aufgebaut · v0.33.0
+
+### Audio
+- **Aufbau nach dem Signalweg:** Die Leiste oben ist jetzt die Navigation: Eingang, Bänder, Treffer, Tempo, Abschnitt und Dateien. Jeder Schritt zeigt live, was die Analyse gerade hört. Antippen öffnet darunter, was zu ihm gehört, links was ankommt, rechts was man einstellt. Die Sammelkarten „Analyse“ und „Feineinstellung“ gibt es nicht mehr, jede Einstellung steht bei ihrem Schritt.
+- **Profil ganz oben:** Laden, Speichern als …, Export und Import stehen in einer eigenen Leiste über allem. Weicht der Stand vom gewählten Profil ab, steht daneben „geändert“.
+- **Nur, was wirkt:** Felder erscheinen nur im passenden Pegel-Modus und Abschnitts-Modell, zum Beispiel „Ruhige Phase“ nur bei DnB. Ausgeblendete Werte bleiben gespeichert.
+- **Sofort gespeichert:** Felder speichern beim Verlassen, ein Knopf „Speichern“ gibt es nur noch für die Bänder.
+- **Abschnitte:** Je Abschnitt eine Karte mit seinen Werten, der laufende ist markiert. Die Schwellen lassen sich jetzt auch im Modus Automatisch an den Balken ziehen.
+- **Bänder:** Jede Band-Zeile zeigt ihren Pegel live, im Modus Fest mit ziehbarem 0-bis-100-%-Bereich. „Einmessen …“ klappt direkt dort auf.
+- **Tempo:** Die Mindest-Sicherheit ist ein Strich am Sicherheits-Balken zum Ziehen, der Tempo-Bereich steht als Balken mit dem aktuellen Tempo darin.
+
 ## 12. Dezember 2026 – Volle WLED-Konfiguration · v0.32.0
 
 ### Geräte

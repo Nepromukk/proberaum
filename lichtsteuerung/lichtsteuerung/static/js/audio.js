@@ -255,7 +255,7 @@ function renderBandLevels(a) {
   for (const el of $$("#bandRows [data-dbm]")) {
     const id = el.dataset.dbm, r = rangeOf(id);
     if (!r) continue;
-    const db = a.db && a.db[id] != null ? a.db[id] : DB_MIN;
+    const db = a.db && a.db[id] != null ? a.db[id] : -120;   // -120 = kein Signal
     if (!dbDrag || dbDrag.row !== el) setRange(el, r.lo_db, r.hi_db);
     el.querySelector(".bar").style.width = dbPos(db);
     if (!dbDrag || dbDrag.row !== el) {
