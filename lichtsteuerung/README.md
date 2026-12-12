@@ -144,7 +144,7 @@ Im Tab **Geräte** gibt es pro Gerät **Einrichten** und oben **Alle eigenen ein
 | Realtime-Empfang an (`if.live.en`) | ohne kommt kein DDP an |
 | Realtime: maximale Helligkeit (`if.live.maxbri`) | die Helligkeit regelt das Programm |
 | Realtime: Gamma in WLED aus (`if.live.no-gc`) | Gamma macht das Programm, sonst doppelt |
-| Realtime-Timeout (`if.live.timeout`) | danach zeigt WLED das Ausfall-Grundlicht |
+| Realtime-Timeout (`if.live.timeout`, Standard 10 s) | so lange hält WLED das letzte Bild (Neustart, Update des Programms), danach Ausfall-Grundlicht |
 | WLAN-Schlafmodus aus (`wifi.sleep`) | **wichtig für die Latenz**, sonst oft 100 ms und mehr, unregelmäßig. Beim D1 Mini (ESP8266) ist er ab Werk **an**. Wirkt erst nach einem Neustart, das Gerät startet deshalb danach von selbst neu |
 | Ausfall-Grundlicht als Preset 250 + Boot-Preset (`def.ps`) | fällt der Rechner aus, wird der Raum nicht dunkel |
 
@@ -152,7 +152,7 @@ Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht ge
 
 Der Dialog warnt außerdem vor zwei Hardware-Ursachen für Verzögerung: schwaches WLAN-Signal (unter 50 %) und beim ESP8266 ein LED-Datenpin außer GPIO2 (D4) oder GPIO3 (RX). An den anderen Pins sperrt WLED beim Ausgeben die Interrupts, WLAN-Pakete bleiben dann liegen.
 
-Von Hand bleiben: LED-Anzahl und Farbreihenfolge in WLED (*LED Preferences*), feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %).
+Von Hand bleiben: LED-Anzahl und Farbreihenfolge in WLED (*LED Preferences*), feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %). Unter Einstellungen → Einrichtung kann es auch ganz „Dunkel“ sein.
 
 ## Latenz: so gering wie möglich
 

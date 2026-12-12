@@ -19,7 +19,9 @@ from typing import Any
 from . import wled
 from .models import Device, Settings, device_limit_a
 
-FX_IDS = {"solid": 0, "breathe": 2}   # WLED-Effektnummern
+FX_IDS = {"solid": 0, "breathe": 2, "off": 0}   # WLED-Effektnummern („off“ = einfarbig schwarz)
+FX_LABELS = {"solid": "einfarbig", "breathe": "atmen", "off": "dunkel"}
+HOLD_HINT_S = 8.0   # darunter springt beim Neustart des Programms das Grundlicht an
 PRESET_NAME = "Lichtsteuerung Ausfall"
 
 
@@ -63,6 +65,9 @@ def _rgb(hex_color: str) -> list[int]:
 
 def fallback_state(settings: Settings) -> dict:
     s = settings.setup
+    if s.fallback_effect == "off":
+        # Bewusst an mit Schwarz statt „aus“: so zeigt WLED Realtime-Daten sicher wieder an
+        return {"on": True, "bri": 1, "seg": [{"id": 0, "fx": 0, "col": [[0, 0, 0], [0, 0, 0], [0, 0, 0]]}]}
     return {"on": True, "bri": max(1, round(255 * s.fallback_brightness)),
             "seg": [{"id": 0, "fx": FX_IDS[s.fallback_effect], "sx": 60, "ix": 128,
                      "col": [_rgb(s.fallback_color), [0, 0, 0], [0, 0, 0]]}]}
@@ -72,6 +77,8 @@ def fallback_current_ma(device: Device, settings: Settings) -> float:
     s = settings.setup
     rgb = _rgb(s.fallback_color)
     p = settings.power
+    if s.fallback_effect == "off":
+        return device.pixel_count * p.idle_ma_per_led
     return device.pixel_count * (sum(rgb) / 255 * p.ma_per_channel * s.fallback_brightness + p.idle_ma_per_led)
 
 
@@ -79,7 +86,7 @@ CFG_ITEMS = [
     ("if.live.en", "Realtime-Empfang (UDP/DDP) an", lambda s: True, ""),
     ("if.live.maxbri", "Realtime: Helligkeit immer maximal (das Programm regelt)", lambda s: True, ""),
     ("if.live.no-gc", "Realtime: Gammakorrektur in WLED aus (macht das Programm)", lambda s: True, ""),
-    ("if.live.timeout", "Realtime-Timeout (in 100 ms), danach Ausfall-Grundlicht",
+    ("if.live.timeout", "Realtime-Timeout (in 100 ms): so lange hält WLED das letzte Bild, danach Ausfall-Grundlicht",
      lambda s: round(s.setup.realtime_timeout_s * 10), ""),
     # Bei ESP8266 (z. B. D1 Mini) ist der Schlafmodus ab Werk an: Pakete warten dann am Router auf den
     # nächsten Weckzeitpunkt, das sind oft 100 ms und mehr, unregelmäßig.
@@ -142,12 +149,17 @@ def plan(device: Device, settings: Settings) -> dict:
     other = bool(have) and have.get("n") not in (None, PRESET_NAME)
     items.append(PlanItem(
         "preset", f"Ausfall-Grundlicht als Preset {pid} speichern",
-        have.get("n") or None, f"{PRESET_NAME} ({settings.setup.fallback_effect}, "
-                               f"{settings.setup.fallback_color}, {round(settings.setup.fallback_brightness * 100)} %)",
+        have.get("n") or None, f"{PRESET_NAME} (dunkel)" if settings.setup.fallback_effect == "off" else
+        f"{PRESET_NAME} ({FX_LABELS[settings.setup.fallback_effect]}, "
+        f"{settings.setup.fallback_color}, {round(settings.setup.fallback_brightness * 100)} %)",
         "ok" if same else "change",
         f"Achtung: überschreibt das vorhandene Preset „{have.get('n')}“" if other else ""))
 
     warnings = latency_warnings(cfg, info)
+    if settings.setup.realtime_timeout_s < HOLD_HINT_S:
+        warnings.append(f"Realtime-Timeout {settings.setup.realtime_timeout_s:g} s: Beim Neustart oder Update des "
+                        f"Programms springt nach dieser Zeit das Grundlicht an. Ab {HOLD_HINT_S:g} s hält WLED "
+                        "solange einfach das letzte Bild (Einstellungen → Einrichtung).")
     leds = wled.leds_count(info)
     if leds is not None and leds != device.pixel_count:
         warnings.append(f"WLED hat {leds} LEDs eingestellt, das Programm {device.pixel_count}. Bitte angleichen.")

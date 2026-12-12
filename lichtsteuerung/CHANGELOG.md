@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Kein Gelb mehr beim Neustart · v0.31.0
+
+### Geräte
+- **Letztes Bild halten:** Der Realtime-Timeout steht neu auf 10 s. So lange hält WLED einfach das letzte Bild, wenn das Programm neu startet oder ein Update macht, statt in sein eigenes Licht zu springen. Wichtig: Steht bei dir noch ein alter Wert (2,5 s), unter Einstellungen → Einrichtung auf 10 stellen und danach bei den Geräten „Alle eigenen einrichten …“ drücken. Bei Geräten, die nie eingerichtet wurden, kommt sonst WLEDs eigenes Gelb.
+- **Ausfall-Grundlicht „Dunkel“:** Wer nach dem Timeout lieber gar kein Licht will, wählt unter Einstellungen → Einrichtung den Effekt „Dunkel“.
+- **Hinweis beim Einrichten:** Ist der Timeout kürzer als 8 s, sagt „Einrichten“, dass beim Neustart das Grundlicht anspringt.
+
 ## 12. Dezember 2026 – Test ohne Musik in der Vorschau · v0.30.0
 
 ### Effekte

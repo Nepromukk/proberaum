@@ -20,7 +20,7 @@ Der Tab Geräte zeigt, ob alle WLED-Geräte laufen; im Tab Raum legst du fest, w
 ## Gut zu wissen
 - FREMDE GERÄTE: Geliehene WLED-Geräte werden nie von selbst umgestellt, nur auf Knopfdruck.
 - STROM: Grenze pro Gerät (Standard 4 A) und pro Netzteil (80 % der Nennleistung). Die Helligkeit wird dann gleichmäßig gesenkt.
-- AUSFALL: Fällt der Rechner aus, zeigt WLED das Ausfall-Grundlicht (Preset 250), standardmäßig 15 %.
+- AUSFALL: Ohne Daten hält WLED 10 s das letzte Bild (Neustart, Update), danach das Ausfall-Grundlicht (Preset 250, 15 % oder „Dunkel“).
 - VERZÖGERUNG: Warnung bei WLAN-Signal unter 50 % und beim D1 Mini bei einem Datenpin außer GPIO2 (D4) oder GPIO3 (RX).
 
 # Ausführlich
