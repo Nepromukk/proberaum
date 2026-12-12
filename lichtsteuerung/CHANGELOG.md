@@ -10,6 +10,18 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Handy-Fernsteuerung überarbeitet · v0.28.0
+
+### Live-Ansicht
+- **Reiter unten:** Szenen, Effekte, Playlist, Pads und Mehr. Statt einer langen Seite zum Scrollen steht in der Mitte nur, was du gerade brauchst. Fader, Gruppen und Ziel liegen unter „Mehr“.
+- **Statuszeile oben:** Neben dem Tempo stehen jetzt der Abschnitt der Audio-Erkennung (Drop, Breakdown, ruhige Phase, Build-up), der laufende Playlist-Teil und eine Verbindungs-LED.
+- **Schmale Not-Leiste:** Master, Blackout, Einfrieren, Flash und Strobo passen am Handy in eine Zeile und bleiben immer sichtbar. Quer stehen sie als schmale Spalte rechts, so bleibt die ganze Höhe für Szenen und Effekte.
+- **Große Pads am Handy:** Hochkant drei Pads nebeneinander statt fünf kleiner.
+- **Vibrieren:** Jeder Tipp gibt am Android-Handy ein kurzes Vibrieren, abschaltbar unter „Mehr“.
+
+### Editor
+- **Handy verbinden:** Das Handy-Symbol oben zeigt einen QR-Code mit der fertigen Adresse und welche Geräte zuletzt verbunden waren. „Firewall prüfen“ sagt unter Windows, ob das Netz als „Privat“ eingestellt ist und Python durch die Firewall darf.
+
 ## 12. Dezember 2026 – Build-up nur mit Kick · v0.27.1
 
 ### Audio

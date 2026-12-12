@@ -152,6 +152,11 @@ let plKey = "";
 function renderPlaylists() {
   const pls = panel.playlists || [];
   $("#plBox").hidden = !pls.length;
+  const plTab = $('[data-tab-btn="pl"]');
+  if (plTab.hidden !== !pls.length) {
+    plTab.hidden = !pls.length;
+    if (!pls.length && tab === "pl") setTab("sc");
+  }
   const pl = live && live.playlist;
   const seg = pl && pl.segment;
   const key = JSON.stringify([pls.map((p) => [p.id, p.name, p.color, p.genre]), pl && [pl.id, pl.index, pl.entry, pl.variant && pl.variant.n, pl.next, pl.cue, pl.ended,
@@ -167,6 +172,7 @@ function renderPlaylists() {
     aria-pressed="${!!(pl && pl.id === p.id)}" style="--c:${esc(p.color)}" title="Von vorn starten">${icon("play")}${esc(p.name)}</button>`;
   }).join("");
   $("#plNow").hidden = !pl;
+  $("#plMini").textContent = pl ? `${pl.index + 1}/${pl.count} ${pl.entry}${seg ? ` · ${seg.label}${seg.index !== null ? ` · noch ${seg.left} T.` : ""}` : ""}` : "";
   $("#plState").textContent = pl ? `· ${pl.name}` : "";
   if (pl) {
     $("#plNowText").innerHTML = `${pl.index + 1}/${pl.count} ${esc(pl.entry)}${pl.variant ? ` · ${pl.variant.n}/${pl.variant.of}` : ""}`
@@ -209,6 +215,7 @@ function renderFx() {
   if (key === fxKey) return paintFx();
   fxKey = key;
   $("#fxBox").hidden = !(panel.effects || []).length;
+  $("#fxEmpty").hidden = !$("#fxBox").hidden;
   const hits = q ? fx.filter((e) => [e.name, e.folder, ...(e.tags || []), ...e.presets.map((p) => p.name)]
     .some((t) => String(t).toLowerCase().includes(q))) : fx;
   const folders = new Map();
@@ -289,6 +296,7 @@ let mode = "live";
 let padKey = "";             // welches Raster gerade aufgebaut ist
 let padCols = 8;
 let padRows = 2;
+let fnRows = 1;               // Funktions-Pads (Blackout … Tap) brauchen bei 3 Spalten 2 Reihen
 let groupRows = 0;
 let bank = "scenes";          // obere Pads: Szenen oder Effekte aus der Bibliothek
 try { const v = localStorage.getItem("licht.padBank"); if (v === "effects" || v === "audio") bank = v; } catch { /* egal */ }
@@ -354,10 +362,11 @@ function onColor(hex) {
 function renderPads() {
   const view = $("#padView");
   if (view.hidden) return;
-  padCols = view.clientWidth < 600 ? 5 : 8;        // Handy hochkant 5, sonst 8 wie ein APC Mini
+  // Handy hochkant 3 (große Pads, Daumen), Handy quer 6, sonst 8 wie ein APC Mini
+  padCols = view.clientWidth < 600 ? 3 : view.clientHeight < 500 ? 6 : 8;
   const fx = (panel.effects || []).filter((e) => bank !== "audio" || e.audio);
   const n = isFxBank() ? fx.length : panel.scenes.length;
-  padRows = Math.max(2, Math.ceil(n / padCols));
+  padRows = Math.max(padCols < 5 ? 1 : 2, Math.ceil(n / padCols));
   const key = padCols + "|" + bank + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join()
     + "|" + fx.map((e) => e.id + e.name).join() + "|" + (panel.groups || []).join("|");
   if (key !== padKey) {
@@ -374,7 +383,8 @@ function renderPads() {
         ${i < 9 ? `<span class="key" aria-hidden="true">${i + 1}</span>` : ""}<span class="lbl">${esc(s.name)}</span>
       </button>`).join("")) + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
     $$("#padFn .pad.empty").forEach((el) => el.remove());
-    $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(Math.max(0, padCols - 5)));
+    fnRows = Math.ceil(5 / padCols);
+    $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(fnRows * padCols - 5));
     const groups = panel.groups || [];
     groupRows = Math.ceil(groups.length / padCols);
     const fill = '<div class="pad empty" aria-hidden="true"></div>'.repeat(groupRows * padCols - groups.length);
@@ -403,7 +413,8 @@ function fitPads() {
   const byW = (W - gap * (padCols - 1)) / padCols;
   // Feste Höhen: Abstände zwischen den Blöcken, in den Rastern, Überschriften der Gruppenreihen
   let fixed = section + gap * (padRows - 1) + $("#padBank").offsetHeight + section;
-  let rows = padRows + 1;
+  fixed += gap * (fnRows - 1);
+  let rows = padRows + fnRows;
   if (groupRows) {
     const caps = $$("#padGroupBox .pad-cap", view).reduce((h, el) => h + el.offsetHeight, 0);
     fixed += section + caps + gap * 3 + 2 * gap * (groupRows - 1);
@@ -415,8 +426,9 @@ function fitPads() {
   }
   const byH = (H - fixed) / rows;
   // Quadratisch, solange es passt. Ist nach oben Platz (Handy hochkant), dürfen Pads höher werden: größere Ziele
-  const w = Math.floor(Math.max(56, Math.min(byW, byH, 150)));
-  const h = Math.floor(Math.max(56, Math.min(byH, w * 1.35, 150)));
+  const max = padCols < 5 ? 190 : 150;   // Handy hochkant: drei große Pads nebeneinander
+  const w = Math.floor(Math.max(56, Math.min(byW, byH, max)));
+  const h = Math.floor(Math.max(56, Math.min(byH, w * 1.35, max)));
   view.style.setProperty("--pad", Math.min(w, h) + "px");
   view.style.setProperty("--pad-w", w + "px");
   view.style.setProperty("--pad-h", h + "px");
@@ -483,7 +495,20 @@ function initPads() {
   pressPad($("#padTap"), () => action("tempo.tap"));
   holds.pad = { f: holdButton($("#padFlash"), "live.flash"), s: holdButton($("#padStrobe"), "live.strobe") };
   new ResizeObserver(() => { if (mode === "pad") renderPads(); }).observe($("#padView"));
-  for (const b of $$("[data-mode]")) b.addEventListener("click", () => setMode(b.dataset.mode));
+}
+
+// ---------- Reiter unten: Szenen, Effekte, Playlist, Pads, Mehr ----------
+
+const TABS = ["sc", "fx", "pl", "pd", "mo"];
+let tab = "sc";
+function setTab(t) {
+  tab = TABS.includes(t) ? t : "sc";
+  if ($(`[data-tab-btn="${tab}"]`).hidden) tab = "sc";
+  for (const b of $$("[data-tab-btn]")) b.setAttribute("aria-selected", String(b.dataset.tabBtn === tab));
+  for (const el of $$("#liveView [data-tab]")) el.classList.toggle("tab-off", el.dataset.tab !== tab);
+  $("#liveView").scrollTop = 0;
+  try { localStorage.setItem("licht.liveTab", tab); } catch { /* egal */ }
+  setMode(tab === "pd" ? "pad" : "live");
 }
 
 function setMode(m) {
@@ -491,17 +516,21 @@ function setMode(m) {
   document.body.classList.toggle("pad-mode", mode === "pad");
   $("#liveView").hidden = mode === "pad";
   $("#padView").hidden = mode !== "pad";
-  for (const b of $$("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
-  try { localStorage.setItem("licht.liveMode", mode); } catch { /* privater Modus o. Ä. */ }
   history.replaceState(null, "", mode === "pad" ? "#pad" : location.pathname);
   for (const h of Object.values(holds)) { h.f.stop(); h.s.stop(); }
   if (mode === "pad") renderPads();
 }
 
 function startMode() {
-  let m = location.hash === "#pad" ? "pad" : null;
-  if (!m) { try { m = localStorage.getItem("licht.liveMode"); } catch { /* egal */ } }
-  setMode(m || "live");
+  let t = location.hash === "#pad" ? "pd" : null;
+  if (!t) {
+    try {
+      t = localStorage.getItem("licht.liveTab");
+      if (!t && localStorage.getItem("licht.liveMode") === "pad") t = "pd";   // Einstellung von vor v0.28
+    } catch { /* egal */ }
+  }
+  for (const b of $$("[data-tab-btn]")) b.addEventListener("click", () => setTab(b.dataset.tabBtn));
+  setTab(t || "sc");
 }
 
 // ---------- Fader der aktiven Szene ----------
@@ -627,15 +656,40 @@ function initButtons() {
     if (b) activate(b.dataset.scene);
   });
   if (document.fullscreenEnabled) {
-    $("#fullscreen").hidden = false;
-    $("#fullscreen").addEventListener("click", () => {
+    const toggleFull = () => {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => {});
-    });
+    };
+    $("#fullscreen").hidden = false;
+    $("#moreFullscreen").hidden = false;
+    $("#fullscreen").addEventListener("click", toggleFull);
+    $("#moreFullscreen").addEventListener("click", toggleFull);
     document.addEventListener("fullscreenchange", () => {
       $("#fullscreen").innerHTML = icon(document.fullscreenElement ? "minimize" : "maximize");
     });
   }
+}
+
+// ---------- Handy: kurz vibrieren bei jedem Tipp (Android; iPhone-Browser können das nicht) ----------
+
+let vibrateOn = true;
+function initVibrate() {
+  try { vibrateOn = localStorage.getItem("licht.vibrate") !== "0"; } catch { /* egal */ }
+  const btn = $("#vibrateToggle");
+  if (!("wakeLock" in navigator)) $("#awakeChip").hidden = true;
+  if (!("vibrate" in navigator)) { btn.hidden = true; vibrateOn = false; return; }
+  const paint = () => { btn.setAttribute("aria-pressed", String(vibrateOn)); btn.classList.toggle("on", vibrateOn); };
+  paint();
+  btn.addEventListener("click", () => {
+    vibrateOn = !vibrateOn;
+    try { localStorage.setItem("licht.vibrate", vibrateOn ? "1" : "0"); } catch { /* egal */ }
+    paint();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (vibrateOn && e.pointerType === "touch" && e.target.closest("button, .pad, .chip")) {
+      try { navigator.vibrate(12); } catch { /* egal */ }
+    }
+  }, true);
 }
 
 function initKeys() {
@@ -652,7 +706,7 @@ function initKeys() {
     else if (k === "e") action("live.freeze_toggle");
     else if (/^[1-9]$/.test(k) && panel.scenes[+k - 1]) activate(panel.scenes[+k - 1].id);
     else if (k === "n" && live && live.playlist) action("playlist.next");
-    else if (k === "/" && mode === "live" && !$("#fxBox").hidden) { e.preventDefault(); $("#fxFilter").focus(); }
+    else if (k === "/" && !$("#fxBox").hidden) { e.preventDefault(); setTab("fx"); $("#fxFilter").focus(); }
   });
   document.addEventListener("keyup", (e) => {
     const k = e.key.toLowerCase();
@@ -696,6 +750,12 @@ function onLive(l) {
   renderPlaylists();
   const a = l.audio || {};
   $("#bpm").textContent = a.bpm ? Math.round(a.bpm) : "–";
+  const sec = a.source && a.source.kind !== "off" ? a.section : null;
+  const badge = $("#liveSec");
+  if (badge.dataset.sec !== (sec || "")) {
+    badge.dataset.sec = sec || "";
+    badge.textContent = sec ? SECTION_SHORT[sec] || sec : "";
+  }
   const scene = l.scene ? l.scene.active : null;
   if (scene !== activeScene || (l.scene && l.scene.modified) !== lastModified) {
     activeScene = scene;
@@ -713,6 +773,7 @@ function onLive(l) {
   updateFaders();
 }
 let lastModified = false;
+const SECTION_SHORT = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", quiet: "Ruhig", buildup: "Build-up", drop: "Drop" };
 
 function setToggle(el, on, onText, offText) {
   el.classList.toggle("on", on);
@@ -747,7 +808,14 @@ function animate() {
 // ohnehin über HTTP, wenn der WebSocket fehlt. "Keine Verbindung" nur, wenn auch das scheitert.
 let wsOpen = false;
 let httpOk = true;
-const showOffline = () => { $("#offline").hidden = wsOpen || httpOk; };
+const showOffline = () => {
+  const ok = wsOpen || httpOk;
+  $("#offline").hidden = ok;
+  const led = $("#connLed");
+  led.classList.toggle("ok", ok);
+  led.setAttribute("aria-label", ok ? "Verbunden" : "Keine Verbindung");
+  led.title = led.getAttribute("aria-label");
+};
 on("connection", (ok) => { wsOpen = ok; showOffline(); });
 setInterval(async () => {
   if (wsOpen) return;
@@ -766,6 +834,7 @@ initEffPads();
 initFx();
 initPlaylists();
 initKeys();
+initVibrate();
 initHelp(() => "live");
 startMode();
 loadPanel();

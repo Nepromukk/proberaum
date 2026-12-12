@@ -9,8 +9,8 @@ body.live {
   --text: #cdd2d9;
   --muted: #8e95a0;
   background: #000;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "top" "offline" "main" "bar";
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "top" "offline" "main" "bar" "tabs";
   height: 100vh; height: 100dvh; overflow: hidden;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
@@ -131,8 +131,8 @@ body.live {
 
 /* Tablet quer und Rechner: Bedienung rechts als Spalte, Szenen links */
 @media (min-width: 900px) and (min-aspect-ratio: 4/3) {
-  body.live { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: "top top" "offline offline" "main bar"; }
+  body.live { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "offline offline" "main bar" "tabs bar"; }
   .live-bar { border-top: 0; border-left: 1px solid var(--line); align-content: end; gap: var(--s4);
     padding: var(--s4) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) var(--s4); }
   .live-master { grid-template-columns: auto auto minmax(0, 1fr) 3.4em; }
@@ -232,16 +232,15 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 
 /* Pad-Ansicht auf breiten Bildschirmen: Master unten statt in der Seitenspalte */
 @media (min-width: 900px) and (min-aspect-ratio: 4/3) {
-  body.live.pad-mode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "top" "offline" "main" "bar"; }
+  body.live.pad-mode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "top" "offline" "main" "bar" "tabs"; }
   body.live.pad-mode .live-bar { border-left: 0; border-top: 1px solid var(--line);
     padding: var(--s3) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   body.live.pad-mode .live-master { max-width: 760px; width: 100%; margin: 0 auto; }
 }
-/* Handy: Vollbild-Knopf weg (Platz für Live | Pad), iPhone kann es ohnehin nicht */
+/* Handy: Vollbild, Hilfe und Editor oben weg, sie stehen im Reiter „Mehr“ */
 @media (max-width: 640px) {
-  #fullscreen { display: none !important; }
-  .mode-switch .btn { min-width: 44px; padding: 4px 8px; }
+  #fullscreen, .live-top #helpBtn, .live-top #editorLink { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -294,6 +293,73 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .live-fx-audio .btn[aria-pressed="true"] { background: var(--card-3, #1a1d22); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .live-fx-audio-mark { display: inline-flex; margin-left: auto; color: var(--muted); }
 .live-fx-audio-mark .ic { width: 14px; height: 14px; }
+
+/* ---------- Statuszeile: Abschnitt, Playlist-Teil, Verbindung ---------- */
+.sec-badge { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: var(--radius-sm);
+  background: var(--card-3); color: var(--muted); white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
+.sec-badge:empty { display: none; }
+.sec-badge[data-sec="drop"] { background: var(--accent); color: var(--on-accent); }
+.sec-badge[data-sec="buildup"] { background: var(--warn); color: #1a1200; }
+.sec-badge[data-sec="breakdown"] { background: #8a7dff; color: #0c0820; }
+.sec-badge[data-sec="quiet"] { background: #4a6a8a; color: #fff; }
+.live-pl-mini { flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-top > .live-pl-mini { flex-shrink: 1; }
+.conn-led { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.conn-led.ok { background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 70%, transparent); }
+
+/* ---------- Reiter unten ---------- */
+.live-main .tab-off, .pad-view.tab-off { display: none !important; }
+.live-tabs { grid-area: tabs; display: flex; background: var(--card); border-top: 1px solid var(--line);
+  padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); }
+.live-tabs [role="tab"] { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 54px; padding: 6px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.live-tabs [role="tab"][hidden] { display: none; }
+.live-tabs [role="tab"] .ic { width: 22px; height: 22px; }
+.live-tabs [role="tab"][aria-selected="true"] { color: var(--accent-2); box-shadow: inset 0 2px 0 var(--accent); }
+.live-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+
+/* Handy hochkant: Not-Leiste schmal in einer Zeile (Master + 4 Knöpfe), mehr Platz für den Reiter */
+@media (max-width: 640px) {
+  .live-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2);
+    padding-top: 8px; padding-bottom: 8px; }
+  .live-master { grid-template-columns: minmax(0, 1fr) 3.1em; gap: 14px; font-size: 12px; }
+  .live-master .readout { white-space: nowrap; }
+  .live-master > .ic { display: none; }
+  .live-master .readout { font-size: 12px; }
+  .live-buttons { grid-template-columns: repeat(4, 48px); gap: 5px; }
+  .live-btn { min-height: 48px; padding: 4px 2px; gap: 2px; font-size: 10px; }
+  .live-btn .ic { width: 20px; height: 20px; }
+  .live-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .live-tabs [role="tab"] { min-height: 52px; }
+}
+
+/* Handy quer: Master senkrecht und Not-Knöpfe als schmale Spalte rechts, volle Höhe für den Reiter */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.live, body.live.pad-mode { grid-template-columns: minmax(0, 1fr) 84px; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top bar" "offline bar" "main bar" "tabs bar"; }
+  .live-top { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
+  .live-top .brand { display: none; }
+  .live-tap { min-height: 40px; }
+  .live-bar, body.live.pad-mode .live-bar { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; min-width: 0; overflow: hidden;
+    gap: 6px; border-top: 0; border-left: 1px solid var(--line);
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) 6px; }
+  .live-master, body.live.pad-mode .live-master { grid-template-columns: minmax(0, 1fr); min-width: 0; width: 100%; grid-template-rows: auto minmax(0, 1fr); justify-items: center;
+    gap: 2px; max-width: none; margin: 0; }
+  .live-master > .ic, .live-master .lbl { display: none; }
+  .live-master .readout { order: -1; font-size: 12px; text-align: center; }
+  .live-master .big-range { writing-mode: vertical-lr; direction: rtl; width: 44px; height: auto; min-height: 60px; }
+  .live-master .big-range::-webkit-slider-runnable-track { width: 10px; height: auto;
+    background: linear-gradient(to top, var(--accent) 0 var(--p, 50%), var(--card-3) var(--p, 50%) 100%); }
+  .live-master .big-range::-webkit-slider-thumb { margin-top: 0; margin-left: -10px; }
+  .live-buttons { grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+  .live-btn, .live-btn.hold { min-height: 40px; min-width: 0; padding: 2px; }
+  .live-btn span { display: none; }
+  .live-btn .ic { width: 20px; height: 20px; }
+  .live-tabs [role="tab"] { min-height: 40px; flex-direction: row; gap: 6px; }
+  .live-scenes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .live-scene { min-height: 72px; }
+}
 
 /* Versionsnummer neben dem Titel */
 .app-version { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
