@@ -839,3 +839,15 @@ def test_engine_twostep_beat_triggers(tmp_path, monkeypatch):
             beats.append(round((clock[0] - t0) / 0.5, 1))
     assert beats[:4] == [1.0, 2.5, 3.0, 4.0]
     assert len(beats) == 7
+
+
+def test_dnb_buildup_needs_kick_every_bar():
+    """Jan: Build-up nur mit mindestens 1 Kick pro Takt, sonst Breakdown bzw. ruhige Phase. Drop hat Vorrang."""
+    sig, drop_t, bd_t = track(bpm=174, intro_bars=16, breakdown_bars=8)   # Riser im Breakdown, aber keine Drums
+    s = AudioSettings(section_model="dnb", min_breakdown_s=1, min_breakdown_unit="beats", default_bpm=174,
+                      bpm_min=160, bpm_max=200)
+    a = analyze(sig, s)
+    kinds = [e.kind for e in a.events]
+    assert "buildup" not in kinds and "quiet" in kinds
+    drops = [e.t for e in a.events if e.kind == "drop"]
+    assert drops and drops[-1] == pytest.approx(drop_t, abs=0.3)

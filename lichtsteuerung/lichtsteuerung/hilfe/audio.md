@@ -45,7 +45,7 @@ Unter Feineinstellung wählst du bei „Abschnitte“ das Modell. **Klassisch** 
 - **Drop:** Der Bass (Sub) ist da.
 - **Breakdown:** Der Bass fehlt so lange wie „Ruhige Stelle mindestens“ (z. B. 1 Beat), die Drums laufen weiter.
 - **Ruhige Phase:** Im Breakdown kommt so lange wie „Ruhige Phase nach“ (Standard 1 Takt) keine Kick und keine Snare mehr. Zurück zum Breakdown erst, wenn wieder mindestens zwei Schläge kommen, ein einzelner Fill reicht nicht.
-- **Build-up:** Aus Breakdown oder ruhiger Phase heraus werden die Build-up-Bänder lauter. Im Modus Fest müssen sie über der Build-up-Schwelle liegen und seit Beginn des Breakdowns gestiegen sein.
+- **Build-up:** Aus Breakdown oder ruhiger Phase heraus werden die Build-up-Bänder lauter, und pro Takt kommt mindestens eine Kick. Fehlt die Kick einen Takt lang, geht es zurück auf Breakdown bzw. ruhige Phase. Im Modus Fest müssen sie über der Build-up-Schwelle liegen und seit Beginn des Breakdowns gestiegen sein.
 Kommt der Bass über die Drop-Schwelle zurück, ist wieder Drop. Für die ruhige Phase gibt es in Playlists eine eigene Regel und bei MIDI die Note 49.
 
 ## Frequenzbänder und Rollen

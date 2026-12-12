@@ -537,7 +537,13 @@ class Analyzer:
             self._set_section("drop")
             return
         self._buildup_step(dt)
-        if self._section != "buildup" and self._buildup > 0.25:
+        # Jan: Build-up nur, solange mindestens 1 Kick pro Takt kommt. Sonst zurück auf Breakdown,
+        # ohne Drums danach ruhige Phase. Der Drop (oben) hat immer Vorrang.
+        last_kick = self.hits.last_t.get("kick_hit")
+        kick_in_bar = last_kick is not None and self.t - last_kick < self._len(1, "bars")
+        if self._section == "buildup" and not kick_in_bar:
+            self._set_section("breakdown")
+        elif self._section != "buildup" and self._buildup > 0.25 and kick_in_bar:
             self._set_section("buildup")
         elif self._section == "breakdown" and no_drums >= quiet_len:
             self._set_section("quiet")
