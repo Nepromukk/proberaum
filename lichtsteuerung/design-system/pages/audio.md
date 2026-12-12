@@ -11,6 +11,15 @@ Schritt 3 aus dem UI/UX-Konzept („jede Seite für ihre Aufgabe“), v0.5.0. Fa
 - Die Karten Tempo und Analyse zeigen diese Werte nicht mehr doppelt, ihre Köpfe verweisen auf die Leiste.
 - Bis 700 px: zwei Zeilen (Tempo + Abschnitt, darunter Eingang und Bänder über die volle Breite).
 
+## Treffer (v0.20.0)
+
+- Leiste: zwei Lämpchen `K`/`S` (`.hit-dot`) rechts neben dem Abschnitt, leuchten 0,18 s nach einem Treffer (Akzent).
+- Karte `#hitsCard` mit Seg „Einfach | Profi“ (`localStorage` `audio.hits`). Einfach: 4 Lampen (Kick, Snare = Akzent; Einsätze = Bernstein, 1,2 s Nachleuchten) mit Zähler.
+  Rolle ohne Bänder: Lampe halbtransparent mit Hinweis.
+- Profi: je Kick/Snare Ausschlag-Balken (Strich in der Mitte = Schwelle, voll = doppelte Schwelle) und Empfindlichkeit 0–100 % (`kick_sensitivity`, `snare_sensitivity`),
+  darunter Canvas „letzte 4 s“ mit Beat-Gitter (Taktanfang kräftiger), eine Zeile je Quelle, rechts = jetzt.
+- Status 4×/s liefert `hits.ago` (Sekunden seit Treffer) und `hits.recent`; der Browser rechnet das Nachleuchten zwischen den Updates selbst weiter.
+
 ## Direkt ziehen statt Zahlen tippen
 
 - **Pegelbalken** (Karte Analyse, nur „Fest (dBFS)“): Strich = Schwelle (`quiet_db`, `buildup_db`, `drop_db`),

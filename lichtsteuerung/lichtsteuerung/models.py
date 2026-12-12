@@ -164,8 +164,10 @@ BAND_ID_PATTERN = r"^[a-z][a-z0-9_]{0,15}$"
 # Rollen: aus Bändern zusammengesetzte Pegel-Quellen der Effekte (lautestes der angehakten Bänder)
 ROLE_SOURCES = ("synth", "vocal", "hihat")
 # Diese Namen sind feste Modulationsquellen der Effekte und als Band-ID gesperrt
+# Treffer und Einsätze (audio/hits.py) als Impulse
+HIT_SOURCES = ("kick_hit", "snare_hit", "hihat_on", "vocal_on")
 RESERVED_SOURCES = ("volume", "beat", "bar", "drop", "buildup", "lfo", "random",
-                    "fader1", "fader2", "fader3", "fader4", *ROLE_SOURCES)
+                    "fader1", "fader2", "fader3", "fader4", *ROLE_SOURCES, *HIT_SOURCES)
 MAX_BANDS = 8
 
 
@@ -216,6 +218,9 @@ class AudioSettings(_Model):
     beat_min_confidence: float = Field(default=1.0, ge=0, le=5)
     # Eigene Tempo-Erkennung: Schätzungen zählen erst ab dieser Sicherheit (Musik mit Beat meist 0,6–1,8)
     tempo_min_confidence: float = Field(default=0.4, ge=0, le=3)
+    # Treffer-Erkennung (Impulse kick_hit, snare_hit): 0 = nur deutliche Schläge, 1 = auch leise
+    kick_sensitivity: float = Field(default=0.5, ge=0, le=1)
+    snare_sensitivity: float = Field(default=0.5, ge=0, le=1)
     bpm_min: float = Field(default=100.0, ge=40, le=250)
     bpm_max: float = Field(default=200.0, ge=60, le=300)
     default_bpm: float = Field(default=174.0, ge=40, le=300)

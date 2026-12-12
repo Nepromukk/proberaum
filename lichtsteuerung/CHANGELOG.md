@@ -10,6 +10,16 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Kick, Snare und Einsätze · v0.20.0
+
+### Audio
+- **Kick und Snare erkennen:** Das Programm erkennt jede Kick und jede Snare selbst, abgestimmt auf DnB und Neurofunk. Die Kick wird auch unter einem lauten Reese-Bass gefunden, Hi-Hats zählen nicht als Snare. Neue Karte „Treffer“ im Tab Audio und zwei Lämpchen K und S oben in der Leiste.
+- **Einsätze:** Ein Impuls, wenn Hi-Hats oder Vocal nach mindestens 2 Sekunden Pause wieder einsetzen (nutzt die Rollen-Bänder).
+- **Einfach und Profi:** Einfach zeigt vier Lampen mit Zählern. Profi zeigt dazu den Ausschlag, die Empfindlichkeit für Kick und Snare zum Einstellen und einen Verlauf der letzten 4 Sekunden.
+
+### Effekte
+- **Neue Quellen** für die Modulation: „Kick (Impuls)“, „Snare (Impuls)“, „Hi-Hats setzen ein (Impuls)“ und „Vocal setzt ein (Impuls)“. Pulsringe können „jede Kick“ oder „jede Snare“ als Auslöser nehmen.
+
 ## 12. Dezember 2026 – KI über Claude Desktop · v0.19.0
 
 ### KI

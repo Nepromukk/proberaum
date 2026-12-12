@@ -12,7 +12,7 @@ from ..timing import to_seconds
 from .model import SYNC_BARS, Modulation
 
 LEVEL_SOURCES = ("bass", "mid", "high", "volume")   # Standard ohne Audio; Bänder sind frei einstellbar
-TRIGGER_SOURCES = ("beat", "bar", "drop")
+TRIGGER_SOURCES = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")
 FADERS = ("fader1", "fader2", "fader3", "fader4")
 
 
