@@ -13,7 +13,7 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ## 12. Dezember 2026 – Abschnitte als Quelle, „nicht Drop“ · v0.29.0
 
 ### Effekte
-- **Abschnitte als Modulations-Quelle:** Neue Quellen „Drop läuft“, „Build-up läuft“, „Breakdown läuft“, „Ruhige Phase läuft“, „Normal läuft“ und „Stille“. Sie sind voll an, solange der Abschnitt läuft, statt wie der Drop-Impuls abzuklingen.
+- **Abschnitte als Modulations-Quelle:** Neue Quellen „Drop läuft“, „Build-up läuft“, „Breakdown läuft“, „Ruhige Phase läuft“, „Normal läuft“ (nur bei Abschnitten „Klassisch“, bei „DnB“ ausgeblendet) und „Stille“. Sie sind voll an, solange der Abschnitt läuft, statt wie der Drop-Impuls abzuklingen.
 - **Umkehren:** Jede Modulation hat den Haken „Umkehren“. „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen machen den Wechsel weich.
 
 ## 12. Dezember 2026 – Handy-Fernsteuerung überarbeitet · v0.28.0

@@ -42,7 +42,7 @@ Links steht der **Stapel**, die vorderste Ebene oben. Jede Zeile zeigt Art, Farb
 ## Modulation
 Eine Modulation bewegt einen Wert mit einer Quelle: Pegel eines Frequenzbands, Rollen wie Synth oder Vocal, Beat, Kick, Snare, LFO, Zufall oder Fader. Am Regler zeigt ein gestreifter Bereich, wie weit die Quelle ihn schiebt. Anstieg und Abklingen gehen in Sekunden, Beats oder Takten. Takt-Sync reicht von ½ Schlag bis 16 Takte.
 
-Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft**, **Ruhige Phase läuft**, **Normal läuft**, **Stille**) sind 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0. Anders als der Drop-Impuls klingen sie nicht von selbst ab. Der Haken **Umkehren** dreht jede Quelle um (1 − Wert): „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen gelten dabei weiter, damit der Wechsel weich wird.
+Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft**, **Ruhige Phase läuft**, **Normal läuft**, **Stille**) sind 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0. „Normal läuft“ gibt es nur bei Abschnitten „Klassisch“, bei „DnB“ ist sie ausgeblendet. Anders als der Drop-Impuls klingen sie nicht von selbst ab. Der Haken **Umkehren** dreht jede Quelle um (1 − Wert): „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen gelten dabei weiter, damit der Wechsel weich wird.
 
 ## Presets
 Regler verstellen, **Als Preset speichern …**, Namen geben. Ein Preset speichert nur die Abweichungen. Über das Feld **Preset** oben bearbeitest du ein Preset, Speichern ändert dann nur das Preset. Ebenen hinzufügen oder entfernen geht nur im Effekt selbst.
