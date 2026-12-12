@@ -121,6 +121,7 @@ class Engine:
         self._fade_len = 0.0
         self._fade_drive: str | None = None   # Pegel-Quelle, die das Tempo der Überblendung treibt
         self._draft: tuple[str, CompiledEffect] | None = None
+        self._draft_map: dict[str, Assignment] | None = None   # Entwurf einer ganzen Szene (Ziel → Effekt)
         self._identify: dict[str, float] = {}
         # Live-Knöpfe: Flash/Strobo bis zu dieser Zeit (monotonic), Freeze hält das letzte Effektbild
         self._flash_until = 0.0
@@ -195,6 +196,11 @@ class Engine:
 
     def set_draft(self, target: str | None, effect: Effect | None) -> None:
         self._cmds.put(("draft", (target, effect)))
+
+    def set_draft_map(self, effects: dict[str, Effect] | None) -> None:
+        """Entwurf einer ganzen Szene für die Vorschau: Ziel → Effekt (Gerät schlägt Gruppe schlägt alle).
+        Geräte ohne passendes Ziel bleiben in der Vorschau dunkel, wie beim Aktivieren der Szene."""
+        self._cmds.put(("draft_map", effects))
 
     def identify(self, device_id: str, seconds: float = 5.0) -> None:
         self._cmds.put(("identify", (device_id, float(seconds))))
@@ -437,6 +443,15 @@ class Engine:
                 else:
                     prev = self._draft[1] if self._draft else None
                     self._draft = (target or "*", CompiledEffect(effect, prev))
+                    self._draft_map = None
+            elif cmd == "draft_map":
+                if arg is None:
+                    self._draft_map = None
+                else:
+                    old_map = self._draft_map or {}
+                    self._draft_map = {t: Assignment({}, CompiledEffect(e, old_map[t].compiled if t in old_map else None), None)
+                                       for t, e in arg.items()}
+                    self._draft = None
             elif cmd == "identify":
                 dev_id, seconds = arg
                 self._identify[dev_id] = time.monotonic() + seconds
@@ -549,6 +564,8 @@ class Engine:
                 compiled.update({id(a.compiled): a.compiled for a in self._fade_from.values()})
         if self._draft:
             compiled[id(self._draft[1])] = self._draft[1]
+        if self._draft_map:
+            compiled.update({id(a.compiled): a.compiled for a in self._draft_map.values()})
         if strobe is not None:
             compiled[id(strobe.compiled)] = strobe.compiled
         for c in compiled.values():
@@ -582,6 +599,9 @@ class Engine:
                              or (target.startswith("group:") and target[6:] in d.groups))
                 f = self._render_device(c, d) if in_target else frames[d.id].copy()
                 draft_frames[d.id] = f * device_max_brightness(d, self._settings)
+        elif self._draft_map is not None:
+            draft_frames = {d.id: self._render_device(self._lookup(self._draft_map, d), d) * device_max_brightness(d, self._settings)
+                            for d in devices}
 
         for d in devices:
             scale = self._master * device_max_brightness(d, self._settings)
@@ -683,7 +703,7 @@ class Engine:
                      "strobe": self._strobe is not None and time.monotonic() < self._strobe_until,
                      "frozen": self._frozen, "groups_off": sorted(self._groups_off),
                      "hold_groups": sorted(self._hold_groups)},
-            "draft": self._draft[0] if self._draft else None,
+            "draft": self._draft[0] if self._draft else ("scene" if self._draft_map is not None else None),
             "runtime": {
                 "master": self._master,
                 "blackout": self._blackout,

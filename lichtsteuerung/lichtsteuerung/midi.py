@@ -241,6 +241,8 @@ class Midi:
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
+        self._save_lock = threading.Lock()
+        self._save_data: dict | None = None   # neuester noch nicht geschriebener Stand (Lernen speichert im Hintergrund)
 
     # ---------- Konfiguration ----------
 
@@ -273,7 +275,9 @@ class Midi:
         with self._lock:
             self.config = cfg
             self._fb_sent.clear()
-        self.store.write_json(FILE, cfg.model_dump(mode="json"), message)
+            self._save_data = None   # ein noch wartender Lern-Stand ist hiermit überholt
+        with self._save_lock:
+            self.store.write_json(FILE, cfg.model_dump(mode="json"), message)
         self._wake.set()
         return self.config_dict()
 
@@ -440,11 +444,23 @@ class Midi:
             x.msg = None
         b.msg = m
         self._learn_result = {"id": bid, "msg": m.model_dump(), "freed": [x.id for x in taken]}
-        data = self.config.model_dump(mode="json")
-        threading.Thread(target=self.store.write_json, args=(FILE, data, "MIDI-Zuordnung gelernt"),
-                         daemon=True).start()
+        self._save_later(self.config.model_dump(mode="json"))
         self._fb_sent.clear()
         self._wake.set()
+
+    def _save_later(self, data: dict) -> None:
+        """Im Hintergrund speichern, ohne den MIDI-Empfang aufzuhalten. Mehrere schnelle Lern-Vorgänge
+        dürfen sich nicht überholen: es wird immer der neueste Stand geschrieben, einer nach dem anderen."""
+        with self._lock:
+            self._save_data = data
+
+        def run() -> None:
+            with self._save_lock:
+                with self._lock:
+                    latest, self._save_data = self._save_data, None
+                if latest is not None:
+                    self.store.write_json(FILE, latest, "MIDI-Zuordnung gelernt")
+        threading.Thread(target=run, daemon=True).start()
 
     def _dispatch(self, b: Binding, kind: str, ch: int, num: int, val: int) -> None:
         k = kind_of(b.action)

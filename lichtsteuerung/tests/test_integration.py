@@ -200,6 +200,21 @@ def test_draft_is_previewed_but_never_sent(setup):
     assert core.engine.draft_preview() is None
 
 
+def test_scene_draft_is_previewed_per_target(setup):
+    core, client, sims = setup
+    add_sims(client, sims[:2])
+    client.post("/api/action/effect.assign", json={"effect": "aus"})
+    scene = {"entries": [{"target": "adegan-101", "effect": "glut"}, {"target": "x", "effect": "gibtsnicht"}]}
+    r = client.post("/api/scenes/preview", json={"scene": scene})
+    assert r.status_code == 200 and "gibtsnicht" in r.json["warnings"][0]
+    assert wait_for(lambda: max((core.engine.draft_preview() or {}).get("adegan-101", b"\0")) > 0)
+    assert max(core.engine.draft_preview()["adegan-102"]) == 0   # kein Ziel in der Szene: dunkel
+    time.sleep(0.2)
+    assert max(sims[0].frame) == 0   # Entwurf geht nie an die Geräte
+    client.post("/api/scenes/preview", json={"scene": None})
+    assert wait_for(lambda: core.engine.draft_preview() is None)
+
+
 def test_saving_library_effect_updates_live(setup):
     core, client, sims = setup
     add_sims(client, sims[:1])

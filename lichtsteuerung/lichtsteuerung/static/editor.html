@@ -104,21 +104,41 @@
 
   <!-- ======================= Szenen ======================= -->
   <section id="tab-szenen" class="tab" hidden>
-    <div class="card">
-      <div class="card-head"><h2>Szenen</h2>
-        <label class="small">Überblendung <input type="number" id="sceneFadeOverride" min="0" max="60" step="0.1" placeholder="auto" class="bpm-input" title="leer = Überblendzeit der Szene"> s</label>
-      </div>
-      <div id="sceneButtons" class="scene-buttons"></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h2>Szene bearbeiten</h2>
-        <div class="row wrap">
-          <select id="sceneEditList"></select>
+    <div class="scn-split">
+      <div class="card scn-lib">
+        <div class="card-head"><h2>Szenen</h2>
+          <label class="small">Überblendung <input type="number" id="sceneFadeOverride" min="0" max="60" step="0.1" placeholder="auto" class="bpm-input" title="leer = Überblendzeit der Szene"> s</label>
+        </div>
+        <p class="muted small scn-hint">Kachel antippen = Szene live schalten. Stift = bearbeiten (Vorschau im Raum, nicht live).</p>
+        <div id="sceneButtons" class="scene-buttons scn-tiles"></div>
+        <div class="row wrap scn-lib-tools">
+          <select id="sceneEditList" aria-label="Szene zum Bearbeiten"></select>
           <button class="btn small" id="sceneCapture" title="Die aktuellen Zuweisungen als neue Szene übernehmen">Aus aktuellen Zuweisungen</button>
           <button class="btn small primary" id="sceneNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
         </div>
       </div>
-      <div id="sceneEditor"></div>
+      <div class="card scn-edit">
+        <div class="card-head scn-bar">
+          <h2 id="sceneEditTitle">Szene bearbeiten</h2>
+          <span class="badge warn" id="sceneDirty" hidden>geändert</span>
+          <div class="row wrap" id="sceneBarBtns"></div>
+        </div>
+        <div class="scn-work">
+          <div id="sceneEditor"><p class="muted scn-empty">Links eine Szene mit dem Stift öffnen, „Neu“ oder „Aus aktuellen Zuweisungen“.</p></div>
+          <aside class="scn-side">
+            <div class="row between scn-side-head">
+              <span class="muted small" id="scnRoomNote">Vorschau: live</span>
+              <div class="seg" role="group" aria-label="Ansicht">
+                <button class="btn small active" data-scnview="3d">3D</button>
+                <button class="btn small" data-scnview="top">Draufsicht</button>
+              </div>
+            </div>
+            <canvas id="scnRoom" class="room-canvas small"></canvas>
+            <h3 class="small muted">Effekt-Pads <span class="muted">(Live-Ansicht, MIDI 1–8)</span></h3>
+            <div id="scnPads" class="scn-pads"></div>
+          </aside>
+        </div>
+      </div>
     </div>
   </section>
 
