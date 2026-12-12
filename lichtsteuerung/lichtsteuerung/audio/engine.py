@@ -369,7 +369,8 @@ class AudioEngine:
         levels = snap.levels if active else {k: 0.0 for k in snap.levels}
         buildup = snap.buildup if active and snap.section in ("breakdown", "buildup") else 0.0
         return ModContext(levels=dict(levels), triggers=frozenset(triggers), buildup=buildup,
-                          beat_pos=bar * 4.0, bpm=self.tracker.bpm, faders=tuple(self.faders))
+                          beat_pos=bar * 4.0, bpm=self.tracker.bpm, faders=tuple(self.faders),
+                          section=snap.section if active else "silence")
 
     # ---------- Zustand ----------
 

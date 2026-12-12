@@ -43,6 +43,7 @@ Jede Ebene (und der Effekt selbst für `brightness`/`speed`) kann Zahlen-Paramet
 | `param` | Text |  | *Pflicht* | Parameter: Name eines Zahlen-Feldes der Ebene, z. B. opacity oder speed |
 | `source` | Quelle, siehe unten |  | *Pflicht* | Quelle: ID eines Frequenzbands aus den Audio-Einstellungen (z. B. bass) oder eine feste Quelle |
 | `amount` | Zahl | -1 … 1 | `0.5` | Stärke: Anteil des Wertebereichs, um den die Quelle den Wert anhebt (negativ = absenken) |
+| `invert` | `true`/`false` |  | `false` | Umkehren: Quelle umdrehen (1 − Wert): z. B. „Drop läuft“ umgekehrt = immer, wenn kein Drop ist |
 | `attack` | Zahl | 0 … 16 | `0.01` | Anstieg: In der Einheit attack_unit |
 | `attack_unit` | `s` \| `beats` \| `bars` |  | `"s"` | Einheit Anstieg: Sekunden, Beats oder Takte |
 | `release` | Zahl | 0 … 11 | `0.3` | Abklingen: In der Einheit release_unit |
@@ -73,6 +74,12 @@ Feste Quellen:
 - `hihat_on`: Hi-Hats setzen ein (Impuls)
 - `vocal_on`: Vocal setzt ein (Impuls)
 - `buildup`: Build-up (steigt an)
+- `sec_drop`: Drop läuft (Abschnitt)
+- `sec_buildup`: Build-up läuft (Abschnitt)
+- `sec_breakdown`: Breakdown läuft (Abschnitt)
+- `sec_quiet`: Ruhige Phase läuft (Abschnitt)
+- `sec_normal`: Normal läuft (Abschnitt)
+- `sec_silence`: Stille (Abschnitt)
 - `lfo`: LFO (Schwingung)
 - `random`: Zufall (weich)
 - `fader1`: Fader 1

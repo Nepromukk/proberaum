@@ -14,6 +14,8 @@ from .model import SYNC_BARS, Modulation
 LEVEL_SOURCES = ("bass", "mid", "high", "volume")   # Standard ohne Audio; Bänder sind frei einstellbar
 TRIGGER_SOURCES = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")
 FADERS = ("fader1", "fader2", "fader3", "fader4")
+# Abschnitts-Quellen: 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0
+SECTION_SOURCES = ("sec_drop", "sec_buildup", "sec_breakdown", "sec_quiet", "sec_normal", "sec_silence")
 
 
 @dataclass
@@ -26,6 +28,7 @@ class ModContext:
     beat_pos: float = 0.0   # fortlaufende Beat-Zählung, ganzzahlig = Schlag, Vielfache von 4 = Taktanfang
     bpm: float = 120.0
     faders: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+    section: str = ""   # aktueller Abschnitt der Audio-Erkennung ("" = unbekannt, z. B. ohne Audio)
 
 
 def field_range(model: type[BaseModel], name: str) -> tuple[float, float]:
@@ -107,9 +110,11 @@ class ModState:
                 self.env = 0.0 if release_s <= 0 and rest > 0 else math.exp(-3.0 * rest / max(release_s, 1e-6))
                 if self.env < 1e-3:
                     self.env, self.trig_t = 0.0, None
-            return self.env
+            return 1.0 - self.env if m.invert else self.env
 
-        if m.source == "buildup":
+        if m.source in SECTION_SOURCES:
+            target = 1.0 if ctx.section == m.source[4:] else 0.0
+        elif m.source == "buildup":
             target = ctx.buildup
         elif m.source in FADERS:
             target = ctx.faders[int(m.source[-1]) - 1]
@@ -117,6 +122,8 @@ class ModState:
             target = self._periodic(dt, ctx)
         else:  # Pegel eines Bands oder Gesamtpegel; Band, das es nicht gibt: 0
             target = ctx.levels.get(m.source, 0.0)
+        if m.invert:
+            target = 1.0 - target
         # Hüllkurve: Zeitkonstante = Anstieg bzw. Abklingen / 3 (nach der Zeit ca. 95 % erreicht)
         tau = (attack_s if target > self.env else release_s) / 3.0
         coef = 1.0 if tau <= 0 else 1.0 - math.exp(-dt / tau)

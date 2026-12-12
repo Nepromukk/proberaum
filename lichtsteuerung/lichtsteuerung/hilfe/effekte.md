@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm
 ---
 
 # Kurz
@@ -19,6 +19,7 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 
 ## Gut zu wissen
 - VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen.
+- ABSCHNITT: Quellen wie „Drop läuft“ sind 1, solange der Abschnitt läuft. Mit **Umkehren** wird daraus „kein Drop“.
 - KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
 - PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
 - KI: Der Reiter **Mit KI** erstellt einen Prompt für einen KI-Chat, oder Claude Desktop legt Effekte direkt an.
@@ -40,6 +41,8 @@ Links steht der **Stapel**, die vorderste Ebene oben. Jede Zeile zeigt Art, Farb
 
 ## Modulation
 Eine Modulation bewegt einen Wert mit einer Quelle: Pegel eines Frequenzbands, Rollen wie Synth oder Vocal, Beat, Kick, Snare, LFO, Zufall oder Fader. Am Regler zeigt ein gestreifter Bereich, wie weit die Quelle ihn schiebt. Anstieg und Abklingen gehen in Sekunden, Beats oder Takten. Takt-Sync reicht von ½ Schlag bis 16 Takte.
+
+Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft**, **Ruhige Phase läuft**, **Normal läuft**, **Stille**) sind 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0. Anders als der Drop-Impuls klingen sie nicht von selbst ab. Der Haken **Umkehren** dreht jede Quelle um (1 − Wert): „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen gelten dabei weiter, damit der Wechsel weich wird.
 
 ## Presets
 Regler verstellen, **Als Preset speichern …**, Namen geben. Ein Preset speichert nur die Abweichungen. Über das Feld **Preset** oben bearbeitest du ein Preset, Speichern ändert dann nur das Preset. Ebenen hinzufügen oder entfernen geht nur im Effekt selbst.
