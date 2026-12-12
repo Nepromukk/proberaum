@@ -18,7 +18,7 @@ Aus der Musik erkennt das Programm Tempo, Pegel pro Frequenzband und die Abschni
 5. Zum Vorbereiten einen Mitschnitt öffnen: Die Zeitleiste zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot). „Nächster Drop“ springt 4 Takte davor.
 
 ## Gut zu wissen
-- TEMPO FALSCH: Liegt es außerhalb von „BPM min/max“, wird halbes oder doppeltes Tempo gewählt. Bereich anpassen, Profil laden oder Tap (Taste **T**).
+- TEMPO FALSCH: Gezählt wird nur zwischen „BPM min/max“. Liegt die Musik knapp daneben, erscheint unter BPM ein gelber Knopf, der den Bereich erweitert. Notfalls Tap (Taste **T**).
 - SCHWELLEN: Im Modus Fest lassen sich Schwellen und Bereiche direkt an den Pegelbalken ziehen, gespeichert wird beim Loslassen.
 - BÄNDER: Bis zu 8, Überlappung erlaubt. Jedes wird in Effekten zur Quelle „Pegel <Name>“.
 - DIAGNOSE: 60 s aufnehmen und per Download-Knopf als ZIP holen, es enthält ein Tempo-Protokoll.

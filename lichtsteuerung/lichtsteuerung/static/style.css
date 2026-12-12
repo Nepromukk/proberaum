@@ -936,6 +936,7 @@ dialog { max-height: 92dvh; overflow: auto; }
 .al-tempo-side { display: grid; gap: 6px; }
 .al-tempo-side .beat-cell { width: 20px; height: 20px; }
 .al-tempo-side #tempoMode { max-width: 230px; }
+.tempo-outside { max-width: 260px; white-space: normal; text-align: left; line-height: 1.3; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .al-sec { display: grid; gap: 6px; justify-items: start; }
 .al-sec .section-badge { font-size: 14px; padding: 5px 12px; }
 .al-bands { display: flex; gap: 6px; align-items: flex-end; flex: 1 1 200px; min-width: 0; }

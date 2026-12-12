@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Schneller DnB und Stille nach dem Song · v0.23.1
+
+### Audio
+- **Tempo über 185 BPM:** Das Band-Profil Neurofunk/DnB zählt jetzt bis 200 BPM. Vorher landete ein Track mit 190 BPM fest bei 185, weil die Erkennung nur bis zum Bereichsende zählen durfte.
+- **Hinweis, wenn der Bereich zu eng ist:** Passt die Musik knapp außerhalb von BPM min/max deutlich besser (z. B. 190 bei max 185), steht unter dem Tempo im Tab Audio ein gelber Knopf „Läuft wohl mit 190 BPM … erweitern“. Antippen erweitert den Bereich.
+- **Stille nach dem Song:** Rauscht der Eingang nach dem Song-Ende leise weiter (z. B. beim Mithören), erkennt das Programm nach 2 Sekunden trotzdem „Stille“. Vorher blieb der letzte Abschnitt (etwa Build-up) stehen, bis wieder Musik kam.
+
 ## 12. Dezember 2026 – Hilfe im Programm · v0.23.0
 
 ### Bedienung

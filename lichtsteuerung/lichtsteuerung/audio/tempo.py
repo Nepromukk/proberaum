@@ -51,6 +51,7 @@ class TempoEstimator:
     MIN_FILL = 4.0
     STEP = 0.5
     SWITCH = 0.8          # Neues Tempo nur, wenn das bisherige unter 80 % der Wertung des besten fällt
+    OUTSIDE = 1.15        # Tempo knapp außerhalb von BPM min/max passt so viel besser = Hinweis „Bereich zu eng“
 
     def __init__(self, fps: float):
         self.fps = fps
@@ -61,6 +62,7 @@ class TempoEstimator:
         k = np.exp(-0.5 * (np.arange(-6, 7) / 2.0) ** 2)
         self._kernel = k / k.sum()
         self._grid = np.arange(50.0, 250.01, 0.1)   # breites Raster: Bezug für die Sicherheit
+        self.outside_bpm: float | None = None       # letzte Schätzung lag klar außerhalb des Bereichs
 
     def reset(self) -> None:
         self._buf[:] = 0
@@ -112,6 +114,15 @@ class TempoEstimator:
                 if sc[j] >= self.SWITCH * s_best:
                     best, s_best = float(cand[j]), float(sc[j])
         conf = s_best - float(np.median(broad))
+        # Liegt das Tempo knapp außerhalb (z. B. 190 BPM bei BPM max 185), landet die Schätzung am Rand.
+        # Dann bis 15 % über den Bereich hinaus nachsehen und melden, statt still falsch zu zählen.
+        ext = np.concatenate([np.arange(lo / self.OUTSIDE, lo, 0.1), np.arange(hi + 0.1, hi * self.OUTSIDE, 0.1)])
+        self.outside_bpm = None
+        if len(ext):
+            se = score(ext)
+            k = int(np.argmax(se))
+            if se[k] >= self.OUTSIDE * s_best and se[k] - float(np.median(broad)) >= 0.4:
+                self.outside_bpm = round(float(ext[k]), 1)
         # Phase: Kammfilter mit der Beat-Länge über die Kurve, jüngste Beats zählen mehr
         period = 60.0 * self.fps / best
         k = np.arange(int(n / period))

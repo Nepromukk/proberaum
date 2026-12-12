@@ -57,7 +57,7 @@ BUILTIN: dict[str, dict[str, Any]] = {
             ],
             "section_bands": ["sub"], "buildup_bands": ["mid", "snare", "high"],
             "synth_bands": ["bass"], "vocal_bands": ["mid"], "hihat_bands": ["high"],
-            "bpm_min": 160, "bpm_max": 185, "default_bpm": 174, "beat_hp_hz": 1000,
+            "bpm_min": 160, "bpm_max": 200, "default_bpm": 174, "beat_hp_hz": 1000,
             "breakdown_ratio": 0.35, "drop_ratio": 0.6, "drop_hold_s": 16, "drop_hold_unit": "bars",
             "min_breakdown_s": 8, "min_breakdown_unit": "beats",
             "level_attack_ms": 5, "level_release_ms": 120,
