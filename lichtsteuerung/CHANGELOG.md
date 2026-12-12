@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Download-Knopf auf GitHub · v0.22.1
+
+### Installation
+- **Gut sichtbarer Download:** Ganz oben auf der Startseite des Repos und in der Anleitung steht jetzt ein großer blauer Knopf „Download Lichtsteuerung für Windows“ mit der neuesten Version und vier Schritten zur Installation.
+
 ## 12. Dezember 2026 – Setup-Datei für Windows · v0.22.0
 
 ### Installation
