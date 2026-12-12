@@ -2,6 +2,10 @@
 
 Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanzen, später Pixel-Vorhang) und für geliehene WLED-Geräte. Das Programm berechnet alle Effekte selbst, ruhig oder audioreaktiv, und streamt sie per DDP (Distributed Display Protocol) an die ESPs. WLED ist dabei nur noch Empfänger.
 
+[![Lichtsteuerung für Windows herunterladen](https://img.shields.io/badge/⬇_Download-Lichtsteuerung_für_Windows-5b9cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Nepromukk/proberaum/releases/latest/download/Lichtsteuerung-Setup.exe)
+
+**Installieren unter Windows:** Knopf oben klicken, `Lichtsteuerung-Setup.exe` doppelt anklicken, Ordner wählen, fertig. Details: [Windows mit Setup-Datei](#windows-mit-setup-datei-am-einfachsten).
+
 Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/projektplan.md). Effekt-Format: [`docs/effekt-schema.md`](docs/effekt-schema.md).
 
 **Stand:** Phasen 1–4 und die Live-Ansicht aus Phase 5 sind umgesetzt und gegen einen WLED-Simulator getestet (174 automatische Tests). **An echter Hardware ist es noch nicht getestet.**
