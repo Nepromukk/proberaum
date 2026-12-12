@@ -1,0 +1,30 @@
+{
+  "name": "Neuro-Glitch",
+  "description": "Digitale Störblöcke in Weiß, Pink und Cyan, im Takt der halben Schläge. Der Bass macht sie dichter.",
+  "tags": [
+    "Drop",
+    "wild"
+  ],
+  "layers": [
+    {
+      "generator": "glitch",
+      "colors": [
+        "#ffffff",
+        "#ff0040",
+        "#00e0ff"
+      ],
+      "density": 0.12,
+      "blocks": 16,
+      "speed": 2,
+      "sync": "1/4",
+      "mods": [
+        {
+          "param": "density",
+          "source": "bass",
+          "amount": 0.5,
+          "release": 0.15
+        }
+      ]
+    }
+  ]
+}

@@ -317,6 +317,126 @@ class FormulaLayer(LayerBase):
         return v.strip()
 
 
+# ---------- Neue Ebenen-Arten (12.12.): Ideen aus WLED, LedFx, Resolume, Chromatik, eigener Code ----------
+
+TRIGGER_LABELS = {"time": "Zeit (Rate)", "beat": "jeder Beat", "bar": "jeder Takt", "drop": "jeder Drop"}
+Trigger = Literal["time", "beat", "bar", "drop"]
+ORIGIN_LABELS = {"random": "zufällig", "center": "Mitte", "start": "Anfang", "end": "Ende"}
+Origin = Literal["random", "center", "start", "end"]
+
+
+class PlasmaLayer(LayerBase):
+    """Plasma: weich fließende Farbfelder aus überlagerten Wellen (wie WLED „Plasma“, Lavalampe)."""
+
+    generator: Literal["plasma"] = "plasma"
+    colors: Palette = Field(["#200040", "#a00060", "#ff5000", "#200040"], title="Farben",
+                            description="Läuft rundherum, letzte Farbe geht in die erste über")
+    scale: float = Field(2.0, ge=0.2, le=12, title="Größe", description="Farbfelder pro Gerät",
+                         json_schema_extra={"step": 0.1})
+    speed: float = Field(0.2, ge=-5, le=5, title="Tempo", json_schema_extra={"step": 0.01})
+    contrast: float = Field(0.4, ge=0, le=1, title="Kontrast",
+                            description="0 = nur Farben, 1 = dunkle Täler zwischen den Feldern",
+                            json_schema_extra={"step": 0.01})
+
+
+class ScannerLayer(LayerBase):
+    """Scanner: ein Licht gleitet hin und her und zieht einen Schweif (Larson-Scanner, WLED „Scanner“)."""
+
+    generator: Literal["scanner"] = "scanner"
+    color: Color = Field("#ff1000", title="Farbe")
+    width: float = Field(0.08, ge=0.01, le=0.5, title="Breite", description="Größe des Lichts in Gerätelängen",
+                         json_schema_extra={"step": 0.01})
+    tail: float = Field(0.5, ge=0, le=1, title="Schweif", description="0 = kein Schweif, 1 = langer Schweif",
+                        json_schema_extra={"step": 0.01})
+    speed: float = Field(0.5, ge=-5, le=5, title="Tempo", description="Durchgänge (hin und zurück) pro Sekunde",
+                         json_schema_extra={"step": 0.01})
+    count: int = Field(1, ge=1, le=4, title="Anzahl", description="Mehrere Scanner, versetzt")
+
+
+class RippleLayer(LayerBase):
+    """Pulsringe: Ringe breiten sich von einem Punkt aus und verblassen, auf Wunsch bei jedem Beat oder Drop."""
+
+    generator: Literal["ripple"] = "ripple"
+    colors: Palette = Field(["#ffffff", "#5b9cff"], title="Farben", description="Jeder Ring nimmt die nächste Farbe")
+    trigger: Trigger = Field("beat", title="Auslöser", description="Wann ein neuer Ring startet",
+                             json_schema_extra={"labels": TRIGGER_LABELS})
+    rate: float = Field(1.0, ge=0.05, le=10, title="Rate", description="Ringe pro Sekunde, nur bei Auslöser Zeit",
+                        json_schema_extra={"step": 0.05})
+    origin: Origin = Field("random", title="Ursprung", json_schema_extra={"labels": ORIGIN_LABELS})
+    speed: float = Field(1.0, ge=0.05, le=8, title="Tempo", description="Ausbreitung in Gerätelängen pro Sekunde",
+                         json_schema_extra={"step": 0.05})
+    width: float = Field(0.06, ge=0.01, le=0.5, title="Ringbreite", json_schema_extra={"step": 0.01})
+    life: float = Field(0.8, ge=0.1, le=5, title="Lebensdauer (s)", json_schema_extra={"step": 0.05})
+
+
+class JuggleLayer(LayerBase):
+    """Pendel: mehrere farbige Punkte schwingen unterschiedlich schnell hin und her (WLED „Juggle“, „Sinelon“)."""
+
+    generator: Literal["juggle"] = "juggle"
+    colors: Palette = Field(["#ff2000", "#ff8000", "#5b9cff"], title="Farben", description="Verteilt auf die Punkte")
+    count: int = Field(4, ge=1, le=8, title="Anzahl")
+    size: float = Field(0.04, ge=0.005, le=0.3, title="Größe", json_schema_extra={"step": 0.005})
+    spread: float = Field(0.25, ge=0, le=1, title="Versatz", description="Wie verschieden schnell die Punkte schwingen",
+                          json_schema_extra={"step": 0.01})
+    tail: float = Field(0.4, ge=0, le=1, title="Schweif", json_schema_extra={"step": 0.01})
+    speed: float = Field(0.3, ge=-5, le=5, title="Tempo", description="Schwingungen pro Sekunde",
+                         json_schema_extra={"step": 0.01})
+
+
+class AuroraLayer(LayerBase):
+    """Polarlicht: langsam wandernde, weiche Lichtvorhänge mit wechselnden Farben (WLED „Aurora“)."""
+
+    generator: Literal["aurora"] = "aurora"
+    colors: Palette = Field(["#00ff80", "#00a0ff", "#8000ff"], title="Farben")
+    scale: float = Field(2.0, ge=0.3, le=10, title="Größe", description="Vorhänge pro Gerät",
+                         json_schema_extra={"step": 0.1})
+    speed: float = Field(0.15, ge=0, le=3, title="Tempo", json_schema_extra={"step": 0.01})
+    drift: float = Field(0.05, ge=-1, le=1, title="Wandern", description="Bewegung entlang des Geräts pro Sekunde",
+                         json_schema_extra={"step": 0.01})
+    softness: float = Field(0.6, ge=0, le=1, title="Weichheit", description="0 = scharfe Kanten, 1 = ganz weich",
+                            json_schema_extra={"step": 0.01})
+
+
+class DripLayer(LayerBase):
+    """Tropfen: Tropfen lösen sich am Anfang, fallen beschleunigt und glimmen am Ende kurz auf (WLED „Drip“)."""
+
+    generator: Literal["drip"] = "drip"
+    color: Color = Field("#40a0ff", title="Farbe")
+    rate: float = Field(0.8, ge=0.05, le=10, title="Rate", description="Tropfen pro Sekunde",
+                        json_schema_extra={"step": 0.05})
+    speed: float = Field(1.0, ge=0.1, le=5, title="Fallgeschwindigkeit", json_schema_extra={"step": 0.05})
+    size: float = Field(0.03, ge=0.005, le=0.2, title="Größe", json_schema_extra={"step": 0.005})
+    splash: float = Field(0.5, ge=0, le=1, title="Aufprall", description="Wie stark es am Ende aufleuchtet",
+                          json_schema_extra={"step": 0.01})
+
+
+class GlitchLayer(LayerBase):
+    """Glitch: digitale Blöcke springen zufällig an und aus, wie ein gestörtes Signal (Neurofunk, Resolume-Stil)."""
+
+    generator: Literal["glitch"] = "glitch"
+    colors: Palette = Field(["#ffffff", "#ff0040", "#00e0ff"], title="Farben")
+    density: float = Field(0.25, ge=0, le=1, title="Dichte", description="Anteil der Blöcke, die leuchten",
+                           json_schema_extra={"step": 0.01})
+    blocks: int = Field(12, ge=2, le=64, title="Blöcke", description="Blöcke pro Gerät")
+    jitter: float = Field(0.5, ge=0, le=1, title="Zerhacken", description="Wie unregelmäßig die Blöcke sind",
+                          json_schema_extra={"step": 0.01})
+    speed: float = Field(8.0, ge=0, le=40, title="Tempo", description="Wechsel pro Sekunde. Im Takt: pro Takt-Länge",
+                         json_schema_extra={"step": 0.5})
+
+
+class SparksLayer(LayerBase):
+    """Funkenflug: Funken schießen vom Anfang hoch, werden langsamer, fallen zurück und verglühen (Fontäne)."""
+
+    generator: Literal["sparks"] = "sparks"
+    colors: Palette = Field(["#ffffff", "#ffc040", "#ff4000"], title="Farben", description="Von jung nach alt")
+    rate: float = Field(6.0, ge=0.1, le=40, title="Rate", description="Funken pro Sekunde",
+                        json_schema_extra={"step": 0.1})
+    height: float = Field(0.7, ge=0.05, le=1, title="Höhe", description="Wie hoch die Funken höchstens fliegen",
+                          json_schema_extra={"step": 0.01})
+    speed: float = Field(1.0, ge=0.1, le=5, title="Tempo", json_schema_extra={"step": 0.05})
+    size: float = Field(0.015, ge=0.003, le=0.1, title="Größe", json_schema_extra={"step": 0.001})
+
+
 LAYER_TYPES: dict[str, type[LayerBase]] = {
     "gradient": GradientLayer,
     "wave": WaveLayer,
@@ -330,17 +450,28 @@ LAYER_TYPES: dict[str, type[LayerBase]] = {
     "lightning": LightningLayer,
     "strobe": StrobeLayer,
     "formula": FormulaLayer,
+    "plasma": PlasmaLayer,
+    "scanner": ScannerLayer,
+    "ripple": RippleLayer,
+    "juggle": JuggleLayer,
+    "aurora": AuroraLayer,
+    "drip": DripLayer,
+    "glitch": GlitchLayer,
+    "sparks": SparksLayer,
 }
 
 GENERATOR_LABELS = {"gradient": "Farbverlauf", "wave": "Welle", "chase": "Lauflicht",
                     "noise": "Rauschen (Feuer/Nebel)", "twinkle": "Funkeln",
                     "fire": "Feuer (WLED)", "candle": "Kerze (WLED)", "theater": "Theater (WLED)",
                     "meteor": "Meteor (WLED)", "lightning": "Gewitter (WLED)", "strobe": "Strobo",
-                    "formula": "Formel"}
+                    "formula": "Formel", "plasma": "Plasma", "scanner": "Scanner", "ripple": "Pulsringe",
+                    "juggle": "Pendel", "aurora": "Polarlicht", "drip": "Tropfen", "glitch": "Glitch",
+                    "sparks": "Funkenflug"}
 
 Layer = Annotated[
     Union[GradientLayer, WaveLayer, ChaseLayer, NoiseLayer, TwinkleLayer,
-          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer, StrobeLayer, FormulaLayer],
+          FireLayer, CandleLayer, TheaterLayer, MeteorLayer, LightningLayer, StrobeLayer, FormulaLayer,
+          PlasmaLayer, ScannerLayer, RippleLayer, JuggleLayer, AuroraLayer, DripLayer, GlitchLayer, SparksLayer],
     Field(discriminator="generator"),
 ]
 

@@ -1,0 +1,32 @@
+{
+  "name": "Lava-Plasma",
+  "description": "Zähflüssige Lava aus Rot, Orange und Schwarz. Der Bass macht sie heller.",
+  "tags": [
+    "ruhig",
+    "rot"
+  ],
+  "brightness": 0.6,
+  "mods": [
+    {
+      "param": "brightness",
+      "source": "bass",
+      "amount": 0.4,
+      "release": 0.4
+    }
+  ],
+  "layers": [
+    {
+      "generator": "plasma",
+      "colors": [
+        "#000000",
+        "#600000",
+        "#ff3000",
+        "#ff9000",
+        "#600000"
+      ],
+      "scale": 1.5,
+      "speed": 0.12,
+      "contrast": 0.6
+    }
+  ]
+}

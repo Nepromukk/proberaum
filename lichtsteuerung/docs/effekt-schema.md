@@ -216,6 +216,96 @@ Konstanten: `pi`, `tau`. Rechenzeichen: + - * / % ** und Vergleiche (< > <= >= =
 
 Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), `kick * (1 - x)` (Schlag läuft aus), `noise(x * 6, t) ** 2` (Glimmen), `step(1 - a * 0.2, rnd) * kick` (zufällige Pixel blitzen auf dem Schlag), `tri(x * 2 + dev)` (jedes Gerät etwas versetzt).
 
+## Generator `plasma`: Plasma
+Plasma: weich fließende Farbfelder aus überlagerten Wellen (wie WLED „Plasma“, Lavalampe).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#200040", "#a00060", "#ff5000", "#200040"]` | Farben: Läuft rundherum, letzte Farbe geht in die erste über |
+| `scale` | Zahl | 0.2 … 12 | `2.0` | Größe: Farbfelder pro Gerät |
+| `speed` | Zahl | -5 … 5 | `0.2` | Tempo |
+| `contrast` | Zahl | 0 … 1 | `0.4` | Kontrast: 0 = nur Farben, 1 = dunkle Täler zwischen den Feldern |
+
+## Generator `scanner`: Scanner
+Scanner: ein Licht gleitet hin und her und zieht einen Schweif (Larson-Scanner, WLED „Scanner“).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#ff1000"` | Farbe |
+| `width` | Zahl | 0.01 … 0.5 | `0.08` | Breite: Größe des Lichts in Gerätelängen |
+| `tail` | Zahl | 0 … 1 | `0.5` | Schweif: 0 = kein Schweif, 1 = langer Schweif |
+| `speed` | Zahl | -5 … 5 | `0.5` | Tempo: Durchgänge (hin und zurück) pro Sekunde |
+| `count` | Ganzzahl | 1 … 4 | `1` | Anzahl: Mehrere Scanner, versetzt |
+
+## Generator `ripple`: Pulsringe
+Pulsringe: Ringe breiten sich von einem Punkt aus und verblassen, auf Wunsch bei jedem Beat oder Drop.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ffffff", "#5b9cff"]` | Farben: Jeder Ring nimmt die nächste Farbe |
+| `trigger` | `time` \| `beat` \| `bar` \| `drop` |  | `"beat"` | Auslöser: Wann ein neuer Ring startet |
+| `rate` | Zahl | 0.05 … 10 | `1.0` | Rate: Ringe pro Sekunde, nur bei Auslöser Zeit |
+| `origin` | `random` \| `center` \| `start` \| `end` |  | `"random"` | Ursprung |
+| `speed` | Zahl | 0.05 … 8 | `1.0` | Tempo: Ausbreitung in Gerätelängen pro Sekunde |
+| `width` | Zahl | 0.01 … 0.5 | `0.06` | Ringbreite |
+| `life` | Zahl | 0.1 … 5 | `0.8` | Lebensdauer (s) |
+
+## Generator `juggle`: Pendel
+Pendel: mehrere farbige Punkte schwingen unterschiedlich schnell hin und her (WLED „Juggle“, „Sinelon“).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ff2000", "#ff8000", "#5b9cff"]` | Farben: Verteilt auf die Punkte |
+| `count` | Ganzzahl | 1 … 8 | `4` | Anzahl |
+| `size` | Zahl | 0.005 … 0.3 | `0.04` | Größe |
+| `spread` | Zahl | 0 … 1 | `0.25` | Versatz: Wie verschieden schnell die Punkte schwingen |
+| `tail` | Zahl | 0 … 1 | `0.4` | Schweif |
+| `speed` | Zahl | -5 … 5 | `0.3` | Tempo: Schwingungen pro Sekunde |
+
+## Generator `aurora`: Polarlicht
+Polarlicht: langsam wandernde, weiche Lichtvorhänge mit wechselnden Farben (WLED „Aurora“).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#00ff80", "#00a0ff", "#8000ff"]` | Farben |
+| `scale` | Zahl | 0.3 … 10 | `2.0` | Größe: Vorhänge pro Gerät |
+| `speed` | Zahl | 0 … 3 | `0.15` | Tempo |
+| `drift` | Zahl | -1 … 1 | `0.05` | Wandern: Bewegung entlang des Geräts pro Sekunde |
+| `softness` | Zahl | 0 … 1 | `0.6` | Weichheit: 0 = scharfe Kanten, 1 = ganz weich |
+
+## Generator `drip`: Tropfen
+Tropfen: Tropfen lösen sich am Anfang, fallen beschleunigt und glimmen am Ende kurz auf (WLED „Drip“).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `color` | Farbe `#rrggbb` |  | `"#40a0ff"` | Farbe |
+| `rate` | Zahl | 0.05 … 10 | `0.8` | Rate: Tropfen pro Sekunde |
+| `speed` | Zahl | 0.1 … 5 | `1.0` | Fallgeschwindigkeit |
+| `size` | Zahl | 0.005 … 0.2 | `0.03` | Größe |
+| `splash` | Zahl | 0 … 1 | `0.5` | Aufprall: Wie stark es am Ende aufleuchtet |
+
+## Generator `glitch`: Glitch
+Glitch: digitale Blöcke springen zufällig an und aus, wie ein gestörtes Signal (Neurofunk, Resolume-Stil).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ffffff", "#ff0040", "#00e0ff"]` | Farben |
+| `density` | Zahl | 0 … 1 | `0.25` | Dichte: Anteil der Blöcke, die leuchten |
+| `blocks` | Ganzzahl | 2 … 64 | `12` | Blöcke: Blöcke pro Gerät |
+| `jitter` | Zahl | 0 … 1 | `0.5` | Zerhacken: Wie unregelmäßig die Blöcke sind |
+| `speed` | Zahl | 0 … 40 | `8.0` | Tempo: Wechsel pro Sekunde. Im Takt: pro Takt-Länge |
+
+## Generator `sparks`: Funkenflug
+Funkenflug: Funken schießen vom Anfang hoch, werden langsamer, fallen zurück und verglühen (Fontäne).
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `colors` | Liste von 1–8 Farben `#rrggbb` |  | `["#ffffff", "#ffc040", "#ff4000"]` | Farben: Von jung nach alt |
+| `rate` | Zahl | 0.1 … 40 | `6.0` | Rate: Funken pro Sekunde |
+| `height` | Zahl | 0.05 … 1 | `0.7` | Höhe: Wie hoch die Funken höchstens fliegen |
+| `speed` | Zahl | 0.1 … 5 | `1.0` | Tempo |
+| `size` | Zahl | 0.003 … 0.1 | `0.015` | Größe |
+
 ## Beispiele
 
 ### Glut mit Drop-Blitz

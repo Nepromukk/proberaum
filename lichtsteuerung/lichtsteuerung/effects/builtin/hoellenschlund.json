@@ -1,0 +1,35 @@
+{
+  "name": "Höllenschlund",
+  "description": "Violett-rotes Plasma, das zu jedem Takt einen Ring aus der Mitte stößt.",
+  "tags": [
+    "Takt",
+    "rot",
+    "violett"
+  ],
+  "layers": [
+    {
+      "generator": "plasma",
+      "colors": [
+        "#100010",
+        "#600030",
+        "#c00020",
+        "#300060"
+      ],
+      "scale": 2.5,
+      "speed": 0.25,
+      "contrast": 0.5
+    },
+    {
+      "generator": "ripple",
+      "blend": "add",
+      "colors": [
+        "#ff3060"
+      ],
+      "trigger": "bar",
+      "origin": "center",
+      "speed": 0.8,
+      "width": 0.08,
+      "life": 1.5
+    }
+  ]
+}

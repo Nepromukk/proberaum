@@ -1,0 +1,23 @@
+{
+  "name": "Irrlichter",
+  "description": "Grüne und türkise Lichtpunkte schwingen langsam durcheinander, wie Irrlichter im Moor.",
+  "tags": [
+    "ruhig",
+    "grün"
+  ],
+  "layers": [
+    {
+      "generator": "juggle",
+      "colors": [
+        "#40ff80",
+        "#00c0a0",
+        "#a0ff40"
+      ],
+      "count": 3,
+      "size": 0.05,
+      "spread": 0.3,
+      "tail": 0.6,
+      "speed": 0.12
+    }
+  ]
+}

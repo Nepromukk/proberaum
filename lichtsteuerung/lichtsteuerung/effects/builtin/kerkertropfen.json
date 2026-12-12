@@ -1,0 +1,29 @@
+{
+  "name": "Kerkertropfen",
+  "description": "Kaltes Wasser tropft von der Decke, darunter ein dunkler, nasser Schimmer.",
+  "tags": [
+    "ruhig",
+    "blau"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#000000",
+        "#000814",
+        "#002040"
+      ],
+      "scale": 2,
+      "speed": 0.1
+    },
+    {
+      "generator": "drip",
+      "blend": "add",
+      "color": "#60b0ff",
+      "rate": 0.5,
+      "speed": 0.8,
+      "size": 0.025,
+      "splash": 0.6
+    }
+  ]
+}
