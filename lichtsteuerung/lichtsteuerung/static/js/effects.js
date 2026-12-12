@@ -171,9 +171,27 @@ export async function initEffects() {
     const fresh = layerFromDefaults("twinkle", { blend: "add" });
     cur.effect.layers.push(fresh);
     selLayer = fresh;
+    lastChangeAt = 0;
     renderEditor(); changed();
   });
   $("#fxSoloOff").addEventListener("click", () => { solo.clear(); renderStack(); pushDraft(); });
+  $("#fxPasteLayer").addEventListener("click", pasteLayer);
+  window.addEventListener("storage", (ev) => { if (ev.key === CLIP_KEY) renderPasteButton(); });
+  document.addEventListener("keydown", (e) => {
+    if (!active || !cur || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    const k = e.key.toLowerCase();
+    if (k !== "c" && k !== "v") return;
+    if (typingIn(e.target) || document.querySelector("dialog[open]")) return;
+    if (k === "c") {
+      const sel = window.getSelection();
+      if ((sel && !sel.isCollapsed) || !selLayer || !e.target.closest?.(".layer-split")) return;   // Text markiert: normales Kopieren
+      e.preventDefault();
+      copyLayer(selLayer);
+    } else if (readClip() && e.target.closest?.(".layer-split, body")) {
+      e.preventDefault();
+      pasteLayer();
+    }
+  });
   initStackDrag();
   $("#fxPromptCopy").addEventListener("click", copyPrompt);
   $("#fxImport").addEventListener("click", () => importText($("#fxAnswer").value));
@@ -658,6 +676,7 @@ function renderUndo() {
 function changed(send = true) {
   if (send) record();
   renderUndo();
+  renderPasteButton();
   const dirty = isDirty();
   $("#fxTitle").textContent = cur.effect.name || "Effekt";
   $("#fxDirty").hidden = !dirty;
@@ -919,6 +938,7 @@ function layerCard(layer, i) {
       <button class="btn small icon" data-down ${i === e.layers.length - 1 ? "disabled" : ""} title="im Stapel nach vorne (oben)" aria-label="Ebene nach vorne">${icon("chevron-up")}</button>
       <button class="btn small icon" data-up ${i === 0 ? "disabled" : ""} title="im Stapel nach hinten (unten)" aria-label="Ebene nach hinten">${icon("chevron-down")}</button>
       <button class="btn small icon" data-dup title="Ebene duplizieren" aria-label="Ebene duplizieren">${icon("copy")}</button>
+      <button class="btn small icon" data-clip title="Ebene kopieren (Strg+C), um sie in einen anderen Effekt einzufügen" aria-label="Ebene kopieren">${icon("clipboard-copy")}</button>
       <button class="btn small icon danger" data-del title="Ebene entfernen" aria-label="Ebene entfernen">${icon("trash-2")}</button>
     </div>
     <p class="muted small">${esc(catalog.generators[layer.generator].description)}</p>
@@ -954,12 +974,14 @@ function layerCard(layer, i) {
   $("[data-dup]", card).addEventListener("click", () => {
     if (e.layers.length >= 8) return toast("Höchstens 8 Ebenen", true);
     const copy = structuredClone(layer);
-    e.layers.splice(i + 1, 0, copy); selLayer = copy; renderLayers(); changed();
+    e.layers.splice(i + 1, 0, copy); selLayer = copy; lastChangeAt = 0; renderLayers(); changed();
   });
+  $("[data-clip]", card).addEventListener("click", () => copyLayer(layer));
   $("[data-del]", card).addEventListener("click", () => {
     e.layers.splice(i, 1);
     solo.delete(layer);
     selLayer = e.layers[Math.min(i, e.layers.length - 1)] || null;
+    lastChangeAt = 0;
     renderLayers(); changed();
   });
   return card;
@@ -989,6 +1011,56 @@ function withUnit(ctl, obj, key) {
     changed();
   });
   return ctl;
+}
+
+// ---------- Ebene kopieren und einfügen (auch in einen anderen Effekt, auch in einem anderen Tab) ----------
+
+const CLIP_KEY = "fx.layerClip";
+
+function readClip() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLIP_KEY) || "null");
+    return c && c.layer && catalog.generators[c.layer.generator] ? c : null;
+  } catch { return null; }
+}
+
+function copyLayer(layer) {
+  const e = cur.effect;
+  const clip = { layer: structuredClone(layer), from: e.name || "Effekt", num: e.layers.indexOf(layer) + 1 };
+  try { localStorage.setItem(CLIP_KEY, JSON.stringify(clip)); }
+  catch { return toast("Kopieren ging nicht (Browser-Speicher voll oder gesperrt)", true); }
+  renderPasteButton();
+  const mods = (layer.mods || []).length;
+  toast(`Ebene ${clip.num} kopiert${mods ? ` mit ${mods} Modulation${mods === 1 ? "" : "en"}` : ""}. In einem Effekt unter dem Stapel „Einfügen“ (Strg+V)`);
+}
+
+function pasteLayer() {
+  const clip = readClip();
+  if (!clip || !cur) return;
+  if (cur.preset) return toast("Ebenen einfügen geht nur im Effekt selbst, nicht im Preset", true);
+  const e = cur.effect;
+  if (e.layers.length >= 8) return toast("Höchstens 8 Ebenen", true);
+  const fresh = structuredClone(clip.layer);
+  const at = selLayer ? e.layers.indexOf(selLayer) + 1 : e.layers.length;   // über der gewählten Ebene
+  e.layers.splice(at, 0, fresh);
+  selLayer = fresh;
+  lastChangeAt = 0;   // eigener Rückgängig-Schritt
+  renderLayers(); changed();
+  const bands = new Set((store.state.settings.audio.bands || []).map((b) => b.id));
+  const fixed = new Set(Object.keys(catalog.mod.source.labels || {}));
+  const missing = [...new Set((fresh.mods || []).map((m) => m.source).filter((x) => !bands.has(x) && !fixed.has(x)))];
+  toast(missing.length ? `Ebene eingefügt. Band fehlt im Soundprofil: ${missing.join(", ")} (liefert 0)` : "Ebene eingefügt", missing.length > 0);
+}
+
+function renderPasteButton() {
+  const b = $("#fxPasteLayer");
+  if (!b) return;
+  const clip = readClip();
+  b.hidden = !clip;
+  if (!clip) return;
+  const g = catalog.generators[clip.layer.generator];
+  b.title = `Kopierte Ebene einfügen (Strg+V): E${clip.num} ${g ? g.label : clip.layer.generator} aus „${clip.from}“`;
+  b.disabled = !cur || !!cur.preset || cur.effect.layers.length >= 8;
 }
 
 // ---------- Modulation am Regler ----------

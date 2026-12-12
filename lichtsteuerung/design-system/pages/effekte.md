@@ -60,3 +60,8 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 - Modulierter Zahlen-Regler: Feldname in `--accent`, daneben Schild `.mod-tag` (Musik-Icon + Quellen, Mono 11 px, Rahmen `--accent`).
 - Über der Regler-Spur `.mod-band`: blau gestreift von Wert + Summe negativer Stärken bis Wert + Summe positiver Stärken (Stärke = Anteil des Wertebereichs), wandert beim Ziehen mit.
 - Lange drücken (550 ms, höchstens 8 px Bewegung) oder Rechtsklick: Modulation anlegen (Quelle `bass`, sonst erstes Band) oder zur vorhandenen springen. Ziel-Zeile blinkt kurz (`.mod-row.flash`). Helligkeit/Tempo-Faktor springen in den Tab Info.
+
+## Ebene kopieren
+
+- Inspektor-Kopf: nach „duplizieren“ (`copy`) der Knopf „kopieren“ (`clipboard-copy`). Stapel-Fuß: „Einfügen“ (`clipboard-paste`), nur sichtbar, wenn etwas kopiert ist; Titel nennt Ebene und Herkunft.
+- Ablage in `localStorage` `fx.layerClip`, damit es zwischen Effekten und Fenstern geht. Strg+C/Strg+V nur außerhalb von Textfeldern und ohne markierten Text.
