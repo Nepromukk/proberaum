@@ -352,6 +352,25 @@
           <button class="btn primary fx-live" id="fxLive"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg>Live schalten</button>
         </div>
         <label class="check small fx-live-edit"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
+        <div class="fx-test" id="fxTest" role="group" aria-label="Test ohne Musik">
+          <span class="fx-test-title small muted" title="Löst in der Vorschau Musik-Signale aus, damit man Modulationen ohne Musik sieht. Wirkt nur auf den Entwurf, nie auf die Lampen.">Test ohne Musik</span>
+          <div class="fx-test-row">
+            <button class="btn small" data-test-pulse="beat" title="Ein Beat-Impuls">Beat</button>
+            <button class="btn small" data-test-pulse="bar" title="Taktanfang (Takt 1)">Takt 1</button>
+            <button class="btn small" data-test-pulse="kick_hit" title="Ein Kick-Treffer">Kick</button>
+            <button class="btn small" data-test-pulse="snare_hit" title="Ein Snare-Treffer">Snare</button>
+            <button class="btn small" data-test-pulse="drop" title="Drop-Impuls (klingt ab)">Drop-Impuls</button>
+          </div>
+          <div class="seg fx-test-row" id="fxTestSec" title="Abschnitt festhalten, bis „Echt“ gewählt wird">
+            <button class="btn small active" data-test-sec="">Echt</button>
+            <button class="btn small" data-test-sec="drop">Drop</button>
+            <button class="btn small" data-test-sec="buildup">Build-up</button>
+            <button class="btn small" data-test-sec="breakdown">Breakdown</button>
+            <button class="btn small" data-test-sec="quiet">Ruhig</button>
+            <button class="btn small" data-test-sec="normal">Normal</button>
+            <button class="btn small" data-test-sec="silence">Stille</button>
+          </div>
+        </div>
         <div id="fxWarnings" class="warnings"></div>
       </aside>
     </div>

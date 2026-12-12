@@ -479,6 +479,10 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
 .fx-target select { width: 100%; }
 .fx-live { flex: 1 1 100%; justify-content: center; }
 .fx-live-edit { font-size: 13px; }
+.fx-test { display: grid; gap: 6px; padding-top: var(--s2); border-top: 1px solid var(--line); }
+.fx-test.on .fx-test-title { color: var(--warn); }
+.fx-test-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.fx-test-row .btn { min-height: 32px; }
 
 /* ⋯-Menü */
 details.menu { position: relative; flex: none; }
@@ -562,7 +566,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
   .fx-side .room-canvas.small { order: 3; position: sticky; top: var(--fx-top); z-index: 6; height: clamp(150px, 26vh, 240px);
     box-shadow: 0 calc(-1 * var(--s3) - 1px) 0 var(--bg), 0 6px 14px rgb(0 0 0 / .5); }
   .fx-side-controls { order: 4; }
-  .fx-side .fx-live-edit, .fx-side .warnings { order: 5; }
+  .fx-side .fx-live-edit, .fx-side .fx-test, .fx-side .warnings { order: 5; }
   .fx-main { order: 6; }
   .fx-live { flex: 1 1 auto; }
   .fx-bar { position: static; box-shadow: none; }

@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm
 ---
 
 # Kurz
@@ -18,7 +18,7 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 5. **Speichern** sichert, **Strg+Z** nimmt die letzte Änderung zurück. Erst **Live schalten** bringt den Effekt auf die Lampen.
 
 ## Gut zu wissen
-- VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen.
+- VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen. **Test ohne Musik** darunter löst Beat, Kick, Drop usw. aus oder hält einen Abschnitt fest, nur in der Vorschau.
 - ABSCHNITT: Quellen wie „Drop läuft“ sind 1, solange der Abschnitt läuft. Mit **Umkehren** wird daraus „kein Drop“.
 - KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
 - PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
@@ -49,6 +49,8 @@ Regler verstellen, **Als Preset speichern …**, Namen geben. Ein Preset speiche
 
 ## Vorschau, Live und Rückgängig
 Der Editor arbeitet zuerst an einem Entwurf, der nur in der Vorschau läuft. **Live schalten** bringt ihn auf die Lampen, **Live bearbeiten** zeigt jede Änderung sofort. **Strg+Z** und **Strg+Y** gehen bis zu 100 Schritte zurück und vor, am Tablet die runden Pfeile oben. Der Schalter **3D-Vorschau** aus spart Rechenzeit, die Lampen laufen unverändert weiter.
+
+Unter der Vorschau steht **Test ohne Musik**. Die obere Reihe löst einzelne Impulse aus: Beat, Takt 1, Kick, Snare und den Drop-Impuls. Die untere hält einen Abschnitt fest (Drop, Build-up, Breakdown, ruhige Phase, Normal, Stille), bis du **Echt** wählst. Im Build-up steigt der Build-up-Wert in 8 Sekunden an wie bei echter Musik. So siehst du Musik-Modulationen ohne Musik. Das wirkt nur auf die Vorschau, die Lampen laufen unverändert, und beim Wechsel des Reiters springt es auf „Echt“ zurück.
 
 ## Mit KI bauen
 Im Reiter **Mit KI** beschreibst du einen Effekt in Worten, kopierst den Prompt in einen KI-Chat und fügst die Antwort wieder ein. Mit Claude Desktop geht es ohne Kopieren: Claude liest eure Effekte und legt neue direkt an, schaltet aber nie etwas live.

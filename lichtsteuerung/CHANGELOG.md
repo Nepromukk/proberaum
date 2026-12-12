@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Test ohne Musik in der Vorschau · v0.30.0
+
+### Effekte
+- **Test ohne Musik:** Unter der Effekt-Vorschau lösen Knöpfe Beat, Takt 1, Kick, Snare oder den Drop-Impuls aus. Ein Umschalter hält einen Abschnitt fest (Drop, Build-up, Breakdown, ruhige Phase, Stille), bis du „Echt“ wählst. So siehst du Musik-Modulationen, ohne dass Musik läuft. Das wirkt nur auf die Vorschau, nie auf die Lampen.
+
 ## 12. Dezember 2026 – Abschnitte als Quelle, „nicht Drop“ · v0.29.0
 
 ### Effekte
