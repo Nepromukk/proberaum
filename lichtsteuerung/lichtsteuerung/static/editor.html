@@ -882,6 +882,30 @@
   </form>
 </dialog>
 
+<dialog id="wledDialog" class="news-dialog wled-dialog" aria-labelledby="wledTitle">
+  <form method="dialog">
+    <h3 id="wledTitle" tabindex="-1">WLED-Konfiguration</h3>
+    <p class="small muted" id="wledMeta"></p>
+    <p class="small muted">Liest die Konfiguration direkt vom Gerät. Geschrieben wird erst mit „Schreiben“, geänderte Felder sind markiert.</p>
+    <div id="wledFields" class="wled-fields"></div>
+    <details class="wled-raw" id="wledRawBox">
+      <summary>Alle Einstellungen (Rohdaten, WLED-JSON)</summary>
+      <p class="small muted">Voller Zugriff: alles, was WLED in seiner Konfiguration hat. Geänderte Werte werden beim Schreiben übernommen. Vorsicht bei „nw“ (WLAN): falsche Werte sperren das Gerät aus.</p>
+      <textarea id="wledRaw" rows="14" spellcheck="false" class="mono"></textarea>
+    </details>
+    <label class="check small"><input type="checkbox" id="wledReboot"> Danach auf jeden Fall neu starten (sonst nur, wenn nötig)</label>
+    <input type="file" id="wledRestoreFile" accept="application/json,.json" hidden>
+    <div class="row end dialog-actions wled-actions">
+      <button type="button" class="btn" id="wledBackup" title="Konfiguration und Presets als Datei speichern">Sichern</button>
+      <button type="button" class="btn" id="wledRestore" title="Konfiguration aus einer Sicherung zurückschreiben (ohne WLAN)">Wiederherstellen …</button>
+      <button type="button" class="btn" id="wledCopy" title="Teile der Konfiguration auf andere Geräte übertragen">Auf andere übertragen …</button>
+      <button type="button" class="btn" id="wledReload" title="Neu vom Gerät lesen, Änderungen verwerfen">Neu laden</button>
+      <button type="button" class="btn" id="wledClose">Schließen</button>
+      <button type="button" class="btn primary" id="wledWrite" disabled>Schreiben</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="handyDialog" class="news-dialog handy-dialog" aria-labelledby="handyTitle">
   <form method="dialog">
     <h3 id="handyTitle" tabindex="-1">Handy verbinden</h3>

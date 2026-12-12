@@ -27,6 +27,7 @@ export function initDevices() {
       catch (e) { toast(e.message, true); }
     }
     if (btn.dataset.act === "setup") emitSetup(id);
+    if (btn.dataset.act === "wled" && wledHandler) wledHandler(id);
   });
   $("#addDevice").addEventListener("click", () => deviceForm(null, true));
   $("#devices").addEventListener("change", (ev) => {
@@ -56,6 +57,8 @@ export function initDevices() {
 // Einrichtung (Phase 4) hängt sich hier ein
 let setupHandler = null;
 export function onDeviceSetup(fn) { setupHandler = fn; }
+let wledHandler = null;
+export function onDeviceWled(fn) { wledHandler = fn; }
 function emitSetup(id) { if (setupHandler) setupHandler(id); }
 
 // ---------- Liste ----------
@@ -80,6 +83,7 @@ function renderDevices() {
           <button class="btn small icon" data-act="identify" title="Gerät 5 s weiß blinken lassen" aria-label="${esc(d.id)} blinken">${icon("lightbulb")}</button>
           <button class="btn small icon" data-act="segments" title="Segmente: LEDs in Teile aufteilen, die wie eigene Geräte funktionieren" aria-label="${esc(d.id)} Segmente">${icon("layout-grid")}</button>
           <button class="btn small icon" data-act="setup" title="Einrichten: WLED-Einstellungen prüfen und einrichten" aria-label="${esc(d.id)} einrichten">${icon("settings")}</button>
+          <button class="btn small icon" data-act="wled" title="WLED-Konfiguration: alle Einstellungen lesen, ändern, sichern, übertragen" aria-label="${esc(d.id)} WLED-Konfiguration">${icon("sliders-horizontal")}</button>
           <button class="btn small icon" data-act="edit" title="Bearbeiten" aria-label="${esc(d.id)} bearbeiten">${icon("pencil")}</button>
           <button class="btn small icon danger" data-act="delete" title="Entfernen" aria-label="${esc(d.id)} entfernen">${icon("trash-2")}</button>`;
   const row = (d) => `

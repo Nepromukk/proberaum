@@ -10,6 +10,20 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Volle WLED-Konfiguration · v0.32.0
+
+### Geräte
+- **WLED-Konfiguration:** Neues Regler-Symbol in jeder Gerätezeile. Es zeigt alle WLED-Einstellungen des Geräts: wichtige als erklärte Felder (Name, LEDs, Pin, Farbreihenfolge, Strombegrenzung, Einschalten, Realtime, Gamma, Übergang, WLAN-Schlaf), alles Weitere als Rohdaten zum Bearbeiten. Geschrieben wird nur mit „Schreiben“. Wenn nötig, startet das Gerät danach neu.
+- **Sichern und Wiederherstellen:** Konfiguration und Presets als Datei. Beim Zurückschreiben bleibt das WLAN immer, wie es ist.
+- **Auf andere Geräte übertragen:** Realtime, Einschalten, Licht, Strombegrenzung oder WLAN-Schlafmodus mit einem Klick auf mehrere Geräte. Pins und LED-Zahl bleiben je Gerät.
+
+## 12. Dezember 2026 – Kein Gelb mehr beim Neustart · v0.31.0
+
+### Geräte
+- **Letztes Bild halten:** Der Realtime-Timeout steht neu auf 10 s. So lange hält WLED einfach das letzte Bild, wenn das Programm neu startet oder ein Update macht, statt in sein eigenes Licht zu springen. Wichtig: Steht bei dir noch ein alter Wert (2,5 s), unter Einstellungen → Einrichtung auf 10 stellen und danach bei den Geräten „Alle eigenen einrichten …“ drücken. Bei Geräten, die nie eingerichtet wurden, kommt sonst WLEDs eigenes Gelb.
+- **Ausfall-Grundlicht „Dunkel“:** Wer nach dem Timeout lieber gar kein Licht will, wählt unter Einstellungen → Einrichtung den Effekt „Dunkel“.
+- **Hinweis beim Einrichten:** Ist der Timeout kürzer als 8 s, sagt „Einrichten“, dass beim Neustart das Grundlicht anspringt.
+
 ## 12. Dezember 2026 – Test ohne Musik in der Vorschau · v0.30.0
 
 ### Effekte

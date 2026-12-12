@@ -247,6 +247,19 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .news-dialog { width: min(720px, 94vw); }
 /* Handy verbinden: QR-Code auf weißem Grund (Kameras lesen hell auf dunkel schlecht) */
 .handy-dialog { width: min(520px, 94vw); }
+.wled-dialog { width: min(760px, 96vw); }
+.wled-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s3); margin: var(--s3) 0; }
+.wled-group { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--s2) var(--s3) var(--s3); margin: 0; display: grid; gap: var(--s2); align-content: start; }
+.wled-group legend { padding: 0 var(--s1); font-weight: 600; font-size: 13px; }
+.wled-field { display: grid; gap: 3px; font-size: 13px; }
+.wled-field.check { grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s2); }
+.wled-field.check .hint { grid-column: 2; }
+.wled-field.changed > span:first-of-type, .wled-field.changed > input + span { color: var(--warn); }
+.wled-field.changed input, .wled-field.changed select { border-color: var(--warn); }
+.wled-raw { margin: var(--s2) 0; }
+.wled-raw.changed summary { color: var(--warn); }
+.wled-raw textarea { width: 100%; font-size: 12px; }
+.wled-actions { flex-wrap: wrap; gap: var(--s2); }
 .handy-qr { background: #fff; padding: 10px; border-radius: var(--radius-sm); width: min(240px, 70vw); margin: var(--s2) auto; }
 .handy-qr svg { display: block; width: 100%; height: auto; }
 .handy-url { text-align: center; font-size: 16px; margin: var(--s2) 0; }

@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from . import discovery, geometry, netcheck, segments, wled, wled_setup
+from . import discovery, geometry, netcheck, segments, wled, wled_config, wled_setup
 from .access import Access
 from .actions import ActionError, ActionRegistry
 from .audio.engine import AudioEngine, AudioError
@@ -497,6 +497,47 @@ class Core:
             return wled_setup.apply(dev, self.settings, list(keys), reboot)
         except wled.WledError as e:
             raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
+
+    # ---------- WLED-Konfiguration (volle Konfig, nur auf Knopfdruck) ----------
+
+    def _wled_call(self, dev_id: str, fn, *args):
+        dev = self._controller(dev_id)
+        try:
+            return fn(dev, *args)
+        except wled.WledError as e:
+            raise ConfigError(f"{dev_id} nicht erreichbar: {e}") from e
+        except ValueError as e:
+            raise ConfigError(str(e)) from e
+
+    def wled_config(self, dev_id: str) -> dict[str, Any]:
+        return self._wled_call(dev_id, wled_config.read)
+
+    def wled_config_write(self, dev_id: str, patch: Any, reboot: bool | None) -> dict[str, Any]:
+        return self._wled_call(dev_id, wled_config.write, patch, reboot)
+
+    def wled_backup(self, dev_id: str) -> dict[str, Any]:
+        return self._wled_call(dev_id, wled_config.backup)
+
+    def wled_restore(self, dev_id: str, data: Any, reboot: bool) -> dict[str, Any]:
+        return self._wled_call(dev_id, wled_config.restore, data, reboot)
+
+    def wled_copy(self, src_id: str, targets: list[str], parts: list[str]) -> dict[str, Any]:
+        """Ausgewählte Teile der Konfiguration von einem Gerät auf andere übertragen."""
+        src = self.wled_config(src_id)
+        try:
+            patch = wled_config.copy_patch(src["cfg"], parts)
+        except ValueError as e:
+            raise ConfigError(str(e)) from e
+        done, errors = [], []
+        for t in targets:
+            if self._controller(t).id == self._controller(src_id).id:
+                continue
+            try:
+                self.wled_config_write(t, patch, None)
+                done.append(t)
+            except ConfigError as e:
+                errors.append(str(e))
+        return {"done": done, "errors": errors}
 
     def reboot_device(self, dev_id: str) -> None:
         dev = self._controller(dev_id)

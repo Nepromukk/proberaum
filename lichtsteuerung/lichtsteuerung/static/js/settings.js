@@ -81,10 +81,10 @@ function render() {
     </label>
 
     <h3 class="full">Einrichtung der Geräte (Ausfall-Grundlicht)</h3>
-    <label>Realtime-Timeout (s)<input type="number" name="rt_timeout" min="0.5" max="60" step="0.5" value="${s.setup.realtime_timeout_s}"><span class="hint">Ohne Daten vom Programm zeigt WLED danach das Grundlicht</span></label>
+    <label>Realtime-Timeout (s)<input type="number" name="rt_timeout" min="0.5" max="60" step="0.5" value="${s.setup.realtime_timeout_s}"><span class="hint">So lange hält WLED ohne Daten das letzte Bild (Neustart, Update), erst danach kommt das Grundlicht. Empfohlen 10 s</span></label>
     <label>Farbe<input type="color" name="fb_color" value="${esc(s.setup.fallback_color)}"></label>
     <label>Helligkeit (%)<input type="number" name="fb_bri" min="1" max="100" value="${Math.round(s.setup.fallback_brightness * 100)}"><span class="hint">Niedrig halten: dabei begrenzt nur WLED selbst</span></label>
-    <label>Effekt<select name="fb_fx"><option value="solid" ${s.setup.fallback_effect === "solid" ? "selected" : ""}>Einfarbig</option><option value="breathe" ${s.setup.fallback_effect === "breathe" ? "selected" : ""}>Atmen</option></select></label>
+    <label>Effekt<select name="fb_fx"><option value="solid" ${s.setup.fallback_effect === "solid" ? "selected" : ""}>Einfarbig</option><option value="breathe" ${s.setup.fallback_effect === "breathe" ? "selected" : ""}>Atmen</option><option value="off" ${s.setup.fallback_effect === "off" ? "selected" : ""}>Dunkel (kein Grundlicht)</option></select></label>
     <label>Preset-Platz<input type="number" name="fb_preset" min="1" max="250" value="${s.setup.fallback_preset}"></label>
 
     <h3 class="full">Daten</h3>

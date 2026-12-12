@@ -2,7 +2,7 @@
 titel: Raum und Geräte
 reihenfolge: 80
 tabs: raum, geraete
-suche: Raum, Geräte, WLED, Suchen, Einrichten, Segmente, Montage, Wand, Decke, Draufsicht, 3D, Position, Gruppen, Blinken, Strom, Netzteil, Helligkeitsgrenze, Farbabgleich, Latenz, WLAN
+suche: Raum, Geräte, WLED, Suchen, Einrichten, WLED-Konfiguration, Sichern, Wiederherstellen, Übertragen, Rohdaten, Segmente, Montage, Wand, Decke, Draufsicht, 3D, Position, Gruppen, Blinken, Strom, Netzteil, Helligkeitsgrenze, Farbabgleich, Latenz, WLAN
 ---
 
 # Kurz
@@ -18,9 +18,9 @@ Der Tab Geräte zeigt, ob alle WLED-Geräte laufen; im Tab Raum legst du fest, w
 5. Neben „Ziel“ unter **Gruppen …** Gruppen anlegen und Geräte zuordnen, z. B. „Decke“ oder „Fackeln“.
 
 ## Gut zu wissen
-- FREMDE GERÄTE: Geliehene WLED-Geräte werden nie von selbst umgestellt, nur auf Knopfdruck.
+- FREMDE GERÄTE: Geliehene WLED-Geräte werden nie von selbst umgestellt, nur auf Knopfdruck. Die **WLED-Konfiguration** (Regler-Symbol) zeigt und ändert jede WLED-Einstellung.
 - STROM: Grenze pro Gerät (Standard 4 A) und pro Netzteil (80 % der Nennleistung). Die Helligkeit wird dann gleichmäßig gesenkt.
-- AUSFALL: Fällt der Rechner aus, zeigt WLED das Ausfall-Grundlicht (Preset 250), standardmäßig 15 %.
+- AUSFALL: Ohne Daten hält WLED 10 s das letzte Bild (Neustart, Update), danach das Ausfall-Grundlicht (Preset 250, 15 % oder „Dunkel“).
 - VERZÖGERUNG: Warnung bei WLAN-Signal unter 50 % und beim D1 Mini bei einem Datenpin außer GPIO2 (D4) oder GPIO3 (RX).
 
 # Ausführlich
@@ -29,7 +29,12 @@ Der Tab Geräte zeigt, ob alle WLED-Geräte laufen; im Tab Raum legst du fest, w
 Eine Zeile pro Gerät, Segmente eingerückt, mit Status, Adresse, WLED-Version, WLAN, LEDs, Strom und Live-Bild. Oben steht die Übersicht, etwa „3/3 online“, und der Haken „nur Geräte mit Hinweis“. Pro Zeile gibt es Blinken, Segmente, Einrichten, Bearbeiten und Entfernen, oben Suchen, Farbabgleich und Netzteile.
 
 ## Geräte einrichten
-**Einrichten** liest die Konfiguration vom Gerät und zeigt jeden Punkt mit „aktuell → Ziel“: Realtime-Empfang, maximale Helligkeit, Gamma in WLED aus, Timeout, WLAN-Schlafmodus aus und das Ausfall-Grundlicht. Geschrieben wird nur, was du anhakst, danach prüft das Programm nach. **Alle eigenen einrichten …** macht das für alle eigenen Geräte. LED-Anzahl, Farbreihenfolge und feste IP bleiben Handarbeit in WLED bzw. am Router.
+**Einrichten** liest die Konfiguration vom Gerät und zeigt jeden Punkt mit „aktuell → Ziel“: Realtime-Empfang, maximale Helligkeit, Gamma in WLED aus, Timeout, WLAN-Schlafmodus aus und das Ausfall-Grundlicht. Geschrieben wird nur, was du anhakst, danach prüft das Programm nach. **Alle eigenen einrichten …** macht das für alle eigenen Geräte. Feste IP bleibt Handarbeit am Router.
+
+## WLED-Konfiguration
+Das Regler-Symbol in der Gerätezeile öffnet die ganze WLED-Konfiguration des Geräts, direkt vom Gerät gelesen. Oben stehen die wichtigen Einstellungen als erklärte Felder: Name, LED-Zahl, Daten-Pin, Farbreihenfolge, Strombegrenzung, was beim Einschalten passiert, Realtime-Timeout, Gamma, Übergang, WLAN-Schlafmodus. Unter **Alle Einstellungen (Rohdaten)** steht alles andere als WLED-JSON und lässt sich ebenfalls ändern. Geänderte Felder werden bernsteinfarben, erst **Schreiben** schickt sie ans Gerät. Betrifft eine Änderung LEDs, WLAN oder den mDNS-Namen, startet das Gerät danach von selbst neu.
+
+**Sichern** speichert Konfiguration und Presets als Datei. **Wiederherstellen …** schreibt die Konfiguration aus so einer Datei zurück. WLAN und Netzwerk bleiben dabei immer unverändert, damit sich das Gerät nicht aussperrt. **Auf andere übertragen …** kopiert gewählte Teile (Realtime, Beim Einschalten, Licht, Strombegrenzung, WLAN-Schlafmodus) auf andere Geräte. Pins, LED-Zahl und Name bleiben dabei gerätespezifisch. **In WLED öffnen** führt zur WLED-Oberfläche des Geräts.
 
 ## Eigene und fremde Geräte
 Hostnamen nach Namensschema (z. B. `adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde Geräte übernehmen Name, Pixelanzahl und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen legst du unter Einstellungen → Gerätetypen an.
