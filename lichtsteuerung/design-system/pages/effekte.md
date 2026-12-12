@@ -70,3 +70,12 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 
 - `.layer-strip` (10 px hoch) pro Stapel-Zeile: Hintergrund = statischer Farbstreifen, darüber `canvas.layer-live` (48 × 1 px, gestreckt). Sobald Live-Daten kommen, Klasse `live` (schwarzer Grund, feine Linie).
 - Daten: WebSocket `lframes` (pro Ebene 48 RGB-Pixel, Gamma 2,2), nur solange ein Entwurf im Effekt-Editor läuft. Die Engine rechnet sie mit eigenem Zufalls-Zustand, damit Feuer/Blitze der Geräte nicht gestört werden.
+
+## Einfacher Modus (v0.18.0)
+
+- Seg `#fxMode` „Einfach | Profi“ als erstes Element der Leiste, Wahl in `localStorage` `fx.mode`.
+- Einfach: Klasse `.fx-simple-on` am Tab blendet `.fx-edit`, `.fx-quick` und den Preset-Hinweis aus und zeigt die Karte `#fxSimple`.
+- Vier große Regler im 2er-Raster (unter 700 px einspaltig), je mit Icon, Wert in Mono und Hinweiszeile darunter. Fingergröße wie Master.
+- Die Regler rechnen immer von der Vorlage aus (kein Aufschaukeln): Farbton-Drehung in HSV, Tempo und Helligkeit als Faktor, Musik skaliert die Stärke der Audio-Modulationen.
+- Knöpfe: Variieren (`dices`), Zurück zur Vorlage, Als neuen Effekt speichern (Primär). Speichern legt immer eine Kopie an.
+

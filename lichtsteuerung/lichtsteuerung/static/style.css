@@ -1121,3 +1121,15 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
   .midi-pic:has(.midi-pads):has(.midi-faders) { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .midi-pic > .midi-open, .midi-pic > p { grid-column: 1 / -1; }
 }
+
+/* Einfacher Modus (Effektseite) */
+.fx-mode { flex: none; margin-right: var(--s2); }
+.fx-simple-on .fx-edit, .fx-simple-on .fx-quick, .fx-simple-on #fxPresetHint { display: none; }
+.fx-simple { display: grid; gap: var(--s3); }
+.fx-simple-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4, 24px); }
+.simple-knob { display: grid; gap: 6px; padding: var(--s3); border: 1px solid var(--line, #262a31); border-radius: 4px; background: var(--bg2, #0f1114); }
+.simple-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.simple-title output { margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--accent); }
+.simple-knob input[type=range] { width: 100%; height: 32px; }
+.fx-simple-actions .btn { min-height: 44px; }
+@media (max-width: 700px) { .fx-simple-grid { grid-template-columns: 1fr; } }
