@@ -133,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="Eintrag direkt in die Konfiguration von Claude Desktop schreiben (sonst nur anzeigen)")
 
     args = p.parse_args(argv)
+    from .gitpath import ensure_git_on_path
+    ensure_git_on_path()   # Windows-Installer: mitgeliefertes Git nutzen, wenn keins installiert ist
     if args.cmd == "mcp":
         # stdout gehört dem Protokoll: Meldungen nur nach stderr
         logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING, stream=sys.stderr,
