@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Raum-Seite: Raum so groß wie möglich · v0.9.0
+
+### Raum
+- **Mehr Platz für den Raum:** Die Raumansicht nimmt jetzt die ganze Höhe des Bildschirms ein. Ansicht, Wand und „Positionen speichern“ stehen in einer Leiste direkt darüber, „Positionen geändert“ zeigt ungespeicherte Verschiebungen.
+- **Werkzeuge ausblendbar:** Der Knopf rechts in der Leiste blendet Position und „Effekt zuweisen“ aus, dann bekommt der Raum die volle Breite. Die Wahl merkt sich der Browser, ein angetipptes Gerät blendet die Werkzeuge wieder ein.
+
 ## 12. Dezember 2026 – Farbauswahl wie in WLED und LedFx · v0.8.0
 
 ### Bedienung

@@ -127,12 +127,14 @@ let selected = null;
 function initRoom() {
   room = new RoomView($("#roomCanvas"), {
     mode: "top", source: "live", editable: true,
-    onSelect: (id) => { selected = id; renderInspector(); },
+    onSelect: (id) => { selected = id; renderInspector(); if (id) setPanel(true); },
     onChange: () => { renderInspector(); updatePendingButtons(); },
   });
   $$("[data-roomview]").forEach((b) => b.addEventListener("click", () => setRoomView(b.dataset.roomview)));
   $("#wallPick").addEventListener("change", (e) => room.setWall(e.target.value));
   setRoomView("top");
+  setPanel(localStorage.getItem("room.panel") !== "closed", false);
+  $("#rmPanelToggle").addEventListener("click", () => setPanel($("#roomLayout").classList.contains("rm-collapsed")));
   on("tab", (name) => { if (name === "raum") room.resize(); });
   on("state", () => {
     $("#assignTarget").innerHTML = targetOptions($("#assignTarget").value || "*");
@@ -208,8 +210,20 @@ function renderAssignments(l) {
   if ($("#assignList").innerHTML !== html) $("#assignList").innerHTML = html;
 }
 
+// Werkzeug-Leiste rechts ein-/ausblenden: ohne sie bekommt der Raum die ganze Breite
+function setPanel(open, remember = true) {
+  const lay = $("#roomLayout");
+  if (lay.classList.contains("rm-collapsed") === !open) return;
+  lay.classList.toggle("rm-collapsed", !open);
+  $("#rmPanelToggle").setAttribute("aria-expanded", String(open));
+  $("#rmPanelToggle").classList.toggle("active", open);
+  if (remember) { try { localStorage.setItem("room.panel", open ? "open" : "closed"); } catch { /* egal */ } }
+  requestAnimationFrame(() => room && room.resize());
+}
+
 function updatePendingButtons() {
   const n = Object.keys(room.pendingChanges()).length;
+  $("#geoDirty").hidden = !n;
   $("#geoSave").disabled = !n;
   $("#geoDiscard").disabled = !n;
   $("#geoSave").textContent = n ? `Positionen speichern (${n})` : "Positionen speichern";

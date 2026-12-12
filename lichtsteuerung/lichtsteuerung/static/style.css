@@ -1023,3 +1023,24 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
 .pal-stop:active { cursor: grabbing; }
 .pal-presets { width: auto; min-height: 32px; padding: 2px 6px; }
 @media (max-width: 640px) { .cp-pop { width: min(320px, calc(100vw - 16px)); } }
+
+/* ---------- Raum (Konzept Schritt 4): Raum so groß wie möglich, Werkzeuge als Leisten am Rand ---------- */
+.rm-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s3); }
+.rm-layout.rm-collapsed { grid-template-columns: minmax(0, 1fr); }
+.rm-layout.rm-collapsed .rm-side { display: none; }
+.rm-stage { padding: var(--s2) var(--s3) var(--s2); margin: 0; }
+.rm-toolbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s2); }
+.rm-toolbar h2 { margin: 0 var(--s2) 0 0; }
+.rm-toolbar select { width: auto; }
+.rm-spacer { flex: 1; }
+.rm-toolbar .btn.icon.active { border-color: var(--accent); color: var(--accent); }
+.rm-stage .room-canvas { height: max(420px, calc(100vh - var(--topbar-h, 96px) - 140px)); }
+.rm-hint { margin: var(--s1) 0 0; }
+.rm-side { position: sticky; top: calc(var(--topbar-h, 96px) + var(--s2)); max-height: calc(100vh - var(--topbar-h, 96px) - var(--s3)); overflow: auto; gap: var(--s3); }
+.rm-side > .card { margin: 0; }
+@media (max-width: 1000px) {
+  .rm-layout { grid-template-columns: minmax(0, 1fr); }
+  .rm-stage .room-canvas { height: max(300px, 58vh); }
+  .rm-side { position: static; max-height: none; }
+  .rm-toolbar h2 { display: none; }
+}
