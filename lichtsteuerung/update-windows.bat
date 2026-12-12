@@ -109,7 +109,9 @@ exit /b 0
 :find_git
 where git >nul 2>nul
 if not errorlevel 1 exit /b 0
-set "GITDIR=%ProgramFiles%\Git\cmd"
+rem Mitgeliefertes Git (Setup-Assistent) liegt neben dem Repo
+set "GITDIR=%HERE%..\..\git\cmd"
+if not exist "%GITDIR%\git.exe" set "GITDIR=%ProgramFiles%\Git\cmd"
 if not exist "%GITDIR%\git.exe" set "GITDIR=%LOCALAPPDATA%\Programs\Git\cmd"
 if not exist "%GITDIR%\git.exe" exit /b 1
 set "PATH=%GITDIR%;%PATH%"

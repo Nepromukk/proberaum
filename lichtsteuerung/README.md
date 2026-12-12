@@ -49,7 +49,23 @@ Noch nicht drin (laut Plan später): KI per API und einfacher Editor (8).
 
 Voraussetzung: **Python 3.11 oder neuer**, Git für die Versionierung der Daten.
 
-### Windows mit Skript (empfohlen)
+### Windows mit Setup-Datei (am einfachsten)
+
+Für alle, die nichts mit Git oder der Kommandozeile zu tun haben wollen:
+
+1. [Lichtsteuerung-Setup.exe herunterladen](https://github.com/Nepromukk/proberaum/releases/latest/download/Lichtsteuerung-Setup.exe) (immer die neueste Version)
+2. Doppelt anklicken. Windows warnt bei neuen Programmen („Der Computer wurde durch Windows geschützt“): „Weitere Informationen“ → „Trotzdem ausführen“
+3. Ordner wählen (Standard: `Dokumente\Lichtsteuerung`), Haken für Desktop-Symbol und Autostart setzen, „Installieren“
+4. Warten: Beim ersten Mal lädt das Setup Python mit aubio (Miniforge) und das Programm und richtet alles ein, 5 bis 15 Minuten. Keine Adminrechte nötig
+5. Fertig: Lichtsteuerung über das Desktop-Symbol starten, der Editor öffnet sich unter http://localhost:8080/editor
+
+Git bringt das Setup selbst mit (in `<Ordner>\git`, nur genutzt, wenn keins installiert ist), damit Update-Knopf und Daten-Abgleich über GitHub genauso funktionieren. Updates danach über den **Update-Knopf** im Editor; das Setup muss man nicht erneut laden. Im Startmenü liegen außerdem „Editor im Browser öffnen“, „Aktualisieren“ und „Programmordner“.
+
+Deinstallieren über Windows-Einstellungen → Apps → „Lichtsteuerung“: entfernt Autostart, Verknüpfungen und das mitgelieferte Git. Programm und **Daten bleiben** im Ordner `<Ordner>\proberaum` (von Hand löschen, wenn sie weg sollen), Miniforge bleibt ebenfalls.
+
+Klappt etwas nicht, steht das Protokoll in `<Ordner>\setup\install.log`. Das Setup kann gefahrlos noch einmal gestartet werden. Die Setup-Datei baut GitHub bei jeder neuen Version selbst (`installer/lichtsteuerung.iss`, Workflow `.github/workflows/lichtsteuerung-installer.yml`) und probiert sie dabei auf einem frischen Windows aus.
+
+### Windows mit Skript
 
 **Installieren:** `install-windows.bat` per Doppelklick. Es holt, was fehlt: Git (per winget), Miniforge, das Repo, die Umgebung `licht` mit aubio und die Pakete. Mehrfach ausführen schadet nicht, es wird nur nachgeholt, was fehlt.
 

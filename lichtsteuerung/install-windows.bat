@@ -8,8 +8,29 @@ rem
 rem Liegt die Datei im Repo (proberaum\lichtsteuerung), wird dieses Repo genutzt.
 rem Einzeln heruntergeladen landet das Repo in %USERPROFILE%\Documents\Lichtsteuerung,
 rem anderes Ziel als Argument: install-windows.bat D:\Licht
+rem
+rem Fuer den Setup-Assistenten (Lichtsteuerung-Setup.exe):
+rem   /auto       keine Rueckfragen, kein "Taste druecken" am Ende, Fehler als Rueckgabewert 1
+rem   /autostart  Start mit Windows einrichten (und gleich starten)
+rem Ein mitgeliefertes Git in <Ziel>\git\cmd wird genutzt, wenn keins installiert ist.
 setlocal
+set "HERE=%~dp0"
+set "AUTO="
+set "AUTOSTART="
+set "BASE=%USERPROFILE%\Documents\Lichtsteuerung"
+:args
+if "%~1"=="" goto args_done
+if /i "%~1"=="/auto" set "AUTO=1"& goto args_next
+if /i "%~1"=="/autostart" set "AUTOSTART=1"& goto args_next
+set "BASE=%~1"
+:args_next
+shift
+goto args
+:args_done
 set "REPO_URL=https://github.com/Nepromukk/proberaum.git"
+set "REPO_BRANCH=main"
+rem Nur fuer Tests (GitHub baut den Installer aus einem PR): anderen Zweig laden
+if defined LICHT_BRANCH set "REPO_BRANCH=%LICHT_BRANCH%"
 set "MF_URL=https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Windows-x86_64.exe"
 set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
 echo.
@@ -44,16 +65,13 @@ if not defined MF goto no_miniforge
 echo [2/5] Miniforge: %MF%
 
 rem ---------- 3. Repo ----------
-set "APP=%~dp0"
+set "APP=%HERE%"
 if exist "%APP%lichtsteuerung\__main__.py" goto repo_ok
-set "BASE=%USERPROFILE%\Documents\Lichtsteuerung"
-if not "%~1"=="" set "BASE=%~1"
 set "APP=%BASE%\proberaum\lichtsteuerung\"
 if exist "%BASE%\proberaum\.git" goto repo_ok
 echo [3/5] Lade das Repo nach %BASE%\proberaum ...
-echo       Beim ersten Mal oeffnet sich ein Browserfenster: bei GitHub anmelden und Zugriff erlauben.
 if not exist "%BASE%" mkdir "%BASE%"
-git clone %REPO_URL% "%BASE%\proberaum"
+git clone -b %REPO_BRANCH% %REPO_URL% "%BASE%\proberaum"
 if errorlevel 1 goto no_clone
 :repo_ok
 cd /d "%APP%"
@@ -89,11 +107,17 @@ if defined RUNNING (
   echo Das Programm laeuft schon. Nach einem Update bitte update-windows.bat nutzen.
   goto done
 )
+if defined AUTOSTART (
+  echo Richte den Start mit Windows ein und starte das Programm ...
+  python -m lichtsteuerung service install
+  goto done
+)
 if exist "%STARTUP%\Lichtsteuerung.vbs" (
   echo Autostart ist eingerichtet, starte das Programm ...
   python -m lichtsteuerung service install
   goto done
 )
+if defined AUTO goto done
 choice /c JN /m "Mit Windows automatisch starten (Autostart)"
 if errorlevel 2 goto ask_start
 python -m lichtsteuerung service install
@@ -110,16 +134,21 @@ echo Updates:     Doppelklick auf update-windows.bat
 echo Programm:    %APP%
 echo Oberflaeche: http://localhost:8080/editor
 echo.
-pause
+if not defined AUTO pause
 exit /b 0
 
 rem ---------- Hilfen ----------
 :find_git
 where git >nul 2>nul
 if not errorlevel 1 exit /b 0
+rem Mitgeliefertes Git (Setup-Assistent): <Ziel>\git\cmd bzw. neben dem Repo
+set "GITDIR=%BASE%\git\cmd"
+if not exist "%GITDIR%\git.exe" set "GITDIR=%HERE%..\..\git\cmd"
+if exist "%GITDIR%\git.exe" goto git_path
 set "GITDIR=%ProgramFiles%\Git\cmd"
 if not exist "%GITDIR%\git.exe" set "GITDIR=%LOCALAPPDATA%\Programs\Git\cmd"
 if not exist "%GITDIR%\git.exe" exit /b 1
+:git_path
 set "PATH=%GITDIR%;%PATH%"
 exit /b 0
 
@@ -184,5 +213,5 @@ goto fail
 :fail
 echo Das Skript kann gefahrlos erneut gestartet werden.
 echo.
-pause
+if not defined AUTO pause
 exit /b 1

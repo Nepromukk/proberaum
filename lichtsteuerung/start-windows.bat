@@ -18,5 +18,7 @@ if errorlevel 1 (
   exit /b 1
 )
 cd /d "%~dp0"
+rem Mitgeliefertes Git (Setup-Assistent) liegt neben dem Repo, falls keins installiert ist
+where git >nul 2>nul || if exist "%~dp0..\..\git\cmd\git.exe" set "PATH=%~dp0..\..\git\cmd;%PATH%"
 python -m lichtsteuerung %*
 pause

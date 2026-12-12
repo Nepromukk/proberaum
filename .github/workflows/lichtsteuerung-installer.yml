@@ -1,0 +1,138 @@
+# Baut den Windows-Installer (Lichtsteuerung-Setup.exe) und probiert ihn auf einem echten Windows aus.
+# - Pull Request: bauen, still installieren, prüfen; die Setup-Datei hängt als Artefakt am Lauf.
+# - Neue Version auf main (__version__ geändert): zusätzlich GitHub-Release „vX.Y.Z“ mit der Setup-Datei.
+#   Fester Link auf die neueste: https://github.com/Nepromukk/proberaum/releases/latest/download/Lichtsteuerung-Setup.exe
+name: Windows-Installer
+
+on:
+  pull_request:
+    paths:
+      - "lichtsteuerung/installer/**"
+      - "lichtsteuerung/install-windows.bat"
+      - "lichtsteuerung/start-windows.bat"
+      - "lichtsteuerung/lichtsteuerung/gitpath.py"
+      - ".github/workflows/lichtsteuerung-installer.yml"
+  push:
+    branches: [main]
+    paths:
+      - "lichtsteuerung/lichtsteuerung/__init__.py"
+      - "lichtsteuerung/installer/**"
+      - "lichtsteuerung/install-windows.bat"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        id: v
+        shell: pwsh
+        run: |
+          $m = Select-String -Path lichtsteuerung/lichtsteuerung/__init__.py -Pattern '__version__ = "(.+)"'
+          $v = $m.Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: MinGit holen (neueste 64-Bit-Version)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rel = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } https://api.github.com/repos/git-for-windows/git/releases/latest
+          $asset = $rel.assets | Where-Object { $_.name -match '^MinGit-[\d.]+-64-bit\.zip$' } | Select-Object -First 1
+          if (-not $asset) { throw "MinGit nicht gefunden" }
+          Write-Host "MinGit: $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile mingit.zip
+          Expand-Archive mingit.zip -DestinationPath lichtsteuerung/installer/build/mingit
+
+      - name: Inno Setup bereitstellen
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe fehlt" }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+
+      - name: Setup bauen
+        shell: pwsh
+        run: |
+          & $env:ISCC "/DAppVersion=${{ steps.v.outputs.version }}" lichtsteuerung/installer/lichtsteuerung.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC fehlgeschlagen" }
+          Get-Item lichtsteuerung/installer/build/Lichtsteuerung-Setup.exe | Format-List Name, Length
+
+      - name: Still installieren (wie ein neuer Rechner)
+        shell: pwsh
+        env:
+          # Im PR den Stand dieses Zweigs laden, sonst main
+          LICHT_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          $p = Start-Process lichtsteuerung/installer/build/Lichtsteuerung-Setup.exe -PassThru -Wait `
+            -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=C:\LichtTest', '/TASKS=desktopicon', '/LOG=C:\setup.log'
+          Write-Host "Setup beendet mit $($p.ExitCode)"
+          Write-Host "----- install.log -----"
+          Get-Content C:\LichtTest\setup\install.log -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { Get-Content C:\setup.log; throw "Setup fehlgeschlagen" }
+
+      - name: Ergebnis prüfen
+        shell: pwsh
+        run: |
+          $app = "C:\LichtTest\proberaum\lichtsteuerung"
+          $py = "$env:USERPROFILE\miniforge3\envs\licht\python.exe"
+          foreach ($f in "$app\lichtsteuerung\__main__.py", "C:\LichtTest\git\cmd\git.exe", $py, "$env:USERPROFILE\Desktop\Lichtsteuerung.lnk") {
+            if (-not (Test-Path $f)) { throw "fehlt: $f" }
+          }
+          & $py -c "import flask, numpy, aubio; print('Pakete ok')"
+          if ($LASTEXITCODE -ne 0) { throw "Pakete fehlen" }
+          # Ohne installiertes Git: das Programm muss das mitgelieferte finden
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Git\\' -and $_ -notmatch '\\mingw' }) -join ';'
+          if (Get-Command git -ErrorAction SilentlyContinue) { Write-Host "Hinweis: git noch im PATH: $((Get-Command git).Source)" }
+          $data = "C:\LichtTest\testdaten"
+          $srv = Start-Process $py -ArgumentList '-m', 'lichtsteuerung', 'serve', '--data', $data, '--port', '8099' -WorkingDirectory $app -PassThru -NoNewWindow
+          $ok = $false
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            try { $r = Invoke-RestMethod http://127.0.0.1:8099/api/live -TimeoutSec 2; $ok = $true; break } catch {}
+          }
+          Stop-Process $srv.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "Programm startet nicht" }
+          Write-Host "Programm läuft"
+          if (-not (Test-Path "$data\.git")) { throw "Daten ohne Git: mitgeliefertes Git nicht gefunden" }
+          Write-Host "Daten-Versionierung mit mitgeliefertem Git: ok"
+
+      - name: Deinstallieren
+        shell: pwsh
+        run: |
+          $u = Get-ChildItem C:\LichtTest\unins*.exe | Select-Object -First 1
+          $p = Start-Process $u.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -PassThru -Wait
+          Start-Sleep 3
+          if (Test-Path C:\LichtTest\git) { throw "git-Ordner noch da" }
+          if (-not (Test-Path C:\LichtTest\proberaum\lichtsteuerung\daten)) { throw "Daten wurden gelöscht" }
+          Write-Host "Deinstalliert, Daten bleiben"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lichtsteuerung-Setup-${{ steps.v.outputs.version }}
+          path: lichtsteuerung/installer/build/Lichtsteuerung-Setup.exe
+
+      - name: Release anlegen (neue Version auf main)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ steps.v.outputs.version }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag gibt es schon"; exit 0 }
+          gh release create $tag lichtsteuerung/installer/build/Lichtsteuerung-Setup.exe --target $env:GITHUB_SHA `
+            --title "Lichtsteuerung $tag" --latest `
+            --notes "Windows-Installer: Lichtsteuerung-Setup.exe herunterladen und doppelt anklicken. Was neu ist, steht im Programm unter Neuigkeiten (Megafon oben rechts)."

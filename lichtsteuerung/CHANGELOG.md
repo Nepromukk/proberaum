@@ -10,6 +10,14 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Setup-Datei für Windows · v0.22.0
+
+### Installation
+- **Eine Datei zum Installieren:** `Lichtsteuerung-Setup.exe` herunterladen, Ordner wählen, Haken für Desktop-Symbol und Autostart, fertig. Python, aubio, Git und das Programm richten sich von selbst ein, ohne Adminrechte und ohne Kommandozeile. Link in der Anleitung (README, „Windows mit Setup-Datei“).
+- **Git kommt mit:** Wer kein Git hat, bekommt ein kleines unsichtbares. Update-Knopf und Daten-Abgleich funktionieren damit wie gewohnt.
+- **Deinstallieren** über die Windows-Einstellungen. Deine Daten bleiben dabei erhalten.
+- Das bisherige `install-windows.bat` funktioniert weiter wie vorher.
+
 ## 12. Dezember 2026 – MIDI: Pegel senden, Anschlagstärke, LED-Farben · v0.21.0
 
 ### MIDI
