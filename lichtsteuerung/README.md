@@ -19,6 +19,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 - [Auf Handy und Tablet](#auf-handy-und-tablet)
 - [Start mit dem Rechner](#start-mit-dem-rechner)
 - [Datenordner und Git](#datenordner-und-git)
+- [KI über Claude Desktop](#ki-über-claude-desktop)
 - [Ohne Hardware testen](#ohne-hardware-testen)
 - [Versionen](#versionen)
 - [Projektstruktur und Tests](#projektstruktur-und-tests)
@@ -39,7 +40,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Segmente** | LEDs an einem WLED-Gerät in Teile aufteilen (z. B. ein Streifen über zwei Wände), jedes Teil wie ein eigenes Gerät: eigene Lage, Gruppen, Effekte. Bereiche auch aus WLED übernehmbar |
 | **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, jeder Effekt der Bibliothek direkt antippbar, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **Playlists** | Effekte nacheinander abspielen, nach Genre sortiert. Pro Eintrag Regeln für Breakdown, Build-up und Drop: auf einen anderen Effekt wechseln oder eine Ebene draufsetzen. Abschnitte aus der Audio-Erkennung oder nach Takten laut Song-Aufbau. Weiter per Knopf, nach Takten, am Song-Ende oder beim nächsten Drop/Breakdown/Build-up |
-| **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau |
+| **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau. Oder direkt: Claude Desktop legt Effekte und Playlists selbst im Programm an ([KI über Claude Desktop](#ki-über-claude-desktop)) |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
 
 Noch nicht drin (laut Plan später): KI per API und einfacher Editor (8).
@@ -439,6 +440,25 @@ Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, bei
 
 Die Auswahl der Anschlüsse gilt nur für diesen Rechner (`local-settings.json`). Zuordnungen und Noten stehen in `daten/midi.json` und wandern über GitHub mit. Nötig sind die Pakete `mido` und `python-rtmidi` (stehen in `requirements.txt`, `update-windows.bat` installiert sie).
 
+## KI über Claude Desktop
+
+Claude Desktop (die App von Anthropic, läuft mit dem normalen Pro-Abo, ohne API-Schlüssel und ohne Zusatzkosten) kann direkt mit der Lichtsteuerung reden. Du schreibst dort z. B. „Bau mir eine Neurofunk-Playlist für den Song von gestern“, und Claude liest eure Effekte, schlägt das Format nach und legt die Playlist samt neuer Effekte im Programm an. Kein Kopieren und Einfügen mehr. „Prompt kopieren“ für andere KIs bleibt wie bisher.
+
+**Einrichten (einmal pro Rechner):**
+
+1. Claude Desktop installieren und anmelden (claude.ai/download).
+2. Im Ordner `lichtsteuerung` doppelt auf `claude-desktop-einrichten.bat` klicken. Es trägt die Lichtsteuerung in die Einstellungen von Claude Desktop ein (andere Einträge bleiben, die alte Datei wird als `.bak` gesichert). Läuft die Lichtsteuerung nicht auf Port 8080: `claude-desktop-einrichten.bat --port 8081`.
+3. Claude Desktop ganz beenden (auch das Symbol unten rechts im Infobereich) und neu starten.
+4. Lichtsteuerung starten. In Claude Desktop erscheint unter dem Werkzeug-Symbol im Eingabefeld „lichtsteuerung“. Beim ersten Benutzen fragt Claude, ob es die Werkzeuge verwenden darf.
+
+Klappt das Eintragen nicht (z. B. Claude Desktop aus dem Microsoft Store), zeigt das Skript den Eintrag an. Dann in Claude Desktop unter Einstellungen → Entwickler → „Konfiguration bearbeiten“ einfügen. Anzeigen ohne Schreiben: `python -m lichtsteuerung claude-einrichten`.
+
+**Was Claude darf:** Effekte, Presets, Playlists, Band-Profile und Song-Logs lesen (auch einen Song analysieren), das Effekt- und Playlist-Format nachschlagen, Effekte prüfen, Effekte und Playlists neu anlegen und ändern. Neue Effekte aus Playlists landen im Ordner „KI · <Name>“, Playlists bekommen den Ersteller „KI“.
+
+**Was Claude nicht darf:** löschen, etwas live schalten oder eine Playlist starten, Geräte, Szenen oder Einstellungen ändern. Dafür gibt es schlicht keine Werkzeuge. Live entscheidet weiter nur das Programm, gestartet wird von dir.
+
+**Technik:** Claude Desktop startet `python -m lichtsteuerung mcp --port 8080` selbst (Model Context Protocol über stdin/stdout). Dieser kleine Server ruft die laufende Lichtsteuerung über `http://127.0.0.1:<port>` auf, also nur auf demselben Rechner und ohne PIN. Er braucht keine zusätzlichen Pakete. Läuft die Lichtsteuerung nicht, sagt Claude das, statt Fehler zu werfen.
+
 ## Ohne Hardware testen
 
 ```bash
@@ -461,7 +481,7 @@ Die Version steht oben neben „Lichtsteuerung“ (Maus darüber zeigt Stand und
 ```
 lichtsteuerung/
   lichtsteuerung/
-    __main__.py     Start, Kommandozeile (serve, discover, service, schema-doc)
+    __main__.py     Start, Kommandozeile (serve, discover, service, schema-doc, mcp, claude-einrichten)
     app.py          Web-Backend: REST-API, WebSocket, Oberfläche, PIN-Prüfung
     access.py       PIN für den Editor
     core.py         gemeinsamer Kern: Konfiguration, Prüfung, Aktionen, Szenen, Einrichtung
@@ -472,6 +492,7 @@ lichtsteuerung/
     segments.py     Segmente: Teile eines WLED-Geräts als eigene Geräte
     wled_setup.py   Geräte-Einrichtung
     service.py      Start mit dem Rechner
+    mcp_server.py   KI über Claude Desktop (MCP über stdio, ruft die API auf 127.0.0.1)
     power.py, ddp.py, geometry.py, models.py, datastore.py, library.py, …
     sim.py          WLED-Simulator
     static/         Oberfläche (HTML/JS-Module ohne Build-Schritt): editor.html, live.html,
