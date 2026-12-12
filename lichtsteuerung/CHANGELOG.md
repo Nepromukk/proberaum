@@ -10,6 +10,14 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 12. Dezember 2026 – Design abgesichert · v0.20.1
+
+### Bedienung
+- **Bildschirmleser und Tastatur:** Die Zahlenfelder neben den Reglern im Effekt-Editor, die einzelnen Farben eines Verlaufs und das Prompt-Feld der KI-Playlist haben jetzt Namen. Sonst ändert sich nichts.
+
+### Hinter den Kulissen
+- **Automatische Prüfungen fürs Aussehen:** Tests vergleichen 12 Ansichten mit Vergleichsbildern und merken, wenn sich eine Seite ungewollt verändert. Dazu Prüfungen auf Kontrast, benannte Bedienelemente und sichtbaren Fokus beim Bedienen per Tastatur.
+
 ## 12. Dezember 2026 – Kick, Snare und Einsätze · v0.20.0
 
 ### Audio

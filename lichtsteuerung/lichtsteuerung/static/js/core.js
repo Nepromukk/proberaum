@@ -278,7 +278,7 @@ export function fieldControl(name, spec, value, onChange) {
           ${cols.map((c, i) => `<span class="pal-stop" data-stop="${i}" style="left:${n > 1 ? (i / (n - 1)) * 100 : 50}%;--c:${esc(c)}"></span>`).join("")}
         </div>
         <div class="palette">${cols.map((c, i) =>
-        `<span class="swatch"><input type="color" value="${esc(c)}" data-i="${i}">${n > minN
+        `<span class="swatch"><input type="color" value="${esc(c)}" data-i="${i}" aria-label="Farbe ${i + 1}">${n > minN
           ? `<button type="button" class="x" data-del="${i}" title="Farbe entfernen" aria-label="Farbe entfernen">${icon("x")}</button>` : ""}</span>`).join("")}
         ${n < maxN ? `<button type="button" class="btn small icon" data-add title="Farbe hinzufügen" aria-label="Farbe hinzufügen">${icon("plus")}</button>` : ""}
         <select class="pal-presets" data-preset aria-label="Verlauf-Vorlage" title="Fertigen Verlauf übernehmen"><option value="">Vorlage …</option>
@@ -368,7 +368,7 @@ export function fieldControl(name, spec, value, onChange) {
     const lo = spec.minimum ?? spec.exclusiveMinimum ?? 0;
     const hi = spec.maximum ?? spec.exclusiveMaximum ?? 1;
     wrap.innerHTML = `${title}<span class="range"><input type="range" min="${lo}" max="${hi}" step="${step}" value="${value}">
-      <input type="number" min="${lo}" max="${hi}" step="${step}" value="${value}"></span>`;
+      <input type="number" min="${lo}" max="${hi}" step="${step}" value="${value}" aria-label="${esc(spec.title || name)} als Zahl"></span>`;
     const [r, n] = $$("input", wrap);
     const parse = (v) => (spec.type === "integer" ? parseInt(v, 10) : parseFloat(v));
     r.addEventListener("input", () => { n.value = r.value; onChange(parse(r.value)); });

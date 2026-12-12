@@ -510,4 +510,10 @@ pip install pytest
 python -m pytest -q
 ```
 
+**Design absichern** (`tests/test_ui_design.py`, läuft nur mit Playwright und Chromium, sonst übersprungen):
+1. **Screenshots:** 12 Ansichten (alle Editor-Tabs, Effekte und Audio am Handy, Live-Ansicht) mit frischem Datenordner, verglichen mit `tests/visual/baseline/`. Zappelige Teile (3D-Vorschau, Spektrum, fps, Version) sind abgedeckt, Animationen aus. Weicht mehr als 0,4 % der Pixel ab, schlägt der Test fehl und legt Ist-Bild und Unterschied (rot markiert) in `tests/visual/_out/`.
+2. **Gewollte Änderung:** `LICHT_VISUAL_UPDATE=1 python -m pytest tests/test_ui_design.py` schreibt neue Vergleichsbilder, dann mit committen. Die Bilder hängen an Betriebssystem und Browser-Version (`baseline/meta.json`); passt das nicht, wird nicht verglichen statt falsch zu melden.
+3. **Barrierefreiheit** (auf jedem System mit Playwright): Kontrast aller sichtbaren Texte nach WCAG (4,5:1, große Schrift 3:1) in allen Tabs am PC und Handy, jedes Bedienelement hat einen Namen, kein positiver tabindex, sichtbarer Fokus beim Durchtabben, Dialoge schließen mit Esc.
+4. Installieren auf einem Entwicklungsrechner: `pip install playwright` und `python -m playwright install chromium`.
+
 Oberfläche ändern: vorher `design-system/MASTER.md` lesen (Farbvariablen, Symbole aus `static/icons.svg`, Prüfliste). Für die Live-Ansicht gilt zusätzlich `design-system/pages/live.md`.
