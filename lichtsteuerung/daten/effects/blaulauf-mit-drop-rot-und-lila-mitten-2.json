@@ -1,0 +1,103 @@
+{
+  "name": "Blaulauf mit Drop-Rot und Lila Mitten",
+  "description": "Blaues Lauflicht im Takt der Musik. Beim Drop verschwindet es, und kleine rote Lauflichter blitzen als Strobo. Darüber läuft lila Licht von außen nach innen, das auf die Mitten reagiert.",
+  "tags": [
+    "Drop",
+    "blau",
+    "rot",
+    "lila",
+    "Mitten"
+  ],
+  "speed": 1.55,
+  "layers": [
+    {
+      "generator": "chase",
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 1.91,
+          "release_unit": "bars"
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.0,
+          "release_unit": "beats"
+        }
+      ],
+      "color": "#1050ff",
+      "length": 0.42,
+      "tail": 0.91,
+      "speed": 0.22
+    },
+    {
+      "generator": "formula",
+      "opacity": 0.0,
+      "direction": "center_in",
+      "sync": "1/4",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.71,
+          "attack": 0.0,
+          "release": 0.0,
+          "release_unit": "beats"
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0
+        }
+      ],
+      "colors": [
+        "#ff0000",
+        "#ff0000"
+      ],
+      "color": "x",
+      "bright": "step(0.88, fract(x * 6 - t)) * (fract(beat * 4) < 0.3)",
+      "speed": 2.62,
+      "a": 0.0,
+      "b": 0.64
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.1,
+      "direction": "center_in",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.9,
+          "attack": 0.0,
+          "release": 0.57,
+          "release_unit": "beats"
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.0,
+          "release_unit": "beats"
+        }
+      ],
+      "color": "#7a10ff",
+      "waves": 2.9,
+      "width": 0.4
+    }
+  ],
+  "mods": [
+    {
+      "param": "speed",
+      "source": "bass"
+    }
+  ]
+}

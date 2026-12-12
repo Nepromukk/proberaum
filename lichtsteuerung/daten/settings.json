@@ -91,7 +91,7 @@
     "drop_ratio": 0.6,
     "drop_hold_s": 1.0,
     "drop_hold_unit": "beats",
-    "noise_floor_db": -36.0,
+    "noise_floor_db": -34.0,
     "level_mode": "fixed",
     "bands": [
       {
@@ -103,8 +103,8 @@
         "hi_hz": 70.0
       },
       {
-        "lo_db": -45.0,
-        "hi_db": -15.0,
+        "lo_db": -67.0,
+        "hi_db": -18.0,
         "id": "bass",
         "name": "kick",
         "lo_hz": 80.0,

@@ -9,12 +9,12 @@
       "beat": {
         "on": true,
         "note": 36,
-        "when": "drop"
+        "when": "always"
       },
       "bar": {
         "on": false,
-        "note": 37,
-        "when": "always"
+        "note": 36,
+        "when": "silence"
       },
       "drop": {
         "on": true,
@@ -23,12 +23,12 @@
       },
       "buildup": {
         "on": true,
-        "note": 39,
+        "note": 40,
         "when": "always"
       },
       "breakdown": {
         "on": true,
-        "note": 40,
+        "note": 39,
         "when": "always"
       },
       "flash": {
@@ -73,17 +73,17 @@
       },
       "quiet": {
         "on": false,
-        "note": 1,
+        "note": 50,
         "when": "always"
       },
       "silence": {
-        "on": false,
+        "on": true,
         "note": 50,
         "when": "always"
       },
       "music_on": {
-        "on": true,
-        "note": 50,
+        "on": false,
+        "note": 49,
         "when": "always"
       }
     },
@@ -95,6 +95,11 @@
       "party": 63
     },
     "clock": false,
-    "cc": {}
+    "cc": {
+      "bass": {
+        "on": false,
+        "number": 36
+      }
+    }
   }
 }
