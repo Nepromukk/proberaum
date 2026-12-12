@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fps": 30,
+  "fps": 60,
   "preview_fps": 20,
   "naming": {
     "enabled": true,
@@ -75,8 +75,8 @@
     "tempo_min_confidence": 0.4,
     "kick_sensitivity": 0.5,
     "snare_sensitivity": 0.5,
-    "bpm_min": 90.0,
-    "bpm_max": 180.0,
+    "bpm_min": 100.0,
+    "bpm_max": 220.0,
     "default_bpm": 120.0,
     "level_attack_ms": 8.0,
     "level_release_ms": 200.0,
