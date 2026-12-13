@@ -21,7 +21,7 @@ Blackout schaltet alles aus, aber Flash und Strobo gehen trotzdem durch. So geht
 - GRENZE: Helligkeitsgrenze der Geräte und Strombegrenzung gelten immer, auch bei Flash und Strobo.
 - HÄNGT ES?: Reißt das WLAN beim Halten ab, schaltet das Programm Flash und Strobo nach gut einer Sekunde selbst aus.
 - PIN: Die Live-Ansicht braucht keine PIN, der Editor auf anderen Geräten schon.
-- HANDY: Editor → Handy-Symbol oben zeigt einen QR-Code mit der Adresse. Kommt das Handy nicht durch: dort „Firewall prüfen“.
+- HANDY: Editor → Handy-Symbol oben zeigt einen QR-Code mit der Adresse. Kommt das Handy nicht durch: dort „Firewall prüfen“, dann „Firewall reparieren“.
 - MIDI: Mit Anschlagstärke leuchten leicht angeschlagene Pads, Flash und Strobo schwächer.
 
 # Ausführlich
@@ -30,7 +30,7 @@ Blackout schaltet alles aus, aber Flash und Strobo gehen trotzdem durch. So geht
 Die Live-Ansicht (`/live`, oder oben rechts im Editor auf **Live**) ist für den Abend am Pult gedacht: dunkel, große Knöpfe, die Bedienung unten in Daumenreichweite. Unten wählen fünf **Reiter**, was in der Mitte steht: Szenen (mit den Effekt-Pads der Szene), Effekte, Playlist (nur wenn es Playlists gibt), Pads und Mehr (Fader, Gruppen, Ziel, Handy-Einstellungen). Darüber steht immer die **Not-Leiste** mit Master, Blackout, Einfrieren, Flash und Strobo. Oben zeigt die **Statuszeile** Tempo, den Abschnitt der Audio-Erkennung (Drop, Breakdown …), den laufenden Playlist-Teil und eine Verbindungs-LED (grün = verbunden). Am Handy quer stehen Master und Not-Knöpfe als schmale Spalte rechts, am Tablet quer als breite Spalte.
 
 ## Handy verbinden
-Im Editor oben auf das **Handy-Symbol**: Es zeigt einen QR-Code mit der fertigen Adresse (z. B. `http://192.168.1.103:8080/live`). Das Handy muss im selben WLAN sein, mobile Daten kommen nicht an den Rechner. Darunter steht, welche Geräte in den letzten 15 Minuten verbunden waren. Kommt das Handy nicht durch, prüft **Firewall prüfen** unter Windows, ob das Netz als „Privat“ eingestellt ist und Python dort freigegeben ist, und sagt, welcher Haken fehlt. Ändern musst du es selbst in Windows (Windows-Suche „Eine App durch die Windows-Firewall zulassen“).
+Im Editor oben auf das **Handy-Symbol**: Es zeigt einen QR-Code mit der fertigen Adresse (z. B. `http://192.168.1.103:8080/live`). Das Handy muss im selben WLAN sein, mobile Daten kommen nicht an den Rechner. Darunter steht, welche Geräte in den letzten 15 Minuten verbunden waren. Kommt das Handy nicht durch, prüft **Firewall prüfen** unter Windows, ob das Netz als „Privat“ eingestellt ist und Python dort freigegeben ist, und sagt, welcher Haken fehlt. **Firewall reparieren …** behebt das: Am Rechner fragt Windows einmal nach Adminrechten (mit „Ja“ bestätigen), dann werden Block-Regeln für die App abgeschaltet, passende Regeln neu angelegt und das Netz auf „Privat“ gestellt (abwählbar). Klappt es danach immer noch nicht, liegt es meist an einem Virenschutz mit eigener Firewall oder an einem Gäste-WLAN.
 
 Unter **Mehr → Handy**: **Vibrieren bei Tipp** (Android, iPhone-Browser können es nicht) und der Hinweis, dass der Bildschirm anbleibt, solange die Seite offen ist. Mehrere Finger gleichzeitig gehen, etwa Flash halten und dabei eine Szene antippen.
 
