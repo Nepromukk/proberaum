@@ -10,7 +10,7 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 12. Dezember 2026 – Firewall reparieren per Knopf · v0.34.0
+## 12. Dezember 2026 – Firewall reparieren per Knopf · v0.35.0
 
 ### Handy
 - **Firewall reparieren:** Im Handy-Fenster gibt es neben „Firewall prüfen“ jetzt „Firewall reparieren …“ (nur Windows). Nach einer Adminabfrage am Rechner werden Block-Regeln für die Python der App abgeschaltet, eigene Regeln (Programm und TCP-Port) neu angelegt, eingehende Regeln wieder erlaubt und öffentliche Netze auf „Privat“ gestellt (abwählbar). Danach wird automatisch neu geprüft.
