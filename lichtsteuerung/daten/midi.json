@@ -9,7 +9,7 @@
       "beat": {
         "on": true,
         "note": 36,
-        "when": "always"
+        "when": "drop"
       },
       "bar": {
         "on": false,
@@ -17,17 +17,17 @@
         "when": "silence"
       },
       "drop": {
-        "on": true,
+        "on": false,
         "note": 38,
         "when": "always"
       },
       "buildup": {
-        "on": true,
+        "on": false,
         "note": 40,
         "when": "always"
       },
       "breakdown": {
-        "on": true,
+        "on": false,
         "note": 39,
         "when": "always"
       },
@@ -77,7 +77,7 @@
         "when": "always"
       },
       "silence": {
-        "on": true,
+        "on": false,
         "note": 50,
         "when": "always"
       },
