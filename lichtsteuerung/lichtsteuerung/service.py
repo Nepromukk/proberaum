@@ -1,6 +1,7 @@
 """Start mit dem Rechner, ohne Adminrechte.
 
 Linux:   systemd-Benutzerdienst (~/.config/systemd/user/lichtsteuerung.service), Neustart bei Absturz.
+macOS:   LaunchAgent (~/Library/LaunchAgents/de.lichtsteuerung.plist), startet bei der Anmeldung, Neustart bei Absturz.
          Damit er schon vor der Anmeldung läuft: einmalig `sudo loginctl enable-linger <benutzer>`.
 Windows: Skript im Autostart-Ordner des Benutzers, startet das Programm unsichtbar (pythonw)
          und nach einem Absturz neu. Beenden über `service uninstall` oder eine Stopp-Datei.
@@ -19,6 +20,7 @@ from pathlib import Path
 import requests
 
 NAME = "lichtsteuerung"
+MAC_LABEL = "de.lichtsteuerung"
 CODE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -66,6 +68,38 @@ WantedBy=default.target
 
 def _quote(s: str) -> str:
     return f'"{s}"' if (" " in s or not s) else s
+
+
+# ---------- macOS ----------
+
+def is_mac() -> bool:
+    return sys.platform == "darwin"
+
+
+def launchd_plist_path() -> Path:
+    return Path.home() / "Library" / "LaunchAgents" / f"{MAC_LABEL}.plist"
+
+
+def launchd_plist(data_dir: Path, port: int | None, log_file: Path) -> str:
+    from xml.sax.saxutils import escape
+    args = "\n".join(f"    <string>{escape(x)}</string>" for x in [python_exe(), *serve_args(data_dir, port, log_file)])
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{MAC_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+{args}
+  </array>
+  <key>WorkingDirectory</key><string>{escape(str(CODE_DIR))}</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>3</integer>
+  <key>EnvironmentVariables</key><dict><key>PYTHONUNBUFFERED</key><string>1</string></dict>
+</dict>
+</plist>
+"""
 
 
 # ---------- Windows ----------
@@ -127,6 +161,15 @@ def install(data_dir: Path, port: int | None, start_now: bool = True) -> str:
             subprocess.Popen(["wscript.exe", str(path)], close_fds=True)
         return (f"Autostart eingerichtet: {path}\nLog: {log_file}\n"
                 f"{'Läuft jetzt. ' if start_now else ''}Startet ab jetzt bei jeder Anmeldung.")
+    if is_mac():
+        path = launchd_plist_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["launchctl", "unload", str(path)], capture_output=True, check=False)
+        path.write_text(launchd_plist(data_dir, port, log_file), encoding="utf-8")
+        if start_now:
+            subprocess.run(["launchctl", "load", "-w", str(path)], capture_output=True, check=False)
+        return (f"Autostart eingerichtet: {path}\nLog: {log_file}\n"
+                f"{'Läuft jetzt. ' if start_now else ''}Startet ab jetzt bei jeder Anmeldung.")
     path = systemd_unit_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(systemd_unit(data_dir, port, log_file), encoding="utf-8")
@@ -152,6 +195,13 @@ def uninstall(data_dir: Path, port: int | None) -> str:
         stopped = _request_shutdown(port)
         windows_script_path().unlink(missing_ok=True)
         return "Autostart entfernt." + (" Laufendes Programm beendet." if stopped else "")
+    if is_mac():
+        path = launchd_plist_path()
+        # unload beendet das Programm; vorher sauber beenden, damit die Daten gesichert werden
+        stopped = _request_shutdown(port)
+        subprocess.run(["launchctl", "unload", "-w", str(path)], capture_output=True, check=False)
+        path.unlink(missing_ok=True)
+        return "Autostart entfernt." + (" Laufendes Programm beendet." if stopped else "")
     if shutil.which("systemctl"):
         subprocess.run(["systemctl", "--user", "disable", "--now", f"{NAME}.service"], check=False)
     systemd_unit_path().unlink(missing_ok=True)
@@ -161,7 +211,8 @@ def uninstall(data_dir: Path, port: int | None) -> str:
 
 
 def status(port: int | None) -> str:
-    installed = (windows_script_path() if os.name == "nt" else systemd_unit_path()).exists()
+    installed = (windows_script_path() if os.name == "nt" else launchd_plist_path() if is_mac()
+                 else systemd_unit_path()).exists()
     s = requests.Session()
     s.trust_env = False
     try:

@@ -4,6 +4,16 @@ Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanz
 
 [![Lichtsteuerung für Windows herunterladen](https://img.shields.io/badge/⬇_Download-Lichtsteuerung_für_Windows-5b9cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Nepromukk/proberaum/releases/latest/download/Lichtsteuerung-Setup.exe)
 
+[![Installer für Linux und macOS](https://img.shields.io/badge/⬇_Download-Linux_und_macOS-5b9cff?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/Nepromukk/proberaum/releases/latest/download/install-unix.sh)
+
+**Installieren unter Linux und macOS:** im Terminal
+
+```bash
+curl -fsSL https://github.com/Nepromukk/proberaum/releases/latest/download/install-unix.sh -o install-unix.sh && bash install-unix.sh
+```
+
+Das Skript fragt nach dem Ordner (Standard `~/Lichtsteuerung`) und nach dem Autostart, braucht keine Adminrechte und legt eine eigene Python-Umgebung an. Vorher nötig: Python 3.10+ mit venv und git (fehlt etwas, sagt das Skript genau, wie man es nachinstalliert). Danach: Linux im Startmenü „Lichtsteuerung“, macOS `Lichtsteuerung.command` auf dem Schreibtisch. **Update:** das Skript einfach nochmal ausführen, die Daten bleiben.
+
 **Installieren unter Windows:** Knopf oben klicken, `Lichtsteuerung-Setup.exe` doppelt anklicken, Ordner wählen, fertig. Details: [Windows mit Setup-Datei](#windows-mit-setup-datei-am-einfachsten).
 
 Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/projektplan.md). Effekt-Format: [`docs/effekt-schema.md`](docs/effekt-schema.md).
@@ -45,7 +55,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, jeder Effekt der Bibliothek direkt antippbar, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
 | **Playlists** | Effekte nacheinander abspielen, nach Genre sortiert. Pro Eintrag Regeln für Breakdown, Build-up und Drop: auf einen anderen Effekt wechseln oder eine Ebene draufsetzen. Abschnitte aus der Audio-Erkennung oder nach Takten laut Song-Aufbau. Weiter per Knopf, nach Takten, am Song-Ende oder beim nächsten Drop/Breakdown/Build-up |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau. Oder direkt: Claude Desktop legt Effekte und Playlists selbst im Programm an ([KI über Claude Desktop](#ki-über-claude-desktop)) |
-| **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd) |
+| **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd, macOS LaunchAgent), Installer für Windows, Linux und macOS |
 
 Noch nicht drin (laut Plan später): KI per API und einfacher Editor (8).
 
@@ -355,7 +365,7 @@ Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automa
 
 **Aufbau:** Unten fünf Reiter: Szenen (mit Effekt-Pads der Szene), Effekte, Playlist (nur wenn es welche gibt), Pads und Mehr (Fader, Gruppen, Ziel, Handy). Darüber immer die Not-Leiste mit Master, Blackout, Einfrieren, Flash und Strobo, am Handy in einer Zeile, am Handy quer als schmale Spalte rechts. Oben die Statuszeile: Tempo, Abschnitt der Audio-Erkennung, laufender Playlist-Teil und eine Verbindungs-LED (grün = verbunden, rot = keine Verbindung). Unter Mehr → Handy: Vibrieren bei Tipp (Android) an/aus. Der Bildschirm bleibt an, solange die Seite offen ist.
 
-**Handy verbinden:** Im Editor oben das Handy-Symbol: QR-Code mit der fertigen Adresse (die IP des Rechners, der Port, `/live`), darunter die Geräte, die in den letzten 15 Minuten verbunden waren. **Firewall prüfen** fragt unter Windows nur lesend ab, ob das Netzprofil „Privat“ ist und eine Regel Python eingehend erlaubt (Block-Regeln gewinnen), und nennt, welcher Haken fehlt. Ändern muss man es in Windows selbst (Adminrechte).
+**Handy verbinden:** Im Editor oben das Handy-Symbol: QR-Code mit der fertigen Adresse (die IP des Rechners, der Port, `/live`), darunter die Geräte, die in den letzten 15 Minuten verbunden waren. **Firewall prüfen** fragt unter Windows nur lesend ab, ob das Netzprofil „Privat“ ist und eine Regel Python eingehend erlaubt (Block-Regeln gewinnen), und nennt, welcher Haken fehlt (auch „Alle eingehenden Verbindungen blocken“). **Firewall reparieren …** erledigt das auf Wunsch: Nach der Windows-Adminabfrage schaltet es Block-Regeln für die Python der App ab, legt eigene Regeln (Gruppe „Lichtsteuerung“, Programm + TCP-Port) neu an, erlaubt eingehende Regeln wieder und stellt öffentliche Netze auf „Privat“ (abwählbar). Danach wird automatisch neu geprüft.
 
 | Knopf | Was passiert |
 |---|---|
@@ -423,6 +433,7 @@ python -m lichtsteuerung service uninstall
 
 - **Windows:** unsichtbares Skript im Autostart-Ordner des Benutzers (kein Admin nötig), startet bei der Anmeldung und nach einem Absturz neu. Für den Raum-PC: automatische Anmeldung einrichten
 - **Linux:** systemd-Benutzerdienst mit Neustart bei Absturz. Damit er schon vor der Anmeldung läuft: einmalig `sudo loginctl enable-linger <benutzer>`
+- **macOS:** LaunchAgent (`~/Library/LaunchAgents/de.lichtsteuerung.plist`), startet bei der Anmeldung und nach einem Absturz neu. Nach „Beenden“ im Editor bleibt es bis zur nächsten Anmeldung aus
 
 Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Eingang falls in Audio → Eingang aktiviert). Log: `daten/logs/lichtsteuerung.log`.
 
