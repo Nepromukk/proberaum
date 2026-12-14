@@ -67,6 +67,10 @@ class Snapshot:
     bass_slow_db: float = -120.0
     bass_fast_db: float = -120.0
     hm_db: float = -120.0
+    # Nur Pegel „Automatisch“: Bass im Verhältnis zum gelernten üblichen Bass-Pegel (kurz und träge).
+    # Dagegen stehen breakdown_ratio und drop_ratio. 0 = noch nichts gelernt oder Modus „Fest“
+    ratio_fast: float = 0.0
+    ratio_slow: float = 0.0
     level_db: float = -120.0
     clipping: bool = False
     section: str = "silence"
@@ -401,6 +405,8 @@ class Analyzer:
             db={k: round(v, 1) for k, v in self._env_db.items()},
             bass_slow_db=round(_db(self._bass_win.mean), 1), bass_fast_db=round(_db(self._bass_fast), 1),
             hm_db=round(_db(self._hm_win.mean), 1),
+            ratio_fast=round(self._bass_fast / self._bass_ref, 3) if self._bass_ref > 0 and s.level_mode == "auto" else 0.0,
+            ratio_slow=round(self._bass_slow / self._bass_ref, 3) if self._bass_ref > 0 and s.level_mode == "auto" else 0.0,
             level_db=level_db, clipping=peak_abs > 0.99,
             section=self._section, buildup=self._buildup, drops=self._drops, hits=dict(self.hits.counts),
             audio_t=self.t,

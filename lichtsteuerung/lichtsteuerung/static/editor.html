@@ -15,6 +15,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%235b9cff'/%3E%3C/svg%3E">
   <link rel="preload" href="/static/fonts/ibm-plex-sans-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/audio.css">
 </head>
 <body>
 <header class="topbar">
@@ -378,102 +379,141 @@
 
   <!-- ======================= Audio ======================= -->
   <section id="tab-audio" class="tab" hidden>
-    <div class="audio-live" id="audioLive" aria-label="Was die Analyse gerade hört">
-      <div class="al-tempo">
-        <div class="bpm-big" id="bpmBig">–</div>
-        <div class="al-tempo-side">
-          <div class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></div>
-          <span class="muted small" id="tempoMode"></span>
-          <button class="btn small tempo-outside" id="tempoOutside" hidden></button>
+    <!-- Aufbau: Profil oben, darunter die Live-Leiste als Reiter im Signalweg (Eingang › Bänder › Treffer › Tempo › Abschnitte, dazu Dateien).
+         Jeder Reiter zeigt links, was ankommt, und rechts, was man einstellt. Layout-Doku: design-system/pages/audio.md -->
+    <div class="audio-prof">
+      <span class="ap-label">Profil</span>
+      <select id="bandProfile" aria-label="Profil" aria-describedby="bandProfileInfo"></select>
+      <span class="ap-changed" id="bandProfileChanged" hidden title="Die Einstellungen weichen vom gewählten Profil ab. „Laden“ stellt das Profil wieder her, „Speichern als …“ sichert den jetzigen Stand.">geändert</span>
+      <button class="btn small primary" id="bandProfileLoad" title="Bänder, Rollen, Tempo-Bereich, Beat-Erkennung und Abschnitte aus dem Profil übernehmen">Laden</button>
+      <button class="btn small" id="bandProfileSave" title="Den jetzigen Stand als eigenes Profil speichern"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#save"></use></svg>Speichern als …</button>
+      <button class="btn small" id="bandProfileExport" title="Profil als Datei herunterladen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Export</button>
+      <button class="btn small" id="bandProfileImport" title="Profil-Datei einlesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
+      <input type="file" id="bandProfileFile" accept=".json,application/json" hidden>
+      <button class="btn small icon danger" id="bandProfileDelete" title="Eigenes Profil löschen" aria-label="Profil löschen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
+      <span class="muted small ap-info" id="bandProfileInfo"></span>
+    </div>
+
+    <div class="audio-live" id="audioLive" role="tablist" aria-label="Signalweg der Analyse">
+      <button class="al-step" role="tab" id="as-eingang" data-astep="eingang" aria-controls="ap-eingang" aria-selected="true" aria-label="Eingang">
+        <span class="al-k">Eingang</span>
+        <span class="al-input"><span class="meter"><i id="lvl-db"></i></span><span class="readout" id="dbVal"></span></span>
+        <span class="al-sub"><span class="badge bad" id="clip" hidden>Übersteuert</span><span id="srcShort"></span></span>
+      </button>
+      <button class="al-step" role="tab" id="as-baender" data-astep="baender" aria-controls="ap-baender" aria-selected="false" aria-label="Bänder">
+        <span class="al-k">Bänder</span>
+        <span class="al-bands" id="liveBands"></span>
+      </button>
+      <button class="al-step" role="tab" id="as-treffer" data-astep="treffer" aria-controls="ap-treffer" aria-selected="false" aria-label="Treffer">
+        <span class="al-k">Treffer</span>
+        <span class="al-hits"><span class="hit-dot" data-hit-dot="kick_hit">K</span><span class="hit-dot" data-hit-dot="snare_hit">S</span><span class="hit-dot w" data-hit-dot="hihat_on">H</span><span class="hit-dot w" data-hit-dot="vocal_on">V</span></span>
+      </button>
+      <button class="al-step" role="tab" id="as-tempo" data-astep="tempo" aria-controls="ap-tempo" aria-selected="false" aria-label="Tempo">
+        <span class="al-k">Tempo</span>
+        <span class="al-tempo"><span class="bpm-big" id="bpmBig">–</span><span class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></span></span>
+        <span class="al-sub"><span id="tempoMode"></span><span class="al-warn" id="tempoOutsideMark" hidden>Bereich?</span></span>
+      </button>
+      <button class="al-step" role="tab" id="as-abschnitte" data-astep="abschnitte" aria-controls="ap-abschnitte" aria-selected="false" aria-label="Abschnitte">
+        <span class="al-k">Abschnitt</span>
+        <span class="section-badge" id="section">–</span>
+        <span class="al-sub">Drops <b id="drops">0</b></span>
+      </button>
+      <button class="al-step" role="tab" id="as-dateien" data-astep="dateien" aria-controls="ap-dateien" aria-selected="false" aria-label="Dateien">
+        <span class="al-k">Dateien</span>
+        <span class="al-sub" id="filesShort">Aufnahme, Mitschnitte</span>
+      </button>
+    </div>
+
+    <!-- 1 Eingang -->
+    <div class="audio-panel" id="ap-eingang" role="tabpanel" aria-labelledby="as-eingang">
+      <div class="audio-cols">
+        <div class="card">
+          <div class="card-head"><h2>Was ankommt</h2><span class="live-tag">Live</span></div>
+          <span class="meter in-meter"><i id="inMeter"></i></span>
+          <div class="ap-scale"><span>−60</span><span>−48</span><span>−36</span><span>−24</span><span>−12</span><span>0 dB</span></div>
+          <p class="in-db"><span class="readout" id="inMeterDb">–</span><span class="badge bad" id="clipBig" hidden>Übersteuert</span></p>
+          <p class="muted small" id="srcInfo"></p>
+          <p class="error small" id="audioError"></p>
+          <p class="error small" id="deviceError"></p>
+          <h4 class="ap-sub">Verzögerung gemessen</h4>
+          <p class="small muted" id="latencyInfo"></p>
         </div>
-      </div>
-      <div class="al-sec"><span class="section-badge" id="section">–</span><span class="small muted">Drops <b id="drops">0</b></span></div>
-      <div class="al-hits" aria-hidden="true" title="Erkannte Kick und Snare (Karte „Treffer“)">
-        <span class="hit-dot" data-hit-dot="kick_hit">K</span><span class="hit-dot" data-hit-dot="snare_hit">S</span>
-      </div>
-      <div class="al-bands" id="liveBands" aria-hidden="true"></div>
-      <div class="al-input">
-        <span class="small muted">Eingang</span>
-        <span class="meter"><i id="lvl-db"></i></span>
-        <span class="readout" id="dbVal"></span>
-        <span class="badge bad" id="clip" hidden>Übersteuert</span>
+        <div class="audio-stack">
+          <div class="card">
+            <div class="card-head"><h2>Quelle</h2>
+              <div class="seg"><button class="btn small" id="srcOff">Aus</button><button class="btn small" id="srcLive">Live-Eingang</button><button class="btn small" id="srcFile" title="Datei öffnen: Reiter Dateien">Datei …</button></div>
+            </div>
+            <div class="grid-form compact2">
+              <label class="full" title="Soundkarten-Eingang oder ein Ausgang zum Mithören (was auf den Lautsprechern läuft)">Eingang
+                <span class="pc-row"><select id="inDevice"></select><span class="pc-tag">dieser Rechner</span></span></label>
+              <label class="full">Eingangsverstärkung
+                <span class="range"><input type="range" id="gain" min="-24" max="24" step="0.5"><span class="readout" id="gainVal"></span><span class="pc-tag">dieser Rechner</span></span></label>
+              <label class="check full"><input type="checkbox" id="autostart"> Live-Eingang beim Start öffnen <span class="pc-tag">dieser Rechner</span></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Dateien abspielen</h2></div>
+            <div class="grid-form compact2">
+              <label>Ausgabe <span class="pc-row"><select id="outDevice"></select><span class="pc-tag">dieser Rechner</span></span></label>
+              <label class="check"><input type="checkbox" id="playOutput"> Dateien hörbar abspielen <span class="pc-tag">dieser Rechner</span></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Verzögerung</h2></div>
+            <div class="grid-form compact2">
+              <label>Licht-Vorlauf (ms)
+                <span class="pc-row"><input type="number" data-a="latency_comp_ms" step="1" min="0" max="500"><span class="pc-tag">dieser Rechner</span></span>
+                <span class="hint">So lange braucht ein Bild bis zu den LEDs (WLAN, WLED). Takt-Effekte und Dateien kommen um so viel früher. Messen: Geräte → Latenz messen</span></label>
+              <div class="ap-checks">
+                <label class="check" title="Nur Windows/WASAPI: geringste Latenz, das Gerät ist dann für andere Programme gesperrt"><input type="checkbox" id="exclusive"> Exklusiv-Modus (Windows) <span class="pc-tag">dieser Rechner</span></label>
+                <label class="check" id="asioRow" hidden title="Windows: ASIO-Treiber der Soundkarte, der schnellste Weg. Das Gerät ist dann für andere Programme gesperrt. Wirkt nach einem Neustart des Programms"><input type="checkbox" id="asio"> ASIO-Treiber (Windows) <span class="pc-tag">dieser Rechner</span></label>
+              </div>
+            </div>
+            <p class="muted small" id="asioInfo"></p>
+          </div>
+          <p class="muted small">Felder mit <span class="pc-tag">dieser Rechner</span> gelten nur hier und wandern nicht über GitHub mit.</p>
+        </div>
       </div>
     </div>
-    <div class="audio-grid">
-      <div class="card">
-        <div class="card-head"><h2>Quelle</h2>
-          <div class="seg"><button class="btn small" id="srcOff">Aus</button><button class="btn small" id="srcLive">Live-Eingang</button></div>
-        </div>
-        <div class="grid-form compact2">
-          <label title="Soundkarten-Eingang oder ein Ausgang zum Mithören (was auf den Lautsprechern läuft)">Eingang<select id="inDevice"></select></label>
-          <label>Ausgabe für Dateien<select id="outDevice"></select></label>
-          <label class="check"><input type="checkbox" id="playOutput"> Dateien hörbar abspielen</label>
-          <label class="check" title="Nur Windows/WASAPI: geringste Latenz, das Gerät ist dann für andere Programme gesperrt"><input type="checkbox" id="exclusive"> Exklusiv-Modus (Windows)</label>
-          <label class="check" id="asioRow" hidden title="Windows: ASIO-Treiber der Soundkarte, der schnellste Weg. Das Gerät ist dann für andere Programme gesperrt. Wirkt nach einem Neustart des Programms"><input type="checkbox" id="asio"> ASIO-Treiber (Windows)</label>
-          <label class="full">Eingangsverstärkung <span class="range"><input type="range" id="gain" min="-24" max="24" step="0.5"><span class="readout" id="gainVal"></span></span></label>
-        </div>
-        <p class="muted small" id="srcInfo"></p>
-        <p class="muted small" id="asioInfo"></p>
-        <p class="muted small">Eingang, Ausgabe, Verstärkung, ASIO/Exklusiv-Modus, Licht-Vorlauf und „Live-Eingang beim Start“ gelten nur für diesen Rechner und wandern nicht über GitHub mit.</p>
-        <p class="error small" id="audioError"></p>
-        <p class="error small" id="deviceError"></p>
-      </div>
 
+    <!-- 2 Bänder und Pegel -->
+    <div class="audio-panel" id="ap-baender" role="tabpanel" aria-labelledby="as-baender" hidden>
       <div class="card">
-        <div class="card-head"><h2>Tempo</h2><span class="muted small">Anzeige oben in der Leiste</span></div>
-        <div class="row wrap">
-          <button class="btn primary tap-big" id="bigTap"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>TAP</button>
-          <button class="btn" id="tempoAuto">Automatisch</button>
-          <label>BPM <input type="number" id="bpmSet" min="40" max="300" step="0.1" class="bpm-input"></label>
-        </div>
-        <p class="muted small">Tap-Tempo: im Takt tippen, der erste Tap legt die Eins fest. Taste <b>T</b> geht überall.</p>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2>Analyse</h2><span class="muted small">Abschnitt und Eingang oben in der Leiste</span></div>
-        <div class="row wrap mode-row">
-          <span class="muted small">Pegel</span>
-          <div class="seg" id="levelMode">
-            <button class="btn small" data-mode="auto" title="Passt sich an die Musik an: Jedes Band misst sich an seinem eigenen Spitzenwert, der langsam absinkt">Automatisch</button>
-            <button class="btn small" data-mode="fixed" title="Feste Eingangspegel in dBFS: Bereiche und Schwellen stellst du unter „Feineinstellung“ ein, nichts passt sich an">Fest (dBFS)</button>
+        <div class="card-head">
+          <div class="ap-head-row"><h2>Pegel</h2>
+            <div class="seg" id="levelMode">
+              <button class="btn small" data-mode="auto" title="Passt sich an die Musik an: Jedes Band misst sich an seinem eigenen Spitzenwert, der langsam absinkt">Automatisch</button>
+              <button class="btn small" data-mode="fixed" title="Feste Eingangspegel in dBFS: Bereiche je Band und Schwellen der Abschnitte, nichts passt sich an">Fest (dBFS)</button>
+            </div>
+            <button class="btn small" id="calToggle" aria-expanded="false" aria-controls="calCard"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Einmessen …</button>
           </div>
+          <span class="live-tag">Live</span>
         </div>
-        <div class="meters" id="autoMeters"></div>
-        <div id="dbMeters" class="db-meters" hidden></div>
-        <div class="meters">
-          <label>Build-up<span class="meter"><i id="buildupBar"></i></span></label>
-        </div>
-        <p class="small muted" id="latencyInfo"></p>
-      </div>
-
-      <div class="card" id="hitsCard">
-        <div class="card-head"><h2>Treffer</h2>
-          <div class="seg" id="hitsView">
-            <button class="btn small" data-view="simple" title="Nur die Lampen">Einfach</button>
-            <button class="btn small" data-view="pro" title="Empfindlichkeit, Ausschlag und Verlauf der letzten 4 Sekunden">Profi</button>
+        <p class="muted small" id="levelHint"></p>
+        <div class="ap-cal" id="calCard" hidden>
+          <div class="card-head"><h3>Pegel einmessen</h3><span class="muted small">Song durchrechnen → feste Pegel vorschlagen</span></div>
+          <div class="song-pick">
+            <select id="calFile" aria-label="Datei zum Einmessen"></select>
+            <div class="seg" id="calPunch" role="group" aria-label="Charakter">
+              <button class="btn small" data-punch="soft" title="Selten ganz aus, selten voll: ruhiges Licht">Weich</button>
+              <button class="btn small active" data-punch="normal" title="Ausgewogen">Normal</button>
+              <button class="btn small" data-punch="hard" title="Oft aus, Spitzen oft voll: hartes, pumpendes Licht">Knackig</button>
+            </div>
+            <button class="btn small primary" id="calGo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Einmessen</button>
           </div>
+          <p class="muted small">Am genauesten mit einer Aufnahme vom Live-Eingang (Reiter „Dateien“, ca. 2–5 min mit Breakdown und Drop): Feste Pegel hängen von Mischpult und Verstärkung ab. Ein fertig gemasterter Song ist meist lauter als der Eingang. Übernehmen schaltet auf „Fest“ und setzt auch die Schwellen unter „Abschnitte“.</p>
+          <div id="calView"></div>
+          <details class="cal-ai" id="calAi" hidden>
+            <summary>Mit KI anpassen (optional)</summary>
+            <label class="full">Wunsch in Worten<textarea id="calWish" rows="2" maxlength="500" placeholder="z. B. Bass soll erst im Drop richtig voll werden, Höhen eher dezent"></textarea></label>
+            <div class="row wrap"><button class="btn small" id="calPromptCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button>
+              <span class="muted small">In eine beliebige KI einfügen, die Antwort unten einfügen.</span></div>
+            <textarea id="calPrompt" rows="3" readonly hidden aria-label="Prompt"></textarea>
+            <label class="full">Antwort der KI<textarea id="calAnswer" rows="4" placeholder="JSON-Antwort hier einfügen"></textarea></label>
+            <div class="row wrap"><button class="btn small primary" id="calAnswerGo">Antwort prüfen</button></div>
+          </details>
         </div>
-        <div class="hit-lamps" id="hitLamps"></div>
-        <p class="small muted hits-simple-hint">Leuchtet bei jeder erkannten Kick und Snare und wenn Hi-Hats oder Vocal nach einer Pause einsetzen. In Effekten als Quelle „Kick (Impuls)“, „Snare (Impuls)“ usw., bei Pulsringen als Auslöser.</p>
-        <div class="hits-pro" id="hitsPro">
-          <div class="hit-tune" id="hitTune"></div>
-          <canvas class="hit-lane" id="hitLane" height="96" aria-label="Treffer der letzten 4 Sekunden"></canvas>
-          <p class="small muted">Kick: 60–200 Hz, Snare: 1–5 kHz, je fester Bereich, unabhängig von den Frequenzbändern. Der Balken zeigt den Pegelsprung im Verhältnis zur Schwelle (Strich = Treffer). Hi-Hats und Vocal nutzen die Rollen-Bänder aus „Frequenzbänder“: Einsatz, wenn die Rolle mindestens 2 s leise war und dann über 45 % steigt. Verlauf: rechts ist jetzt.</p>
-        </div>
-      </div>
-
-      <div class="card wide">
-        <div class="card-head"><h2>Frequenzbänder</h2><span class="muted small">Pegel-Quellen für die Effekte</span></div>
-        <div class="row wrap band-profiles">
-          <label class="band-profile-pick">Profil<select id="bandProfile" aria-describedby="bandProfileInfo"></select></label>
-          <button class="btn small primary" id="bandProfileLoad" title="Bänder, Rollen und Erkennung aus dem Profil übernehmen">Laden</button>
-          <button class="btn small" id="bandProfileSave" title="Aktuelle Bänder, Rollen und Erkennung als eigenes Profil speichern"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#save"></use></svg>Speichern als …</button>
-          <button class="btn small" id="bandProfileExport" title="Profil als Datei herunterladen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Export</button>
-          <button class="btn small" id="bandProfileImport" title="Profil-Datei einlesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
-          <input type="file" id="bandProfileFile" accept=".json,application/json" hidden>
-          <button class="btn small icon danger" id="bandProfileDelete" title="Eigenes Profil löschen" aria-label="Profil löschen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
-        </div>
-        <p class="muted small" id="bandProfileInfo"></p>
+        <h4 class="ap-sub">Spektrum</h4>
         <div id="bandViz" class="band-viz"><canvas id="bandSpec" class="band-spec" aria-hidden="true"></canvas></div>
         <p class="muted small">Im Spektrum ziehen: Rand eines Bands = Frequenz ändern, Mitte = ganzes Band verschieben. Danach „Speichern“.</p>
         <div id="bandRows" class="band-rows"></div>
@@ -483,78 +523,212 @@
           <button class="btn small" id="bandReset">Zurücksetzen</button>
           <button class="btn small primary" id="bandSave">Speichern</button>
         </div>
-        <p class="muted small">Bis zu 8 Bänder, Bereiche dürfen sich überlappen. „Bass“ = zählt für ruhige Stelle und Drop, „Build-up“ = zählt für den Build-up. „Synth“, „Vocal“, „Hi-Hats“ sind eigene Quellen für Effekte (Pegel des lautesten angehakten Bands). Bänder trennen nur nach Frequenz: Ein Vocal-Band hört auch alles andere in seinem Bereich. In Effekten heißt ein Band wie die ID unter dem Namen. Löschst du ein Band, das Effekte nutzen, liefern diese Modulationen 0. Profile enthalten Bänder, Rollen, Abschnitts- und Beat-Erkennung, aber keine Soundkarte und keinen Vorlauf. Die fertigen Profile behalten die Quellen bass, mid und high, damit vorhandene Effekte weiter reagieren.</p>
+        <p class="muted small">Bis zu 8 Bänder, Bereiche dürfen sich überlappen. Rollen: <b>Bass</b> zählt für Breakdown, Drop und Taktanfang, <b>Build-up</b> für den Build-up, <b>Synth</b>, <b>Vocal</b>, <b>Hi-Hats</b> sind eigene Quellen für Effekte (Pegel des lautesten angehakten Bands). Bänder trennen nur nach Frequenz: Ein Vocal-Band hört auch alles andere in seinem Bereich. In Effekten heißt ein Band wie die Quelle unter dem Namen. Löschst du ein Band, das Effekte nutzen, liefern diese Modulationen 0. Die fertigen Profile behalten die Quellen bass, mid und high, damit vorhandene Effekte weiter reagieren.</p>
       </div>
-
-      <div class="card wide" id="calCard">
-        <div class="card-head"><h2>Pegel einmessen</h2><span class="muted small">Song durchrechnen → feste Pegel vorschlagen</span></div>
-        <div class="song-pick">
-          <select id="calFile" aria-label="Datei zum Einmessen"></select>
-          <div class="seg" id="calPunch" role="group" aria-label="Charakter">
-            <button class="btn small" data-punch="soft" title="Selten ganz aus, selten voll: ruhiges Licht">Weich</button>
-            <button class="btn small active" data-punch="normal" title="Ausgewogen">Normal</button>
-            <button class="btn small" data-punch="hard" title="Oft aus, Spitzen oft voll: hartes, pumpendes Licht">Knackig</button>
+      <div class="card">
+        <div class="card-head"><h2>Rollen → Quellen für Effekte</h2><span class="live-tag">Live</span></div>
+        <div class="meters" id="roleMeters"></div>
+        <details class="ap-more">
+          <summary>Ansprechen der Pegel (Anstieg, Abklingen)</summary>
+          <div class="grid-form compact2">
+            <label>Pegel Anstieg (ms) <input type="number" data-a="level_attack_ms" step="1" min="0" max="1000"></label>
+            <label>Pegel Abklingen (ms) <input type="number" data-a="level_release_ms" step="10" min="0" max="5000"></label>
           </div>
-          <button class="btn small primary" id="calGo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Einmessen</button>
-        </div>
-        <p class="muted small">Am genauesten mit einer Aufnahme vom Live-Eingang (Karte „Aufnahme“, ca. 2–5 min mit ruhiger Stelle und Drop): Feste Pegel hängen von Mischpult und Verstärkung ab. Ein fertig gemasterter Song ist meist lauter als der Eingang.</p>
-        <div id="calView"></div>
-        <details class="cal-ai" id="calAi" hidden>
-          <summary>Mit KI anpassen (optional)</summary>
-          <label class="full">Wunsch in Worten<textarea id="calWish" rows="2" maxlength="500" placeholder="z. B. Bass soll erst im Drop richtig voll werden, Höhen eher dezent"></textarea></label>
-          <div class="row wrap"><button class="btn small" id="calPromptCopy"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Prompt kopieren</button>
-            <span class="muted small">In eine beliebige KI einfügen, die Antwort unten einfügen.</span></div>
-          <textarea id="calPrompt" rows="3" readonly hidden aria-label="Prompt"></textarea>
-          <label class="full">Antwort der KI<textarea id="calAnswer" rows="4" placeholder="JSON-Antwort hier einfügen"></textarea></label>
-          <div class="row wrap"><button class="btn small primary" id="calAnswerGo">Antwort prüfen</button></div>
         </details>
       </div>
+    </div>
 
-      <div class="card">
-        <div class="card-head"><h2>Aufnahme</h2></div>
-        <button class="btn" id="recBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Aufnahme starten</span></button>
-        <p class="small muted" id="recInfo"></p>
-        <p class="small muted">Tempo stimmt nicht? Bei laufender Musik etwa 60 s aufnehmen. Die Aufnahme speichert ein Tempo-Protokoll mit. Danach bei der Datei auf <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg> tippen: Das ZIP enthält beides zum Weitergeben.</p>
-        <p class="muted small">Nimmt den Live-Eingang als FLAC auf. Die Aufnahme erscheint unten bei den Dateien und lässt sich zu Hause abspielen.</p>
-      </div>
-
-      <div class="card wide">
-        <div class="card-head"><h2>Dateien &amp; Zeitleiste</h2>
-          <label class="btn small primary upload"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Datei hochladen<input type="file" id="fileUpload" accept="audio/*,.flac,.wav,.mp3,.ogg,.aiff" hidden></label>
+    <!-- 3 Treffer -->
+    <div class="audio-panel" id="ap-treffer" role="tabpanel" aria-labelledby="as-treffer" hidden>
+      <div class="audio-cols">
+        <div class="card" id="hitsCard">
+          <div class="card-head"><h2>Erkannt</h2><span class="live-tag">Live</span></div>
+          <div class="hit-lamps" id="hitLamps"></div>
+          <p class="small muted">Leuchtet bei jeder erkannten Kick und Snare und wenn Hi-Hats oder Vocal nach einer Pause einsetzen. In Effekten als Quelle „Kick (Impuls)“, „Snare (Impuls)“ usw., bei Pulsringen als Auslöser. Ein Treffer kommt etwa 10–20 ms nach „Beat (Impuls)“, weil er erst gehört werden muss.</p>
         </div>
-        <span class="small muted" id="uploadInfo"></span>
-        <div id="fileList" class="file-list"></div>
-        <div id="transport" hidden>
-          <canvas id="timeline" class="timeline"></canvas>
-          <div class="row wrap">
-            <button class="btn small" id="tBack"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rewind"></use></svg>10 s</button>
-            <button class="btn small primary" id="tPlay"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg><span>Abspielen</span></button>
-            <button class="btn small" id="tFwd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#fast-forward"></use></svg>10 s</button>
-            <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#skip-forward"></use></svg>Nächster Drop</button>
-            <button class="btn small" id="tLoopMode" title="Danach auf der Zeitleiste ziehen = Schleife setzen (mit Maus auch Shift + Ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#repeat"></use></svg>Schleife ziehen</button>
-            <button class="btn small" id="tLoopOff">Schleife aus</button>
-            <span class="readout" id="tTime"></span>
-            <span class="spacer"></span>
-            <span class="small muted" id="analysisInfo"></span>
+        <div class="card">
+          <div class="card-head"><h2>Empfindlichkeit</h2><span class="live-tag">Live</span></div>
+          <div class="hit-tune" id="hitTune"></div>
+          <p class="small muted">Kick: 60–200 Hz, Snare: 1–5 kHz, je fester Bereich, unabhängig von den Bändern. Der Balken zeigt den Pegelsprung im Verhältnis zur Schwelle (Strich = Treffer). Hi-Hats und Vocal nutzen die Rollen aus „Bänder“: Einsatz, wenn die Rolle mindestens 2 s leise war und dann über 45 % steigt.</p>
+          <h4 class="ap-sub">Letzte 4 Sekunden</h4>
+          <canvas class="hit-lane" id="hitLane" height="96" aria-label="Treffer der letzten 4 Sekunden"></canvas>
+          <p class="small muted">Rechts ist jetzt. Senkrechte Striche = Beats, kräftig = Taktanfang.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Tempo und Beat -->
+    <div class="audio-panel" id="ap-tempo" role="tabpanel" aria-labelledby="as-tempo" hidden>
+      <div class="audio-cols">
+        <div class="card">
+          <div class="card-head"><h2>Erkannt</h2><span class="live-tag">Live</span></div>
+          <div class="tempo-now"><span class="bpm-big" id="bpmNow">–</span><span class="beat-cells"><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span><span class="beat-cell"></span></span></div>
+          <p class="muted small" id="tempoModeBig"></p>
+          <button class="btn small tempo-outside" id="tempoOutside" hidden></button>
+          <h4 class="ap-sub">Sicherheit</h4>
+          <div class="conf-track" id="confTrack" title="Strich ziehen = Mindest-Sicherheit"><i class="bar" id="confBar"></i><i class="mark" id="confMark"></i></div>
+          <div class="ap-scale"><span>0</span><span>1</span><span>2</span><span>3</span></div>
+          <p class="muted small" id="confInfo">Musik mit Beat liegt meist bei 0,6–1,8. Schätzungen unter dem Strich zählen nicht. Strich ziehen stellt die Mindest-Sicherheit ein.</p>
+        </div>
+        <div class="audio-stack">
+          <div class="card">
+            <div class="card-head"><h2>Bedienen</h2></div>
+            <div class="row wrap">
+              <button class="btn primary tap-big" id="bigTap"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>TAP</button>
+              <button class="btn" id="tempoAuto">Automatisch</button>
+              <label>BPM <input type="number" id="bpmSet" min="40" max="300" step="0.1" class="bpm-input"></label>
+            </div>
+            <p class="muted small">Tap-Tempo: im Takt tippen, der erste Tap legt die Eins fest. Taste <b>T</b> geht überall.</p>
           </div>
-          <p class="muted small">Tippen/Klicken = springen. Schleife (z. B. einen Drop immer wieder): „Schleife ziehen“ und dann über die Stelle ziehen, mit Maus auch Shift + Ziehen. Blau = Breakdown, Gelb = Build-up, Rot = Drop.</p>
+          <div class="card">
+            <div class="card-head"><h2>Bereich</h2></div>
+            <div class="bpm-range" id="bpmRange" aria-hidden="true"><i class="in"></i><i class="cur"></i></div>
+            <div class="ap-scale"><span>40</span><span>100</span><span>160</span><span>220</span><span>300</span></div>
+            <div class="grid-form compact2">
+              <label>BPM min <input type="number" data-a="bpm_min" step="1" min="40" max="250"></label>
+              <label>BPM max <input type="number" data-a="bpm_max" step="1" min="60" max="300"></label>
+              <label>Ohne Musik (Standard-BPM) <input type="number" data-a="default_bpm" step="1" min="40" max="300"></label>
+            </div>
+            <p class="muted small">Erkanntes halbes oder doppeltes Tempo wird in diesen Bereich gefaltet.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Beat-Raster</h2>
+              <div class="seg" data-seg="beat_grid"><button class="btn small" data-v="straight">Gerade 4/4</button><button class="btn small" data-v="twostep">DnB Two-Step</button></div>
+            </div>
+            <div class="beat-grid8" id="beatGrid8" aria-hidden="true"></div>
+            <p class="muted small">Gilt für alle Beat-Auslöser in Effekten und MIDI. Two-Step: der 3. Schlag kommt einen halben Beat später, wie die zweite Kick im DnB. Takt-Eins und Tempo bleiben gleich.</p>
+            <details class="ap-more">
+              <summary>Experte: Sicherheit und aubio</summary>
+              <div class="grid-form compact2">
+                <label>Tempo: Mindest-Sicherheit <input type="number" data-a="tempo_min_confidence" step="0.1" min="0" max="3"><span class="hint">Auch per Strich bei „Sicherheit“ einstellbar</span></label>
+                <label>aubio hört ab (Hz) <input type="number" data-a="beat_hp_hz" step="50" min="0" max="8000"><span class="hint">Nur mit aubio: hört oberhalb (Snare, Hi-Hats) statt auf den Dauer-Bass. 0 = ganzes Signal</span></label>
+                <label>aubio: Mindest-Sicherheit <input type="number" data-a="beat_min_confidence" step="0.1" min="0" max="5"><span class="hint">Nur mit aubio: erkannte Beats darunter ziehen die Phase nicht nach</span></label>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
+    </div>
 
+    <!-- 5 Abschnitte -->
+    <div class="audio-panel" id="ap-abschnitte" role="tabpanel" aria-labelledby="as-abschnitte" hidden>
       <div class="card">
-        <div class="card-head"><h2>Fader</h2></div>
-        <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“). In der Live-Ansicht mit Namen pro Szene. Später auch per MIDI.</p>
-        <div class="faders">
-          <label>1<input type="range" data-fader="1" min="0" max="1" step="0.01"></label>
-          <label>2<input type="range" data-fader="2" min="0" max="1" step="0.01"></label>
-          <label>3<input type="range" data-fader="3" min="0" max="1" step="0.01"></label>
-          <label>4<input type="range" data-fader="4" min="0" max="1" step="0.01"></label>
+        <div class="card-head">
+          <div class="ap-head-row"><h2>Modell</h2>
+            <div class="seg" data-seg="section_model"><button class="btn small" data-v="classic">Klassisch</button><button class="btn small" data-v="dnb">DnB</button></div>
+          </div>
+          <span class="live-tag">Live</span>
+        </div>
+        <div class="sec-flow" id="secFlow"></div>
+        <p class="muted small" id="secModelHint"></p>
+      </div>
+      <div class="audio-cols">
+        <div class="card">
+          <div class="card-head"><h2>Jetzt</h2><span class="live-tag">Live</span></div>
+          <p class="sec-now"><span class="section-badge" id="sectionBig">–</span><span class="muted small">Drops <b id="dropsBig">0</b></span></p>
+          <h4 class="ap-sub">Build-up</h4>
+          <span class="meter"><i id="buildupBar"></i></span>
+          <h4 class="ap-sub">Messwerte und Schwellen</h4>
+          <div class="db-meters" id="secMeters"></div>
+          <p class="muted small" id="secMetersHint"></p>
+          <p class="muted small"><span id="secBandsInfo"></span> <button class="btn small link" data-astep-go="baender">In „Bänder“ ändern</button></p>
+        </div>
+        <div class="sec-cards">
+          <div class="card sec-card" data-sec-card="breakdown">
+            <h3><span class="section-badge s-breakdown">Breakdown</span></h3>
+            <div class="grid-form compact2">
+              <label class="full">Bass weg heißt
+                <select data-a="breakdown_measure">
+                  <option value="short">kurzer Pegel: die ganze Mindestdauer darunter</option>
+                  <option value="avg">Durchschnitt der letzten 1,5 s darunter (träger)</option>
+                </select></label>
+              <label data-when="auto"><span><span data-bass></span> unter (Anteil vom üblichen Pegel)</span><input type="number" data-a="breakdown_ratio" step="0.05" min="0.05" max="0.95"></label>
+              <label data-when="fixed"><span><span data-bass></span> unter (dBFS)</span><input type="number" data-a="quiet_db" step="1" min="-120" max="0"></label>
+              <label>mindestens <span class="with-unit"><input type="number" data-a="min_breakdown_s" step="0.1" min="0.1" max="60"><span data-unit="min_breakdown_unit"></span></span><span class="hint">In 0,1-Schritten, Sekunden, Beats oder Takte</span></label>
+            </div>
+            <p class="muted small" data-model="dnb">Drop → Breakdown, sobald der Bass so lange fehlt. Die Drums laufen weiter. Mit „kurzer Pegel“ zählen auch kurze Lücken.</p>
+            <p class="muted small" data-model="classic">Aus Normal oder Drop heraus, sobald der Bass so lange fehlt. Danach kann ein Build-up oder Drop kommen.</p>
+          </div>
+          <div class="card sec-card" data-sec-card="quiet" data-model="dnb">
+            <h3><span class="section-badge s-quiet">Ruhige Phase</span></h3>
+            <div class="grid-form compact2">
+              <label>ohne Kick und Snare mindestens <span class="with-unit"><input type="number" data-a="quiet_phase_s" step="0.1" min="0.1" max="64"><span data-unit="quiet_phase_unit"></span></span><span class="hint">Kick und Snare aus dem Reiter „Treffer“</span></label>
+            </div>
+            <p class="muted small">Nur bei DnB. Zurück zum Breakdown erst, wenn wieder mindestens zwei Schläge kommen, ein einzelner Fill reicht nicht.</p>
+          </div>
+          <div class="card sec-card" data-sec-card="buildup">
+            <h3><span class="section-badge s-buildup">Build-up</span></h3>
+            <div class="grid-form compact2" data-when="fixed">
+              <label><span><span data-hm></span> über (dBFS)</span><input type="number" data-a="buildup_db" step="1" min="-120" max="0"><span class="hint">Ø der letzten 1 s</span></label>
+            </div>
+            <p class="muted small" data-when="auto">Automatisch: Die Build-up-Bänder werden gegenüber dem Anfang des Breakdowns lauter (Snare-Rolls, Riser). Keine Schwelle nötig.</p>
+            <p class="muted small" data-model="dnb">Nur aus Breakdown oder ruhiger Phase heraus und nur, solange mindestens 1 Kick pro Takt kommt.</p>
+            <p class="muted small" data-model="classic">Nur aus einem Breakdown heraus.</p>
+          </div>
+          <div class="card sec-card" data-sec-card="drop">
+            <h3><span class="section-badge s-drop">Drop</span></h3>
+            <div class="grid-form compact2">
+              <label data-when="auto"><span><span data-bass></span> ab (Anteil vom üblichen Pegel)</span><input type="number" data-a="drop_ratio" step="0.05" min="0.05" max="2"></label>
+              <label data-when="fixed"><span><span data-bass></span> über (dBFS)</span><input type="number" data-a="drop_db" step="1" min="-120" max="0"><span class="hint">Muss über der Breakdown-Schwelle liegen</span></label>
+              <label data-model="classic">Drop-Phase hält <span class="with-unit"><input type="number" data-a="drop_hold_s" step="1" min="0" max="120"><span data-unit="drop_hold_unit"></span></span></label>
+            </div>
+            <p class="muted small" data-model="dnb">Drop, solange der Bass da ist. Hat immer Vorrang: Kommt der Bass zurück, ist sofort Drop.</p>
+            <p class="muted small" data-model="classic">Nach einem Breakdown, wenn der Bass zurückspringt. Nach der Drop-Phase zurück auf Normal.</p>
+          </div>
+          <div class="card sec-card" data-sec-card="silence">
+            <h3><span class="section-badge s-silence">Stille</span></h3>
+            <div class="grid-form compact2">
+              <label>Eingang unter (dB) <input type="number" data-a="noise_floor_db" step="1" min="-120" max="0"></label>
+            </div>
+            <p class="muted small">Stille, wenn der Eingang 2 s unter dieser Grenze liegt. Gilt in beiden Modellen.</p>
+          </div>
         </div>
       </div>
+    </div>
 
-      <div class="card">
-        <div class="card-head"><h2>Feineinstellung</h2></div>
-        <form id="audioSettings" class="grid-form compact2"></form>
+    <!-- 6 Dateien -->
+    <div class="audio-panel" id="ap-dateien" role="tabpanel" aria-labelledby="as-dateien" hidden>
+      <div class="audio-cols">
+        <div class="audio-stack">
+          <div class="card">
+            <div class="card-head"><h2>Aufnahme</h2></div>
+            <button class="btn" id="recBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Aufnahme starten</span></button>
+            <p class="small muted" id="recInfo"></p>
+            <p class="small muted">Nimmt den Live-Eingang als FLAC auf, mit Tempo-Protokoll. Die Aufnahme erscheint bei den Dateien und lässt sich zu Hause abspielen. Tempo stimmt nicht? Bei laufender Musik etwa 60 s aufnehmen, dann bei der Datei auf <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg> tippen: Das ZIP enthält beides zum Weitergeben.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Fader</h2></div>
+            <div class="faders">
+              <label>1<input type="range" data-fader="1" min="0" max="1" step="0.01"></label>
+              <label>2<input type="range" data-fader="2" min="0" max="1" step="0.01"></label>
+              <label>3<input type="range" data-fader="3" min="0" max="1" step="0.01"></label>
+              <label>4<input type="range" data-fader="4" min="0" max="1" step="0.01"></label>
+            </div>
+            <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“), auch in der Live-Ansicht mit Namen pro Szene und per MIDI.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Dateien &amp; Zeitleiste</h2>
+            <label class="btn small primary upload"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Datei hochladen<input type="file" id="fileUpload" accept="audio/*,.flac,.wav,.mp3,.ogg,.aiff" hidden></label>
+          </div>
+          <span class="small muted" id="uploadInfo"></span>
+          <div id="fileList" class="file-list"></div>
+          <div id="transport" hidden>
+            <canvas id="timeline" class="timeline"></canvas>
+            <div class="row wrap">
+              <button class="btn small" id="tBack"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rewind"></use></svg>10 s</button>
+              <button class="btn small primary" id="tPlay"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg><span>Abspielen</span></button>
+              <button class="btn small" id="tFwd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#fast-forward"></use></svg>10 s</button>
+              <button class="btn small" id="tDrop" title="4 Takte vor den nächsten Drop springen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#skip-forward"></use></svg>Nächster Drop</button>
+              <button class="btn small" id="tLoopMode" title="Danach auf der Zeitleiste ziehen = Schleife setzen (mit Maus auch Shift + Ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#repeat"></use></svg>Schleife ziehen</button>
+              <button class="btn small" id="tLoopOff">Schleife aus</button>
+              <span class="readout" id="tTime"></span>
+              <span class="spacer"></span>
+              <span class="small muted" id="analysisInfo"></span>
+            </div>
+            <p class="muted small">Tippen/Klicken = springen. Schleife (z. B. einen Drop immer wieder): „Schleife ziehen“ und dann über die Stelle ziehen, mit Maus auch Shift + Ziehen. Blau = Breakdown, Gelb = Build-up, Rot = Drop.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>

@@ -1091,7 +1091,7 @@ class Core:
         known = {b.id for b in self.settings.audio.bands} | {"volume", *ROLE_SOURCES}
         unknown = sorted(pl.sources() - known)
         if unknown:
-            raise ConfigError(f"Band {', '.join(unknown)} gibt es nicht (Tab Audio → Frequenzbänder)")
+            raise ConfigError(f"Band {', '.join(unknown)} gibt es nicht (Tab Audio → Bänder)")
 
     def save_playlist(self, data: Any, playlist_id: str | None = None) -> tuple[str, Playlist]:
         try:
