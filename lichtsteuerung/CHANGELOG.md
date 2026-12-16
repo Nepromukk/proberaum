@@ -27,16 +27,27 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Strobo-Knopf der Live-Ansicht:** im Tab Szenen unter „Halten-Knöpfe der Live-Ansicht“.
 - **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“.
 
-## 16. Dezember 2026 – Effekte laden wieder · v0.35.1
+## 16. Dezember 2026 – Beat-MIDI mit halbem und doppeltem Tempo · v0.36.0
 
-### Effekte
-- **Effektliste wieder da:** Seit v0.30.0 blieb die Bibliothek im Tab Effekte leer („Keine Treffer“) und unten kam „Effekte nicht geladen“. Schuld waren die neuen Knöpfe „Test ohne Musik“: Sie haben beim Start nach den Audio-Einstellungen geschaut, bevor die vom Programm geladen waren, und damit den ganzen Effekt-Tab angehalten. Betraf jeden Zugriff, ob am Rechner selbst oder übers Netz.
+### MIDI
+- **Tempo für Beat und Takt-Eins:** Im MIDI-Ausgang gibt es neben „Wann senden“ eine Tempo-Wahl: ¼ und ½ senden nur jedes 4. bzw. 2. Signal (½ auf 1 und 3 im Takt), 2× und 4× senden zusätzlich gleichmäßig dazwischen. Den Abstand nimmt das Programm aus dem erkannten Tempo. Standard bleibt 1×.
 
 ## 12. Dezember 2026 – Firewall reparieren per Knopf · v0.35.0
 
 ### Handy
 - **Firewall reparieren:** Im Handy-Fenster gibt es neben „Firewall prüfen“ jetzt „Firewall reparieren …“ (nur Windows). Nach einer Adminabfrage am Rechner werden Block-Regeln für die Python der App abgeschaltet, eigene Regeln (Programm und TCP-Port) neu angelegt, eingehende Regeln wieder erlaubt und öffentliche Netze auf „Privat“ gestellt (abwählbar). Danach wird automatisch neu geprüft.
 - **Firewall prüfen** erkennt jetzt auch den Haken „Alle eingehenden Verbindungen blocken“.
+
+## 12. Dezember 2026 – Audio-Seite neu aufgebaut · v0.34.0
+
+### Audio
+- **Aufbau nach dem Signalweg:** Die Leiste oben ist jetzt die Navigation: Eingang, Bänder, Treffer, Tempo, Abschnitt und Dateien. Jeder Schritt zeigt live, was die Analyse gerade hört. Antippen öffnet darunter, was zu ihm gehört, links was ankommt, rechts was man einstellt. Die Sammelkarten „Analyse“ und „Feineinstellung“ gibt es nicht mehr, jede Einstellung steht bei ihrem Schritt.
+- **Profil ganz oben:** Laden, Speichern als …, Export und Import stehen in einer eigenen Leiste über allem. Weicht der Stand vom gewählten Profil ab, steht daneben „geändert“.
+- **Nur, was wirkt:** Felder erscheinen nur im passenden Pegel-Modus und Abschnitts-Modell, zum Beispiel „Ruhige Phase“ nur bei DnB. Ausgeblendete Werte bleiben gespeichert.
+- **Sofort gespeichert:** Felder speichern beim Verlassen, ein Knopf „Speichern“ gibt es nur noch für die Bänder.
+- **Abschnitte:** Je Abschnitt eine Karte mit seinen Werten, der laufende ist markiert. Die Schwellen lassen sich jetzt auch im Modus Automatisch an den Balken ziehen.
+- **Bänder:** Jede Band-Zeile zeigt ihren Pegel live, im Modus Fest mit ziehbarem 0-bis-100-%-Bereich. „Einmessen …“ klappt direkt dort auf.
+- **Tempo:** Die Mindest-Sicherheit ist ein Strich am Sicherheits-Balken zum Ziehen, der Tempo-Bereich steht als Balken mit dem aktuellen Tempo darin.
 
 ## 12. Dezember 2026 – Installer für Linux und macOS · v0.33.0
 

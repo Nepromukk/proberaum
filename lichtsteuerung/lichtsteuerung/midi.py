@@ -24,7 +24,7 @@ import time
 from collections import deque
 from typing import Any, Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +57,8 @@ PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "voc
 FEEDBACK_ACTIONS = ("scene.activate", "blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
                     "group.toggle", "pad.press")   # Pads, die mitleuchten
 VELOCITY_ACTIONS = ("pad.press", "live.flash", "live.strobe")   # können die Anschlagstärke als Intensität nutzen
+RATE_EVENTS = ("beat", "bar")   # Signale mit Tempo-Option
+RATES = {0.25: "¼ (jedes 4.)", 0.5: "½ (jedes 2.)", 1.0: "1×", 2.0: "2× (doppelt)", 4.0: "4×"}
 CC_START = 20                 # erste Regler-Nummer, die beim Einschalten einer Pegel-Quelle vorgeschlagen wird
 CC_MIN_S = 0.015              # Pegel höchstens so oft senden (gut 60 Mal pro Sekunde)
 
@@ -98,6 +100,14 @@ class OutEvent(_M):
     on: bool = True
     note: int = Field(ge=0, le=127)
     when: Literal["always", "drop", "buildup", "breakdown", "quiet", "silence", "normal"] = "always"
+    rate: float = 1.0   # nur Beat/Takt: ¼, ½ = nur jedes 4./2. Mal senden; 2, 4 = zusätzlich dazwischen
+
+    @field_validator("rate")
+    @classmethod
+    def _rate_ok(cls, v: float) -> float:
+        if float(v) not in RATES:
+            raise ValueError(f"Tempo muss eins von {sorted(RATES)} sein")
+        return float(v)
 
 
 def _default_events() -> dict[str, OutEvent]:
@@ -278,6 +288,9 @@ class Midi:
         self._fb_sent: dict[tuple, int] = {}
         self._cc_sent: dict[int, int] = {}   # Regler-Nummer → zuletzt gesendeter Wert
         self._cc_t = 0.0
+        self._rate_n: dict[str, int] = {}          # Beat/Takt: Zähler für ½ und ¼
+        self._rate_t: dict[str, float] = {}        # Beat/Takt: Zeit des letzten echten Signals
+        self._rate_sched: dict[str, list[float]] = {}   # Beat/Takt: geplante Zwischen-Signale (2×, 4×)
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
@@ -582,8 +595,11 @@ class Midi:
     def _worker(self) -> None:
         while not self._stop.is_set():
             timeout = 0.02
+            due = [t for ts in self._rate_sched.values() for t in ts[:1]]
             if self._offs:
-                timeout = max(0.0, min(timeout, self._offs[0][0] - time.monotonic()))
+                due.append(self._offs[0][0])
+            if due:
+                timeout = max(0.0, min(timeout, min(due) - time.monotonic()))
             self._wake.wait(timeout)
             self._wake.clear()
             try:
@@ -609,11 +625,21 @@ class Midi:
                 ev = self.config.out.events
                 sec = state.get("section")
                 ok = lambda name: name in ev and ev[name].on and ev[name].when in ("always", sec)   # noqa: E731
+                for name, times in self._rate_sched.items():
+                    while times and times[0] <= now:
+                        times.pop(0)
+                        if ok(name):
+                            self._pulse(ev[name].note)
                 while self._triggers:
                     trig = self._triggers.popleft()
+                    if "bar" in trig:
+                        self._rate_n["beat"] = -1   # die Eins zählt als erster Beat: ½ sendet auf 1 und 3
                     for name in PULSE_EVENTS:
                         if name in trig and ok(name):
-                            self._pulse(ev[name].note)
+                            if name in RATE_EVENTS and ev[name].rate != 1.0:
+                                self._rate_pulse(name, ev[name], now)
+                            else:
+                                self._pulse(ev[name].note)
                 last = self._last_state
                 prev_sec = last.get("section")
                 if prev_sec is not None and sec != prev_sec:
@@ -643,6 +669,36 @@ class Midi:
                 self._triggers.clear()
             if self._fb is not None and self.config.feedback:
                 self._feedback(state)
+
+    def _period(self, name: str, now: float) -> float | None:
+        """Abstand zwischen zwei Beats bzw. Takten: aus dem erkannten Tempo, sonst aus dem letzten Abstand."""
+        last = self._rate_t.get(name)
+        self._rate_t[name] = now
+        bpm = 0.0
+        if self.tempo_fn is not None:
+            try:
+                bpm = float(self.tempo_fn()[0])
+            except Exception:
+                bpm = 0.0
+        if bpm > 20:
+            return 60.0 / bpm * (4 if name == "bar" else 1)
+        if last is not None and 0.1 < now - last < 10:
+            return now - last
+        return None
+
+    def _rate_pulse(self, name: str, e: OutEvent, now: float) -> None:
+        """Beat/Takt mit Tempo-Option: ½/¼ lassen Signale aus, 2×/4× planen Zwischen-Signale bis zum nächsten."""
+        period = self._period(name, now)
+        n = self._rate_n.get(name, -1) + 1
+        self._rate_n[name] = n
+        if e.rate < 1:
+            if n % round(1 / e.rate) == 0:
+                self._pulse(e.note)
+            return
+        self._pulse(e.note)
+        steps = round(e.rate)
+        self._rate_sched[name] = [now + period * k / steps for k in range(1, steps)] if period else []
+        self._wake.set()
 
     def _send_levels(self, now: float) -> None:
         """Bandpegel als Regler (CC, 0–127) an andere Programme. Nur geänderte Werte, höchstens alle CC_MIN_S."""
