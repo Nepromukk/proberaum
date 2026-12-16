@@ -367,3 +367,58 @@ def test_silence_note_from_beat_detection(rig):
     time.sleep(0.05)
     m.triggers(frozenset({"bar"}))
     assert wait_for(lambda: [0x90, 37, 127] in out.sent)
+
+
+def _beat_ons(out, note=36):
+    return sum(1 for s in out.sent if s == [0x90, note, 127])
+
+
+def test_beat_rate_half_and_quarter(rig):
+    """Tempo-Option: ½ sendet nur jeden 2. Beat (auf 1 und 3 des Takts), ¼ nur jeden 4."""
+    m, be, _, _ = rig
+    m.connect(None, "Lichtsteuerung Loop")
+    out = be.outs["Lichtsteuerung Loop"]
+    cfg = m.config_dict()
+    assert cfg["out"]["events"]["beat"]["rate"] == 1.0
+    cfg["out"]["events"]["beat"]["rate"] = 0.5
+    m.set_config(cfg)
+    time.sleep(0.05)
+    for i in range(8):
+        m.triggers(frozenset({"beat", "bar"}) if i % 4 == 0 else frozenset({"beat"}))
+        time.sleep(0.03)
+    assert wait_for(lambda: _beat_ons(out) == 4)
+    cfg["out"]["events"]["beat"]["rate"] = 0.25
+    m.set_config(cfg)
+    out.sent.clear()
+    for i in range(8):
+        m.triggers(frozenset({"beat", "bar"}) if i % 4 == 0 else frozenset({"beat"}))
+        time.sleep(0.03)
+    time.sleep(0.1)
+    assert _beat_ons(out) == 2
+    cfg["out"]["events"]["beat"]["rate"] = 3
+    with pytest.raises(Exception):
+        m.set_config(cfg)
+
+
+def test_beat_rate_double_uses_tempo(tmp_path):
+    """2× und 4×: zusätzliche Signale gleichmäßig zwischen zwei Beats, Abstand aus dem erkannten Tempo."""
+    be = FakeBackend()
+    m = M.Midi(DataStore(tmp_path / "daten", use_git=False), lambda a, p: None,
+               lambda: {"section": "normal"}, tempo_fn=lambda: (120.0, 0.0), backend=be)
+    m.start()
+    try:
+        m.connect(None, "Lichtsteuerung Loop")
+        out = be.outs["Lichtsteuerung Loop"]
+        cfg = m.config_dict()
+        cfg["out"]["events"]["beat"]["rate"] = 4
+        m.set_config(cfg)
+        time.sleep(0.05)
+        m.triggers(frozenset({"beat"}))      # 120 BPM → 0,5 s pro Beat → alle 0,125 s ein Signal
+        assert wait_for(lambda: _beat_ons(out) == 1, 0.1)
+        time.sleep(0.2)
+        assert _beat_ons(out) == 2
+        assert wait_for(lambda: _beat_ons(out) == 4, 0.5)
+        time.sleep(0.2)
+        assert _beat_ons(out) == 4           # nicht über den nächsten Beat hinaus
+    finally:
+        m.stop()
