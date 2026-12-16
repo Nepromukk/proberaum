@@ -27,6 +27,11 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Strobo-Knopf der Live-Ansicht:** im Tab Szenen unter „Halten-Knöpfe der Live-Ansicht“.
 - **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“.
 
+## 16. Dezember 2026 – Effekte laden wieder · v0.36.1
+
+### Effekte
+- **Effektliste wieder da:** Seit v0.30.0 blieb die Bibliothek im Tab Effekte leer („Keine Treffer“) und unten kam „Effekte nicht geladen“. Schuld waren die neuen Knöpfe „Test ohne Musik“: Sie haben beim Start nach den Audio-Einstellungen geschaut, bevor die vom Programm geladen waren, und damit den ganzen Effekt-Tab angehalten. Betraf jeden Zugriff, ob am Rechner selbst oder übers Netz.
+
 ## 16. Dezember 2026 – Beat-MIDI mit halbem und doppeltem Tempo · v0.36.0
 
 ### MIDI
