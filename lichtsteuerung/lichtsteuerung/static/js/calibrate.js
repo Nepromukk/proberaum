@@ -66,7 +66,7 @@ function render() {
     <div class="row wrap">
       <button class="btn small primary" data-cal="apply">Übernehmen (Pegel fest)</button>
       ${res.why ? `<button class="btn small" data-cal="reset">Zurück zum Programm-Vorschlag</button>` : ""}
-      <span class="muted small">Danach unter „Frequenzbänder“ mit „Speichern als …“ als Band-Profil sichern.</span>
+      <span class="muted small">Danach oben bei „Profil“ mit „Speichern als …“ sichern.</span>
     </div>`;
   $("#calAi").hidden = false;
 }

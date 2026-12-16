@@ -293,11 +293,21 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_help():   # ohne PIN, auch die Live-Ansicht hat Hilfe
         return jsonify(pages=hilfe.load())
 
+    def _real_port() -> int:
+        host_port = request.host.rsplit(":", 1)[-1] if ":" in request.host.split("]")[-1] else ""
+        return int(host_port) if host_port.isdigit() else core.settings.web.port   # tatsächlicher Port, auch mit --port
+
     @app.get("/api/handy")
     def api_handy():   # Adresse für den QR-Code, zuletzt verbundene Geräte, auf Wunsch Firewall-Prüfung
-        host_port = request.host.rsplit(":", 1)[-1] if ":" in request.host.split("]")[-1] else ""
-        port = int(host_port) if host_port.isdigit() else core.settings.web.port   # tatsächlicher Port, auch mit --port
-        return jsonify(handy.status(port, request.args.get("firewall") == "1"))
+        return jsonify(handy.status(_real_port(), request.args.get("firewall") == "1"))
+
+    @app.post("/api/handy/firewall")
+    def api_handy_firewall():   # Firewall reparieren: nur auf Knopfdruck, Windows fragt am Rechner nach Adminrechten
+        b = body()
+        for k in ("private", "public"):
+            if not isinstance(b.get(k, False), bool):
+                raise ConfigError(f"'{k}' muss true oder false sein")
+        return jsonify(handy.repair(_real_port(), set_private=b.get("private", True), public=b.get("public", False)))
 
     @app.get("/api/live")
     def api_live():

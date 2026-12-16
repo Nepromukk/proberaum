@@ -613,11 +613,8 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 /* ---------- Audio ---------- */
 .beat-dot { width: 10px; height: 10px; background: var(--accent); color: var(--accent); opacity: .25; box-shadow: var(--led); }
 .readout.bpm { color: var(--text); min-width: 5.5em; }
-.audio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: var(--s4); align-items: start; }
-.audio-grid .wide { grid-column: 1 / -1; }
 .range { display: flex; gap: var(--s2); align-items: center; }
 .range input[type=range] { flex: 1; }
-.tempo-row { display: flex; align-items: center; gap: 18px; margin-bottom: var(--s3); }
 .bpm-big { font-family: var(--mono); font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4ch; letter-spacing: -.02em; }
 .beat-cells { display: flex; gap: 6px; }
 .beat-cell { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--card-3); }
@@ -630,7 +627,6 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .meters label { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: var(--s2); color: var(--muted); }
 .meters .meter { height: 10px; margin: 0; }
 .meters .meter > i { transition: none; }
-.mode-row { align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
 .db-meters { display: grid; gap: var(--s2); }
 .db-meters h4 { margin: var(--s2) 0 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .dbm { display: grid; grid-template-columns: 112px 1fr 104px; align-items: center; gap: var(--s2); font-size: 14px; color: var(--muted); }
@@ -919,9 +915,7 @@ dialog { max-height: 92dvh; overflow: auto; }
   .palette-field { grid-column: 1 / -1; }
   .field .range input[type=number] { width: 72px; }
   .mod-row .field { flex: 1 1 100%; }
-  .audio-grid { grid-template-columns: minmax(0, 1fr); }
   .faders { grid-template-columns: repeat(2, 1fr); }
-  .tempo-row { flex-wrap: wrap; gap: var(--s3); }
   .bpm-big { font-size: 38px; }
   .scene-buttons { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .entry-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -949,9 +943,6 @@ dialog { max-height: 92dvh; overflow: auto; }
 .with-unit { display: flex; gap: 6px; align-items: center; }
 .with-unit > input { flex: 1; min-width: 0; }
 .unit-select { flex: none; width: auto; }
-.band-profiles { align-items: flex-end; margin-bottom: var(--s1); }
-.band-profile-pick { display: grid; gap: 4px; min-width: 200px; flex: 1 1 200px; max-width: 320px; }
-#bandProfileInfo { margin: 0 0 var(--s3); }
 .band-viz { position: relative; margin: 0 0 var(--s2); padding-top: 16px; touch-action: none; user-select: none; }
 .band-spec { position: absolute; left: 0; right: 0; top: 30px; bottom: 0; width: 100%; height: calc(100% - 30px); pointer-events: none; }
 .band-viz .lane { background: transparent !important; border-bottom: 1px solid var(--line); }
@@ -964,33 +955,6 @@ dialog { max-height: 92dvh; overflow: auto; }
 .dbm-track { cursor: pointer; touch-action: none; }
 .dbm.dragging .dbm-track { outline: 1px solid var(--accent); }
 .dbm-track > .mark { width: 4px; margin-left: -2px; }
-/* Audio: Live-Leiste oben fest. Leitfrage: hört die Analyse die Musik richtig? */
-.audio-live { position: sticky; top: calc(var(--topbar-h, 64px) + 4px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5, 28px);
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 16px; box-shadow: 0 -12px 0 var(--bg, #0a0b0d); }
-.al-tempo { display: flex; align-items: center; gap: 14px; }
-.al-tempo .bpm-big { font-size: 40px; min-width: 4.2ch; }
-.al-tempo-side { display: grid; gap: 6px; }
-.al-tempo-side .beat-cell { width: 20px; height: 20px; }
-.al-tempo-side #tempoMode { max-width: 230px; }
-.tempo-outside { max-width: 260px; white-space: normal; text-align: left; line-height: 1.3; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
-.al-sec { display: grid; gap: 6px; justify-items: start; }
-.al-sec .section-badge { font-size: 14px; padding: 5px 12px; }
-.al-bands { display: flex; gap: 6px; align-items: flex-end; flex: 1 1 200px; min-width: 0; }
-.al-band { display: grid; gap: 3px; justify-items: center; flex: 1 1 0; min-width: 22px; max-width: 64px; }
-.al-band-track { position: relative; width: 100%; height: 44px; background: var(--line); }
-.al-band-track > i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--ok); transition: height .2s; }
-.al-band-name { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.al-input { display: grid; grid-template-columns: auto 120px auto; align-items: center; gap: 4px 8px; }
-.al-input .meter { margin: 0; height: 10px; }
-.al-input .badge { grid-column: 1 / -1; justify-self: start; }
-@media (max-width: 700px) {
-  .audio-live { gap: var(--s2) var(--s3); padding: 8px 10px; }
-  .al-tempo .bpm-big { font-size: 30px; }
-  .al-tempo-side #tempoMode { display: none; }
-  .al-bands { order: 5; flex-basis: 100%; }
-  .al-band-track { height: 28px; }
-  .al-input { grid-template-columns: auto 80px auto; }
-}
 .band-viz .axis { position: relative; height: 14px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .band-viz .axis span { position: absolute; transform: translateX(-50%); }
 .band-viz .lane { position: relative; height: 16px; margin-bottom: 3px; background: var(--card-2); border-radius: 0; }
@@ -1001,7 +965,6 @@ dialog { max-height: 92dvh; overflow: auto; }
 .band-row.fixed { grid-template-columns: minmax(120px, 1.4fr) repeat(4, minmax(84px, 1fr)) auto auto; }
 .band-roles { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .band-roles label { white-space: nowrap; }
-.meters-sub { margin: var(--s2) 0 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .band-row label { flex-direction: column; align-items: stretch; gap: 2px; font-size: 12px; }
 .band-row label.check { flex-direction: row; align-items: center; font-size: 13px; padding-bottom: 8px; }
 .band-row .band-id { font-size: 11px; color: var(--muted); }
@@ -1176,7 +1139,7 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
 .fx-simple-actions .btn { min-height: 44px; }
 @media (max-width: 700px) { .fx-simple-grid { grid-template-columns: 1fr; } }
 
-/* Treffer: Kick/Snare und Einsätze als Lampen (Einfach), mit Empfindlichkeit und Verlauf (Profi) */
+/* Treffer: Kick/Snare und Einsätze als Lampen, mit Empfindlichkeit und Verlauf (Reiter Treffer im Tab Audio) */
 .al-hits { display: flex; gap: 6px; }
 .hit-dot { --flash: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-sm);
   font: 600 12px var(--mono, monospace); color: var(--muted); background: var(--card-3);
@@ -1190,10 +1153,6 @@ input[type=color].cp-open { outline: 2px solid var(--accent); outline-offset: 1p
 .hit-lamp.off { opacity: .45; }
 .hit-name { font-size: 12px; line-height: 1.2; }
 .hit-count { font-size: 12px; color: var(--muted); }
-#hitsCard .hits-pro { display: none; }
-#hitsCard.pro .hits-pro { display: grid; gap: 8px; margin-top: 10px; }
-#hitsCard.pro .hits-simple-hint { display: none; }
-#hitsCard.pro .hit-light { width: 28px; height: 28px; }
 .hit-tune { display: grid; gap: 6px; }
 .hit-row { display: grid; grid-template-columns: 52px minmax(60px, 1fr) minmax(120px, 1.4fr); align-items: center; gap: 8px; font-size: 13px; }
 .hit-meter { position: relative; height: 10px; background: var(--line); }
