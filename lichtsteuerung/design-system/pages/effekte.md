@@ -62,6 +62,22 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 - Modulierter Zahlen-Regler: Feldname in `--accent`, daneben Schild `.mod-tag` (Musik-Icon + Quellen, Mono 11 px, Rahmen `--accent`).
 - Über der Regler-Spur `.mod-band`: blau gestreift von Wert + Summe negativer Stärken bis Wert + Summe positiver Stärken (Stärke = Anteil des Wertebereichs), wandert beim Ziehen mit.
 - Lange drücken (550 ms, höchstens 8 px Bewegung) oder Rechtsklick: Modulation anlegen (Quelle `bass`, sonst erstes Band) oder zur vorhandenen springen. Ziel-Zeile blinkt kurz (`.mod-row.flash`). Helligkeit/Tempo-Faktor springen in den Tab Info.
+- Live (v0.37.0): auf modulierten Reglern ein Rauten-Punkt `.mod-live` (`--accent-2`, Rand `--bg`) an der Stelle, die der Wert gerade hat, und die Zahl `.mod-now` (Mono 12 px) hinter dem Titel. Nur mit 3D-Vorschau (sonst ausgeblendet).
+- Schnell-Knöpfe `.mod-quick` unter jedem Zahlen-Regler im Inspektor: die Bänder Bass/Mitte/Höhen des Soundprofils (sonst die ersten drei) und Beat. Klick koppelt (Stärke +0,5, bei Regler fast oben −0,5; Beat mit Abklingen ½ Beat), nochmal Klick entkoppelt. Rahmen und Text in der Quellen-Farbe, an = gefüllt 14 %, `aria-pressed`. 28 px hoch, 44 px auf Touch.
+
+## Grafiken (v0.37.0, `static/js/fxgraph.js`)
+
+- Daten: WebSocket `dinfo` (ca. 20/s, nur mit Entwurf und 3D-Vorschau): je Ebene modulierte Parameter `p`, je Modulation `[Quelle, Ergebnis]` `m`, Phase `ph`, Formel-Werte `v` (sec, kick, drop), dazu `fx` (Helligkeit, Tempo, Modulationen) und `ctx` (Pegel, Abschnitt, Build-up, Beat-Zählung, BPM, Fader, Impulse seit dem letzten Mal). Der Browser hält 20 s Verlauf. Ohne Vorschau läuft eine Uhr mit 120 BPM ohne Pegel (Anzeige „ohne Musik (3D-Vorschau aus)“).
+- Quellen-Farben: Pegel `--src-band`, Impuls `--src-imp`, Abschnitt `--src-sec`, Schwingung `--src-lfo`, Fader `--src-fader`. Jede Modulations-Zeile hat links einen 3-px-Rand in ihrer Quellen-Farbe.
+- **Formel-Graph** `.fgraph` unter den Feldern einer Formel-Ebene: Leiste mit Seg „Kurve | Zeitspur“, Zoom (`zoom-out`, `zoom-in`), „Ganze Röhre“, „Zurück zu jetzt“ (nur Zeitspur, wenn zurückgeblättert), Haken „Farbwert als Linie“, Gerät (nur bei mehreren im Ziel), rechts Status „live“ (`--ok`) bzw. „ohne Musik“. Canvas 240 px hoch.
+  - Kurve: x = Stelle auf dem Gerät (−1…2 zoombar), y = Helligkeit −0,05…1,3, über 1 rot schraffiert. Fläche in der Formel-Farbe 32 %, Linie 2,5 px. Unten die echten Pixel (10 px). Maus: Fadenkreuz, Ablesezeile darunter.
+  - Zeitspur: jede Zeile ein Moment (oben jetzt, Höhe 0,5–16 s, Umschalt + Rad), Beats als feine, Takte als helle Linien. Senkrecht ziehen blättert bis 20 s zurück.
+  - Ziehen verschiebt, Mausrad/zwei Finger zoomen, Doppelklick = ganze Röhre.
+  - Darunter Chips `.fgraph-chip` je Variable der Formel (ohne x, i, n, rnd, dev) mit Wert und Mini-Balken. Antippen hält die Variable fest (Rand `--warn`), darunter ein Regler `.fgraph-pin` und „Loslassen“. Festhalten wirkt nur im Graphen.
+  - Rechnet im Browser mit `static/js/formula.js` (gleiche Regeln und Ergebnisse wie `effects/formula.py`, geprüft von `tests/test_formula_js.py`).
+- **Hüllkurve** `.mod-graphs` in jeder Modulations-Zeile, zwei Bilder nebeneinander (ab 280 px je Bild, sonst untereinander), 130 px hoch:
+  - links Beispiel: Quelle dünn gestrichelt in Quellen-Farbe (Impuls bzw. Signal an/aus, LFO-Form), Ergebnis am Regler dick `--accent`, Grundwert gestrichelt. Griffe (12-px-Quadrate, Treffer 14 px Maus, 24 px Finger): A = Ende Anstieg, R = Ende Abklingen (waagrecht), S = Stärke (senkrecht). Werte als Text im Kopf (`.mod-env-vals`, Mono 12 px). Ziehen ändert die Felder darüber mit und ist ein Rückgängig-Schritt.
+  - rechts „Live, letzte 4 s“: Quelle dünn (Impulse als Striche), Wert dick, Schläge als Linien, Abschnitt als Streifen unten.
 
 ## Ebene kopieren
 

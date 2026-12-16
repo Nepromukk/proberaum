@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten
 ---
 
 # Kurz
@@ -14,12 +14,12 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 1. Oben links **Einfach** wählen, links eine Vorlage antippen und mit Farben, Tempo, Helligkeit und Musik-Reaktion anpassen.
 2. **Variieren** würfelt neue Werte in sinnvollen Grenzen, **Zurück zur Vorlage** setzt zurück, **Als neuen Effekt speichern** legt eine Variante an.
 3. In **Profi** steht links der Stapel: **M** schaltet eine Ebene stumm, **S** zeigt sie allein in der Vorschau. Antippen öffnet sie rechts im Inspektor.
-4. Lange auf einen Regler drücken (oder Rechtsklick) legt eine **Modulation** an, z. B. mit dem Bass. Unten stellst du Quelle und Stärke ein.
+4. Unter jedem Regler koppeln **Bass**, **Mitten**, **Höhen** oder **Beat** ihn mit einem Klick an die Musik, nochmal Klick = weg. Unten bei der **Modulation** ziehst du in der Hüllkurve die Griffe A (Anstieg), R (Abklingen) und S (Stärke).
 5. **Speichern** sichert, **Strg+Z** nimmt die letzte Änderung zurück. Erst **Live schalten** bringt den Effekt auf die Lampen.
 
 ## Gut zu wissen
 - VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen. **Test ohne Musik** darunter löst Beat, Kick, Drop usw. aus oder hält einen Abschnitt fest, nur in der Vorschau.
-- ABSCHNITT: Quellen wie „Drop läuft“ sind 1, solange der Abschnitt läuft. Mit **Umkehren** wird daraus „kein Drop“.
+- GRAFIKEN: Eine Formel-Ebene zeigt ihre Formel als Graph (ziehen, zoomen, Variablen festhalten). Jede Modulation zeigt rechts, was in den letzten 4 Sekunden ankam. Live-Werte und der Punkt auf dem Regler brauchen die 3D-Vorschau.
 - KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
 - PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
 - KI: Der Reiter **Mit KI** erstellt einen Prompt für einen KI-Chat, oder Claude Desktop legt Effekte direkt an.
@@ -40,9 +40,18 @@ Links steht der **Stapel**, die vorderste Ebene oben. Jede Zeile zeigt Art, Farb
 - Antippen öffnet die Ebene rechts im **Inspektor** mit allen Feldern, Mischmodus und Deckkraft.
 
 ## Modulation
-Eine Modulation bewegt einen Wert mit einer Quelle: Pegel eines Frequenzbands, Rollen wie Synth oder Vocal, Beat, Kick, Snare, LFO, Zufall oder Fader. Am Regler zeigt ein gestreifter Bereich, wie weit die Quelle ihn schiebt. Anstieg und Abklingen gehen in Sekunden, Beats oder Takten. Takt-Sync reicht von ½ Schlag bis 16 Takte.
+Eine Modulation bewegt einen Wert mit einer Quelle: Pegel eines Frequenzbands, Rollen wie Synth oder Vocal, Beat, Kick, Snare, LFO, Zufall oder Fader. Am Regler zeigt ein gestreifter Bereich, wie weit die Quelle ihn schiebt, und eine kleine Raute, wo der Wert gerade steht (die Zahl dazu steht hinter dem Namen). Anstieg und Abklingen gehen in Sekunden, Beats oder Takten. Takt-Sync reicht von ½ Schlag bis 16 Takte.
+
+Am schnellsten geht es mit den Knöpfen unter jedem Regler: **Bass**, **Mitten**, **Höhen** (die Bänder deines Soundprofils) und **Beat**. Ein Klick koppelt den Regler mit Stärke 0,5. Steht der Regler schon fast oben, senkt die Quelle ihn stattdessen. Nochmal Klick entkoppelt. Lange drücken (oder Rechtsklick) legt eine Modulation mit beliebiger Quelle an.
+
+Jede Modulation zeigt eine **Hüllkurve**: gestrichelt ein Beispiel der Quelle (ein Schlag bzw. ein Signal, das an- und wieder ausgeht), durchgezogen, was beim Regler ankommt. Die Griffe lassen sich ziehen: **A** waagrecht = Anstieg, **R** waagrecht = Abklingen, **S** senkrecht = Stärke. Die Felder darüber ziehen mit, und Strg+Z nimmt es zurück. Daneben steht **Live, letzte 4 s**: dünn die Quelle (Schläge als Striche), dick der Wert am Regler, unten der Abschnitt. So siehst du, ob der Bass wirklich ankommt und wie lange es nachleuchtet. Die Farbe am linken Rand zeigt die Art der Quelle: lila Pegel, rosa Impuls, orange Abschnitt, türkis LFO oder Zufall.
 
 Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft**, **Ruhige Phase läuft**, **Normal läuft**, **Stille**) sind 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0. „Normal läuft“ gibt es nur bei Abschnitten „Klassisch“, bei „DnB“ ist sie ausgeblendet. Anders als der Drop-Impuls klingen sie nicht von selbst ab. Der Haken **Umkehren** dreht jede Quelle um (1 − Wert): „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen gelten dabei weiter, damit der Wechsel weich wird.
+
+## Formel-Graph
+Eine Ebene der Art **Formel** zeigt unter ihren Feldern einen Graphen. **Kurve**: von links (Anfang des Geräts) nach rechts (Ende) die Helligkeit, eingefärbt mit der Farbe aus der Formel. Rot schraffiert ist alles über 1, das wird abgeschnitten. Darunter liegen die echten Pixel. **Zeitspur**: jede Zeile ist ein Moment, oben jetzt. Bewegung wird zu schrägen Streifen, Takte sind helle Linien. Senkrecht ziehen blättert bis 20 Sekunden zurück, Umschalt + Mausrad ändert den Zeitraum.
+
+Ziehen verschiebt, Mausrad oder zwei Finger zoomen, Doppelklick zeigt wieder das ganze Gerät. Unter dem Graphen stehen die Variablen deiner Formel mit ihrem Wert gerade jetzt. Antippen hält eine Variable fest (z. B. `bass` auf 0,8), dann kannst du sie mit einem Regler verstellen. Das wirkt nur im Graphen, nicht auf die Vorschau. Gibt es im Ziel mehrere Geräte, wählst du oben, für welches gerechnet wird (wichtig für `dev`, `rnd` und die Pixelzahl).
 
 ## Presets
 Regler verstellen, **Als Preset speichern …**, Namen geben. Ein Preset speichert nur die Abweichungen. Über das Feld **Preset** oben bearbeitest du ein Preset, Speichern ändert dann nur das Preset. Ebenen hinzufügen oder entfernen geht nur im Effekt selbst.

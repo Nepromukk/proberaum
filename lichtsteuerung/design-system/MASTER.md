@@ -31,6 +31,11 @@ Abstände in 4/8-px-Schritten). Das frühere Dungeon-Thema (Glut-Orange, Inter, 
 | Läuft, online | `#3ddc84` | `--ok` | 10,6:1 |
 | Geändert, Warnung | `#ffb020` | `--warn` | 10,3:1 |
 | Info (Breakdown, Einfrieren) | `#22d3ee` | `--info` | 10,5:1 |
+| Quelle Pegel/Band (Graphen, Schnell-Knöpfe) | `#b18cff` | `--src-band` | 6,8:1 |
+| Quelle Impuls (Beat, Kick, Drop-Impuls) | `#ff7aa8` | `--src-imp` | 7,2:1 |
+| Quelle Abschnitt (Drop läuft, Build-up) | `#ff9d5c` | `--src-sec` | 8,6:1 |
+| Quelle Schwingung (LFO, Zufall) | `#4fd6c4` | `--src-lfo` | 9,9:1 |
+| Quelle Fader | `#9aa1ac` | `--src-fader` | 6,8:1 |
 
 Regeln: Farben nur über Variablen. Zustand nie nur über Farbe zeigen (zusätzlich Text, Symbol oder Rahmen).
 Farbe hat Bedeutung: Blau = Auswahl und Hauptaktion, Rot = Gefahr, Grün = läuft, Bernstein = geändert. Effekt- und Szenenfarben sind Daten und bleiben, wie sie sind.

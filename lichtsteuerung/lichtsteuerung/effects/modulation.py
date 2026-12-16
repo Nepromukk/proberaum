@@ -71,6 +71,8 @@ class ModState:
         self.phase = 0.0
         self.trig_t: float | None = None  # Zeit seit letztem Impuls
         self.trig_from = 0.0
+        self.src = 0.0   # Quelle gerade jetzt (Impuls: 1 im Bild des Auslösers), für die Grafik im Editor
+        self.out = 0.0   # was beim Parameter ankommt (0..1, vor der Stärke)
         ModState._salt += 1
         self.salt = ModState._salt
 
@@ -95,6 +97,7 @@ class ModState:
         attack_s = to_seconds(m.attack, m.attack_unit, ctx.bpm)
         release_s = to_seconds(m.release, m.release_unit, ctx.bpm)
         if m.source in TRIGGER_SOURCES:
+            self.src = 1.0 if m.source in ctx.triggers else 0.0
             if m.source in ctx.triggers:
                 self.trig_t, self.trig_from = 0.0, self.env
             elif self.trig_t is not None:
@@ -110,7 +113,8 @@ class ModState:
                 self.env = 0.0 if release_s <= 0 and rest > 0 else math.exp(-3.0 * rest / max(release_s, 1e-6))
                 if self.env < 1e-3:
                     self.env, self.trig_t = 0.0, None
-            return 1.0 - self.env if m.invert else self.env
+            self.out = 1.0 - self.env if m.invert else self.env
+            return self.out
 
         if m.source in SECTION_SOURCES:
             target = 1.0 if ctx.section == m.source[4:] else 0.0
@@ -124,10 +128,12 @@ class ModState:
             target = ctx.levels.get(m.source, 0.0)
         if m.invert:
             target = 1.0 - target
+        self.src = target
         # Hüllkurve: Zeitkonstante = Anstieg bzw. Abklingen / 3 (nach der Zeit ca. 95 % erreicht)
         tau = (attack_s if target > self.env else release_s) / 3.0
         coef = 1.0 if tau <= 0 else 1.0 - math.exp(-dt / tau)
         self.env += (target - self.env) * coef
+        self.out = self.env
         return self.env
 
 
