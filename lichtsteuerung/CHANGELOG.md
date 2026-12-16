@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 16. Dezember 2026 – Effekt-Editor: Großansicht mit X/Y-Pad · v0.41.0
+
+### Effekte
+- **Großansicht:** Der Knopf mit den vier Ecken neben „3D | Draufsicht | Pixel“ zeigt die Vorschau bildschirmfüllend. Die Regler einer Ebene (oder Helligkeit und Tempo des ganzen Effekts) liegen halbdurchsichtig darüber. Esc schließt.
+- **X/Y-Pad:** In der Großansicht stellt ein Feld zwei Regler gleichzeitig mit einem Finger, z. B. Wellen nach rechts und Tempo nach oben. Welche zwei, wählst du darüber. Mit „Live bearbeiten“ siehst du es sofort auf den Lampen.
+
 ## 16. Dezember 2026 – Effekt-Editor: Formbilder mit Griffen · v0.40.0
 
 ### Effekte

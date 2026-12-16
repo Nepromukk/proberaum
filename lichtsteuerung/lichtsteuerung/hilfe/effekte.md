@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet
 ---
 
 # Kurz
@@ -19,7 +19,7 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 
 ## Gut zu wissen
 - VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen. **Test ohne Musik** darunter löst Beat, Kick, Drop usw. aus oder hält einen Abschnitt fest, nur in der Vorschau.
-- GRAFIKEN: Formel-Ebenen zeigen ihre Formel als Graph, Welle, Lauflicht, Strobo, Farbverlauf, Scanner und Pulsringe ein **Formbild** mit Griffen, Modulationen ihre Hüllkurve und die letzten 4 Sekunden. „allein / bis hier“ im Stapel zeigt, was jede Ebene beiträgt, die Vorschau **Pixel** hat eine Lupe. **Einfrieren** und **Zeitlupe** halten nur die Anzeige an. Live-Werte brauchen die 3D-Vorschau.
+- GRAFIKEN: Formel-Ebenen zeigen ihre Formel als Graph, Welle, Lauflicht, Strobo, Farbverlauf, Scanner und Pulsringe ein **Formbild** mit Griffen, Modulationen ihre Hüllkurve und die letzten 4 Sekunden. „allein / bis hier“ im Stapel zeigt, was jede Ebene beiträgt, die Vorschau **Pixel** hat eine Lupe. **Einfrieren** und **Zeitlupe** halten nur die Anzeige an, **Großansicht** (Knopf neben „Pixel“) zeigt die Vorschau bildschirmfüllend mit X/Y-Pad. Live-Werte brauchen die 3D-Vorschau.
 - KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
 - PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
 - KI: Der Reiter **Mit KI** erstellt einen Prompt für einen KI-Chat, oder Claude Desktop legt Effekte direkt an.
@@ -69,6 +69,14 @@ Ebenen der Arten **Welle**, **Lauflicht**, **Strobo**, **Farbverlauf**, **Scanne
 - **Pulsringe:** ein Ring von der Geburt (oben) bis er verlischt. Griffe für Tempo, Lebensdauer und Ringbreite.
 
 Ohne 3D-Vorschau läuft das Bild mit einer einfachen Uhr (120 BPM, ohne Musik).
+
+## Großansicht mit X/Y-Pad
+Der Knopf mit den vier Ecken neben **3D | Draufsicht | Pixel** öffnet die **Großansicht**: die Vorschau füllt den ganzen Bildschirm, ziehen dreht den Raum, Mausrad oder zwei Finger zoomen. Darüber liegen halbdurchsichtig zwei Felder:
+
+- **Regler** (links unten): alle Zahlen-Regler einer Ebene. Oben wählst du die Ebene oder „Ganzer Effekt“ (Helligkeit, Tempo). „Live bearbeiten“ ist derselbe Schalter wie im Editor: an = jede Änderung sofort auf den Lampen, so kannst du im Proberaum aufs echte Licht schauen.
+- **X/Y-Pad** (rechts unten, am Handy oben): stellt zwei Werte mit einem Finger. Über dem Pad wählst du, welcher Regler nach rechts (X) und welcher nach oben (Y) geht. Das Quadrat ist der eingestellte Wert, ein Ring zeigt den Wert gerade jetzt, wenn eine Modulation ihn bewegt. Mit der Tastatur: Pad anwählen, Pfeiltasten, mit Umschalt in großen Schritten.
+
+**Esc** oder **Schließen** führt zurück, der Inspektor zeigt dann die neuen Werte. Strg+Z nimmt Änderungen wie gewohnt zurück.
 
 ## Formel-Graph
 Eine Ebene der Art **Formel** zeigt unter ihren Feldern einen Graphen. **Kurve**: von links (Anfang des Geräts) nach rechts (Ende) die Helligkeit, eingefärbt mit der Farbe aus der Formel. Rot schraffiert ist alles über 1, das wird abgeschnitten. Darunter liegen die echten Pixel. **Zeitspur**: jede Zeile ist ein Moment, oben jetzt. Bewegung wird zu schrägen Streifen, Takte sind helle Linien. Senkrecht ziehen blättert bis 20 Sekunden zurück, Umschalt + Mausrad ändert den Zeitraum.

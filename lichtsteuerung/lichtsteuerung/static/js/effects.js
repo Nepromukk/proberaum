@@ -9,6 +9,7 @@ import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "
 import { configure as configureGraphs, formulaGraph, framesNow, latest, liveDot, modGraphs, pickDevice, pushFrames, pushInfo, setDevice, sourceKind, startLoop } from "./fxgraph.js";
 import { blendControl, layersNow, pixelView, playerBar, signalBar, stackStrips } from "./fxview.js";
 import { SHAPES, shapeView } from "./fxshape.js";
+import { bigView } from "./fxbig.js";
 
 let catalog = null;
 let list = [];
@@ -39,6 +40,7 @@ let liveFx = new Map();
 let liveInline = [];
 let liveKey = "";
 let liveEdit = false;
+let big = null;          // Großansicht (fxbig.js)
 // Ebenen: gewählte Ebene im Inspektor und Solo (nur Vorschau, wird nicht gespeichert). Beide hängen am Objekt,
 // damit sie beim Umsortieren mitwandern.
 let selLayer = null;
@@ -64,6 +66,10 @@ export async function initEffects() {
   pixels.hidden = true;
   const player = playerBar(() => room.request());
   $("#fxRoom").after(pixels, player);
+  // Großansicht: Vorschau bildschirmfüllend, Regler der Ebene und X/Y-Pad darüber
+  big = bigView({ effect: () => cur && cur.effect, layerName, numericParams, specOf: paramSpecOf, liveValue, frames: framesNow,
+    selected: () => (cur ? cur.effect.layers.indexOf(selLayer) : -1), onChange: () => changed(), onClose: () => { if (cur) renderLayers(); } });
+  $("[data-fxbig]").addEventListener("click", () => big.open());
   $$("[data-fxview]").forEach((b) => b.addEventListener("click", () => {
     const v = b.dataset.fxview;
     $("#fxRoom").hidden = v === "pixel";
@@ -840,6 +846,7 @@ function renderLayers() {
   box.innerHTML = "";
   if (selLayer) box.append(layerCard(selLayer, e.layers.indexOf(selLayer)));
   else box.innerHTML = `<p class="muted">Keine Ebenen: der Effekt ist schwarz. Mit „+ Ebene“ anfangen.</p>`;
+  if (big) big.refresh();   // Rückgängig oder neue Ebene: die offene Großansicht zieht mit
 }
 
 /** Geräte im gewählten Ziel (für den Formel-Graphen: Pixelzahl und Zufallswerte des Geräts). */

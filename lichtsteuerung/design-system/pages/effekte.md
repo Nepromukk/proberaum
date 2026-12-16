@@ -96,7 +96,13 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 - Farben: Form in der Farbe der Ebene (Fläche 35 %, Linie mindestens 35 % hell), Grundhelligkeit und Lebensdauer gestrichelt `--warn`, Hilfslinien `--line-strong`, Strich „jetzt“ `--accent-2` 2 px.
 - Live: Phase und modulierte Werte aus `dinfo`, Pulsringe zusätzlich die Ringe (`v.r`, Alter und Nummer; Ursprung pro Gerät wie in `render.py`). Ohne Vorschau die einfache Uhr. Die Formeln in `shapemath.js` prüft `tests/test_fxshape_js.py` gegen `render.py`.
 
-## Ebene kopieren
+## Großansicht (v0.41.0, `static/js/fxbig.js`)
+
+- Öffnen: Symbol-Knopf `maximize` `[data-fxbig]` rechts neben dem Seg „3D | Draufsicht | Pixel“. `.fx-big` ist ein Dialog (`role="dialog"`, `aria-modal`), fest über allem (z-index 90, unter Farbwahl und Beenden-Fenster), Grund `--bg`, darin eine eigene `RoomView` (Entwurf, eingefroren/Zeitlupe wie die kleine Vorschau). Fokus beim Öffnen auf „Schließen (Esc)“, Tab bleibt im Dialog, Esc schließt, danach Fokus zurück und `renderLayers()`.
+- Oben links Titel (unter 760 px ausgeblendet) und Seg „3D | Draufsicht“, rechts „Schließen (Esc)“ mit `x`.
+- Glas-Felder `.glass`: `--card` zu 80 %, Unschärfe 8 px, Rand `--line-strong`. **Regler** `.fx-big-panel` links unten, 380 px, scrollt: Auswahl „Regler für“ (Ganzer Effekt, Ebenen oben = vorne), Haken „Live bearbeiten“ (spiegelt `#fxLiveEdit`), Zahlen-Regler einspaltig. Bei ausgeschalteter Vorschau oben ein Hinweis in `--warn` mit Knopf „3D-Vorschau einschalten“.
+- **X/Y-Pad** `.fx-big-xy` rechts unten, 290 px (unter 760 px oben rechts unter der Leiste): zwei Auswahlen X/Y aus den Zahlen-Reglern (Wahl merkt sich je Ebenen-Art), `canvas.xy-pad` 240 px (Handy 170 px, Raster 4×4 in `--line`, Fadenkreuz und Quadrat 14 px in `--accent`, Ring 6 px `--accent-2` = Wert gerade jetzt mit Modulation), darunter die Werte in Mono. Tastatur: Pfeile ein Schritt, Umschalt zehn.
+
 
 - Inspektor-Kopf: nach „duplizieren“ (`copy`) der Knopf „kopieren“ (`clipboard-copy`). Stapel-Fuß: „Einfügen“ (`clipboard-paste`), nur sichtbar, wenn etwas kopiert ist; Titel nennt Ebene und Herkunft.
 - Ablage in `localStorage` `fx.layerClip`, damit es zwischen Effekten und Fenstern geht. Strg+C/Strg+V nur außerhalb von Textfeldern und ohne markierten Text.
