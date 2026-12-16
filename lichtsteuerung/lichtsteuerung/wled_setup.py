@@ -159,7 +159,7 @@ def plan(device: Device, settings: Settings) -> dict:
     if settings.setup.realtime_timeout_s < HOLD_HINT_S:
         warnings.append(f"Realtime-Timeout {settings.setup.realtime_timeout_s:g} s: Beim Neustart oder Update des "
                         f"Programms springt nach dieser Zeit das Grundlicht an. Ab {HOLD_HINT_S:g} s hält WLED "
-                        "solange einfach das letzte Bild (Einstellungen → Einrichtung).")
+                        "solange einfach das letzte Bild (Geräte › WLED-Einrichtung).")
     leds = wled.leds_count(info)
     if leds is not None and leds != device.pixel_count:
         warnings.append(f"WLED hat {leds} LEDs eingestellt, das Programm {device.pixel_count}. Bitte angleichen.")

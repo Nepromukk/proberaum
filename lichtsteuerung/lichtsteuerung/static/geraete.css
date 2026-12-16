@@ -1,0 +1,164 @@
+/* Tab „Geräte“: links Liste mit Live-Status und „Für alle Geräte“, rechts der Inspektor.
+   Was das ganze Programm betrifft, steht im Tab „System“ (system.css).
+   Gemeinsame Bausteine (Karten, Felder, Pegel, Punkte, Badges, Farbabgleich-Zeilen, Segment-Leiste) kommen aus style.css.
+   Layout-Doku: design-system/pages/geraete.md und design-system/pages/system.md */
+
+/* ---------- Aufteilung ---------- */
+.gx { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.gx-side { position: sticky; top: calc(var(--topbar-h, 64px) + 12px); display: grid; gap: var(--s2); align-content: start;
+  max-height: calc(100dvh - var(--topbar-h, 64px) - 30px); overflow: auto; padding: var(--s3); }
+.gx-insp { display: grid; gap: var(--s3); min-width: 0; }
+.gx-dev, .gx-tool-pane, .gx-pane { display: grid; gap: var(--s3); min-width: 0; }
+.gx-dev[hidden], .gx-tool-pane[hidden], .gx-pane[hidden] { display: none; }
+.gx-dev > *, .gx-tool-pane > *, .gx-pane > * { min-width: 0; }   /* breite Tabellen scrollen in sich, nicht die Seite */
+
+/* ---------- Liste ---------- */
+.gx-sum { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; min-height: 26px; }
+.gx-sum .badge { margin: 0; }
+.gx-sum .mono b { font-size: 18px; }
+.gx-filter { justify-self: start; }
+.gx-list { display: grid; gap: 3px; }
+.gx-empty { margin: var(--s2) 0; }
+.gx-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-areas: "st nm pw" "st strip strip" "st hint hint";
+  column-gap: 10px; row-gap: 5px; align-items: center; width: 100%; margin: 0; padding: 8px 10px; text-align: left;
+  font: inherit; color: var(--text); background: var(--card-2); border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
+.gx-row:hover { border-color: var(--line-strong); }
+.gx-row[aria-current="true"] { background: var(--card-3); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.gx-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gx-row > .dot { grid-area: st; align-self: start; margin-top: 5px; }
+.gx-nm { grid-area: nm; display: grid; min-width: 0; }
+.gx-nm b, .gx-nm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gx-nm b { font-weight: 600; }
+.gx-nm small { color: var(--muted); font-size: 12px; }
+.gx-pw { grid-area: pw; display: grid; gap: 3px; justify-items: end; min-width: 92px; font-size: 12px; color: var(--muted); }
+.gx-pw .mono { font-size: 12px; }
+.gx-pw .meter { width: 92px; margin: 0; }
+.gx-row .strip { grid-area: strip; height: 8px; margin: 0; }
+.gx-hint { grid-area: hint; font-size: 12px; color: var(--muted); }
+.gx-hint:empty { display: none; }
+.gx-hint.warn { color: var(--warn); }
+.gx-hint.bad { color: var(--danger); }
+.gx-row.seg { width: calc(100% - 18px); margin-left: 18px; background: var(--card); border: 1px dashed var(--line); }
+.gx-row.seg[aria-current="true"] { border-style: solid; border-color: var(--accent); }
+.gx-row.seg .gx-nm b::before { content: "└ "; color: var(--muted); }
+.gx-row.disabled { opacity: .6; }
+.gx-list.only-problems .gx-row:not(.problem) { display: none; }
+.gx-add { justify-content: center; }
+.gx-sec { margin: var(--s3) 0 0; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.gx-tools { display: grid; gap: 3px; }
+.gx-tool { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); width: 100%; margin: 0; padding: 9px 10px;
+  text-align: left; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.gx-tool small { color: var(--muted); font-size: 12px; text-align: right; }
+.gx-tool:hover { background: var(--card-2); }
+.gx-tool[aria-current="true"] { background: var(--card-3); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.gx-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Inspektor: Kopf und Reiter ---------- */
+.gx-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.gx-title { display: grid; min-width: 0; }
+.gx-title h2 { font-size: 18px; font-family: var(--mono); overflow-wrap: anywhere; }
+.gx-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.gx-tabs [role="tab"] { min-height: var(--control); margin: 0 0 -1px; padding: 8px 16px; font: 600 14px var(--font); color: var(--muted);
+  background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.gx-tabs [role="tab"]:hover { color: var(--text); }
+.gx-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.gx-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gx-tabs [role="tab"][hidden] { display: none; }
+.gx-thead h2 { font-size: 18px; }
+.gx-thead p { margin: 2px 0 0; }
+
+/* ---------- Status ---------- */
+.gx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.gx-kpi { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); }
+.gx-k { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.gx-kpi b { font: 500 22px var(--mono); }
+.gx-kpi b small, .gx-kpi > small { font-size: 12px; color: var(--muted); }
+.gx-kpi .meter { margin: 0; }
+.gx-bigstrip { height: 22px; margin: 0; border: 1px solid var(--line); }
+.gx-hints { display: grid; gap: 4px; }
+.gx-hints:empty { display: none; }
+.gx-hintline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: 8px 10px; font-size: 14px;
+  background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--line-strong); }
+.gx-hintline > span { flex: 1 1 200px; }
+.gx-hintline.warn { border-left-color: var(--warn); }
+.gx-hintline.warn > .ic { color: var(--warn); }
+.gx-hintline.bad { border-left-color: var(--danger); }
+.gx-hintline.bad > .ic { color: var(--danger); }
+.gx-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px 16px; margin: 0;
+  padding: var(--s3) var(--card-pad); background: var(--card); border: 1px solid var(--line); }
+.gx-kv dt { font-size: 13px; color: var(--muted); }
+.gx-kv dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.gx-kv .chip { cursor: default; min-height: 28px; }
+
+/* ---------- Programm, Experte, Tabellen ---------- */
+.gx-note { margin: var(--s3) 0 0; }
+.gx-expert > summary { cursor: pointer; font-weight: 600; }
+details.card.gx-expert[open] > summary, .gx-expert[open] > summary { margin-bottom: var(--s3); }
+details.gx-expert:not(.card) { margin-top: var(--s3); }
+.gx-expert textarea { width: 100%; font-size: 12px; }
+.gx-label { display: block; margin-bottom: 4px; font-size: 14px; color: var(--muted); }
+.gx-scroll { overflow-x: auto; }
+.gx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.gx-table th { padding: 6px 8px; text-align: left; white-space: nowrap; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); border-bottom: 1px solid var(--line); }
+.gx-table td { padding: 6px 8px; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.gx-table td small { display: block; font-size: 11px; color: var(--muted); }
+.gx-table .c { text-align: center; }
+.gx-table tr.off { opacity: .6; }
+.gx-mx td.c { font: 600 14px var(--mono); cursor: help; }
+.gx-mx td.ok, .gx-plan .ok, .gx-table .ok { color: var(--ok); }
+.gx-mx td.ne, .gx-plan td.ne { color: var(--warn); }
+.gx-mx td.na { color: var(--muted); }
+.gx-plan small.warn { color: var(--warn); }
+.gx-table .bad { color: var(--danger); }
+.gx-types input, .gx-types select { width: 100%; min-width: 64px; }
+.gx-types td:nth-child(2) input { min-width: 120px; }
+.gx-types td:nth-child(4) select { min-width: 130px; }
+.gx-types input.gx-n1 { min-width: 52px; }
+.gx-warns { margin: var(--s2) 0 0; padding-left: 20px; }
+.gx-lookahead { margin-top: var(--s3); }
+.btn.link { min-height: 0; padding: 2px 0; color: var(--accent-2); background: none; border: 0; text-decoration: underline; text-underline-offset: 2px; }
+.btn.link:hover { color: var(--text); background: none; }
+
+/* ---------- Strom ---------- */
+.gx-psus { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s3); }
+.gx-psu { display: grid; gap: 6px; align-content: start; padding: var(--s3); background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.gx-psu .row.between { justify-content: space-between; }
+.gx-psu .meter { margin: 0; }
+.gx-psu .end { margin-top: var(--s1); }
+.gx-big { font-size: 20px; }
+.gx-big small { font-size: 13px; color: var(--muted); }
+.gx-psu-dev { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: var(--s2); font-size: 13px; color: var(--text); }
+.gx-psu-dev select { min-width: 0; }
+.gx-free { display: grid; gap: 6px; max-width: 380px; margin-top: var(--s3); }
+
+/* „dieser Rechner“: gilt nur hier, wandert nicht über GitHub mit */
+.tag-pc { margin-left: 4px; padding: 0 5px; white-space: nowrap; font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .08em;
+  color: var(--info); border: 1px solid color-mix(in srgb, var(--info) 45%, transparent); border-radius: var(--radius-sm); }
+
+/* Sprungziel kurz markieren (Suche und Wegweiser im Tab System, Hinweise im Status) */
+.gx-flash { animation: gx-flash 1.6s ease-out; }
+@keyframes gx-flash { 0%, 35% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
+
+.gx-mx th { white-space: normal; vertical-align: bottom; }
+.gx-mx th.c { text-align: center; }
+.gx-mx th:first-child, .gx-mx td:first-child { white-space: nowrap; }
+.gx-mx .btn, .gx-plan .btn { white-space: nowrap; }
+
+/* ---------- Kleinere Bildschirme ---------- */
+@media (max-width: 1200px) { .gx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .gx { grid-template-columns: minmax(0, 1fr); }
+  .gx-side { position: static; max-height: none; overflow: visible; }
+}
+@media (max-width: 560px) {
+  .gx-title { flex: 1 1 100%; }
+  .gx-tabs [role="tab"] { padding: 8px 12px; }
+  .gx-kv { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+  .gx-kv dd { margin-bottom: var(--s2); }
+}
+@media (pointer: coarse) {
+  .gx-row { min-height: 56px; }
+  .gx-tool, .gx-tabs [role="tab"] { min-height: 44px; }
+  .btn.link { min-height: 44px; }
+}

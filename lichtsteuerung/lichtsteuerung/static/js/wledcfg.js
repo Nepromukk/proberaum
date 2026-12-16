@@ -1,8 +1,7 @@
-// Volle WLED-Konfiguration eines Geräts: erklärte Felder, Rohdaten, Sichern/Wiederherstellen, Übertragen.
-// Geschrieben wird nur mit „Schreiben“; geänderte Felder sind bernsteinfarben markiert.
+// Volle WLED-Konfiguration eines Geräts im Reiter „WLED“ des Geräte-Inspektors: erklärte Felder, Rohdaten,
+// Sichern/Wiederherstellen, Übertragen. Geschrieben wird nur mit „Schreiben“; geänderte Felder sind bernsteinfarben markiert.
 
-import { $, api, esc, openForm, store, toast } from "./core.js";
-import { onDeviceWled } from "./devices.js";
+import { $, api, esc, on, openForm, store, toast } from "./core.js";
 
 let cur = null;        // Antwort von GET /api/devices/<id>/wled
 let edits = {};        // Pfad → neuer Wert (aus den Feldern)
@@ -11,13 +10,12 @@ let rawText = "";      // Rohdaten, wie sie geladen wurden
 const enc = encodeURIComponent;
 
 export function initWledConfig() {
-  onDeviceWled(openConfig);
-  const dlg = $("#wledDialog");
-  dlg.addEventListener("input", onInput);
-  dlg.addEventListener("change", onInput);
+  on("gx-wled", openConfig);
+  const form = $("#wledForm");
+  form.addEventListener("input", onInput);
+  form.addEventListener("change", onInput);
   // Enter in einem Feld soll nichts auslösen (sonst „klickt“ der Browser den ersten Knopf)
-  dlg.querySelector("form").addEventListener("submit", (e) => e.preventDefault());
-  $("#wledClose").addEventListener("click", () => dlg.close());
+  form.addEventListener("submit", (e) => e.preventDefault());
   $("#wledWrite").addEventListener("click", (e) => { e.preventDefault(); write(); });
   $("#wledBackup").addEventListener("click", (e) => { e.preventDefault(); backup(); });
   $("#wledRestore").addEventListener("click", (e) => { e.preventDefault(); $("#wledRestoreFile").click(); });
@@ -26,19 +24,39 @@ export function initWledConfig() {
   $("#wledReload").addEventListener("click", (e) => { e.preventDefault(); if (cur) openConfig(cur.device); });
 }
 
+let loading = null;   // Gerät, das gerade gelesen wird
+
 async function openConfig(devId) {
-  try { cur = await api("GET", `/api/devices/${enc(devId)}/wled`); }
-  catch (e) { toast(e.message, true); return; }
+  loading = devId;
+  cur = null;
   edits = {};
+  $("#wledMeta").textContent = "";
+  $("#wledFields").innerHTML = `<p class="muted small">Lese die Konfiguration von ${esc(devId)} …</p>`;
+  $("#wledRaw").value = rawText = "";
+  $("#wledRawBox").classList.remove("changed");
+  setEnabled(false);
+  let r;
+  try { r = await api("GET", `/api/devices/${enc(devId)}/wled`); }
+  catch (e) {
+    if (loading !== devId) return;
+    $("#wledFields").innerHTML = `<p class="bad small">${esc(e.message)}</p>`;
+    $("#wledReload").disabled = false;
+    cur = { device: devId, fields: [], cfg: {} };
+    return;
+  }
+  if (loading !== devId) return;   // inzwischen anderes Gerät gewählt
+  cur = r;
   rawText = JSON.stringify(cur.cfg, null, 2);
-  $("#wledTitle").textContent = `WLED-Konfiguration: ${cur.device}`;
-  $("#wledMeta").innerHTML = `WLED ${esc(cur.wled_version || "?")}${cur.arch ? ` · ${esc(cur.arch)}` : ""} · `
-    + `<a href="${esc(cur.url)}" target="_blank" rel="noopener">In WLED öffnen</a>`;
+  $("#wledMeta").textContent = `vom Gerät gelesen · WLED ${cur.wled_version || "?"}${cur.arch ? ` · ${cur.arch}` : ""}`;
   renderFields();
   $("#wledRaw").value = rawText;
+  setEnabled(true);
   updateCount();
-  const dlg = $("#wledDialog");
-  if (!dlg.open) dlg.showModal();
+}
+
+function setEnabled(on_) {
+  for (const id of ["wledBackup", "wledRestore", "wledCopy", "wledReload", "wledRaw"]) $(`#${id}`).disabled = !on_;
+  if (!on_) $("#wledWrite").disabled = true;
 }
 
 function control(f) {
@@ -90,10 +108,19 @@ function onInput(e) {
 }
 
 function updateCount() {
-  const n = Object.keys(edits).length + ($("#wledRaw").value !== rawText ? 1 : 0);
+  const n = cur && cur.cfg ? Object.keys(edits).length + ($("#wledRaw").value !== rawText ? 1 : 0) : 0;
   const btn = $("#wledWrite");
   btn.disabled = n === 0;
   btn.textContent = n ? `Schreiben (${n})` : "Schreiben";
+}
+
+/** Nach einem Neustart: Felder leeren, „Neu laden“ bleibt (WLED ist nach ein paar Sekunden wieder da). */
+function rebooting(devId) {
+  edits = {};
+  $("#wledFields").innerHTML = `<p class="muted small">${esc(devId)} startet neu. In ein paar Sekunden „Neu laden“.</p>`;
+  $("#wledRaw").value = rawText = "";
+  setEnabled(false);
+  $("#wledReload").disabled = false;
 }
 
 // ---------- Patch bauen ----------
@@ -177,7 +204,7 @@ async function write() {
   try {
     const r = await api("PUT", `/api/devices/${enc(cur.device)}/wled`, { patch, reboot });
     toast(`${cur.device}: geschrieben${r.rebooted ? ", startet neu" : ""}`);
-    if (r.rebooted) { $("#wledDialog").close(); return; }
+    if (r.rebooted) { rebooting(cur.device); return; }
     await openConfig(cur.device);
   } catch (e) { toast(e.message, true); }
 }
@@ -209,7 +236,7 @@ async function restore(e) {
   try {
     await api("POST", `/api/devices/${enc(cur.device)}/wled/restore`, { backup: data, reboot: true });
     toast(`${cur.device}: wiederhergestellt, startet neu`);
-    $("#wledDialog").close();
+    rebooting(cur.device);
   } catch (err) { toast(err.message, true); }
 }
 
