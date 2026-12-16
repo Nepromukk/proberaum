@@ -597,6 +597,36 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .mod-key i.k-src { border-top: 1px dashed var(--src); }
 /* Formel-Graph: Kurve oder Zeitspur, ziehen und zoomen */
 .fgraph { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: var(--s2); }
+/* Großansicht (fxbig.js): Vorschau bildschirmfüllend, Regler und X/Y-Pad halbdurchsichtig darüber */
+.fx-big { position: fixed; inset: 0; z-index: 90; background: var(--bg); }
+.fx-big[hidden] { display: none; }
+body.fx-big-open { overflow: hidden; }
+.fx-big-room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.fx-big .glass { background: color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.fx-big-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: none; }
+.fx-big-top > * { pointer-events: auto; }
+.fx-big-top .spacer { flex: 1; }
+.fx-big-title { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; color: var(--text); }
+.fx-big-off { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--warn); }
+.fx-big-off[hidden] { display: none; }
+.fx-big-panel { position: absolute; left: 12px; bottom: 12px; width: min(380px, calc(100% - 24px)); max-height: calc(100% - 80px); overflow: auto;
+  padding: 10px 12px; display: grid; gap: 8px; }
+.fx-big-panel .fields { grid-template-columns: minmax(0, 1fr); }
+.fx-big-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.fx-big-xy { position: absolute; right: 12px; bottom: 12px; width: 290px; padding: 10px; display: grid; gap: 6px; }
+.fx-big-xyhead { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.xy-axes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.xy-axes label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.xy-pad { width: 100%; height: 240px; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); touch-action: none; cursor: crosshair; }
+.xy-pad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.xy-read { color: var(--muted); min-height: 1.4em; }
+@media (max-width: 760px) {
+  .fx-big-title { display: none; }
+  .fx-big-xy { top: 64px; bottom: auto; width: min(270px, calc(100% - 24px)); }
+  .xy-pad { height: 170px; }
+  .fx-big-panel { max-height: 42vh; }
+}
 /* Formbild je Ebenen-Art (fxshape.js): Form mit Griffen, daneben live auf der Röhre */
 .fshape { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: var(--s2); }
 .fshape-head { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
