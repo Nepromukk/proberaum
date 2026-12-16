@@ -19,6 +19,22 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Einfrieren und Zeitlupe:** Unter der Vorschau hält „Einfrieren“ alles an (Raum, Pixel, Streifen und Grafiken), mit den Pfeilen gehst du Bild für Bild vor und zurück. „Zeitlupe“ spielt ab jetzt mit einem Viertel des Tempos. Das wirkt nur auf die Anzeige, die Lampen laufen weiter.
 - **Signal-Leiste:** Über den Ebenen stehen alle Quellen mit ihrem Wert gerade jetzt, in der Farbe ihrer Art. Benutzte sind umrandet. Quelle anklicken, dann einen Regler: schon gekoppelt. Esc bricht ab.
 
+## 16. Dezember 2026 – Geräte und Einstellungen neu geordnet · v0.38.0
+
+### Geräte
+- **Liste und Gerät nebeneinander:** Links stehen alle Geräte mit Status-Punkt, Strom, Live-Bild und Hinweisen direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Ein Gerät antippen zeigt rechts alles dazu, statt vieler kleiner Symbole und Fenster.
+- **Vier Reiter pro Gerät:** **Status** (Strom, WLAN, LEDs, Latenz, Hinweise mit Knopf zum Beheben, Netzteil, Gruppen, Lage im Raum), **Programm** (Name, IP, Typ, Netzteil, Grenzen, Gruppen und Farbabgleich dieses Geräts, speichert beim Verlassen eines Felds), **Segmente** und **WLED** (Soll-Werte des Programms und die ganze WLED-Konfiguration auf einer Seite).
+- **Für alle Geräte:** Unter der Liste stehen die Werkzeuge, die alle Geräte betreffen: Netz & Suche (mit Latenz messen), WLED-Einrichtung, Strom & Netzteile, Farbabgleich sowie Typen & Ausgabe.
+- **WLED-Einrichtung als Tabelle:** Soll-Werte oben, darunter für jedes Gerät auf einen Blick, welcher Punkt passt (✓) und welcher abweicht (≠). „Anwenden“ pro Gerät oder „Alle eigenen einrichten“. Fremde Geräte weiter nur einzeln.
+- **Latenz im Status:** Nach „Latenz messen“ steht die Zeit auch im Status jedes Geräts.
+- **Im Raum zeigen:** springt in den Tab Raum, mit dem Gerät schon ausgewählt.
+
+### Einstellungen → System
+- **Neuer Tab „System“ statt „Einstellungen“:** Links die Abschnitte Raum, Live-Knöpfe, Anzeige, Daten & GitHub, Zugang und Programm, ein Antippen springt hin. Es fällt nichts weg. Ein altes Lesezeichen auf „Einstellungen“ öffnet den neuen Tab.
+- **Suche über alle Einstellungen:** Oben im Tab System einfach eintippen, was du suchst, z. B. „Gamma“, „PIN“ oder „Soundkarte“. Gefunden wird auch, was in Audio, MIDI und den Geräte-Werkzeugen steht. Ein Treffer öffnet den richtigen Tab und lässt die Stelle kurz aufleuchten.
+- **Raummaße, Wandnamen und Strobo-Knopf:** stehen jetzt im Tab System unter „Raum“ und „Live-Knöpfe“.
+- **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“. Der Abschnitt „In anderen Tabs“ im Tab System führt mit einem Klick dorthin.
+
 ## 16. Dezember 2026 – Effekt-Editor: Formel-Graph und Hüllkurven · v0.37.0
 
 ### Effekte

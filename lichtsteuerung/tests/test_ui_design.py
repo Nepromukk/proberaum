@@ -42,7 +42,7 @@ PIXEL_TOL = 40            # so viel darf ein Farbkanal abweichen, ohne zu zähle
 
 DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 390, "height": 844}
-TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi", "einstellungen"]
+TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi", "system"]
 # Teile, deren Inhalt sich von selbst ändert
 MASK = ["canvas", ".sig-val", ".sig-bar", ".fx-play-state", "#appVersion", ".version", "#bpmHead", "#beatDot", "#fps", ".toast", "#clock", "#lvl-db", "#dbVal"]
 STILL_CSS = """*, *::before, *::after { animation: none !important; transition: none !important;
@@ -327,5 +327,106 @@ def test_dialog_closes_with_escape(server, browser):
         page.keyboard.press("Escape")
         page.wait_for_timeout(300)
         assert page.locator("dialog[open]").count() == 0
+    finally:
+        page.close()
+
+
+# ---------- Früherer Tab „Einstellungen“ ----------
+
+# Jedes Feld des früheren Tabs hat einen neuen Platz: im Tab Geräte oder im Tab System
+FORMER_SETTINGS = [
+    "#outputFields [data-k=fps]", "#outputFields [data-k=gamma]", "#outputFields [data-k=status_interval_s]",
+    "#powerBase [data-k=ma_per_channel]", "#powerBase [data-k=idle_ma_per_led]", "#powerBase [data-k=default_current_limit_a]",
+    "#powerBase [data-k=psu_budget_factor]", "#powerBase [data-k=warn_ratio]",
+    "#namingFields [data-naming=enabled]", "#namingFields [data-naming=prefix]", "#typesJson",
+    "#setupSoll [data-k=realtime_timeout_s]", "#setupSoll [data-fx=off]", "#setupSoll [data-k=fallback_preset]",
+    "#roomW", "#roomD", "#roomH", "#wall0", "#wall1", "#wall2", "#wall3",
+    "#strobeEffect",
+    "#previewFps", "#gitAutoCommit", "#gitPush", "#pinNew", "#pinClear", "#pinLogout", "#dataInfo",
+]
+
+
+def test_former_settings_all_have_a_place(server, browser):
+    page = open_page(browser, server + "/editor", DESKTOP, "geraete")
+    try:
+        assert page.locator('[data-tab="einstellungen"]').count() == 0
+        missing = [sel for sel in FORMER_SETTINGS if page.locator(sel).count() == 0]
+        assert not missing, f"Ohne Platz: {missing}"
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+def test_system_tab_links_jump_to_the_place(server, browser):
+    """Wegweiser im Tab System öffnen den Tab, wählen Werkzeug bzw. Audio-Schritt und lassen die Stelle aufleuchten."""
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
+    try:
+        page.click('[data-sys-jump="outputCard"]')
+        page.wait_for_timeout(500)
+        assert page.evaluate("location.hash") == "#geraete"
+        assert page.locator("#gxt-typen").is_visible() and page.locator("#outputCard").is_visible()
+        assert page.locator("#outputCard.gx-flash").count() == 1
+        page.click('button[data-tab="system"]')
+        page.click('[data-sys-jump="ap-eingang"]')
+        page.wait_for_timeout(500)
+        assert page.evaluate("location.hash") == "#audio" and page.locator("#ap-eingang").is_visible()
+        page.click('button[data-tab="system"]')
+        page.click('[data-sys-sec="sysPin"]')
+        page.wait_for_timeout(800)
+        assert page.locator('[data-sys-sec="sysPin"][aria-current="true"]').count() == 1
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("query,hit,tab,visible", [
+    ("gamma", "Gamma", "geraete", "#gxt-typen"),          # Feld, das devtools.js erst baut
+    ("Soundkarte", "Eingang", "audio", "#ap-eingang"),    # nur im Tooltip
+    ("empfindlich", "Empfindlichkeit", "audio", "#ap-treffer"),  # anderer Audio-Schritt
+    ("pin", "Neue PIN", "system", "#sysPin"),
+    ("ausfall", None, "geraete", "#gxt-wled"),
+])
+def test_system_search_finds_and_jumps(server, browser, query, hit, tab, visible):
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
+    try:
+        page.fill("#sysSearch", query)
+        page.wait_for_timeout(150)
+        first = page.locator("#sysResults .sys-hit").first
+        assert first.count(), f"Kein Treffer für {query}"
+        if hit:
+            assert first.locator("b").inner_text() == hit
+        if hit and query.lower() in hit.lower():
+            assert first.locator("mark").count() == 1
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(600)
+        assert page.evaluate("location.hash") == "#" + tab
+        if visible:
+            assert page.locator(visible).is_visible()
+        assert page.locator(".gx-flash").count() >= 1
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+def test_system_search_without_hits_says_so(server, browser):
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
+    try:
+        page.fill("#sysSearch", "gibtsnichtxyz")
+        page.wait_for_timeout(150)
+        assert page.locator("#sysResults").is_hidden()
+        assert "Nichts gefunden" in page.inner_text("#sysSearchInfo")
+        page.keyboard.press("Escape")
+        assert page.input_value("#sysSearch") == ""
+    finally:
+        page.close()
+
+
+def test_old_settings_link_opens_system_tab(server, browser):
+    page = open_page(browser, server + "/editor", DESKTOP)
+    try:
+        page.evaluate("location.hash = '#einstellungen'")
+        page.wait_for_timeout(500)
+        assert page.locator("#tab-system").is_visible()
+        assert page.evaluate("location.hash") == "#system"
     finally:
         page.close()

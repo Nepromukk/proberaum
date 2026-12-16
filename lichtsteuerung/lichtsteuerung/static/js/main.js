@@ -4,6 +4,7 @@ import { $, $$, action, api, connect, effectOptions, emit, esc, icon, initDialog
 import { initAudio } from "./audio.js";
 import { initCalibrate } from "./calibrate.js";
 import { initDevices } from "./devices.js";
+import { initDevTools } from "./devtools.js";
 import { initEffects } from "./effects.js";
 import { initGroups } from "./groups.js";
 import { initSegments } from "./segments.js";
@@ -25,6 +26,8 @@ import { initColorPicker } from "./colorpick.js";
 // ---------- Tabs ----------
 
 function showTab(name) {
+  // Früherer Tab „Einstellungen“ (Lesezeichen): jetzt der Tab System
+  if (name === "einstellungen") name = "system";
   const tabs = $$("[data-tab]").map((b) => b.dataset.tab);
   if (!tabs.includes(name)) name = tabs[0];
   for (const t of tabs) $(`#tab-${t}`).hidden = t !== name;
@@ -57,6 +60,7 @@ function initHeader() {
   $("#output").addEventListener("change", (e) => action("output.set", { on: e.target.checked }));
   $("#previewToggle").checked = previewOn();
   $("#previewToggle").addEventListener("change", (e) => setPreview(e.target.checked));
+  on("preview", (v) => { $("#previewToggle").checked = v; $("#sysPreview").checked = v; });
   $("#blackout").addEventListener("click", () => action("blackout.toggle"));
   $("#quitBtn").addEventListener("click", quitProgram);
   on("state", () => {
@@ -111,7 +115,7 @@ async function quitProgram() {
     return;
   }
   const lines = [];
-  if (r.skipped) lines.push(`<p class="muted">Git-Sicherung ist ausgeschaltet (Einstellungen → Daten).</p>`);
+  if (r.skipped) lines.push(`<p class="muted">Git-Sicherung ist ausgeschaltet (Zahnrad oben rechts → Daten &amp; GitHub).</p>`);
   else if (r.error) lines.push(`<p class="bad">Daten nicht in Git gesichert: ${esc(r.error)}</p><p class="muted">Die Dateien selbst sind gespeichert.</p>`);
   else {
     lines.push(`<p class="ok">${r.committed ? "Daten in Git gesichert." : "Keine neuen Änderungen, in Git ist alles aktuell."}</p>`);
@@ -139,6 +143,14 @@ function initRoom() {
   setPanel(localStorage.getItem("room.panel") !== "closed", false);
   $("#rmPanelToggle").addEventListener("click", () => setPanel($("#roomLayout").classList.contains("rm-collapsed")));
   on("tab", (name) => { if (name === "raum") room.resize(); });
+  // Aus dem Tab Geräte: „Im Raum zeigen“ wählt das Gerät hier aus
+  on("room-select", (id) => {
+    selected = id;
+    room.selected = id;
+    setPanel(true);
+    renderInspector();
+    requestAnimationFrame(() => room.resize());
+  });
   on("state", () => {
     $("#assignTarget").innerHTML = targetOptions($("#assignTarget").value || "*");
     renderWallPick();
@@ -396,6 +408,7 @@ initSegments();
 initHeader();
 initRoom();
 initDevices();
+initDevTools();
 initSettings();
 initColorPicker();
 initAudio();
@@ -406,6 +419,7 @@ initMidi();
 initSetup();
 $$("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+on("show-tab", showTab);
 connect();
 initEffects().catch((e) => toast("Effekte nicht geladen: " + e.message, true));
 showTab(location.hash.slice(1) || "raum");
