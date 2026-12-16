@@ -143,11 +143,11 @@ Oberfläche: <http://localhost:8080/editor>. Tablet oder Handy im selben Netz: `
 
 Mit Optionen muss `serve` davor stehen: `python -m lichtsteuerung serve --port 8081`. Optionen: `--data <Ordner>`, `--port 8080`, `--log-file <Datei>`, `--no-git`. Ausführliche Ausgabe: `python -m lichtsteuerung -v serve`. Geräte nur suchen: `python -m lichtsteuerung discover [--scan 192.168.50.0/24]`.
 
-Den Editor schützt eine PIN (Einstellungen → Zugang), vom Rechner selbst geht er immer ohne. Die Live-Ansicht `/live` bleibt für alle im Netz frei. Das ist Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS), also nur im eigenen bzw. Licht-WLAN betreiben.
+Den Editor schützt eine PIN (Zahnrad oben rechts → Zugang), vom Rechner selbst geht er immer ohne. Die Live-Ansicht `/live` bleibt für alle im Netz frei. Das ist Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS), also nur im eigenen bzw. Licht-WLAN betreiben.
 
 ## WLED-Geräte vorbereiten
 
-Im Tab **Geräte** gibt es pro Gerät **Einrichten** und oben **Alle eigenen einrichten …**. Das Programm liest die Konfiguration vom Gerät, zeigt jeden Punkt mit „aktuell → Ziel“ und schreibt nur, was du anhakst. Danach liest es erneut und prüft. Fremde/geliehene Geräte werden nie automatisch angefasst.
+Im Tab **Geräte** unter **Für alle Geräte → WLED-Einrichtung** stehen die Soll-Werte und eine Tabelle mit dem Stand jedes Geräts, dort gibt es **Anwenden** pro Gerät und **Alle eigenen einrichten**. Einzeln geht es im Reiter **WLED** des Geräts: Das Programm liest die Konfiguration vom Gerät, zeigt jeden Punkt mit „auf dem Gerät“ und „Soll“ und schreibt nur, was du anhakst. Danach liest es erneut und prüft. Fremde/geliehene Geräte werden nie automatisch angefasst.
 
 | Punkt | Warum |
 |---|---|
@@ -160,9 +160,9 @@ Im Tab **Geräte** gibt es pro Gerät **Einrichten** und oben **Alle eigenen ein
 
 Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht geraten, sondern als „von Hand prüfen“ angezeigt (mit dem Weg in der WLED-Oberfläche).
 
-Der Dialog warnt außerdem vor zwei Hardware-Ursachen für Verzögerung: schwaches WLAN-Signal (unter 50 %) und beim ESP8266 ein LED-Datenpin außer GPIO2 (D4) oder GPIO3 (RX). An den anderen Pins sperrt WLED beim Ausgeben die Interrupts, WLAN-Pakete bleiben dann liegen.
+Die Einrichtung warnt außerdem vor zwei Hardware-Ursachen für Verzögerung: schwaches WLAN-Signal (unter 50 %) und beim ESP8266 ein LED-Datenpin außer GPIO2 (D4) oder GPIO3 (RX). An den anderen Pins sperrt WLED beim Ausgeben die Interrupts, WLAN-Pakete bleiben dann liegen.
 
-Alles Weitere in WLED geht über die **WLED-Konfiguration** (Regler-Symbol in der Gerätezeile): erklärte Felder, alle Rohdaten (`/json/cfg`), Sichern/Wiederherstellen (ohne Netzwerk) und Übertragen auf andere Geräte. Von Hand bleiben: feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %). Unter Einstellungen → Einrichtung kann es auch ganz „Dunkel“ sein.
+Alles Weitere in WLED geht über die **WLED-Konfiguration** (Reiter **WLED** des Geräts, unter den Soll-Werten): erklärte Felder, alle Rohdaten (`/json/cfg`), Sichern/Wiederherstellen (ohne Netzwerk) und Übertragen auf andere Geräte. Von Hand bleiben: feste IP im Licht-WLAN (DHCP-Reservierung), und WLEDs eigene Strombegrenzung (*Automatic Brightness Limiter*) als zweite Sicherung eingeschaltet lassen. Im Ausfall-Grundlicht begrenzt nur WLED selbst, deshalb ist es standardmäßig dunkel (15 %). Unter **WLED-Einrichtung** kann es auch ganz „Dunkel“ sein.
 
 ## Latenz: so gering wie möglich
 
@@ -189,14 +189,14 @@ Was vorhersehbar ist, rechnet das Programm um den **Licht-Vorlauf** früher (Tab
 
 So stellst du ihn ein:
 
-1. Tab **Geräte → Latenz messen**. Das misst die Funkstrecke zu jedem Gerät (Ø und Ausreißer) und schlägt einen Startwert vor.
+1. Tab **Geräte → Netz & Suche → Latenz messen**. Das misst die Funkstrecke zu jedem Gerät (Ø und Ausreißer) und schlägt einen Startwert vor.
 2. Eine Datei mit klarem Kick abspielen, Effekt „Bass-Puls“. Den Vorlauf ändern, bis Blitz und Kick zusammenfallen.
 
 **Unregelmäßigkeit (Jitter) lässt sich nicht ausgleichen**, nur gleichmäßige Verzögerung. Zeigt die Messung große Ausreißer, liegt es am Funk. Gegen Jitter hilft nur eine Firmware mit Zeitstempeln und Puffer auf dem ESP, das kann WLED nicht.
 
 ### Was du am Netz tun kannst, absteigend nach Wirkung
 
-1. **WLAN-Schlafmodus auf allen ESPs aus** (Einrichten-Dialog, Gerät startet danach neu). Beim D1 Mini ist er ab Werk an
+1. **WLAN-Schlafmodus auf allen ESPs aus** (WLED-Einrichtung, Gerät startet danach neu). Beim D1 Mini ist er ab Werk an
 2. **Rechner per LAN-Kabel an den Router/Access-Point.** Im WLAN geht jedes Paket zweimal durch die Luft, und Laptops sparen im Akkubetrieb gern Funkenergie
 3. **Eigenes 2,4-GHz-WLAN nur fürs Licht**, fester Kanal (1, 6 oder 11, den am wenigsten belegten), keine Handys darin, Router mittig im Raum. Ein ESP als WLAN-Hotspot (ohne Router) ist für die Latenz schlechter: Jedes Paket läuft dann über den schwachen ESP
 4. **USB-Soundkarte am Pult** statt Klinke, unter Windows mit „Exklusiv-Modus“ oder „ASIO-Treiber“ (Tab Audio). Unter Linux ist der Treiber von Haus aus schnell. Am DJ-Pult den Rec-Out (Cinch) mit einem Kabel „2× Cinch auf 2× 6,3-mm-Klinke“ in die Line-Eingänge stecken, nicht in XLR (das ist der Mikrofonweg)
@@ -244,9 +244,9 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Szenen** | Kachel antippen = Überblendung dorthin. Stift auf der Kachel öffnet den Editor daneben: rechts zeigt der Raum die Szene schon vor dem Speichern (nicht live), darunter die 8 Effekt-Pads (freien Platz antippen = Pad anlegen). Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync, Presets. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Profil oben, darunter die Live-Leiste als Reiter im Signalweg: Eingang (Quelle, Live-Eingang oder Datei), Bänder (Pegel automatisch oder fest in dBFS, Einmessen, Spektrum), Treffer (Kick, Snare), Tempo mit Tap (Taste **T** geht überall), Abschnitte (Breakdown/Build-up/Drop), Dateien mit Zeitleiste, Aufnahme und Fader 1–4 |
-| **Geräte** | Statustabelle: eine Zeile pro Gerät (Segmente eingerückt) mit Status, Adresse/WLED/WLAN, LEDs, Strom und Live-Bild. Oben die Übersicht („3/3 online“, „alles in Ordnung“ oder Hinweise) und „nur Geräte mit Hinweis“. Knöpfe pro Zeile: Blinken, Segmente, Einrichten, Bearbeiten, Entfernen. Dazu Suchen, Farbabgleich, Netzteile |
-| **Einstellungen** | Bildrate, Gamma, Strobo-Effekt der Live-Ansicht, Raummaße, Strom, Namensschema, Gerätetypen, Ausfall-Grundlicht, PIN |
+| **Geräte** | Links die Liste: eine Zeile pro Gerät (Segmente eingerückt) mit Status, Strom und Live-Bild, Hinweise direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Darunter **Für alle Geräte**: Netz & Suche (mDNS, Scan, von Hand, Latenz), WLED-Einrichtung (Soll-Werte, Stand je Gerät), Strom & Netzteile, Farbabgleich, Typen & Ausgabe (Gerätetypen, Namensschema, Bildrate, Gamma). Rechts das gewählte Gerät mit den Reitern Status, Programm (alle Werte des Programms, speichert beim Verlassen eines Felds), Segmente und WLED (Soll-Werte und ganze WLED-Konfiguration) |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
+| **Zahnrad** (oben rechts) | System: Daten & GitHub (Sichern beim Beenden, Hochladen), PIN, Bildrate der Vorschau, Version, Update, Neuigkeiten, Handy. Darunter Links zu allem, was früher im Tab Einstellungen stand: Raummaße und Wandnamen (Raum → Werkzeuge), Strobo-Effekt der Live-Ansicht (Szenen), Typen, Strom und Ausfall-Grundlicht (Geräte) |
 | **Glühbirne** (oben rechts) | Wunschliste: Ideen und Wünsche eintragen, abhaken, bearbeiten. Unter „Wozu?“ wählst du, wozu ein Wunsch gehört (vorgewählt: wo du gerade bist, sonst „Anderes …“ und frei eintippen). Liegt als `daten/wuensche.md` im Datenordner, von Hand bearbeitbar (`- [ ]` offen, `- [x]` erledigt, Bezug in eckigen Klammern vor dem Text). Die Zahl am Knopf zeigt, wie viele offen sind |
 | **Fragezeichen** (oben rechts) | Hilfe: öffnet die Seite zum aktuellen Tab, auch in der Live-Ansicht (Taste **?** oder **F1**). Schalter „Kurz (ADHS)“ = das Wichtigste, 5 Schritte, Fakten; „Ausführlich“ = Erklärungen. Die Texte liegen als Markdown in `lichtsteuerung/hilfe/`, Aufbau siehe `hilfe.py` |
 | **Megafon** (oben rechts) | Neuigkeiten: was sich mit den Updates geändert hat (`CHANGELOG.md`). Geht nach einem Update einmal pro Browser von selbst auf |
@@ -285,7 +285,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | Decke / Boden | Lage in der Draufsicht und Drehung, Abstand zur Decke bzw. zum Boden (z. B. für hängende Töpfe) |
 | Frei | Position und alle drei Drehwinkel als Zahlen |
 
-In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand herum, das Mausrad ändert den Winkel, ein Ring markiert Pixel 1. In der Draufsicht rutschen Wandgeräte beim Ziehen an ihrer Wand entlang. Die Wände heißen in der Draufsicht im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links), eigene Namen gibt es unter Einstellungen → Raum. Ändern sich die Raummaße, bleiben montierte Geräte an ihrer Wand bzw. unter der Decke.
+In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand herum, das Mausrad ändert den Winkel, ein Ring markiert Pixel 1. In der Draufsicht rutschen Wandgeräte beim Ziehen an ihrer Wand entlang. Die Wände heißen in der Draufsicht im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links), eigene Namen und die Raummaße gibt es in den Werkzeugen unter **Raum**. Ändern sich die Raummaße, bleiben montierte Geräte an ihrer Wand bzw. unter der Decke.
 
 **Zu Hause vorbereiten:** Set-Mitschnitt im Tab Audio hochladen und öffnen. Die Vorab-Analyse zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot) auf der Zeitleiste. „Nächster Drop“ springt 4 Takte davor, Shift + Ziehen auf der Zeitleiste setzt eine Schleife. Beim Springen übernimmt die Live-Analyse die Vorgeschichte aus der Vorab-Analyse, Drops werden deshalb auch direkt nach dem Springen erkannt. Die Lichter reagieren genau wie live, auf echten Geräten oder nur in der Raumansicht (Schalter „Ausgabe“ oben).
 
@@ -314,11 +314,11 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 
 **BPM stimmt nicht:** Das Tempo erkennt das Programm selbst aus den Einsätzen von Kick, Snare und Hi-Hats der letzten 8 Sekunden, nach 4 bis 6 Sekunden Musik steht es. Bei „Tempo“ steht die Sicherheit (Musik mit Beat meist 0,6–1,8, zählt ab „Tempo: Mindest-Sicherheit“, Standard 0,4). Liegt das Tempo außerhalb von „BPM min/max“, wird halbes oder doppeltes Tempo gewählt: Bereich anpassen oder passendes Band-Profil laden. Zum Nachvollziehen im Tab Audio ca. 60 s aufnehmen und die Datei per Download-Knopf als ZIP holen: Es enthält ein Tempo-Protokoll. Notfalls Tap-Tempo.
 
-**Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Einstellungen → Gerätetypen, z. B. `pflanze` mit `digit: 5`).
+**Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Geräte → Typen & Ausgabe, z. B. `pflanze` mit `digit: 5`).
 
 **Effekt-Presets:** Im Tab Effekte einen Effekt öffnen, Regler verstellen, **Als Preset speichern …** und einen Namen geben, z. B. „wild“. Gespeichert wird nur, was anders ist als im Effekt. Änderst du später den Effekt selbst, ändern sich alle Presets mit, außer bei den Werten, die sie selbst festlegen. Über das Feld **Preset** oben im Editor öffnest du ein Preset zum Bearbeiten, „Speichern“ ändert dann nur das Preset. Ebenen hinzufügen, entfernen oder ihre Art ändern geht nur im Effekt selbst. Passt ein Preset danach nicht mehr (z. B. weil seine Ebene fehlt), steht „passt nicht mehr“ daneben, und Szenen zeigen dort den Effekt ohne Preset. In Szenen gibt es pro Eintrag neben dem Effekt ein Feld für das Preset. Die Presets liegen in `daten/presets/<Effekt>.json`.
 
-**Segmente:** Im Tab Geräte beim Gerät auf **Segmente**. Dort Bereiche anlegen („von LED“, „bis LED“, gezählt ab 1 wie in WLED) oder mit **Aus WLED übernehmen** die Segmente lesen, die in der WLED-Oberfläche des Geräts eingestellt sind. Jedes Segment bekommt die ID `<Gerät>.<Nr>`, z. B. `adegan-101.1`, und taucht danach überall wie ein eigenes Gerät auf: Raumansicht, Gruppen, Ziele für Effekte und Szenen, Blinken. Ein neues Segment liegt im Raum genau dort, wo seine LEDs am Gerät waren.
+**Segmente:** Im Tab Geräte das Gerät wählen, dann Reiter **Segmente**. Dort Bereiche anlegen („von LED“, „bis LED“, gezählt ab 1 wie in WLED) oder mit **Aus WLED übernehmen** die Segmente lesen, die in der WLED-Oberfläche des Geräts eingestellt sind. Jedes Segment bekommt die ID `<Gerät>.<Nr>`, z. B. `adegan-101.1`, und taucht danach überall wie ein eigenes Gerät auf: Raumansicht, Gruppen, Ziele für Effekte und Szenen, Blinken. Ein neues Segment liegt im Raum genau dort, wo seine LEDs am Gerät waren.
 
 | Was | Wo es hingehört |
 |---|---|
@@ -379,7 +379,7 @@ Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automa
 | Playlist | Nur wenn es Playlists gibt. Antippen startet eine Playlist von vorn. Läuft eine, stehen darüber der aktuelle Eintrag, der nächste und große Knöpfe Zurück, Weiter (Taste **N**) und Anhalten |
 | Effekte | Die ganze Effekt-Bibliothek, nach Ordnern, mit Suchfeld (Taste **/**). Antippen = der Effekt läuft auf dem Ziel (Gruppen unter „Ziel“, nichts gewählt = alle Geräte) und bleibt, bis du etwas anderes antippst oder eine Szene kommt. Presets stehen als kleine Knöpfe unter dem Effekt. Laufende Effekte haben einen grünen Rand und eine grüne LED. Ohne Ziel ersetzt der Effekt alles, was vorher lief, auch ohne Szene |
 | Ziel für Flash, Strobo und Effekt-Pads | Gruppen antippen, auf die Flash, Strobo und Effekt-Pads wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
-| Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Einstellungen → Live-Ansicht |
+| Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Tab Szenen → Halten-Knöpfe der Live-Ansicht |
 | Tap | Tempo antippen, der erste Tap legt die Eins fest |
 | Fader | erscheinen, wenn ein Effekt der Szene „Fader 1–4“ nutzt oder die Szene dem Fader einen Namen gibt (Szenen → bearbeiten → „Fader in der Live-Ansicht“) |
 
@@ -395,7 +395,7 @@ Als eigene App installieren wie unten bei Handy und Tablet, dann heißt sie „L
 
 **Gruppen anlegen:** Im Editor neben „Ziel“ (Tab Raum, Effekte, Szenen) auf **Gruppen …**. Dort Gruppen anlegen, umbenennen, löschen und Geräte per Antippen zuordnen. Ein Gerät darf in mehreren Gruppen sein. Beim Umbenennen ziehen Szenen und laufende Zuweisungen mit. Ist eine Gruppe in der Live-Ansicht aus, zeigt der Tab Raum das an, mit Knopf „Alle an“. Flash und Strobo gehen auch über ausgeschaltete Gruppen hinweg, wie über Blackout.
 
-**PIN für den Editor:** Einstellungen → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
+**PIN für den Editor:** Zahnrad oben rechts → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
 
 ## Auf Handy und Tablet
 
@@ -441,7 +441,7 @@ Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Ei
 
 Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `midi.json` (MIDI-Zuordnungen), `wuensche.md` (Wunschliste), `scenes/`.
 
-- Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar unter Einstellungen → Daten
+- Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar im System-Fenster (Zahnrad) unter Daten & GitHub
 - **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
 - Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst `update-windows.bat`, dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
 - Steckt Git in einem unfertigen Merge oder Rebase, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen. Bis dahin wird nur in die Dateien gespeichert

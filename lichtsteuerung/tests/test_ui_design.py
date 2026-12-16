@@ -42,7 +42,7 @@ PIXEL_TOL = 40            # so viel darf ein Farbkanal abweichen, ohne zu zähle
 
 DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 390, "height": 844}
-TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi", "einstellungen"]
+TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi"]
 # Teile, deren Inhalt sich von selbst ändert
 MASK = ["canvas", "#appVersion", ".version", "#bpmHead", "#beatDot", "#fps", ".toast", "#clock", "#lvl-db", "#dbVal"]
 STILL_CSS = """*, *::before, *::after { animation: none !important; transition: none !important;
@@ -329,3 +329,65 @@ def test_dialog_closes_with_escape(server, browser):
         assert page.locator("dialog[open]").count() == 0
     finally:
         page.close()
+
+
+# ---------- Früherer Tab „Einstellungen“ ----------
+
+# Jedes Feld des früheren Tabs hat einen neuen Platz: Geräte, Raum, Szenen oder das System-Fenster
+FORMER_SETTINGS = [
+    "#outputFields [data-k=fps]", "#outputFields [data-k=gamma]", "#outputFields [data-k=status_interval_s]",
+    "#powerBase [data-k=ma_per_channel]", "#powerBase [data-k=idle_ma_per_led]", "#powerBase [data-k=default_current_limit_a]",
+    "#powerBase [data-k=psu_budget_factor]", "#powerBase [data-k=warn_ratio]",
+    "#namingFields [data-naming=enabled]", "#namingFields [data-naming=prefix]", "#typesJson",
+    "#setupSoll [data-k=realtime_timeout_s]", "#setupSoll [data-fx=off]", "#setupSoll [data-k=fallback_preset]",
+    "#roomW", "#roomD", "#roomH", "#wall0", "#wall1", "#wall2", "#wall3",
+    "#strobeEffect",
+    "#previewFps", "#gitAutoCommit", "#gitPush", "#pinNew", "#pinClear", "#pinLogout", "#dataInfo",
+]
+
+
+def test_former_settings_all_have_a_place(server, browser):
+    page = open_page(browser, server + "/editor", DESKTOP, "geraete")
+    try:
+        assert page.locator('[data-tab="einstellungen"]').count() == 0
+        missing = [sel for sel in FORMER_SETTINGS if page.locator(sel).count() == 0]
+        assert not missing, f"Ohne Platz: {missing}"
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+def test_system_window_and_its_links(server, browser):
+    """Zahnrad öffnet das System-Fenster (Kontrast, Namen), ein Wegweiser führt zur Stelle und schließt es."""
+    page = open_page(browser, server + "/editor", DESKTOP, "raum")
+    try:
+        page.click("#systemBtn")
+        page.wait_for_timeout(300)
+        assert page.evaluate("document.getElementById('systemDialog').open")
+        bad = page.evaluate(CONTRAST_JS)
+        assert not bad, "Zu wenig Kontrast:\n" + "\n".join(bad[:20])
+        names = page.evaluate(NAMES_JS)
+        assert not names["nameless"], names["nameless"][:20]
+        page.click('[data-sys-go="geraete:tool:typen:outputCard"]')
+        page.wait_for_timeout(500)
+        assert not page.evaluate("document.getElementById('systemDialog').open")
+        assert page.locator("#gxt-typen").is_visible() and page.locator("#outputCard").is_visible()
+        page.click("#systemBtn")
+        page.click('[data-sys-go="szenen:strobeEffect"]')
+        page.wait_for_timeout(500)
+        assert page.locator("#strobeEffect").is_visible()
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+def test_old_settings_link_opens_system_window(server, browser):
+    page = open_page(browser, server + "/editor", DESKTOP)
+    try:
+        page.evaluate("location.hash = '#einstellungen'")
+        page.wait_for_timeout(500)
+        assert page.evaluate("document.getElementById('systemDialog').open")
+        assert page.locator("#tab-raum").is_visible()
+    finally:
+        page.close()
+

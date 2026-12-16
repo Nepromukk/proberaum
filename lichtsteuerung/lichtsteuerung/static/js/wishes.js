@@ -11,16 +11,15 @@ const OTHER = "__anderes__";   // Wert der Auswahl „Anderes …“
 const NONE = "";
 // Bereiche und ihre Teile, in der Reihenfolge der Oberfläche. Schlüssel = data-tab bzw. eigener Name.
 const AREAS = [
-  ["raum", "Raum", ["Raumansicht", "Effekt zuweisen", "Position"]],
-  ["szenen", "Szenen", ["Szenen-Knöpfe", "Szene bearbeiten", "Effekt-Pads"]],
+  ["raum", "Raum", ["Raumansicht", "Effekt zuweisen", "Position", "Raummaße & Wände"]],
+  ["szenen", "Szenen", ["Szenen-Knöpfe", "Szene bearbeiten", "Effekt-Pads", "Strobo-Knopf"]],
   ["effekte", "Effekte", ["Bibliothek", "Vorschau", "Presets", "Ebenen", "Farben", "Modulation", "Mit KI bauen"]],
   ["audio", "Audio", ["Profil", "Eingang", "Bänder", "Pegel einmessen", "Treffer", "Tempo", "Abschnitte", "Dateien & Aufnahme", "Fader"]],
   ["midi", "MIDI", ["Anschlüsse", "Steuern per Controller", "An andere Programme senden"]],
-  ["geraete", "Geräte", ["Geräteliste", "Einrichtung", "Segmente", "Gruppen", "Farbabgleich", "Netzteile"]],
-  ["einstellungen", "Einstellungen", ["Zugang"]],
+  ["geraete", "Geräte", ["Geräteliste", "Status", "Programm", "Segmente", "WLED", "Netz & Suche", "WLED-Einrichtung", "Strom & Netzteile", "Farbabgleich", "Typen & Ausgabe", "Gruppen"]],
   ["live", "Live-Ansicht", ["Szenen", "Effekt-Pads", "Flash & Strobo", "Gruppen", "Pad-Ansicht"]],
   ["kopf", "Kopfleiste", ["Tap & Tempo", "Ausgabe", "Master", "Blackout"]],
-  ["sonst", "Programm", ["Start & Update", "Beenden & Sichern", "Neuigkeiten", "Wunschliste", "Handy & Tablet", "Design & Bedienung"]],
+  ["sonst", "Programm", ["Start & Update", "Beenden & Sichern", "System-Fenster", "Zugang (PIN)", "Neuigkeiten", "Wunschliste", "Handy & Tablet", "Design & Bedienung"]],
 ];
 
 function currentTab() {

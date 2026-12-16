@@ -10,6 +10,23 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 16. Dezember 2026 – Geräte und Einstellungen neu geordnet · v0.37.0
+
+### Geräte
+- **Liste und Gerät nebeneinander:** Links stehen alle Geräte mit Status-Punkt, Strom, Live-Bild und Hinweisen direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Ein Gerät antippen zeigt rechts alles dazu, statt vieler kleiner Symbole und Fenster.
+- **Vier Reiter pro Gerät:** **Status** (Strom, WLAN, LEDs, Latenz, Hinweise mit Knopf zum Beheben, Netzteil, Gruppen, Lage im Raum), **Programm** (Name, IP, Typ, Netzteil, Grenzen, Gruppen und Farbabgleich dieses Geräts, speichert beim Verlassen eines Felds), **Segmente** und **WLED** (Soll-Werte des Programms und die ganze WLED-Konfiguration auf einer Seite).
+- **Für alle Geräte:** Unter der Liste stehen die Werkzeuge, die alle Geräte betreffen: Netz & Suche (mit Latenz messen), WLED-Einrichtung, Strom & Netzteile, Farbabgleich sowie Typen & Ausgabe.
+- **WLED-Einrichtung als Tabelle:** Soll-Werte oben, darunter für jedes Gerät auf einen Blick, welcher Punkt passt (✓) und welcher abweicht (≠). „Anwenden“ pro Gerät oder „Alle eigenen einrichten“. Fremde Geräte weiter nur einzeln.
+- **Latenz im Status:** Nach „Latenz messen“ steht die Zeit auch im Status jedes Geräts.
+- **Im Raum zeigen:** springt in den Tab Raum, mit dem Gerät schon ausgewählt.
+
+### Einstellungen
+- **Kein eigener Tab mehr:** Jede Einstellung steht jetzt dort, wo sie wirkt. Es fällt nichts weg.
+- **System-Fenster:** Das neue Zahnrad oben rechts sammelt, was das ganze Programm betrifft: Daten & GitHub, PIN, Bildrate der Vorschau, Version, Update, Neuigkeiten und Handy. Darunter Links zu allen Stellen, wo die übrigen früheren Einstellungen jetzt stehen. Ein altes Lesezeichen auf „Einstellungen“ öffnet dieses Fenster.
+- **Raummaße und Wandnamen:** im Tab Raum bei den Werkzeugen unter „Raum“.
+- **Strobo-Knopf der Live-Ansicht:** im Tab Szenen unter „Halten-Knöpfe der Live-Ansicht“.
+- **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“.
+
 ## 16. Dezember 2026 – Effekte laden wieder · v0.35.1
 
 ### Effekte

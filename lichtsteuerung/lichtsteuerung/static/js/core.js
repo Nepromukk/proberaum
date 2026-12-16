@@ -140,6 +140,42 @@ export function action(name, params = {}) {
   }
 }
 
+// ---------- Sofort speichern ----------
+// Felder, die beim Verlassen speichern (Geräte, System, Raum): Nach jedem Speichern lädt der Zustand neu.
+// Steht der Fokus dann schon im nächsten Feld, wird erst neu gebaut, wenn er den Bereich verlässt.
+
+const TYPING = new Set(["INPUT", "SELECT", "TEXTAREA"]);
+/** Tippt jemand gerade in einem Feld innerhalb von el? (Haken und Schieber zählen nicht.) */
+export function editing(el) {
+  const a = document.activeElement;
+  return !!(a && el && el.contains(a) && TYPING.has(a.tagName) && !["checkbox", "radio", "range", "button", "submit"].includes(a.type));
+}
+
+/** fn sofort ausführen oder, solange in el getippt wird, erst wenn der Fokus el verlässt. */
+export function renderWhenIdle(el, fn) {
+  if (!el) return;
+  if (!editing(el)) { el._pending = null; fn(); return; }
+  el._pending = fn;
+  if (el._idleBound) return;
+  el._idleBound = true;
+  el.addEventListener("focusout", () => setTimeout(() => {
+    if (el._pending && !editing(el)) { const f = el._pending; el._pending = null; f(); }
+  }, 0));
+}
+
+/** Teil der Einstellungen speichern (wird auf dem Server zusammengeführt). Fehler: Meldung und alten Stand zurückholen. */
+export async function saveSettings(patch, msg = "Gespeichert") {
+  try {
+    await api("PUT", "/api/settings", patch);
+    if (msg) toast(msg);
+    return true;
+  } catch (e) {
+    toast(e.message, true);
+    loadState();
+    return false;
+  }
+}
+
 // ---------- Bildschirm wach halten ----------
 // Tablet am Pult soll nicht ausgehen. Browser erlauben das nur über HTTPS oder auf localhost,
 // über die normale Adresse im WLAN also meist nicht. Dann einfach still weiter.
