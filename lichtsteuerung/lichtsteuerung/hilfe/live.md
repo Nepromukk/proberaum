@@ -13,7 +13,7 @@ Blackout schaltet alles aus, aber Flash und Strobo gehen trotzdem durch. So geht
 ## So geht's
 1. Unten wählst du den **Reiter**: Szenen, Effekte, Playlist, Pads oder Mehr (Fader, Gruppen, Ziel). **Szene** antippen: Das Licht blendet dorthin über, ein laufendes Einfrieren endet.
 2. **Effekt-Pads** der Szene: **Halten** läuft, solange der Finger drauf ist, **Umschalten** bis zum nächsten Tippen, **Setzen** bis zum nächsten Pad oder zur nächsten Szene.
-3. **Flash** macht weiß, **Strobo** blitzt, beides nur solange du hältst. Welcher Strobo läuft, steht unter Einstellungen → Live-Ansicht.
+3. **Flash** macht weiß, **Strobo** blitzt, beides nur solange du hältst. Welcher Strobo läuft, stellst du im Tab System unter „Live-Knöpfe“ ein.
 4. **Master** regelt die Gesamthelligkeit. **Einfrieren** hält das Bild an, Master, Blackout, Flash und Strobo wirken weiter.
 5. Unter **Ziel** Gruppen antippen, dann treffen Flash, Strobo und Effekt-Pads nur diese. Nichts gewählt = alle Geräte.
 

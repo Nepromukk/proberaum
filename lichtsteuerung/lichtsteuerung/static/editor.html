@@ -16,6 +16,8 @@
   <link rel="preload" href="/static/fonts/ibm-plex-sans-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/audio.css">
+  <link rel="stylesheet" href="/static/geraete.css">
+<link rel="stylesheet" href="/static/system.css">
 </head>
 <body>
 <header class="topbar">
@@ -33,7 +35,7 @@
     <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
     <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
-    <button data-tab="einstellungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>Einstellungen</button>
+    <button data-tab="system"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>System</button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
     <button class="quit-btn news-btn wish-btn" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen" aria-label="Wunschliste"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span class="btn-count" id="wishCount" hidden></span></button>
     <button class="quit-btn news-btn wish-btn" id="updateBtn" title="Update: auf GitHub nach einer neuen Version schauen" aria-label="Update"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg><span class="btn-count" id="updateCount" hidden></span></button>
@@ -737,48 +739,201 @@
   </section>
 
   <!-- ======================= Geräte ======================= -->
+  <!-- Aufbau: links die Liste aller Geräte mit Live-Status, darunter „Für alle Geräte“. Rechts der Inspektor für das,
+       was links gewählt ist: ein Gerät (Reiter Status, Programm, Segmente, WLED) oder eine Aufgabe für alle.
+       Layout-Doku: design-system/pages/geraete.md -->
   <section id="tab-geraete" class="tab" hidden>
-    <div class="card">
-      <div class="card-head">
-        <h2>Geräte</h2>
-        <div class="row wrap">
-          <button class="btn" id="discoverMdns"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>Suchen (mDNS)</button>
-          <input id="scanCidr" class="cidr" placeholder="192.168.50.0/24" title="Subnetz für den Scan">
-          <button class="btn" id="discoverScan">Netz scannen</button>
-          <button class="btn" id="setupAll" title="WLED-Einstellungen aller eigenen Geräte prüfen und einrichten">Alle eigenen einrichten …</button>
-          <button class="btn" id="measureLatency" title="Wie schnell kommen die Lichtdaten per WLAN an? Schlägt den Licht-Vorlauf vor">Latenz messen</button>
-          <button class="btn primary" id="addDevice"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Gerät</button>
+    <div class="gx" id="gx">
+      <aside class="card gx-side" aria-label="Geräte">
+        <div class="gx-sum" id="devSummary"></div>
+        <div class="seg gx-filter" role="group" aria-label="Welche Geräte zeigen">
+          <button class="btn small active" data-devfilter="all" aria-pressed="true">Alle</button>
+          <button class="btn small" data-devfilter="prob" aria-pressed="false">Mit Hinweis</button>
+        </div>
+        <div id="devices" class="gx-list"></div>
+        <button class="btn gx-add" id="addDevice" data-gx="tool:netz"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Gerät hinzufügen …</button>
+        <h2 class="gx-sec">Für alle Geräte</h2>
+        <div class="gx-tools">
+          <button class="gx-tool" data-gx="tool:netz"><span>Netz &amp; Suche</span><small id="gxtNetz">Suchen, Scan, Latenz</small></button>
+          <button class="gx-tool" data-gx="tool:wled"><span>WLED-Einrichtung</span><small id="gxtWled">Soll-Werte, Stand je Gerät</small></button>
+          <button class="gx-tool" data-gx="tool:strom"><span>Strom &amp; Netzteile</span><small id="gxtStrom"></small></button>
+          <button class="gx-tool" data-gx="tool:farbe"><span>Farbabgleich</span><small id="gxtFarbe">alle gleich aussehen lassen</small></button>
+          <button class="gx-tool" data-gx="tool:typen"><span>Typen &amp; Ausgabe</span><small id="gxtTypen"></small></button>
+        </div>
+      </aside>
+
+      <div class="gx-insp" id="gxInsp">
+        <!-- ---------- Ein Gerät ---------- -->
+        <div class="gx-dev" id="gxDev" hidden>
+          <div class="card gx-head" id="gxDevHead"></div>
+          <div class="gx-tabs" role="tablist" aria-label="Gerät" id="gxDevTabs">
+            <button role="tab" id="gxtab-status" data-itab="status" aria-controls="gxDevStatus" aria-selected="true">Status</button>
+            <button role="tab" id="gxtab-programm" data-itab="programm" aria-controls="gxDevProg" aria-selected="false">Programm</button>
+            <button role="tab" id="gxtab-segmente" data-itab="segmente" aria-controls="gxDevSeg" aria-selected="false">Segmente</button>
+            <button role="tab" id="gxtab-wled" data-itab="wled" aria-controls="gxDevWled" aria-selected="false">WLED</button>
+          </div>
+          <div class="gx-pane" id="gxDevStatus" role="tabpanel" aria-labelledby="gxtab-status"></div>
+          <div class="gx-pane" id="gxDevProg" role="tabpanel" aria-labelledby="gxtab-programm" hidden></div>
+          <div class="gx-pane" id="gxDevSeg" role="tabpanel" aria-labelledby="gxtab-segmente" hidden>
+            <div class="card">
+              <div class="card-head"><h2>Segmente</h2><span class="muted small">jedes Segment wirkt wie ein eigenes Gerät</span></div>
+              <p class="muted small">Teile die LEDs dieses Geräts auf. Jedes Segment hat eine eigene Lage im Raum, eigene Gruppen und Effekte. IP, Netzteil und Stromgrenze bleiben beim Gerät, ein Effekt auf dem Gerät gilt für alle Segmente.</p>
+              <form id="segmentsForm">
+                <div class="seg-scale"><span>LED 1</span><span id="segTotal"></span></div>
+                <div class="seg-bar" id="segBar" aria-hidden="true"></div>
+                <p class="muted small seg-free" id="segFree"></p>
+                <div id="segList" class="seg-list"></div>
+                <div class="row wrap">
+                  <button type="button" class="btn small" id="segAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Segment hinzufügen</button>
+                  <button type="button" class="btn small" id="segWled" title="Start und Ende der Segmente aus der WLED-Oberfläche des Geräts lesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Aus WLED übernehmen</button>
+                  <span class="spacer"></span>
+                  <span class="badge warn" id="segDirty" hidden>geändert</span>
+                  <button type="button" class="btn small" id="segReset" disabled>Verwerfen</button>
+                  <button type="submit" class="btn small primary" id="segOk" disabled>Speichern</button>
+                </div>
+                <p class="muted small">Speichern bleibt hier ein Knopf, weil die Bereiche erst zusammen passen müssen.</p>
+                <p class="error" id="segError" role="alert"></p>
+              </form>
+            </div>
+          </div>
+          <div class="gx-pane" id="gxDevWled" role="tabpanel" aria-labelledby="gxtab-wled" hidden>
+            <div class="card">
+              <div class="card-head"><h2>Soll-Werte vom Programm</h2>
+                <button class="btn small" data-gx="tool:wled" title="Realtime-Timeout und Ausfall-Licht für alle Geräte">Soll-Werte ändern</button></div>
+              <div id="gxPlan"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Alle WLED-Einstellungen</h2><span class="small muted" id="wledMeta"></span></div>
+              <p class="small muted">Liest die Konfiguration direkt vom Gerät. Geschrieben wird erst mit „Schreiben“, geänderte Felder sind markiert.</p>
+              <form id="wledForm">
+                <div id="wledFields" class="wled-fields"></div>
+                <details class="wled-raw" id="wledRawBox">
+                  <summary>Alle Einstellungen (Rohdaten, WLED-JSON)</summary>
+                  <p class="small muted">Voller Zugriff: alles, was WLED in seiner Konfiguration hat. Geänderte Werte werden beim Schreiben übernommen. Vorsicht bei „nw“ (WLAN): falsche Werte sperren das Gerät aus.</p>
+                  <textarea id="wledRaw" rows="14" spellcheck="false" class="mono" aria-label="WLED-Konfiguration als JSON"></textarea>
+                </details>
+                <input type="file" id="wledRestoreFile" accept="application/json,.json" hidden>
+                <div class="row wrap wled-actions">
+                  <button type="button" class="btn small" id="wledBackup" title="Konfiguration und Presets als Datei speichern">Sichern</button>
+                  <button type="button" class="btn small" id="wledRestore" title="Konfiguration aus einer Sicherung zurückschreiben (ohne WLAN)">Wiederherstellen …</button>
+                  <button type="button" class="btn small" id="wledCopy" title="Teile der Konfiguration auf andere Geräte übertragen">Auf andere übertragen …</button>
+                  <button type="button" class="btn small" id="wledReload" title="Neu vom Gerät lesen, Änderungen verwerfen">Neu laden</button>
+                  <span class="spacer"></span>
+                  <label class="check small"><input type="checkbox" id="wledReboot"> danach auf jeden Fall neu starten</label>
+                  <button type="button" class="btn small primary" id="wledWrite" disabled>Schreiben</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---------- Netz & Suche ---------- -->
+        <div class="gx-tool-pane" id="gxt-netz" hidden>
+          <div class="gx-thead"><h2>Netz &amp; Suche</h2><p class="muted small">Neue Geräte finden und messen, wie schnell das Bild ankommt.</p></div>
+          <div class="card">
+            <div class="card-head"><h2>Geräte finden</h2></div>
+            <div class="row wrap">
+              <button class="btn" id="discoverMdns"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>Suchen (mDNS)</button>
+              <input id="scanCidr" class="cidr mono" placeholder="192.168.50.0/24" title="Subnetz für den Scan" aria-label="Subnetz für den Scan">
+              <button class="btn" id="discoverScan">Netz scannen</button>
+            </div>
+            <div id="discoverResult" class="discover hidden"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Von Hand hinzufügen</h2></div>
+            <form id="addForm" class="grid-form compact2">
+              <label>ID (Hostname)<input name="id" id="addId" required placeholder="z. B. adegan-107" autocomplete="off" spellcheck="false"></label>
+              <label>IP-Adresse oder Hostname<input name="host" required placeholder="192.168.50.107" autocomplete="off" spellcheck="false"></label>
+              <label>Pixelanzahl<input name="pixel_count" id="addPixels" type="number" min="1" value="60" required></label>
+              <label>Typ<select name="type" id="addType"></select></label>
+              <div class="full row wrap end"><span class="muted small">Alles Weitere danach im Reiter „Programm“ des neuen Geräts.</span><button class="btn primary" type="submit">Hinzufügen</button></div>
+            </form>
+            <p class="error small" id="addError" role="alert"></p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Latenz</h2><button class="btn" id="measureLatency" title="Wie schnell kommen die Lichtdaten per WLAN an? Schlägt den Licht-Vorlauf vor">Latenz messen</button></div>
+            <p class="muted small">Zeit vom Rechner bis zum Gerät (halbe Hin- und Rückfahrt, 20 Messungen). Unregelmäßigkeit lässt sich nicht ausgleichen, gleichmäßige Zeit schon: über den Licht-Vorlauf in Audio › Eingang.</p>
+            <div id="latencyResult"></div>
+            <p class="muted small">Hilft immer: Rechner per Kabel an den Router (sonst zwei Funkstrecken), eigenes 2,4-GHz-WLAN nur fürs Licht mit festem Kanal, WLAN-Schlafmodus der Geräte aus (WLED-Einrichtung).</p>
+          </div>
+        </div>
+
+        <!-- ---------- WLED-Einrichtung ---------- -->
+        <div class="gx-tool-pane" id="gxt-wled" hidden>
+          <div class="gx-thead"><h2>WLED-Einrichtung</h2><p class="muted small">Was das Programm in WLED einstellt, und wo die Geräte noch abweichen. Geschrieben wird nur auf Knopfdruck.</p></div>
+          <div class="card" id="setupSollCard">
+            <div class="card-head"><h2>Soll-Werte für alle Geräte</h2><span class="muted small">speichert sofort</span></div>
+            <div class="grid-form" id="setupSoll"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Stand auf den Geräten</h2><button class="btn small" id="setupCheck">Prüfen</button></div>
+            <p class="muted small">✓ passt · ≠ weicht ab · ? nicht in der Konfiguration gefunden. „Prüfen“ liest jedes Gerät neu.</p>
+            <div id="setupMatrix"></div>
+            <div class="row wrap">
+              <button class="btn primary" id="setupAll" title="Alle abweichenden Punkte ohne Warnhinweis auf allen eigenen Geräten schreiben">Alle eigenen einrichten</button>
+              <label class="check small"><input type="checkbox" id="setupAllReboot"> danach auf jeden Fall neu starten</label>
+            </div>
+            <p class="muted small">Nur eigene Geräte mit Typ. Fremde Geräte und Punkte mit Warnhinweis (z. B. fremdes Preset überschreiben) gehen nur einzeln im Reiter „WLED“ des Geräts.</p>
+          </div>
+        </div>
+
+        <!-- ---------- Strom & Netzteile ---------- -->
+        <div class="gx-tool-pane" id="gxt-strom" hidden>
+          <div class="gx-thead"><h2>Strom &amp; Netzteile</h2><p class="muted small">Welche Geräte an welchem Netzteil hängen und wie viel sie gerade ziehen.</p></div>
+          <div class="card">
+            <div class="card-head"><h2>Netzteile</h2><button class="btn small primary" id="addPsu"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Netzteil</button></div>
+            <div id="psus"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Strom-Grundwerte</h2><span class="muted small">speichert sofort</span></div>
+            <div class="grid-form" id="powerBase"></div>
+          </div>
+        </div>
+
+        <!-- ---------- Farbabgleich ---------- -->
+        <div class="gx-tool-pane" id="gxt-farbe" hidden>
+          <div class="gx-thead"><h2>Farbabgleich</h2><p class="muted small">Alle Geräte gleich aussehen lassen.</p></div>
+          <div class="card">
+            <div class="card-head"><h2>Farbabgleich</h2><button class="btn primary" id="calStart">Farbabgleich starten</button></div>
+            <p class="muted small">Alle Geräte zeigen dieselbe Testfarbe. Pro Gerät die Kanäle so weit absenken, bis alle gleich aussehen. Beim Beenden kommen die vorherigen Zuweisungen zurück.</p>
+            <div id="calBody" hidden>
+              <div class="row wrap">
+                <label>Testfarbe <input type="color" id="calColor" value="#ffffff"></label>
+                <button class="btn small" data-calcolor="#ffffff">Weiß</button>
+                <button class="btn small" data-calcolor="#ff0000">Rot</button>
+                <button class="btn small" data-calcolor="#00ff00">Grün</button>
+                <button class="btn small" data-calcolor="#0000ff">Blau</button>
+                <button class="btn small" data-calcolor="#ff9040">Warmweiß</button>
+                <label>Helligkeit <input type="range" id="calBright" min="0.05" max="1" step="0.05" value="0.5"></label>
+              </div>
+            </div>
+            <div id="calDevices" class="cal-list"></div>
+          </div>
+        </div>
+
+        <!-- ---------- Typen & Ausgabe ---------- -->
+        <div class="gx-tool-pane" id="gxt-typen" hidden>
+          <div class="gx-thead"><h2>Typen &amp; Ausgabe</h2><p class="muted small">Gerätetypen mit Standardwerten, Namensschema und wie das Bild an die Geräte geht.</p></div>
+          <div class="card" id="typesCard">
+            <div class="card-head"><h2>Gerätetypen</h2><span class="muted small">speichert sofort</span></div>
+            <div id="typesTable"></div>
+            <div class="grid-form" id="namingFields"></div>
+            <details class="gx-expert" id="typesJsonBox">
+              <summary>Experte: Typen als JSON bearbeiten (auch Standard-Farbabgleich je Typ)</summary>
+              <textarea id="typesJson" rows="10" spellcheck="false" class="mono" aria-label="Gerätetypen als JSON"></textarea>
+              <p class="muted small">Schlüssel = interne Typ-ID. Felder: name, digit (Ziffer im Namensschema, optional), shape (line/point/matrix/cylinder), default_pixels, current_limit_a, max_brightness (0–1), color_gain ([R, G, B] je 0–1), length_m</p>
+              <div class="row end"><button class="btn small primary" id="typesJsonSave">JSON übernehmen</button></div>
+            </details>
+          </div>
+          <div class="card" id="outputCard">
+            <div class="card-head"><h2>Ausgabe an die Geräte</h2><span class="muted small">speichert sofort</span></div>
+            <div class="grid-form" id="outputFields"></div>
+          </div>
         </div>
       </div>
-      <div id="discoverResult" class="discover hidden"></div>
-      <div id="devices"></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h2>Farbabgleich</h2><button class="btn" id="calStart">Farbabgleich starten</button></div>
-      <p class="muted small">Alle Geräte zeigen dieselbe Testfarbe. Pro Gerät die Kanäle so weit absenken, bis alle gleich aussehen. Beim Beenden kommen die vorherigen Zuweisungen zurück.</p>
-      <div id="calBody" hidden>
-        <div class="row wrap">
-          <label>Testfarbe <input type="color" id="calColor" value="#ffffff"></label>
-          <button class="btn small" data-calcolor="#ffffff">Weiß</button>
-          <button class="btn small" data-calcolor="#ff0000">Rot</button>
-          <button class="btn small" data-calcolor="#00ff00">Grün</button>
-          <button class="btn small" data-calcolor="#0000ff">Blau</button>
-          <button class="btn small" data-calcolor="#ff9040">Warmweiß</button>
-          <label>Helligkeit <input type="range" id="calBright" min="0.05" max="1" step="0.05" value="0.5"></label>
-        </div>
-      </div>
-      <div id="calDevices" class="cal-list"></div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <h2>Netzteile</h2>
-        <button class="btn primary" id="addPsu"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Netzteil</button>
-      </div>
-      <div id="psus"></div>
     </div>
   </section>
 
-  <!-- ======================= Einstellungen ======================= -->
   <!-- ======================= MIDI ======================= -->
   <section id="tab-midi" class="tab" hidden>
     <div class="midi-layout">
@@ -828,23 +983,104 @@
     </div>
   </section>
 
-  <section id="tab-einstellungen" class="tab" hidden>
-    <div class="card">
-      <form id="settingsForm" class="grid-form"></form>
-      <p class="muted small" id="dataInfo"></p>
-    </div>
-    <div class="card">
-      <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
-      <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Szenen schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
-      <form id="pinForm" class="row wrap">
+  <!-- ======================= System ======================= -->
+  <section id="tab-system" class="tab" hidden>
+    <div class="sys">
+      <nav class="card sys-nav" aria-label="Abschnitte">
+        <button type="button" data-sys-sec="sysRoom">Raum</button>
+        <button type="button" data-sys-sec="sysLive">Live-Knöpfe</button>
+        <button type="button" data-sys-sec="sysView">Anzeige</button>
+        <button type="button" data-sys-sec="sysData">Daten &amp; GitHub</button>
+        <button type="button" data-sys-sec="sysPin">Zugang</button>
+        <button type="button" data-sys-sec="sysProg">Programm</button>
+        <button type="button" data-sys-sec="sysElse">In anderen Tabs</button>
+      </nav>
+      <div class="sys-main">
+      <div class="card sys-search-card" role="search">
+        <label class="sys-search"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>
+          <input type="search" id="sysSearch" placeholder="Einstellung suchen, z. B. Gamma, PIN, Soundkarte" aria-label="Einstellung im ganzen Programm suchen" autocomplete="off" spellcheck="false"></label>
+        <p class="muted small" id="sysSearchInfo">Findet jede Einstellung im ganzen Programm, auch in Audio, MIDI und Geräte, und springt hin.</p>
+        <ul class="sys-results" id="sysResults" hidden></ul>
+      </div>
+      <section class="card sys-sec" id="sysRoom" data-sys-keys="Maße Größe Breite Tiefe Höhe Wand Wände Wandnamen">
+        <div class="card-head"><h2>Raum</h2><span class="muted small">speichert sofort</span></div>
+        <div class="grid-form compact">
+        <label>Breite x (m)<input type="number" id="roomW" min="0.5" max="100" step="0.1"></label>
+        <label>Tiefe y (m)<input type="number" id="roomD" min="0.5" max="100" step="0.1"></label>
+        <label>Höhe z (m)<input type="number" id="roomH" min="0.5" max="20" step="0.1"></label>
+        </div>
+        <p class="muted small">Wandnamen, so wie sie in der Draufsicht liegen. Geräte an einer Wand bleiben dort, wenn sich die Raummaße ändern.</p>
+        <div class="grid-form compact">
+        <label>Wand oben<input type="text" id="wall0" maxlength="40"></label>
+        <label>Wand rechts<input type="text" id="wall1" maxlength="40"></label>
+        <label>Wand unten<input type="text" id="wall2" maxlength="40"></label>
+        <label>Wand links<input type="text" id="wall3" maxlength="40"></label>
+        </div>
+      </section>
+      <section class="card sys-sec" id="sysLive" data-sys-keys="Strobo Blitz Halten Live-Ansicht">
+        <div class="card-head"><h2>Live-Knöpfe</h2><span class="muted small">speichert sofort</span></div>
+        <label class="sys-strobe">Strobo-Knopf spielt<select id="strobeEffect"></select><span class="hint">Läuft in der Live-Ansicht, solange „Strobo“ gedrückt ist, über allem.</span></label>
+      </section>
+      <section class="card sys-sec" id="sysView" data-sys-keys="fps Vorschau 3D Bildrate">
+        <div class="card-head"><h2>Anzeige</h2></div>
+        <div class="grid-form compact2">
+        <label>Bildrate Vorschau (Bilder/s)<input type="number" id="previewFps" min="1" max="60"><span class="hint">für alle Browser: Raumansichten und Effekt-Vorschau</span></label>
+        <label class="check sys-check"><input type="checkbox" id="sysPreview"><span>3D-Vorschau in diesem Browser<span class="hint">wie der Schalter „3D-Vorschau“ oben</span></span></label>
+        </div>
+
+      </section>
+      <section class="card sys-sec" id="sysData" data-sys-keys="Git GitHub Sichern Backup Hochladen Datenordner">
+        <div class="card-head"><h2>Daten &amp; GitHub</h2><span class="badge" id="gitState"></span></div>
+        <p class="muted small mono sys-path" id="dataInfo"></p>
+        <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" id="gitAutoCommit"> Beim Beenden Daten in Git sichern <span class="tag-pc">dieser Rechner</span></label>
+        <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" id="gitPush"> … und zu GitHub hochladen <span class="tag-pc">dieser Rechner</span></label>
+
+      </section>
+      <section class="card sys-sec" id="sysPin" data-sys-keys="PIN Passwort Kennwort Zugang Sperre Abmelden">
+        <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
+        <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Szenen schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
+        <form id="pinForm" class="row wrap">
         <label>Neue PIN <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="new-password" placeholder="4–12 Ziffern" class="bpm-input"></label>
         <button class="btn primary" type="submit">PIN setzen</button>
         <button class="btn danger" type="button" id="pinClear">PIN entfernen</button>
         <button class="btn" type="button" id="pinLogout" hidden>Abmelden</button>
-      </form>
-      <p class="error" id="pinError"></p>
+        </form>
+        <p class="error" id="pinError"></p>
+
+      </section>
+      <section class="card sys-sec" id="sysProg" data-sys-keys="Version Update Neuigkeiten Handy Hilfe">
+        <div class="card-head"><h2>Programm</h2><span class="mono small" id="sysVersion"></span></div>
+        <div class="row wrap">
+        <button class="btn small" data-sys-click="updateBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Update suchen</button>
+        <button class="btn small" data-sys-click="newsBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg>Neuigkeiten</button>
+        <button class="btn small" data-sys-click="handyBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg>Handy verbinden</button>
+        <button class="btn small" id="sysHelp"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg>Hilfe: Updates und Daten</button>
+        </div>
+        <p class="muted small">Die Knöpfe oben rechts bleiben alle, hier stehen sie noch einmal gesammelt.</p>
+
+      </section>
+      <section class="card sys-sec sys-links" id="sysElse">
+        <div class="card-head"><h2>In anderen Tabs</h2></div>
+        <p class="muted small">Was zu einem Gerät, zur Soundkarte oder zum MIDI-Controller gehört, steht bei Geräte, Audio und MIDI. Die Suche oben findet es auch.</p>
+        <h4>Nur auf diesem Rechner</h4>
+        <ul>
+        <li><button class="sys-link" data-sys-jump="ap-eingang"><span>Soundkarte, Verstärkung, Licht-Vorlauf, Exklusiv/ASIO, Live-Eingang beim Start</span><b>Audio › Eingang ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="tab-midi"><span>MIDI-Anschlüsse (Controller, Ausgang)</span><b>MIDI › Anschlüsse ›</b></button></li>
+        <li><span class="sys-link"><span>Beim Beenden sichern, zu GitHub hochladen</span><b>hier unter Daten &amp; GitHub</b></span></li>
+        <li><span class="sys-link"><span>Adresse und Port des Programms</span><b class="mono">local-settings.json</b></span></li>
+        </ul>
+        <h4>Für alle Geräte</h4>
+        <ul>
+        <li><button class="sys-link" data-sys-jump="outputCard"><span>Bildrate Ausgabe, Gamma, Statusabfrage</span><b>Geräte › Typen &amp; Ausgabe ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="typesCard"><span>Gerätetypen, Namensschema</span><b>Geräte › Typen &amp; Ausgabe ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="powerBase"><span>Strom-Grundwerte</span><b>Geräte › Strom &amp; Netzteile ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="setupSollCard"><span>Realtime-Timeout, Ausfall-Licht</span><b>Geräte › WLED-Einrichtung ›</b></button></li>
+        </ul>
+      </section>
+      </div>
     </div>
   </section>
+
 </main>
 
 <dialog id="dialog">
@@ -882,30 +1118,6 @@
     <h3 id="newsTitle" tabindex="-1">Neuigkeiten</h3>
     <div id="newsBody" class="news-body"></div>
     <div class="row end dialog-actions"><button class="btn primary" value="ok">Alles klar</button></div>
-  </form>
-</dialog>
-
-<dialog id="wledDialog" class="news-dialog wled-dialog" aria-labelledby="wledTitle">
-  <form method="dialog">
-    <h3 id="wledTitle" tabindex="-1">WLED-Konfiguration</h3>
-    <p class="small muted" id="wledMeta"></p>
-    <p class="small muted">Liest die Konfiguration direkt vom Gerät. Geschrieben wird erst mit „Schreiben“, geänderte Felder sind markiert.</p>
-    <div id="wledFields" class="wled-fields"></div>
-    <details class="wled-raw" id="wledRawBox">
-      <summary>Alle Einstellungen (Rohdaten, WLED-JSON)</summary>
-      <p class="small muted">Voller Zugriff: alles, was WLED in seiner Konfiguration hat. Geänderte Werte werden beim Schreiben übernommen. Vorsicht bei „nw“ (WLAN): falsche Werte sperren das Gerät aus.</p>
-      <textarea id="wledRaw" rows="14" spellcheck="false" class="mono"></textarea>
-    </details>
-    <label class="check small"><input type="checkbox" id="wledReboot"> Danach auf jeden Fall neu starten (sonst nur, wenn nötig)</label>
-    <input type="file" id="wledRestoreFile" accept="application/json,.json" hidden>
-    <div class="row end dialog-actions wled-actions">
-      <button type="button" class="btn" id="wledBackup" title="Konfiguration und Presets als Datei speichern">Sichern</button>
-      <button type="button" class="btn" id="wledRestore" title="Konfiguration aus einer Sicherung zurückschreiben (ohne WLAN)">Wiederherstellen …</button>
-      <button type="button" class="btn" id="wledCopy" title="Teile der Konfiguration auf andere Geräte übertragen">Auf andere übertragen …</button>
-      <button type="button" class="btn" id="wledReload" title="Neu vom Gerät lesen, Änderungen verwerfen">Neu laden</button>
-      <button type="button" class="btn" id="wledClose">Schließen</button>
-      <button type="button" class="btn primary" id="wledWrite" disabled>Schreiben</button>
-    </div>
   </form>
 </dialog>
 
@@ -949,25 +1161,6 @@
   </form>
 </dialog>
 
-<dialog id="segmentsDialog" aria-labelledby="segmentsTitle">
-  <form method="dialog" id="segmentsForm">
-    <h3 id="segmentsTitle" tabindex="-1">Segmente</h3>
-    <p class="muted small">Teile die LEDs dieses Geräts auf. Jedes Segment funktioniert wie ein eigenes Gerät: eigene Lage im Raum, eigene Gruppen und Effekte. IP, Netzteil und Stromgrenze bleiben beim Gerät, ein Effekt auf dem Gerät gilt für alle Segmente.</p>
-    <div class="seg-scale"><span>LED 1</span><span id="segTotal"></span></div>
-    <div class="seg-bar" id="segBar" aria-hidden="true"></div>
-    <p class="muted small seg-free" id="segFree"></p>
-    <div id="segList" class="seg-list"></div>
-    <div class="row wrap">
-      <button type="button" class="btn small" id="segAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Segment hinzufügen</button>
-      <button type="button" class="btn small" id="segWled" title="Start und Ende der Segmente aus der WLED-Oberfläche des Geräts lesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Aus WLED übernehmen</button>
-    </div>
-    <p class="error" id="segError" role="alert"></p>
-    <div class="row end dialog-actions">
-      <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
-      <button class="btn primary" value="ok" id="segOk">Speichern</button>
-    </div>
-  </form>
-</dialog>
 
 <div id="toast" class="toast hidden"></div>
 <script type="module" src="/static/js/main.js"></script>

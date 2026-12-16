@@ -1,8 +1,8 @@
 ---
 titel: Updates und Daten
 reihenfolge: 90
-tabs: einstellungen
-suche: Update, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, Autostart, PIN, Wunschliste, Claude Desktop
+tabs: system
+suche: Update, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Wunschliste, Claude Desktop
 ---
 
 # Kurz
@@ -15,7 +15,7 @@ Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sich
 2. **Beenden** mit dem Ein/Aus-Knopf: sichert, lädt zu GitHub hoch und zeigt, ob alles geklappt hat.
 3. Den Stand vom anderen Rechner holt ebenfalls **Update**. Bei Konflikten gewinnen die Daten des Rechners, auf dem du gerade bist.
 4. **Megafon** zeigt, was sich mit den Updates geändert hat. Nach einem Update geht es einmal von selbst auf.
-5. Unter **Einstellungen** stehen Bildrate, Gamma, Strobo der Live-Ansicht, Raummaße, Strom, Gerätetypen, Ausfall-Grundlicht und PIN.
+5. Der Tab **System** sammelt, was das ganze Programm betrifft: Raum, Strobo-Knopf, Anzeige, Daten & GitHub, PIN und Version. Die Suche oben darin findet jede Einstellung im Programm und springt hin.
 
 ## Gut zu wissen
 - VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update`.
@@ -31,7 +31,7 @@ Standard ist der Ordner `lichtsteuerung/daten` im Repo: Geräte, Netzteile, Eins
 Nicht in Git sind `local-settings.json` (Soundkarte und alles, was nur zu diesem Rechner gehört), `runtime.json` (letzter Zustand), `secret.json` (PIN), Aufnahmen und Logs.
 
 ## Sichern und Hochladen
-Änderungen werden sofort in die Dateien geschrieben. Ein Git-Commit entsteht erst beim Beenden, einer für die ganze Sitzung und nur für den Datenordner. Danach lädt das Programm zu GitHub hoch. Beides lässt sich unter Einstellungen → Daten abschalten. Steckt Git in einem unfertigen Zustand, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen.
+Änderungen werden sofort in die Dateien geschrieben. Ein Git-Commit entsteht erst beim Beenden, einer für die ganze Sitzung und nur für den Datenordner. Danach lädt das Programm zu GitHub hoch. Beides lässt sich im Tab **System** unter **Daten & GitHub** abschalten. Steckt Git in einem unfertigen Zustand, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen.
 
 ## Update
 Der Knopf **Update** fragt GitHub nach einer neuen Version. **Jetzt aktualisieren** sichert die Daten, committet sie, holt den neuen Stand und installiert fehlende Pakete. Danach startet das Programm neu und die Seite lädt sich selbst. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest.
@@ -40,7 +40,14 @@ Der Knopf **Update** fragt GitHub nach einer neuen Version. **Jetzt aktualisiere
 Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: Szene, Zuweisungen und Master.
 
 ## Zugang
-Unter Einstellungen → Zugang setzt du eine PIN für den Editor. Die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne PIN. Das schützt vor neugierigen Gästen, ist aber keine echte Sicherheit, weil die Verbindung im WLAN unverschlüsselt ist.
+Im Tab **System** setzt du unter **Zugang** eine PIN für den Editor. Die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne PIN. Das schützt vor neugierigen Gästen, ist aber keine echte Sicherheit, weil die Verbindung im WLAN unverschlüsselt ist.
+
+## Wo die Einstellungen stehen
+Was das ganze Programm betrifft, steht im Tab **System**, alles andere dort, wo es wirkt. Wer nicht weiß, wo etwas steht, tippt es oben im Tab System in die Suche (z. B. „Gamma“, „PIN“, „Soundkarte“). Ein Treffer öffnet den richtigen Tab und lässt die Stelle kurz aufleuchten.
+
+- **System**: Raummaße und Wandnamen, welcher Effekt beim Strobo-Knopf läuft, Bildrate der Vorschau, Daten & GitHub, PIN, Version, Update, Neuigkeiten, Handy.
+- **Geräte → Für alle Geräte**: Gerätetypen, Namensschema, Bildrate und Gamma der Ausgabe (Typen & Ausgabe), Strom-Grundwerte (Strom & Netzteile), Ausfall-Grundlicht und WLED-Soll-Werte (WLED-Einrichtung).
+- **Audio → Eingang** und **MIDI**: was nur zu diesem Rechner gehört (Soundkarte, Verstärkung, Licht-Vorlauf, MIDI-Anschlüsse).
 
 ## KI über Claude Desktop
 Mit `claude-desktop-einrichten.bat` kann Claude Desktop (normales Pro-Abo, kein API-Schlüssel) Effekte und Playlists lesen und anlegen. Löschen, live schalten oder Geräte ändern kann Claude nicht. Details stehen im README.
