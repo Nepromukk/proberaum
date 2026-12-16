@@ -6,7 +6,8 @@ import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, pr
 import { RoomView } from "./room.js";
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv } from "./colorpick.js";
 import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
-import { configure as configureGraphs, formulaGraph, latest, liveDot, modGraphs, pushInfo, sourceKind, startLoop } from "./fxgraph.js";
+import { configure as configureGraphs, formulaGraph, framesNow, latest, liveDot, modGraphs, pickDevice, pushFrames, pushInfo, setDevice, sourceKind, startLoop } from "./fxgraph.js";
+import { blendControl, layersNow, pixelView, playerBar, signalBar, stackStrips } from "./fxview.js";
 
 let catalog = null;
 let list = [];
@@ -56,10 +57,21 @@ let room = null;
 const isDirty = () => cur && (JSON.stringify(cur.effect) !== savedJson || (cur.folder ?? "") !== (savedFolder ?? ""));
 
 export async function initEffects() {
-  room = new RoomView($("#fxRoom"), { mode: "3d", source: "draft" });
+  // Vorschau: Raum (3D/Draufsicht) oder Pixel je Gerät; darunter Einfrieren und Zeitlupe (zeigen framesNow())
+  room = new RoomView($("#fxRoom"), { mode: "3d", source: "draft", frames: framesNow });
+  const pixels = pixelView(targetDevices, layerName, (b) => catalog.layer.blend.labels?.[b] || b);
+  pixels.hidden = true;
+  const player = playerBar(() => room.request());
+  $("#fxRoom").after(pixels, player);
   $$("[data-fxview]").forEach((b) => b.addEventListener("click", () => {
-    room.setMode(b.dataset.fxview);
-    $$("[data-fxview]").forEach((x) => x.classList.toggle("active", x === b));
+    const v = b.dataset.fxview;
+    $("#fxRoom").hidden = v === "pixel";
+    pixels.hidden = v !== "pixel";
+    if (v !== "pixel") { room.setMode(v); room.resize(); }
+    $$("[data-fxview]").forEach((x) => {
+      x.classList.toggle("active", x === b);
+      x.setAttribute("aria-pressed", String(x === b));
+    });
   }));
   on("state", () => {
     $("#fxTarget").innerHTML = targetOptions(target);
@@ -198,7 +210,11 @@ export async function initEffects() {
     }
   });
   on("lframes", drawLayerStrips);
+  stackStrips($("#fxStack"), () => (cur ? cur.effect.layers.length : 0));
+  on("dframes", () => pushFrames(store.dframes));
+  initSignals();
   initStackDrag();
+  $("#fxStackDev").addEventListener("change", (e) => setDevice(e.target.value));
   $("#fxPromptCopy").addEventListener("click", copyPrompt);
   $("#fxImport").addEventListener("click", () => importText($("#fxAnswer").value));
   $("#fxJsonApply").addEventListener("click", () => importText($("#fxJson").value));
@@ -207,7 +223,9 @@ export async function initEffects() {
 
   catalog = (await api("GET", "/api/effects/schema")).catalog;
   // Grafiken (Formel-Graph, Hüllkurven, Live-Punkte): Werte des Entwurfs vom Server, gezeichnet nur im Tab Effekte
-  configureGraphs({ catalog, effect: () => cur && cur.effect, devices: targetDevices });
+  configureGraphs({ catalog, effect: () => cur && cur.effect, devices: targetDevices,
+    // anderes Gerät für Streifen und Lupe: der Server schickt ab jetzt dessen Ebenen
+    device: (id) => { if (active) api("POST", "/api/draft/inspect", { device: id }).catch(() => {}); renderStackHead(); } });
   on("ws:dinfo", (m) => { if (active && cur) pushInfo(m.d); });
   startLoop(() => active && !!cur);
   await refreshList();
@@ -614,7 +632,7 @@ const pushDraft = debounce(async () => {
   if (!cur || !active) return;
   try {
     // Ohne 3D-Vorschau nur prüfen lassen (Hinweise), nicht rechnen
-    const r = await api("POST", "/api/draft", { target, effect: previewEffect(), render: previewOn() });
+    const r = await api("POST", "/api/draft", { target, effect: previewEffect(), render: previewOn(), inspect: pickDevice().id || null });
     showWarnings(r.warnings);
   } catch (e) { showWarnings([e.message]); }
 }, 80);
@@ -845,9 +863,18 @@ function layerStrip(layer) {
   return cols.length === 1 ? cols[0] : `linear-gradient(90deg, ${cols.join(", ")})`;
 }
 
-// Mini-Vorschau: was jede Ebene gerade beiträgt (der Server rechnet sie zum Entwurf mit)
+/** Name einer Ebene wie im Stapel („E3 Formel“). */
+function layerName(k) {
+  const l = cur && cur.effect.layers[k];
+  return l ? `E${k + 1} ${catalog.generators[l.generator]?.label || l.generator}` : `E${k + 1}`;
+}
+
+// Mini-Vorschau ohne Gerätedaten (kein Gerät im Ziel): was jede Ebene beiträgt, auf einem gedachten Gerät.
+// Mit Gerät zeichnet fxview.stackStrips „allein“ und „bis hier“ genau für das gewählte Gerät.
 function drawLayerStrips(strips) {
   if (!active || !cur || !strips) return;
+  const D = layersNow();
+  if (D && D.L.length === cur.effect.layers.length) return;
   for (const cv of $$("#fxStack canvas[data-lstrip]")) {
     const data = strips[Number(cv.dataset.lstrip)];
     if (!data) continue;
@@ -881,7 +908,10 @@ function renderStack() {
       <span class="layer-grip" data-lgrip title="Ziehen zum Umsortieren" aria-hidden="true">${icon("grip-vertical")}</span>
       <span class="layer-row-main">
         <span class="layer-row-title"><span class="layer-row-num">E${i + 1}</span><b>${esc(g.label)}</b></span>
-        <span class="layer-strip" style="background:${esc(layerStrip(layer))}" aria-hidden="true"><canvas class="layer-live" data-lstrip="${i}" width="48" height="1"></canvas></span>
+        <span class="layer-strips" aria-hidden="true">
+          <span class="ls-lbl">allein</span><span class="layer-strip" style="background:${esc(layerStrip(layer))}"><canvas class="layer-live" data-lstrip="${i}" width="48" height="1"></canvas></span>
+          <span class="ls-lbl ls-mix">bis hier</span><span class="layer-strip ls-mix live"><canvas class="layer-live" data-lmix="${i}" width="48" height="1"></canvas></span>
+        </span>
         <span class="layer-row-meta">${esc(catalog.layer.blend.labels?.[layer.blend] || layer.blend)} · ${Number(layer.opacity).toFixed(2)}${mods ? ` · ♫ ${mods}` : ""}${pos}</span>
       </span>
       <button class="btn small icon ms ${layer.enabled ? "" : "on-mute"}" data-lmute aria-pressed="${!layer.enabled}" title="Stumm: Ebene aus (wird gespeichert)" aria-label="Ebene ${i + 1} stumm">M</button>
@@ -889,6 +919,19 @@ function renderStack() {
     </div>`;
   }).join("") || `<p class="muted small layer-stack-empty">Noch keine Ebene</p>`;
   $("#fxSoloOff").hidden = !anySolo;
+  renderStackHead();
+}
+
+/** Kopf des Stapels: für welches Gerät die Streifen „allein / bis hier“ gelten (Auswahl ab zwei Geräten). */
+function renderStackHead() {
+  const sel = $("#fxStackDev");
+  if (!sel || !store.state) return;
+  const devs = targetDevices(), now = pickDevice();
+  const sig = devs.map((d) => d.id).join(",") + "|" + now.id;
+  if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig;
+  sel.innerHTML = devs.map((d) => `<option value="${esc(d.id)}" ${d.id === now.id ? "selected" : ""}>${esc(d.name || d.id)}</option>`).join("");
+  sel.closest("label").hidden = devs.length < 2;
 }
 
 function initStackDrag() {
@@ -992,7 +1035,10 @@ function layerCard(layer, i) {
     const ctl = fieldControl(k, spec, layer[k], (v) => { layer[k] = v; changed(); });
     box.append(modOk.has(k) ? modulatable(ctl, layer, k, spec, () => { renderLayers(); }) : ctl);
   };
-  for (const k of ["blend", "opacity", "direction", "sync"]) addCtl(common, k, catalog.layer[k]);
+  common.append(blendControl(layer, () => cur.effect.layers.indexOf(layer), catalog.layer.blend, (b) => {
+    layer.blend = b; renderStack(); changed();
+  }));
+  for (const k of ["opacity", "direction", "sync"]) addCtl(common, k, catalog.layer[k]);
   const params = $("[data-params]", card);
   for (const [k, spec] of Object.entries(genFields(layer.generator))) addCtl(params, k, spec);
   if (layer.generator === "formula") card.append(formulaGraph(layer, () => cur.effect.layers.indexOf(layer)), formulaHelp(layer));
@@ -1319,6 +1365,8 @@ function modulatable(ctl, holder, key, spec, rerender, pane = "layers") {
     liveDot(wrap, spec, () => liveValue(holder, key), now);
   }
   if (pane === "layers") ctl.append(quickButtons(holder, key, spec, rerender));
+  // Signal-Leiste: Quelle gewählt, dann dieser Regler = verbunden
+  ctl._connect = (source, name) => connectSource(holder, key, spec, source, name, rerender, pane);
   // Lange drücken: Wert bleibt, wie er vor dem Drücken war
   let timer = null, start = null, before = null;
   const cancel = () => { clearTimeout(timer); timer = null; };
@@ -1397,19 +1445,105 @@ function quickToggle(holder, key, spec, source, name, rerender) {
     return;
   }
   if (holder.mods.length >= 8) return toast("Höchstens 8 Modulationen", true);
+  const m = freshMod(holder, key, spec, source);
+  holder.mods.push(m);
+  rerender(); changed();
+  toast(m.amount < 0 ? `Mit ${name} gekoppelt: senkt den Wert, weil der Regler schon fast oben steht. Stärke unten bei der Modulation`
+    : `Mit ${name} gekoppelt. Stärke und Hüllkurve unten bei der Modulation`);
+}
+
+/** Neue Modulation mit Werten, die zur Art der Quelle passen. Steht der Regler schon fast oben, senkt die Quelle
+ *  den Wert, sonst hebt sie ihn an. */
+function freshMod(holder, key, spec, source) {
   const lo = spec.minimum ?? spec.exclusiveMinimum ?? 0;
   const hi = spec.maximum ?? spec.exclusiveMaximum ?? 1;
   const room = (hi - holder[key]) / ((hi - lo) || 1);
-  // Steht der Regler schon fast oben, senkt die Quelle den Wert, sonst hebt sie ihn an
   const amount = room >= 0.2 ? Math.min(0.5, Math.round(room * 100) / 100) : -0.5;
   const m = { ...structuredClone(catalog.mod_default), param: key, source, amount, invert: false };
-  Object.assign(m, source === "beat"
-    ? { attack: 0, attack_unit: "s", release: 0.5, release_unit: "beats" }
-    : { attack: 0.02, attack_unit: "s", release: 0.25, release_unit: "s" });
-  holder.mods.push(m);
+  const kind = sourceKind(source);
+  if (source === "beat" || source === "bar") Object.assign(m, { attack: 0, attack_unit: "s", release: 0.5, release_unit: "beats" });
+  else if (kind === "imp") Object.assign(m, { attack: 0, attack_unit: "s", release: 0.3, release_unit: "s" });
+  else if (kind === "sec") Object.assign(m, { attack: 0.5, attack_unit: "s", release: 1, release_unit: "s" });
+  else if (kind === "band") Object.assign(m, { attack: 0.02, attack_unit: "s", release: 0.25, release_unit: "s" });
+  return m;
+}
+
+/** Signal-Leiste: gewählte Quelle an diesen Regler koppeln (gibt es die Kopplung schon, dorthin springen). */
+function connectSource(holder, key, spec, source, name, rerender, pane) {
+  holder.mods = holder.mods || [];
+  const title = spec.title || key;
+  if (holder.mods.some((m) => m.param === key && m.source === source)) {
+    toast(`${title} hängt schon an ${name}`);
+    jumpToMod(holder, key, pane);
+    return;
+  }
+  if (holder.mods.length >= 8) return toast("Höchstens 8 Modulationen", true);
+  lastChangeAt = 0;   // eigener Rückgängig-Schritt
+  holder.mods.push(freshMod(holder, key, spec, source));
   rerender(); changed();
-  toast(amount < 0 ? `Mit ${name} gekoppelt: senkt den Wert, weil der Regler schon fast oben steht. Stärke unten bei der Modulation`
-    : `Mit ${name} gekoppelt. Stärke und Hüllkurve unten bei der Modulation`);
+  toast(`${title} mit ${name} verbunden. Stärke und Hüllkurve unten bei der Modulation`);
+}
+
+// ---------- Signal-Leiste: Quellen live, Verbinden per Klick ----------
+
+let arming = null;   // {src, name}: gewählte Quelle, nächster Klick auf einen Regler verbindet
+let signals = null;
+
+/** Alle benutzten Quellen im Entwurf (Effekt und Ebenen). */
+function usedSources() {
+  const out = new Set();
+  if (!cur) return out;
+  for (const h of [cur.effect, ...cur.effect.layers]) for (const m of h.mods || []) out.add(m.source);
+  return out;
+}
+
+function arm(src, name) {
+  arming = src && !(arming && arming.src === src) ? { src, name } : null;
+  document.body.classList.toggle("fx-connecting", !!arming);
+  if (arming) document.body.style.setProperty("--connect", `var(--src-${sourceKind(src)})`);
+  else document.body.style.removeProperty("--connect");
+  if (signals) signals.showArmed(arming && arming.name);
+}
+
+function initSignals() {
+  signals = signalBar({
+    sources: () => {
+      if (!store.state || !catalog) return [];
+      const spec = sourceSpec(catalog.mod.source, "");
+      return spec.enum.map((id) => [id, spec.labels[id] || id]);
+    },
+    used: usedSources,
+    armed: () => arming && arming.src,
+    onArm: arm,
+    open: loadPref("fx.signals", true),
+    onToggle: (open) => savePref("fx.signals", open),
+  });
+  $(".fx-edit .fx-panes").after(signals);
+  // Im Verbinden-Modus liegt über jedem Regler eine Fläche (CSS): Klick verbindet statt zu verstellen
+  const target = (ev) => (arming ? ev.target.closest("#tab-effekte .modable") : null);
+  document.addEventListener("pointerdown", (ev) => {
+    if (target(ev)) { ev.preventDefault(); ev.stopPropagation(); }
+  }, true);
+  document.addEventListener("click", (ev) => {
+    const ctl = target(ev);
+    if (!ctl) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const { src, name } = arming;
+    arm(null);
+    if (ctl._connect) ctl._connect(src, name);
+  }, true);
+  document.addEventListener("keydown", (ev) => {
+    if (!arming) return;
+    if (ev.key === "Escape") { ev.preventDefault(); arm(null); return; }
+    const ctl = ev.key === "Enter" ? target(ev) : null;   // Tastatur: Regler fokussieren, Enter = verbinden
+    if (!ctl) return;
+    ev.preventDefault();
+    const { src, name } = arming;
+    arm(null);
+    if (ctl._connect) ctl._connect(src, name);
+  }, true);
+  on("tab", (name) => { if (name !== "effekte" && arming) arm(null); });
 }
 
 function addOrJump(holder, key, rerender, pane) {

@@ -521,7 +521,8 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .warnings > div { display: flex; gap: 6px; align-items: flex-start; }
 .warnings .ic { width: 15px; height: 15px; margin-top: 1px; }
 
-.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 10px 14px; }
+.fields > * { min-width: 0; }
 .fields .full { grid-column: 1 / -1; }
 .field { display: flex; flex-direction: column; align-items: stretch; gap: var(--s1); }
 .field.check { flex-direction: row; align-items: center; }
@@ -537,7 +538,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .swatch .x .ic { width: 12px; height: 12px; stroke-width: 3; }
 .swatch .x::after { content: ""; position: absolute; inset: -10px; }   /* größere Trefferfläche als das Symbol */
 
-.layers { display: grid; gap: var(--s3); }
+.layers { display: grid; gap: var(--s3); grid-template-columns: minmax(0, 1fr); }
 .formula-field textarea { width: 100%; resize: vertical; font-size: 14px; min-height: 44px; }
 .formula-help { border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 6px 10px; }
 .formula-help > summary { cursor: pointer; color: var(--muted); display: flex; gap: 6px; align-items: center; min-height: 32px; }
@@ -549,7 +550,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .formula-ref dd { margin: 0; color: var(--muted); }
 .formula-ref ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; }
 .formula-ref code { color: var(--accent-2); }
-.layer { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 10px; }
+.layer { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .layer-head { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .layer-num { font-weight: 650; min-width: 90px; }
 .layer p { margin: 0; }
@@ -616,6 +617,82 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .fgraph-pins { display: grid; gap: 4px; }
 .fgraph-pin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .fgraph-pin code { color: var(--warn); font-family: var(--mono); }
+/* Ebenen-Streifen im Stapel: „allein“ und „bis hier“ (für das gewählte Gerät, gemischt im Browser) */
+.layer-strips { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 6px; align-items: center; }
+.ls-lbl { font: 12px/1 var(--mono); color: var(--muted); }
+#fxStack:not(.has-mix) .ls-mix { display: none; }
+.layer-stack-dev { display: flex; gap: 8px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.layer-stack-dev[hidden] { display: none; }
+.layer-stack-dev select { flex: 1; min-width: 0; min-height: 30px; padding: 0 6px; font: 12px var(--mono); }
+/* Mischmodus: ein Knopf je Art, darin das Ergebnis „bis hier“, wenn die Ebene so mischen würde */
+.blend-field { display: grid; gap: 4px; }
+.blend-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.blend-opt { display: grid; gap: 4px; padding: 6px 8px; min-height: 40px; text-align: left; cursor: pointer; color: var(--text);
+  background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font: 600 13px var(--font); }
+.blend-opt:hover { background: var(--card-3); }
+.blend-opt.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-2); }
+.blend-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.blend-prev { display: none; width: 100%; height: 10px; image-rendering: pixelated; background: #000; box-shadow: inset 0 0 0 1px var(--line); }
+.blend-field.has-prev .blend-prev { display: block; }
+.blend-note { display: none; }
+.blend-field.has-prev .blend-note { display: block; }
+@media (pointer: coarse) { .blend-opt { min-height: 44px; } }
+/* Vorschau anhalten: Einfrieren, Bild vor/zurück, Zeitlupe (nur Anzeige) */
+.fx-play { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.fx-play .btn.on { border-color: var(--info); color: var(--info); }
+.fx-play-state { color: var(--muted); flex: 1 1 100%; min-height: 1.4em; }
+/* Pixel-Ansicht: ein Kästchen je LED, Zeitspur darunter, Lupe am Zeiger */
+.fx-pixels { display: grid; gap: var(--s2); }
+.fx-pixels[hidden] { display: none; }
+.px-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.px-bar .spacer { flex: 1; }
+.px-devs { display: grid; gap: var(--s2); max-height: clamp(220px, 38vh, 420px); overflow: auto; }
+.px-dev { display: grid; gap: 3px; }
+.px-dev-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.px-strip { width: 100%; height: 22px; display: block; cursor: crosshair; touch-action: none; border: 1px solid var(--line); }
+.px-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.px-trail { width: 100%; height: 56px; display: block; border: 1px solid var(--line); }
+.fx-pixels.no-trail .px-trail { display: none; }
+.px-lupe { position: fixed; z-index: 70; pointer-events: none; min-width: 230px; max-width: 320px; padding: 8px 10px; display: grid; gap: 6px;
+  background: var(--card-2); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow); font-size: 13px; }
+.px-lupe[hidden] { display: none; }
+.px-out { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.px-sw { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--line-strong); vertical-align: middle; margin-right: 6px; }
+.px-sw.big { width: 28px; height: 20px; }
+.px-layers { border-collapse: collapse; width: 100%; }
+.px-layers th { font: 600 12px var(--font); color: var(--muted); text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+.px-layers td { padding: 3px 4px; font-size: 12px; vertical-align: middle; white-space: nowrap; }
+.px-layers td b { font-weight: 600; margin-right: 6px; }
+.px-layers tr.off td { opacity: .55; }
+/* Signal-Leiste: jede Quelle mit Wert gerade jetzt, Farbe je Art (Token --src-*) */
+.fx-signals { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.fx-signals > summary { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 8px 12px; cursor: pointer; min-height: 36px; }
+.fx-signals-title { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.sig-groups { display: grid; gap: 4px; padding: 0 12px 10px; }
+.sig-group { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px; align-items: start; }
+.sig-kind { font: 12px var(--mono); color: var(--muted); padding-top: 7px; }
+.sig-list { display: flex; gap: 4px; flex-wrap: wrap; }
+.sig { position: relative; display: inline-flex; gap: 6px; align-items: baseline; min-height: 30px; padding: 4px 8px 7px; max-width: 13em;
+  background: var(--card-2); border: 1px solid var(--line); border-left: 3px solid var(--src); border-radius: var(--radius-sm); color: var(--text);
+  text-align: left; cursor: pointer; font: 600 12px var(--font); }
+.sig:hover { background: var(--card-3); }
+.sig:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sig-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sig-val { font-weight: 400; color: var(--muted); min-width: 2.6em; text-align: right; }
+.sig-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bg); overflow: hidden; }
+.sig-bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--src); }
+.sig.used { border-color: var(--src); }
+.sig.armed { outline: 2px solid var(--src); outline-offset: 1px; background: var(--card-3); }
+.sig-connect { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 12px 10px; padding: 8px 10px;
+  border: 1px solid var(--connect, var(--accent)); border-radius: var(--radius-sm); }
+.sig-connect[hidden] { display: none; }
+@media (pointer: coarse) { .sig { min-height: 44px; } }
+/* Verbinden-Modus: über jedem Regler eine Fläche, Klick verbindet statt zu verstellen */
+body.fx-connecting #tab-effekte .modable { position: relative; }
+body.fx-connecting #tab-effekte .modable::after { content: "Hier verbinden"; position: absolute; inset: 0; z-index: 20; display: flex;
+  align-items: flex-end; justify-content: center; padding-bottom: 4px; cursor: crosshair; font: 600 12px var(--font); color: var(--text);
+  background: color-mix(in srgb, var(--bg) 78%, transparent); border: 2px dashed var(--connect, var(--accent)); border-radius: var(--radius-sm); }
+body.fx-connecting #tab-effekte .modable:hover::after { background: color-mix(in srgb, var(--bg) 55%, transparent); border-style: solid; }
 .fgraph-pin input[type=range] { flex: 1 1 160px; }
 @keyframes modflash { from { box-shadow: 0 0 0 2px var(--accent); } to { box-shadow: 0 0 0 2px transparent; } }
 .mod-row.flash { animation: modflash 1.6s ease-out; }
@@ -632,6 +709,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
     box-shadow: 0 calc(-1 * var(--s3) - 1px) 0 var(--bg), 0 6px 14px rgb(0 0 0 / .5); }
   .fx-side-controls { order: 4; }
   .fx-side .fx-live-edit, .fx-side .fx-test, .fx-side .warnings { order: 5; }
+  .fx-side .fx-pixels, .fx-side .fx-play { order: 3; }
   .fx-main { order: 6; }
   .fx-live { flex: 1 1 auto; }
   .fx-bar { position: static; box-shadow: none; }

@@ -301,6 +301,7 @@
             <div class="layer-split">
               <div class="layer-stack">
                 <div class="layer-stack-head"><span>Stapel</span><span class="muted">oben = vorne</span></div>
+                <label class="layer-stack-dev small" hidden title="Für welches Gerät die Streifen „allein“ und „bis hier“ gelten"><span>Streifen für</span><select id="fxStackDev"></select></label>
                 <div id="fxStack" class="layer-stack-list" role="listbox" aria-label="Ebenen, oberste zuerst"></div>
                 <div class="layer-stack-foot">
                   <button class="btn small" id="fxAddLayer"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Ebene</button>
@@ -341,8 +342,9 @@
       <aside class="card fx-side">
         <div class="fx-side-head">
           <div class="seg">
-            <button class="btn small active" data-fxview="3d">3D</button>
-            <button class="btn small" data-fxview="top">Draufsicht</button>
+            <button class="btn small active" data-fxview="3d" aria-pressed="true">3D</button>
+            <button class="btn small" data-fxview="top" aria-pressed="false">Draufsicht</button>
+            <button class="btn small" data-fxview="pixel" aria-pressed="false" title="Jedes Gerät als Reihe von Pixeln, mit Lupe und Zeitspur">Pixel</button>
           </div>
           <span class="muted small fx-side-note">Entwurf, erst mit „Live schalten“ auf den Lampen</span>
         </div>
