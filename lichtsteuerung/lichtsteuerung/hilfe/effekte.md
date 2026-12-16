@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden
 ---
 
 # Kurz
@@ -19,7 +19,7 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 
 ## Gut zu wissen
 - VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen. **Test ohne Musik** darunter löst Beat, Kick, Drop usw. aus oder hält einen Abschnitt fest, nur in der Vorschau.
-- GRAFIKEN: Eine Formel-Ebene zeigt ihre Formel als Graph (ziehen, zoomen, Variablen festhalten). Jede Modulation zeigt rechts, was in den letzten 4 Sekunden ankam. Live-Werte und der Punkt auf dem Regler brauchen die 3D-Vorschau.
+- GRAFIKEN: Formel-Ebenen zeigen ihre Formel als Graph, Modulationen ihre Hüllkurve und die letzten 4 Sekunden. „allein / bis hier“ im Stapel zeigt, was jede Ebene beiträgt, die Vorschau **Pixel** hat eine Lupe. **Einfrieren** und **Zeitlupe** halten nur die Anzeige an. Live-Werte brauchen die 3D-Vorschau.
 - KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
 - PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
 - KI: Der Reiter **Mit KI** erstellt einen Prompt für einen KI-Chat, oder Claude Desktop legt Effekte direkt an.
@@ -33,11 +33,13 @@ Links stehen alle Effekte, in **Ordnern** beliebig tief. Am Punkt links ziehen s
 **Einfach** blendet Ebenen, Info und KI aus. Du wählst eine Vorlage und passt sie mit vier großen Reglern an. Gedacht für Gäste und Anfänger, der Browser merkt sich den Modus. **Profi** zeigt den vollen Editor.
 
 ## Ebenen: Stapel und Inspektor
-Links steht der **Stapel**, die vorderste Ebene oben. Jede Zeile zeigt Art, Farben, Mischmodus, Deckkraft, die Zahl der Modulationen und als Streifen live, was die Ebene gerade beiträgt. Am Griff ziehen sortiert um.
+Links steht der **Stapel**, die vorderste Ebene oben. Jede Zeile zeigt Art, Mischmodus, Deckkraft, die Zahl der Modulationen und zwei Streifen live: **allein** ist nur diese Ebene (als läge Schwarz darunter), **bis hier** das Ergebnis nach dem Mischen bis zu ihr. Die oberste „bis hier“ ist das, was das Gerät zeigt. Die Streifen gelten für ein Gerät, bei mehreren im Ziel steht über dem Stapel „Streifen für“. Am Griff ziehen sortiert um.
 
 - **M** (stumm) schaltet die Ebene aus und wird gespeichert.
 - **S** (Solo) zeigt in der Vorschau nur die Solo-Ebenen, Effekt und Lampen bleiben unverändert. „Solo aus“ hebt es auf.
 - Antippen öffnet die Ebene rechts im **Inspektor** mit allen Feldern, Mischmodus und Deckkraft.
+
+Der **Mischmodus** sind vier Knöpfe. Jeder zeigt als Streifen, was bis zu dieser Ebene herauskäme, wenn sie so mischen würde: **Überdecken** legt die Ebene darüber (dunkle und durchsichtige Stellen lassen durch), **Addieren** zählt Licht dazu, **Multiplizieren** färbt ein und dunkelt ab, **Maskieren** lässt von den Ebenen darunter nur, wo diese Ebene leuchtet.
 
 ## Modulation
 Eine Modulation bewegt einen Wert mit einer Quelle: Pegel eines Frequenzbands, Rollen wie Synth oder Vocal, Beat, Kick, Snare, LFO, Zufall oder Fader. Am Regler zeigt ein gestreifter Bereich, wie weit die Quelle ihn schiebt, und eine kleine Raute, wo der Wert gerade steht (die Zahl dazu steht hinter dem Namen). Anstieg und Abklingen gehen in Sekunden, Beats oder Takten. Takt-Sync reicht von ½ Schlag bis 16 Takte.
@@ -47,6 +49,14 @@ Am schnellsten geht es mit den Knöpfen unter jedem Regler: **Bass**, **Mitten**
 Jede Modulation zeigt eine **Hüllkurve**: gestrichelt ein Beispiel der Quelle (ein Schlag bzw. ein Signal, das an- und wieder ausgeht), durchgezogen, was beim Regler ankommt. Die Griffe lassen sich ziehen: **A** waagrecht = Anstieg, **R** waagrecht = Abklingen, **S** senkrecht = Stärke. Die Felder darüber ziehen mit, und Strg+Z nimmt es zurück. Daneben steht **Live, letzte 4 s**: dünn die Quelle (Schläge als Striche), dick der Wert am Regler, unten der Abschnitt. So siehst du, ob der Bass wirklich ankommt und wie lange es nachleuchtet. Die Farbe am linken Rand zeigt die Art der Quelle: lila Pegel, rosa Impuls, orange Abschnitt, türkis LFO oder Zufall.
 
 Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft**, **Ruhige Phase läuft**, **Normal läuft**, **Stille**) sind 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0. „Normal läuft“ gibt es nur bei Abschnitten „Klassisch“, bei „DnB“ ist sie ausgeblendet. Anders als der Drop-Impuls klingen sie nicht von selbst ab. Der Haken **Umkehren** dreht jede Quelle um (1 − Wert): „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen gelten dabei weiter, damit der Wechsel weich wird.
+
+## Signal-Leiste
+Über den Ebenen stehen alle Quellen, sortiert nach Art: **Pegel** (Bänder und Rollen), **Impulse** (Beat, Kick …), **Abschnitte** und **Sonstige** (LFO, Zufall, Fader). Jede zeigt ihren Wert gerade jetzt, Impulse leuchten kurz auf. Quellen, die der Effekt schon nutzt, sind umrandet. Zum Koppeln eine Quelle anklicken, dann einen Regler: Über jedem Regler steht „Hier verbinden“, ein Klick legt die Modulation an (Tastatur: Regler ansteuern, Enter). **Esc** oder **Abbrechen** beendet das. Die Leiste lässt sich zuklappen, der Browser merkt es sich.
+
+## Pixel-Ansicht, Einfrieren und Zeitlupe
+Über der Vorschau schaltet **Pixel** auf eine Reihe von Kästchen je Gerät, eins pro LED, darunter die **Zeitspur** der letzten 2 Sekunden (oben jetzt). Maus auf ein Pixel zeigt die **Lupe**: Nummer, Farbwert, der an die Röhre geht, und für jede Ebene „allein“ und „bis hier“ mit Prozent. So findest du, welche Ebene ein Pixel so hell macht. Am Tablet antippen, mit der Tastatur das Gerät anwählen und die Pfeiltasten nutzen.
+
+**Einfrieren** hält die ganze Anzeige an: Raum, Pixel, Streifen, Formel-Graph und Hüllkurven. Die Pfeile daneben gehen Bild für Bild durch die letzten Sekunden, „Weiter“ läuft wieder live. **Zeitlupe** spielt ab dem Klick mit einem Viertel des Tempos, „Echtzeit“ springt zurück. Beides wirkt nur auf die Anzeige, die Lampen laufen weiter, und Änderungen siehst du erst nach „Weiter“.
 
 ## Formel-Graph
 Eine Ebene der Art **Formel** zeigt unter ihren Feldern einen Graphen. **Kurve**: von links (Anfang des Geräts) nach rechts (Ende) die Helligkeit, eingefärbt mit der Farbe aus der Formel. Rot schraffiert ist alles über 1, das wird abgeschnitten. Darunter liegen die echten Pixel. **Zeitspur**: jede Zeile ist ein Moment, oben jetzt. Bewegung wird zu schrägen Streifen, Takte sind helle Linien. Senkrecht ziehen blättert bis 20 Sekunden zurück, Umschalt + Mausrad ändert den Zeitraum.
