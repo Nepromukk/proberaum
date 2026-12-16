@@ -10,7 +10,7 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 16. Dezember 2026 – Geräte und Einstellungen neu geordnet · v0.37.0
+## 16. Dezember 2026 – Geräte und Einstellungen neu geordnet · v0.38.0
 
 ### Geräte
 - **Liste und Gerät nebeneinander:** Links stehen alle Geräte mit Status-Punkt, Strom, Live-Bild und Hinweisen direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Ein Gerät antippen zeigt rechts alles dazu, statt vieler kleiner Symbole und Fenster.

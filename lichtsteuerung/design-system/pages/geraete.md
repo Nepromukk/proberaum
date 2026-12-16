@@ -1,7 +1,7 @@
 # Geräte-Seite (Editor, Tab „Geräte“): Abweichungen vom Master
 
 Leitfrage: Laufen alle Geräte, und wo hakt es? Danach: alles zu einem Gerät an einer Stelle.
-Erst Schritt 4 aus dem UI/UX-Konzept (v0.10.0), neu aufgebaut in v0.37.0 als Liste links und Inspektor rechts.
+Erst Schritt 4 aus dem UI/UX-Konzept (v0.10.0), neu aufgebaut in v0.38.0 als Liste links und Inspektor rechts.
 Farben, Schrift, Fingergrößen wie in `MASTER.md`. Styles in `static/geraete.css` (Präfix `gx-`).
 
 ## Aufteilung (breiter als 900 px)

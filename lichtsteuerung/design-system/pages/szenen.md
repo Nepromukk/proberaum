@@ -10,7 +10,7 @@ Schritt 3 aus dem UI/UX-Konzept („jede Seite für ihre Aufgabe“), v0.7.0. Fa
 - Rechts **Editor** mit fester Leiste: Name, `geändert` (Bernstein, plus Rahmen), Löschen, Ausprobieren, Speichern.
 - Im Editor rechts (ab 1180 px, sonst oben): **Raumvorschau** der offenen Szene (`POST /api/scenes/preview`, Entwurf wie im Effekt-Editor,
   nie an die Geräte) mit 3D | Draufsicht, darunter das **Pad-Raster** 4 × 2 (Platz = MIDI-Nummer). Freier Platz = Pad anlegen, belegter = zur Zeile springen.
-- Darunter seit v0.37.0 **Halten-Knöpfe der Live-Ansicht**: Auswahl, welcher Effekt beim Strobo-Knopf läuft (`#strobeEffect`, speichert sofort).
+- Darunter seit v0.38.0 **Halten-Knöpfe der Live-Ansicht**: Auswahl, welcher Effekt beim Strobo-Knopf läuft (`#strobeEffect`, speichert sofort).
 
 ## Schmal (bis 1000 px)
 

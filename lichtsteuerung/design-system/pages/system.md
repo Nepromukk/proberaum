@@ -1,7 +1,7 @@
 # System-Fenster (Editor, Zahnrad oben rechts): Abweichungen vom Master
 
 Leitfrage: Was betrifft das ganze Programm, und wo steht der Rest?
-Seit v0.37.0 statt des Tabs „Einstellungen“. Farben, Schrift, Fingergrößen wie in `MASTER.md`. Styles in `static/geraete.css` (`sys-`).
+Seit v0.38.0 statt des Tabs „Einstellungen“. Farben, Schrift, Fingergrößen wie in `MASTER.md`. Styles in `static/geraete.css` (`sys-`).
 
 ## Aufbau
 
