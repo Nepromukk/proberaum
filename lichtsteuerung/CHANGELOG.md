@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 16. Dezember 2026 – Effekt-Editor: Formbilder mit Griffen · v0.40.0
+
+### Effekte
+- **Formbild:** Welle, Lauflicht, Strobo, Farbverlauf, Scanner und Pulsringe zeigen unter ihren Feldern ein Bild ihrer Form. Die Quadrate darin sind Griffe: Breite, Weichheit, Länge, Schweif, Blitzdauer, Abstand, Wiederholungen, Tempo oder Lebensdauer direkt im Bild ziehen. Die Felder ziehen mit, Strg+Z nimmt es zurück.
+- **Live auf der Röhre:** Neben der Form liegt die Ebene so auf der Röhre, wie sie gerade läuft, mit Modulation und Tempo. Beim Strobo läuft ein Strich über die Blitze, bei Pulsringen siehst du die Ringe gerade jetzt.
+- **Farbverlauf verschieben:** Im Balken des Farbverlaufs waagrecht ziehen verschiebt die Position.
+
 ## 16. Dezember 2026 – Effekt-Editor: Ebenen-Streifen, Pixel-Lupe und Signal-Leiste · v0.39.0
 
 ### Effekte

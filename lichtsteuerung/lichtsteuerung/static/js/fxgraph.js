@@ -44,7 +44,7 @@ const SECTION_NAME = { drop: "Drop", buildup: "Build-up", breakdown: "Breakdown"
 
 // ---------- Canvas-Hilfen ----------
 
-function fit(cv) {
+export function fit(cv) {
   const r = cv.getBoundingClientRect();
   const d = window.devicePixelRatio || 1;
   const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
@@ -54,7 +54,7 @@ function fit(cv) {
   return { c, w: r.width, h: r.height };
 }
 
-function label(c, txt, x, y, align = "left", color = tok("--muted")) {
+export function label(c, txt, x, y, align = "left", color = tok("--muted")) {
   c.font = `12px ${tok("--mono")}`;
   c.fillStyle = color;
   c.textAlign = align;
@@ -62,7 +62,7 @@ function label(c, txt, x, y, align = "left", color = tok("--muted")) {
   c.fillText(txt, x, y);
 }
 
-function square(c, x, y, color, active) {
+export function square(c, x, y, color, active) {
   c.fillStyle = active ? color : tok("--bg");
   c.strokeStyle = color;
   c.lineWidth = 2;
@@ -72,7 +72,7 @@ function square(c, x, y, color, active) {
 }
 
 /** Griffe auf einer Zeichenfläche: cv._h = [{id, x, y}], onDrag(id, x, y) beim Ziehen, onDone() danach. */
-function grabbable(cv, onDrag, onDone) {
+export function grabbable(cv, onDrag, onDone) {
   cv.addEventListener("pointerdown", (e) => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const rad = e.pointerType === "touch" ? 24 : 14;
@@ -119,6 +119,9 @@ let getEffect = () => null;
 let getDevices = () => [];
 let onDevice = () => {};
 let syncBars = { "1/8": 0.125, "1/4": 0.25, "1/2": 0.5, 1: 1, 2: 2, 4: 4, 8: 8, 16: 16 };
+
+/** Takte je Sync-Wahl (z. B. „1/4“ → 0.25). */
+export const syncBarsOf = (sync) => syncBars[sync] || 1;
 
 export function configure({ effect, devices, catalog, device }) {
   if (effect) getEffect = effect;

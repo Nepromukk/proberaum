@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe
 ---
 
 # Kurz
@@ -19,7 +19,7 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 
 ## Gut zu wissen
 - VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen. **Test ohne Musik** darunter löst Beat, Kick, Drop usw. aus oder hält einen Abschnitt fest, nur in der Vorschau.
-- GRAFIKEN: Formel-Ebenen zeigen ihre Formel als Graph, Modulationen ihre Hüllkurve und die letzten 4 Sekunden. „allein / bis hier“ im Stapel zeigt, was jede Ebene beiträgt, die Vorschau **Pixel** hat eine Lupe. **Einfrieren** und **Zeitlupe** halten nur die Anzeige an. Live-Werte brauchen die 3D-Vorschau.
+- GRAFIKEN: Formel-Ebenen zeigen ihre Formel als Graph, Welle, Lauflicht, Strobo, Farbverlauf, Scanner und Pulsringe ein **Formbild** mit Griffen, Modulationen ihre Hüllkurve und die letzten 4 Sekunden. „allein / bis hier“ im Stapel zeigt, was jede Ebene beiträgt, die Vorschau **Pixel** hat eine Lupe. **Einfrieren** und **Zeitlupe** halten nur die Anzeige an. Live-Werte brauchen die 3D-Vorschau.
 - KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
 - PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
 - KI: Der Reiter **Mit KI** erstellt einen Prompt für einen KI-Chat, oder Claude Desktop legt Effekte direkt an.
@@ -57,6 +57,18 @@ Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft
 Über der Vorschau schaltet **Pixel** auf eine Reihe von Kästchen je Gerät, eins pro LED, darunter die **Zeitspur** der letzten 2 Sekunden (oben jetzt). Maus auf ein Pixel zeigt die **Lupe**: Nummer, Farbwert, der an die Röhre geht, und für jede Ebene „allein“ und „bis hier“ mit Prozent. So findest du, welche Ebene ein Pixel so hell macht. Am Tablet antippen, mit der Tastatur das Gerät anwählen und die Pfeiltasten nutzen.
 
 **Einfrieren** hält die ganze Anzeige an: Raum, Pixel, Streifen, Formel-Graph und Hüllkurven. Die Pfeile daneben gehen Bild für Bild durch die letzten Sekunden, „Weiter“ läuft wieder live. **Zeitlupe** spielt ab dem Klick mit einem Viertel des Tempos, „Echtzeit“ springt zurück. Beides wirkt nur auf die Anzeige, die Lampen laufen weiter, und Änderungen siehst du erst nach „Weiter“.
+
+## Formbild
+Ebenen der Arten **Welle**, **Lauflicht**, **Strobo**, **Farbverlauf**, **Scanner** und **Pulsringe** zeigen unter ihren Feldern ein Formbild. Die blauen Quadrate sind Griffe: ziehen ändert das Feld, die Zahl oben zieht mit, Strg+Z nimmt es zurück. Daneben oder darunter liegt die Ebene live auf der Röhre, mit Modulation und Tempo wie in der Vorschau.
+
+- **Welle:** links eine einzelne Welle mit den Griffen Breite, Weich und Grund (Grundhelligkeit), rechts der Griff für die Wellen pro Gerät.
+- **Lauflicht:** links ein Licht, das nach rechts läuft, mit den Griffen Länge und Schweif.
+- **Strobo:** oben die Blitze über die Zeit mit Schlägen als Linien. Griff am ersten Blitz = Blitzdauer, am zweiten = Abstand (im Takt: Blitze pro Takt-Länge). Unten ein Blitz auf der Röhre, Griff = Streifenbreite.
+- **Farbverlauf:** der Verlauf auf der Röhre. Griff unten = Ende der ersten Wiederholung, im Balken waagrecht ziehen = Position.
+- **Scanner:** der Weg des Lichts über einen Durchgang, die Zeit läuft nach rechts. Griffe für Breite und Schweif.
+- **Pulsringe:** ein Ring von der Geburt (oben) bis er verlischt. Griffe für Tempo, Lebensdauer und Ringbreite.
+
+Ohne 3D-Vorschau läuft das Bild mit einer einfachen Uhr (120 BPM, ohne Musik).
 
 ## Formel-Graph
 Eine Ebene der Art **Formel** zeigt unter ihren Feldern einen Graphen. **Kurve**: von links (Anfang des Geräts) nach rechts (Ende) die Helligkeit, eingefärbt mit der Farbe aus der Formel. Rot schraffiert ist alles über 1, das wird abgeschnitten. Darunter liegen die echten Pixel. **Zeitspur**: jede Zeile ist ein Moment, oben jetzt. Bewegung wird zu schrägen Streifen, Takte sind helle Linien. Senkrecht ziehen blättert bis 20 Sekunden zurück, Umschalt + Mausrad ändert den Zeitraum.
