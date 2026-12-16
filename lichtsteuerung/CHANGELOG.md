@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 16. Dezember 2026 – Effekte laden wieder · v0.35.1
+
+### Effekte
+- **Effektliste wieder da:** Seit v0.30.0 blieb die Bibliothek im Tab Effekte leer („Keine Treffer“) und unten kam „Effekte nicht geladen“. Schuld waren die neuen Knöpfe „Test ohne Musik“: Sie haben beim Start nach den Audio-Einstellungen geschaut, bevor die vom Programm geladen waren, und damit den ganzen Effekt-Tab angehalten. Betraf jeden Zugriff, ob am Rechner selbst oder übers Netz.
+
 ## 12. Dezember 2026 – Firewall reparieren per Knopf · v0.35.0
 
 ### Handy

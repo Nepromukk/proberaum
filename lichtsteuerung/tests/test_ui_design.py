@@ -287,6 +287,33 @@ def test_keyboard_focus_is_visible(server, browser, path, tab):
         page.close()
 
 
+# Meldungen mitschreiben, bevor die Seite ihre Module startet (readyState „interactive“ kommt vorher)
+TOAST_SPY = """window.__toasts = [];
+document.addEventListener("readystatechange", () => {
+  const t = document.getElementById("toast");
+  if (!t || t.__spy) return;
+  t.__spy = true;
+  new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true });
+});"""
+
+
+def test_editor_starts_without_load_errors(server, browser):
+    """Beim Start ist der Zustand noch nicht da: kein Teil darf daran scheitern (z. B. Effektliste leer)."""
+    page = browser.new_page(viewport=DESKTOP)
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script(TOAST_SPY)
+    try:
+        page.goto(server + "/editor#effekte")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_function("document.querySelectorAll('#fxList [data-fx]').length > 0", timeout=5000)
+        toasts = page.evaluate("window.__toasts")
+        assert not [t for t in toasts if "nicht geladen" in t], toasts
+        assert not errors, errors
+    finally:
+        page.close()
+
+
 def test_dialog_closes_with_escape(server, browser):
     page = open_page(browser, server + "/editor", DESKTOP, "effekte")
     try:
