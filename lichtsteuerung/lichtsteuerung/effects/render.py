@@ -113,6 +113,10 @@ class Generator:
     def advance(self, dt: float, ctx: ModContext) -> None:
         pass
 
+    def info(self) -> dict | None:
+        """Eigene Werte für die Grafiken im Editor (z. B. Formel-Variablen), sonst None."""
+        return None
+
     def render(self, u: np.ndarray, seed: int) -> tuple[np.ndarray, np.ndarray]:
         raise NotImplementedError
 
@@ -445,6 +449,9 @@ class Formula(Generator):
     def advance(self, dt, ctx):
         pass
 
+    def info(self):
+        return {"sec": round(self.sec, 4), "kick": round(self.kick, 4), "drop": round(self.drop, 4)}
+
     def update(self, dt, ctx, tempo=1.0):
         super().update(dt, ctx, tempo)
         self.sec += dt
@@ -761,6 +768,23 @@ class CompiledEffect:
         self.speed = vals.get("speed", self.effect.speed)
         for g in self.gens:
             g.update(dt, ctx, self.speed)
+
+    def info(self) -> dict:
+        """Werte gerade jetzt für die Grafiken im Editor: je Ebene die modulierten Parameter („p“),
+        je Modulation [Quelle, Ergebnis] („m“), die Phase („ph“) und eigene Werte („v“); dazu der ganze Effekt."""
+        def mods(pm: ParamModulator) -> list[list[float]]:
+            return [[round(st.src, 4), round(st.out, 4)] for st in pm.states]
+
+        layers = []
+        for g in self.gens:
+            d = {"p": {k: round(float(getattr(g.p, k)), 4) for k in g.mod.ranges}, "m": mods(g.mod),
+                 "ph": round(float(g.phase), 5)}
+            extra = g.info()
+            if extra:
+                d["v"] = extra
+            layers.append(d)
+        return {"fx": {"brightness": round(float(self.brightness), 4), "speed": round(float(self.speed), 4),
+                       "m": mods(self.mod)}, "layers": layers}
 
     def layer_strips(self, u: np.ndarray, seed: int = 0) -> list[np.ndarray]:
         """Was jede Ebene für sich beiträgt (Mini-Vorschau im Editor), als hätte sie Schwarz unter sich.

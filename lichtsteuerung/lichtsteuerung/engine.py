@@ -110,6 +110,10 @@ class Engine:
         self._preview: dict[str, bytes] = {}
         self._draft_preview: dict[str, bytes] | None = None
         self._draft_layers: list[bytes] | None = None   # Mini-Vorschau: Beitrag jeder Ebene des Entwurfs
+        # Werte des Entwurfs für die Grafiken im Editor (Formel-Graph, Hüllkurven, Live-Punkte am Regler).
+        # Impulse (Beat, Kick …) dauern nur ein Bild: sie werden gesammelt, bis jemand die Werte abholt.
+        self._draft_info: dict[str, Any] | None = None
+        self._draft_trig: set[str] = set()
         self._render_errors: set[str] = set()
         self._layout: dict[str, tuple[np.ndarray, int]] = {}
         self._rig = segments.Rig()
@@ -280,6 +284,17 @@ class Engine:
     def draft_preview(self) -> dict[str, bytes] | None:
         with self._snap_lock:
             return None if self._draft_preview is None else dict(self._draft_preview)
+
+    def draft_info(self) -> dict[str, Any] | None:
+        """Werte des Entwurfs gerade jetzt (siehe CompiledEffect.info) plus Musik-Zustand „ctx“.
+        ctx.trig: alle Impulse seit dem letzten Abholen."""
+        with self._snap_lock:
+            if self._draft_info is None:
+                return None
+            trig, self._draft_trig = self._draft_trig, set()
+            info = dict(self._draft_info)
+            info["ctx"] = {**info["ctx"], "trig": sorted(trig)}
+            return info
 
     def draft_layers(self) -> list[bytes] | None:
         """Pro Ebene des Entwurfs ein Streifen mit STRIP_PIXELS Pixeln (RGB, 8 Bit), sonst None."""
@@ -618,6 +633,7 @@ class Engine:
             compiled[id(strobe.compiled)] = strobe.compiled
         for c in compiled.values():
             c.advance(dt, ctx)
+        dctx = ctx
         if drafts:
             dctx = self._test_context(ctx, dt)
             for c in drafts.values():
@@ -645,8 +661,18 @@ class Engine:
         # Entwurf (Editor): wie live, aber ohne Master/Blackout und ohne Senden
         draft_frames = None
         draft_layers = None
+        draft_info = None
         if self._draft:
             target, c = self._draft
+            try:
+                draft_info = c.info()
+                draft_info["ctx"] = {
+                    "lv": {k: round(float(v), 4) for k, v in dctx.levels.items()}, "sec": dctx.section,
+                    "bu": round(float(dctx.buildup), 4), "beat": round(float(dctx.beat_pos), 4),
+                    "bpm": round(float(dctx.bpm), 2), "fad": [round(float(f), 4) for f in dctx.faders],
+                    "tm": round(time.monotonic(), 4)}
+            except Exception:
+                draft_info = None
             try:
                 draft_layers = [(np.clip(x, 0.0, 1.0) ** (1 / 2.2) * 255).astype(np.uint8).tobytes()
                                 for x in c.layer_strips(STRIP_U, STRIP_SEED)]
@@ -723,6 +749,11 @@ class Engine:
             self._preview = preview
             self._draft_preview = draft_preview
             self._draft_layers = draft_layers
+            self._draft_info = draft_info
+            if draft_info is None:
+                self._draft_trig.clear()
+            else:
+                self._draft_trig.update(dctx.triggers)
 
     def _stats(self, t0: float, t1: float) -> None:
         self._frames += 1

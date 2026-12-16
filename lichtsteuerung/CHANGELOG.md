@@ -26,6 +26,15 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Raummaße, Wandnamen und Strobo-Knopf:** stehen jetzt im Tab System unter „Raum“ und „Live-Knöpfe“.
 - **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“. Der Abschnitt „In anderen Tabs“ im Tab System führt mit einem Klick dorthin.
 
+## 16. Dezember 2026 – Effekt-Editor: Formel-Graph und Hüllkurven · v0.37.0
+
+### Effekte
+- **Formel-Graph:** Ebenen der Art „Formel“ zeigen ihre Formel als Bild. „Kurve“ zeigt die Helligkeit von Anfang bis Ende des Geräts in der Farbe aus der Formel, darunter die echten Pixel, über 1 ist rot schraffiert. „Zeitspur“ zeigt die letzten Sekunden untereinander, Takte als Linien. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. Die Variablen der Formel stehen darunter mit ihrem Wert gerade jetzt und lassen sich zum Ausprobieren festhalten.
+- **Hüllkurve mit Griffen:** Jede Modulation zeigt, wie sie auf einen Schlag oder ein Signal reagiert. Die Griffe A (Anstieg), R (Abklingen) und S (Stärke) lassen sich ziehen, die Felder ziehen mit. Daneben der echte Verlauf der letzten 4 Sekunden: Quelle, Wert am Regler, Schläge und Abschnitt.
+- **Regler zeigen den Wert gerade jetzt:** Modulierte Regler haben eine kleine Raute an der Stelle, an der der Wert gerade steht, und die Zahl dazu hinter dem Namen.
+- **Schnell koppeln:** Unter jedem Zahlen-Regler einer Ebene koppeln Bass, Mitten, Höhen oder Beat ihn mit einem Klick an die Musik. Nochmal Klick = wieder weg.
+- **Live-Werte** kommen aus der Vorschau und brauchen die 3D-Vorschau. Ohne sie bewegen sich Formeln trotzdem, nur ohne Musik.
+
 ## 16. Dezember 2026 – Effekte laden wieder · v0.36.1
 
 ### Effekte

@@ -50,3 +50,31 @@ def test_unknown_values_are_rejected(setup):
     _, client, _ = setup
     assert client.post("/api/draft/test", json={"pulse": "boom"}).status_code == 400
     assert client.post("/api/draft/test", json={"section": "chorus"}).status_code == 400
+
+
+def test_draft_info_for_editor_graphs(setup):
+    """Werte für die Grafiken im Editor: modulierte Parameter, Modulation (Quelle, Ergebnis), Impulse, Formel-Werte."""
+    core, client, sims = setup
+    add_sims(client, sims[:1])
+    eff = {**ON_KICK, "layers": [*ON_KICK["layers"], {"generator": "formula", "bright": "kick", "color": "x"}]}
+    client.post("/api/draft", json={"target": "*", "effect": eff})
+    assert wait_for(lambda: core.engine.draft_info() is not None)
+    client.post("/api/draft/test", json={"pulse": "kick_hit"})
+    seen = []
+
+    def got_kick():
+        info = core.engine.draft_info()
+        seen.append(info)
+        return info and "kick_hit" in info["ctx"]["trig"]
+    assert wait_for(got_kick)
+    info = seen[-1]
+    lay = info["layers"][0]
+    assert lay["m"][0][0] == 1.0 or lay["m"][0][1] > 0.5        # Quelle (Impuls) bzw. Ergebnis kurz danach
+    assert 0 < lay["p"]["opacity"] <= 1
+    assert set(info["layers"][1]["v"]) == {"sec", "kick", "drop"}
+    assert {"lv", "sec", "bu", "beat", "bpm", "fad", "tm"} <= set(info["ctx"])
+    assert info["fx"]["brightness"] == 1.0 and info["fx"]["m"] == []
+    # Impulse werden nur einmal ausgeliefert
+    assert "kick_hit" not in core.engine.draft_info()["ctx"]["trig"]
+    client.post("/api/draft", json={"effect": None})
+    assert wait_for(lambda: core.engine.draft_info() is None)

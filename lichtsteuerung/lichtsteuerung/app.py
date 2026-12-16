@@ -116,6 +116,9 @@ class Hub:
                 if layers is not None:
                     self.broadcast({"t": "lframes", "d": [base64.b64encode(v).decode("ascii") for v in layers]},
                                    frames=True)
+                info = self.core.engine.draft_info()
+                if info is not None:   # Werte für Formel-Graph, Hüllkurven und Live-Punkte im Editor
+                    self.broadcast({"t": "dinfo", "d": info}, frames=True)
             if self._clients:
                 now = time.monotonic()
                 if now - last_status >= self.STATUS_INTERVAL:
