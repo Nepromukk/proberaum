@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 13. Dezember 2026 – Beat-MIDI mit halbem und doppeltem Tempo · v0.36.0
+
+### MIDI
+- **Tempo für Beat und Takt-Eins:** Im MIDI-Ausgang gibt es neben „Wann senden“ eine Tempo-Wahl: ¼ und ½ senden nur jedes 4. bzw. 2. Signal (½ auf 1 und 3 im Takt), 2× und 4× senden zusätzlich gleichmäßig dazwischen. Den Abstand nimmt das Programm aus dem erkannten Tempo. Standard bleibt 1×.
+
 ## 12. Dezember 2026 – Installer für Linux und macOS · v0.33.0
 
 ### Installation
