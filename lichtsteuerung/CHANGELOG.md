@@ -10,6 +10,15 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 16. Dezember 2026 – Effekt-Editor: Ebenen-Streifen, Pixel-Lupe und Signal-Leiste · v0.39.0
+
+### Effekte
+- **Allein und bis hier:** Jede Ebene im Stapel hat zwei Streifen. „allein“ zeigt nur diese Ebene, „bis hier“ das Ergebnis nach dem Mischen bis zu ihr. So siehst du, was jede Ebene wirklich beiträgt. Die Streifen gelten für ein Gerät, bei mehreren Geräten im Ziel wählst du es über dem Stapel.
+- **Mischmodus mit Vorschau:** Überdecken, Addieren, Multiplizieren und Maskieren sind jetzt vier Knöpfe. Jeder zeigt als Streifen, was herauskäme, wenn die Ebene so mischen würde.
+- **Pixel-Ansicht:** Neben 3D und Draufsicht zeigt „Pixel“ jedes Gerät als Reihe von LEDs, darunter die letzten 2 Sekunden als Zeitspur. Maus auf ein Pixel (Tablet: antippen, Tastatur: Pfeiltasten) zeigt die Lupe mit Farbwert und dem Anteil jeder Ebene.
+- **Einfrieren und Zeitlupe:** Unter der Vorschau hält „Einfrieren“ alles an (Raum, Pixel, Streifen und Grafiken), mit den Pfeilen gehst du Bild für Bild vor und zurück. „Zeitlupe“ spielt ab jetzt mit einem Viertel des Tempos. Das wirkt nur auf die Anzeige, die Lampen laufen weiter.
+- **Signal-Leiste:** Über den Ebenen stehen alle Quellen mit ihrem Wert gerade jetzt, in der Farbe ihrer Art. Benutzte sind umrandet. Quelle anklicken, dann einen Regler: schon gekoppelt. Esc bricht ab.
+
 ## 16. Dezember 2026 – Geräte und Einstellungen neu geordnet · v0.38.0
 
 ### Geräte

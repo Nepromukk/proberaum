@@ -17,6 +17,7 @@ Zusätzlich gibt es einen Entwurf (Effekt-Editor): wird mitgerechnet, aber nie g
 
 from __future__ import annotations
 
+import base64
 import logging
 import queue
 import threading
@@ -74,6 +75,22 @@ class Assignment:
         return self.compiled.effect.name
 
 
+def device_layers(dev_id: str, capture: list, brightness: float) -> dict[str, Any]:
+    """Ebenen eines Geräts für den Editor: je Ebene RGBA (Farbe mit Gamma 2.2, Deckung linear, 8 Bit, base64),
+    Deckkraft, Mischen und aktiv. Der Browser mischt daraus „allein“, „bis hier“ und die Mischmodus-Vorschau."""
+    out = []
+    n = 0
+    for rgb, a, opacity, blend, enabled in capture:
+        rgb = np.clip(np.asarray(rgb, np.float32), 0.0, 1.0)
+        n = len(rgb)
+        px = np.empty((n, 4), np.uint8)
+        px[:, :3] = (rgb ** (1 / 2.2) * 255 + 0.5).astype(np.uint8)
+        px[:, 3] = (np.clip(a, 0.0, 1.0) * 255 + 0.5).astype(np.uint8)
+        out.append({"c": base64.b64encode(px.tobytes()).decode("ascii"), "o": round(opacity, 4), "b": blend,
+                    "e": enabled})
+    return {"dev": dev_id, "n": n, "br": round(float(brightness), 4), "L": out}
+
+
 def _fallback_context() -> ContextProvider:
     beat = [0.0]
 
@@ -114,6 +131,9 @@ class Engine:
         # Impulse (Beat, Kick …) dauern nur ein Bild: sie werden gesammelt, bis jemand die Werte abholt.
         self._draft_info: dict[str, Any] | None = None
         self._draft_trig: set[str] = set()
+        # Gerät, dessen Ebenen einzeln mitgeschickt werden (Ebenen-Streifen, Mischmodus-Vorschau, Pixel-Lupe).
+        # None oder nicht im Ziel: das erste Gerät im Ziel.
+        self._inspect: str | None = None
         self._render_errors: set[str] = set()
         self._layout: dict[str, tuple[np.ndarray, int]] = {}
         self._rig = segments.Rig()
@@ -212,6 +232,10 @@ class Engine:
 
     def set_draft(self, target: str | None, effect: Effect | None) -> None:
         self._cmds.put(("draft", (target, effect)))
+
+    def set_inspect(self, device_id: str | None) -> None:
+        """Welches Gerät des Entwurfs seine Ebenen einzeln liefert (draft_info()["dl"])."""
+        self._cmds.put(("inspect", device_id or None))
 
     def test_signal(self, pulse: str | None = None, section: str | None = None, set_section: bool = False) -> None:
         """Vorschau ohne Musik: einen Impuls (beat, bar, drop, kick_hit, snare_hit) auslösen und/oder
@@ -492,6 +516,8 @@ class Engine:
                     self._draft_map = {t: Assignment({}, CompiledEffect(e, old_map[t].compiled if t in old_map else None), None)
                                        for t, e in arg.items()}
                     self._draft = None
+            elif cmd == "inspect":
+                self._inspect = arg
             elif cmd == "test":
                 pulse, section, set_section = arg
                 if pulse:
@@ -559,14 +585,16 @@ class Engine:
                 return a
         return assign.get("*")
 
-    def _render_device(self, a: Assignment | CompiledEffect | None, d: Device) -> np.ndarray:
+    def _render_device(self, a: Assignment | CompiledEffect | None, d: Device,
+                       capture: list | None = None) -> np.ndarray:
         n = d.pixel_count
         compiled = a.compiled if isinstance(a, Assignment) else a
         if compiled is None:
             return np.zeros((n, 3), np.float32)
         u, seed = self._layout[d.id]
         try:
-            f = np.asarray(compiled.render(u, seed), dtype=np.float32)
+            f = np.asarray(compiled.render(u, seed) if capture is None else compiled.render(u, seed, capture),
+                           dtype=np.float32)
             if f.shape != (n, 3):
                 raise ValueError(f"Effekt lieferte Form {f.shape}, erwartet {(n, 3)}")
             self._render_errors.discard(d.id)
@@ -679,11 +707,22 @@ class Engine:
             except Exception:
                 draft_layers = None
             draft_frames = {}
+            hit = [d.id for d in devices if target == "*" or target == d.id or self._rig.owner.get(d.id) == target
+                   or (target.startswith("group:") and target[6:] in d.groups)]
+            insp = self._inspect if self._inspect in hit else (hit[0] if hit else None)
+            capture: list | None = None
+            in_target = set(hit)
             for d in devices:
-                in_target = (target == "*" or target == d.id or self._rig.owner.get(d.id) == target
-                             or (target.startswith("group:") and target[6:] in d.groups))
-                f = self._render_device(c, d) if in_target else frames[d.id].copy()
+                if d.id in in_target:
+                    cap = [] if d.id == insp else None
+                    f = self._render_device(c, d, cap)
+                    if cap is not None:
+                        capture = cap
+                else:
+                    f = frames[d.id].copy()
                 draft_frames[d.id] = f * device_max_brightness(d, self._settings)
+            if draft_info is not None and capture is not None and len(capture) == len(c.gens):
+                draft_info["dl"] = device_layers(insp, capture, c.brightness)
         elif self._draft_map is not None:
             draft_frames = {d.id: self._render_device(self._lookup(self._draft_map, d), d) * device_max_brightness(d, self._settings)
                             for d in devices}

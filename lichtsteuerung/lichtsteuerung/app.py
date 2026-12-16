@@ -506,7 +506,14 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.post("/api/draft")
     def api_draft():
         data = body()
+        if "inspect" in data:
+            core.inspect_draft(data.get("inspect"))
         return jsonify(warnings=core.set_draft(data.get("target"), data.get("effect"), render=bool(data.get("render", True))))
+
+    @app.post("/api/draft/inspect")
+    def api_draft_inspect():
+        core.inspect_draft(body().get("device"))
+        return jsonify(ok=True)
 
     @app.post("/api/draft/test")
     def api_draft_test():

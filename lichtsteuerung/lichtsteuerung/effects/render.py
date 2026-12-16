@@ -807,14 +807,27 @@ class CompiledEffect:
             out.append(np.clip(c * self.brightness, 0.0, 1.0).astype(F))
         return out
 
-    def render(self, u: np.ndarray, seed: int = 0) -> np.ndarray:
+    def render(self, u: np.ndarray, seed: int = 0, capture: list | None = None) -> np.ndarray:
+        """capture: Liste, in die je Ebene (rgb, Deckung, Deckkraft, Mischen, aktiv) kommt (Ebenen-Streifen und
+        Pixel-Lupe im Editor). Dann werden auch stumme Ebenen gerechnet, damit man sieht, was sie täten."""
         n = len(u)
         out = np.zeros((n, 3), F)
         for g in self.gens:
             p = g.p
-            if not p.enabled or p.opacity <= 0:
+            on = p.enabled and p.opacity > 0
+            if not on and capture is None:
                 continue
-            rgb, a = g.render(transform_u(u, p.direction), seed)
+            if on:
+                rgb, a = g.render(transform_u(u, p.direction), seed)
+            else:
+                try:
+                    rgb, a = g.render(transform_u(u, p.direction), seed)
+                except Exception:
+                    rgb, a = np.zeros((n, 3), F), np.zeros(n, F)
+            if capture is not None:
+                capture.append((rgb, np.broadcast_to(np.asarray(a, F), (n,)), float(p.opacity), p.blend, bool(p.enabled)))
+            if not on:
+                continue
             if p.blend == "normal":
                 a = (a * p.opacity)[:, None]
                 out = out * (1 - a) + rgb * a

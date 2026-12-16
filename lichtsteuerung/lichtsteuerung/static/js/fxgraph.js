@@ -111,37 +111,83 @@ function grabbable(cv, onDrag, onDone) {
 // ---------- Live-Werte ----------
 
 const HIST_MS = 20000;
-/** Verlauf der letzten 20 s: {at (ms), live, ctx: {lv, sec, bu, beat, bpm, fad, trig}, fx: {brightness, speed, m}, layers: [{p, m, ph, v}]} */
-export const feed = { hist: [], lastLive: -1e9 };
+const HIST_MAX = 2400;   // Obergrenze an Einträgen (Zeitlupe hält ältere Werte länger)
+/** Verlauf der letzten 20 s: {at (ms), live, ctx: {lv, sec, bu, beat, bpm, fad, trig}, fx: {brightness, speed, m},
+ *  layers: [{p, m, ph, v}], dl: Ebenen eines Geräts (engine.device_layers), frames: Vorschau-Bilder {Gerät: RGB}} */
+export const feed = { hist: [], lastLive: -1e9, frames: null };
 let getEffect = () => null;
 let getDevices = () => [];
+let onDevice = () => {};
 let syncBars = { "1/8": 0.125, "1/4": 0.25, "1/2": 0.5, 1: 1, 2: 2, 4: 4, 8: 8, 16: 16 };
 
-export function configure({ effect, devices, catalog }) {
+export function configure({ effect, devices, catalog, device }) {
   if (effect) getEffect = effect;
   if (devices) getDevices = devices;
+  if (device) onDevice = device;
   if (catalog && catalog.sync_bars) syncBars = catalog.sync_bars;
+}
+
+// ---------- Wiedergabe: live, eingefroren oder Zeitlupe (nur Anzeige, nie die Lampen) ----------
+
+/** mode: "live" | "frozen" | "slow". head = gezeigte Zeit (ms) beim Einfrieren, rec0/real0 = Start der Zeitlupe. */
+export const clock = { mode: "live", head: 0, rec0: 0, real0: 0, rate: 0.25, at: 0 };
+
+/** Zeit (ms, wie performance.now), die gerade angezeigt wird. */
+export function viewNow() {
+  const now = performance.now();
+  if (clock.mode === "frozen") return clock.head;
+  if (clock.mode === "slow") return Math.min(now, clock.rec0 + (now - clock.real0) * clock.rate);
+  return now;
+}
+
+export function setPlayback(mode) {
+  const t = viewNow();
+  if (mode === "frozen") { clock.head = clock.mode === "frozen" ? clock.head : (feed.hist.length ? sampleAt(t).at : t); clock.at = clock.head; }
+  else if (mode === "slow") { clock.rec0 = t; clock.real0 = performance.now(); }
+  clock.mode = mode;
+}
+
+/** Eingefroren: ein Bild vor (+1) oder zurück (-1) im Verlauf. */
+export function stepFrame(dir) {
+  const h = feed.hist;
+  if (clock.mode !== "frozen" || !h.length) return;
+  let k = h.findIndex((s) => s.at >= clock.head);
+  if (k < 0) k = h.length - 1;
+  if (h[k].at > clock.head && dir > 0) k -= 1;
+  clock.head = h[clamp(k + dir, 0, h.length - 1)].at;
 }
 
 function trim(now) {
   const h = feed.hist;
+  const cut = Math.min(now, viewNow()) - HIST_MS;
   let k = 0;
-  while (k < h.length && now - h[k].at > HIST_MS) k++;
+  while (k < h.length && (h[k].at < cut || h.length - k > HIST_MAX)) k++;
   if (k) h.splice(0, k);
 }
 
-/** Neue Werte vom Server (WebSocket „dinfo“). */
+/** Vorschau-Bilder des Entwurfs (WebSocket „dframes“): kommen kurz vor „dinfo“ und landen mit ihm im Verlauf. */
+export function pushFrames(frames) { feed.frames = frames; }
+
+/** Neue Werte vom Server (WebSocket „dinfo“). Eingefroren wird nichts aufgenommen. */
 export function pushInfo(d) {
   const now = performance.now();
   // Lücke zur einfachen Uhr: die alten Werte passen nicht mehr zusammen
-  if (!isLive()) feed.hist = [];
-  feed.hist.push({ at: now, live: true, ...d });
+  if (!isLive() && clock.mode === "live") feed.hist = [];
   feed.lastLive = now;
+  if (clock.mode === "frozen") return;
+  feed.hist.push({ at: now, live: true, frames: feed.frames, ...d });
   trim(now);
 }
 
 export const isLive = () => performance.now() - feed.lastLive < 800;
-export const latest = () => feed.hist[feed.hist.length - 1] || null;
+export const latest = () => (clock.mode === "live" ? feed.hist[feed.hist.length - 1] || null : sampleAt(viewNow()));
+
+/** Vorschau-Bilder, die gerade zu zeigen sind (live: die neuesten). */
+export function framesNow() {
+  if (clock.mode === "live") return store.dframes;
+  const s = sampleAt(viewNow());
+  return (s && s.frames) || store.dframes;
+}
 
 /** Wert zur Zeit ms (der letzte davor). */
 export function sampleAt(ms) {
@@ -160,7 +206,7 @@ export function sampleAt(ms) {
 // Ohne Vorschau: Uhr mit 120 BPM, ohne Pegel. Phasen laufen mit dem Tempo der Ebenen wie im Programm.
 function simTick(now) {
   const e = getEffect();
-  if (!e) return;
+  if (!e || clock.mode === "frozen") return;
   const prev = latest();
   if (prev && now - prev.at < 50) return;
   if (prev && prev.live) feed.hist = [];
@@ -280,11 +326,18 @@ function rowFn(c, base, layer, dev) {
   };
 }
 
-function pickDevice() {
+/** Gerät für die Grafiken (Formel-Graph, Ebenen-Streifen, Lupe): gewählt oder das erste im Ziel. */
+export function pickDevice() {
   const list = getDevices();
   const d = list.find((x) => x.id === view.dev) || list[0];
   return d ? { id: d.id, name: d.name || d.id, n: Math.max(2, d.pixel_count || 60), seed: deviceSeed(d.id) }
     : { id: "", name: "Röhre", n: 60, seed: 0 };
+}
+
+export function setDevice(id) {
+  if (!id || id === pickDevice().id) return;
+  view.dev = id;
+  onDevice(id);
 }
 
 const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : "–");
@@ -385,7 +438,7 @@ export function formulaGraph(layer, li) {
   });
   box.addEventListener("change", (e) => {
     if (e.target.matches("[data-gcol]")) view.colorLine = e.target.checked;
-    if (e.target.matches("[data-gdev]")) view.dev = e.target.value;
+    if (e.target.matches("[data-gdev]")) setDevice(e.target.value);
   });
   box.addEventListener("input", (e) => {
     const s = e.target.closest("[data-gpinv]");
@@ -593,7 +646,7 @@ export function formulaGraph(layer, li) {
     } else {
       // Zeitspur: Zeilen aus dem Verlauf neu rechnen, wenn neue Werte da sind oder die Ansicht sich ändert
       const rows = Math.max(2, Math.min(120, Math.floor(ph / 2))), colsN = Math.max(2, Math.min(260, Math.floor(pw / 2)));
-      const nowMs = performance.now() - view.back * 1000;
+      const nowMs = viewNow() - view.back * 1000;
       const key = [feed.hist.length && latest().at, view.back, view.span, view.x0, view.x1, layer.color, layer.bright, layer.direction,
         JSON.stringify(pinsOf.get(layer) || {}), layer.colors.join(), dev.id, rows, colsN, li()].join("|");
       if (key !== zKey) {
@@ -826,9 +879,9 @@ export function modGraphs(m, specOf, base, where, index, onChange) {
     c.fillStyle = tok("--bg");
     c.fillRect(0, 0, w, h);
     const pad = { l: 8, r: 8, t: 8, b: 16 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
-    const now = performance.now(), T = 4000;
+    const now = viewNow(), T = 4000;
     const X = (ms) => pad.l + (1 - (now - ms) / T) * pw;
-    const hs = feed.hist.filter((s) => now - s.at <= T + 200);
+    const hs = feed.hist.filter((s) => now - s.at <= T + 200 && s.at <= now);
     if (!isLive()) {
       label(c, "Live-Verlauf braucht die 3D-Vorschau", w / 2, h / 2, "center");
       return;

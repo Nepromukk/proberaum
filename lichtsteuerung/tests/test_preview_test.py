@@ -78,3 +78,31 @@ def test_draft_info_for_editor_graphs(setup):
     assert "kick_hit" not in core.engine.draft_info()["ctx"]["trig"]
     client.post("/api/draft", json={"effect": None})
     assert wait_for(lambda: core.engine.draft_info() is None)
+
+
+def test_draft_info_carries_layers_of_one_device(setup):
+    """Ebenen eines Geräts für Streifen „allein / bis hier“ und Pixel-Lupe: erstes Gerät im Ziel oder das gewählte."""
+    import base64
+
+    core, client, sims = setup
+    add_sims(client, sims[:2])
+    eff = {"name": "Zwei", "layers": [{"generator": "gradient", "colors": ["#ff0000"]},
+                                      {"generator": "gradient", "colors": ["#0000ff"], "blend": "add", "opacity": 0.5},
+                                      {"generator": "gradient", "colors": ["#00ff00"], "enabled": False}]}
+    client.post("/api/draft", json={"target": "*", "effect": eff})
+    assert wait_for(lambda: (core.engine.draft_info() or {}).get("dl"))
+    dl = core.engine.draft_info()["dl"]
+    first = sims[0].name
+    assert dl["dev"] == first and dl["n"] == sims[0].pixels and len(dl["L"]) == 3
+    px = base64.b64decode(dl["L"][0]["c"])
+    assert len(px) == 4 * dl["n"] and tuple(px[:4]) == (255, 0, 0, 255)     # Rot, volle Deckung
+    assert dl["L"][1]["o"] == 0.5 and dl["L"][1]["b"] == "add"
+    assert dl["L"][2]["e"] is False and tuple(base64.b64decode(dl["L"][2]["c"])[:4]) == (0, 255, 0, 255)
+    # anderes Gerät wählen (auch über /api/draft mit „inspect“)
+    assert client.post("/api/draft/inspect", json={"device": sims[1].name}).status_code == 200
+    assert wait_for(lambda: ((core.engine.draft_info() or {}).get("dl") or {}).get("dev") == sims[1].name)
+    client.post("/api/draft", json={"target": first, "effect": eff, "inspect": sims[1].name})
+    # nicht im Ziel: das erste Gerät im Ziel
+    assert wait_for(lambda: ((core.engine.draft_info() or {}).get("dl") or {}).get("dev") == first)
+    assert client.post("/api/draft/inspect", json={"device": 5}).status_code == 400
+    client.post("/api/draft", json={"effect": None})

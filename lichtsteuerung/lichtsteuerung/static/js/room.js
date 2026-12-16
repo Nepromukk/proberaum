@@ -16,7 +16,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const norm = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 export class RoomView {
-  constructor(canvas, { mode = "3d", source = "live", editable = false, onSelect = null, onChange = null } = {}) {
+  constructor(canvas, { mode = "3d", source = "live", editable = false, onSelect = null, onChange = null, frames = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.mode = mode;
@@ -24,6 +24,7 @@ export class RoomView {
     this.editable = editable;
     this.onSelect = onSelect;
     this.onChange = onChange;
+    this.framesFn = frames;   // eigene Bildquelle (Effekt-Editor: eingefroren oder Zeitlupe)
     this.overrides = {};   // id → {position, rotation, local, shape, mount}
     this.selected = null;
     this.wall = "wall1";   // Wandansicht: welche Wand
@@ -101,7 +102,8 @@ export class RoomView {
 
   frameOf(id) {
     if (!previewOn()) return null;   // Vorschau aus: Geräte grau
-    const src = this.source === "draft" && store.dframes ? store.dframes : store.frames;
+    const own = this.framesFn ? this.framesFn() : null;
+    const src = own || (this.source === "draft" && store.dframes ? store.dframes : store.frames);
     return src ? src[id] : null;
   }
 

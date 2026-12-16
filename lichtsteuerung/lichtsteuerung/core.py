@@ -941,6 +941,12 @@ class Core:
         self.engine.set_draft(target or "*", effect if render else None)
         return warnings + self.unknown_sources(effect)
 
+    def inspect_draft(self, device: Any) -> None:
+        """Gerät, dessen Ebenen der Editor einzeln bekommt (Ebenen-Streifen, Pixel-Lupe). None = erstes im Ziel."""
+        if device is not None and not isinstance(device, str):
+            raise ConfigError("Gerät muss eine ID sein")
+        self.engine.set_inspect(device[:128] if device else None)
+
     def preview_test(self, data: dict[str, Any]) -> None:
         """Test-Auslöser der Effekt-Vorschau: Impuls und/oder festgehaltener Abschnitt, nur für den Entwurf."""
         from .effects.modulation import SECTION_SOURCES, TRIGGER_SOURCES
