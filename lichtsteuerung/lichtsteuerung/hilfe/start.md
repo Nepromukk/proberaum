@@ -20,7 +20,7 @@ Das Programm läuft auf dem Rechner im Proberaum und schickt die Bilder per WLAN
 ## Gut zu wissen
 - ADRESSE: Am Rechner `localhost:8080/editor`, im WLAN `<IP des Rechners>:8080/editor`. Die IP steht beim Start in der Konsole.
 - FIREWALL: Windows fragt beim ersten Start. „Private Netzwerke erlauben“, sonst kommen Tablet und Handy nicht drauf.
-- PIN: Zahnrad oben rechts → Zugang. Schützt den Editor auf anderen Geräten, die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne.
+- PIN: Tab System → Zugang. Schützt den Editor auf anderen Geräten, die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne.
 - BEENDEN: Ein/Aus-Knopf oben rechts. Sichert die Daten und lädt sie zu GitHub hoch.
 
 # Ausführlich
@@ -28,7 +28,7 @@ Das Programm läuft auf dem Rechner im Proberaum und schickt die Bilder per WLAN
 ## Was das Programm macht
 Die Lichtsteuerung rechnet alle Effekte auf dem Rechner und schickt jedem WLED-Gerät viele Male pro Sekunde ein fertiges Bild. Die Geräte selbst müssen dafür nichts können außer Empfangen. Die Musik kommt über die Soundkarte oder als Datei, daraus erkennt das Programm Tempo, Pegel und Abschnitte wie Breakdown, Build-up und Drop.
 
-Bedient wird alles im Browser. Der **Editor** ist für das Einrichten und Bauen: Raum, Szenen, Effekte, Playlists, Audio, MIDI und Geräte; was das ganze Programm betrifft (Daten, PIN, Version), steht hinter dem Zahnrad oben rechts. Die **Live-Ansicht** ist für den Abend am Pult: dunkel, große Knöpfe, nichts, was man aus Versehen verstellt.
+Bedient wird alles im Browser. Der **Editor** ist für das Einrichten und Bauen: Raum, Szenen, Effekte, Playlists, Audio, MIDI und Geräte; was das ganze Programm betrifft (Raum, Daten, PIN, Version), steht im Tab System, dessen Suche jede Einstellung findet. Die **Live-Ansicht** ist für den Abend am Pult: dunkel, große Knöpfe, nichts, was man aus Versehen verstellt.
 
 ## Installieren
 Am einfachsten mit der Setup-Datei: Im Repo auf GitHub ganz oben auf den Knopf „Download für Windows“, `Lichtsteuerung-Setup.exe` starten, Ordner wählen und durchklicken. Adminrechte braucht es nicht, Git kommt unsichtbar mit. Auf Wunsch legt das Setup ein Symbol auf den Desktop und startet das Programm mit Windows. Unter Linux und macOS lädt man vom selben Repo `install-unix.sh` (Knopf „Linux und macOS“) und startet es im Terminal mit `bash install-unix.sh`. Es fragt nach Ordner und Autostart und braucht keine Adminrechte. Nochmal ausführen = Update. Weitere Wege stehen im README.

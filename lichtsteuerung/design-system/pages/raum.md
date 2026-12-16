@@ -7,8 +7,8 @@ Schritt 4 aus dem UI/UX-Konzept („jede Seite für ihre Aufgabe“), v0.9.0. Fa
 
 - **Bühne** (`.rm-stage`): Leiste oben (Ansicht Draufsicht | Wand | 3D, Wandwahl, `Positionen geändert`, Verwerfen, Positionen speichern,
   Knopf für die Werkzeug-Leiste), darunter der Raum in voller Höhe (`100vh` minus Kopfzeile und Leiste, mindestens 420 px), Hinweis darunter.
-- **Werkzeuge** rechts (340 px, sticky, eigener Scroll): Position (zuerst, weil man nach dem Antippen eines Geräts dorthin will), Effekt zuweisen,
-  seit v0.38.0 darunter **Raum** (`#roomDims`): Breite, Tiefe, Höhe und die vier Wandnamen, speichert beim Verlassen eines Felds.
+- **Werkzeuge** rechts (340 px, sticky, eigener Scroll): Position (zuerst, weil man nach dem Antippen eines Geräts dorthin will), Effekt zuweisen.
+  Raummaße und Wandnamen stehen seit v0.38.0 im Tab System.
   Ausblendbar (`room.panel` im localStorage); ein angetipptes Gerät blendet sie wieder ein.
 
 ## Schmal (bis 1000 px)

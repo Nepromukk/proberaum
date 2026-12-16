@@ -61,7 +61,7 @@ Oben wählst du Draufsicht, Wand oder 3D. Der Knopf ganz rechts blendet die Werk
 - **Decke / Boden**: Lage in der Draufsicht, Drehung und Abstand, z. B. für hängende Töpfe.
 - **Frei**: Position und alle drei Drehwinkel als Zahlen.
 
-In der Wandansicht ändert das Mausrad den Winkel, ein Ring markiert Pixel 1. Die Wände heißen im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links). Raummaße und eigene Wandnamen stehen in den Werkzeugen unter **Raum**.
+In der Wandansicht ändert das Mausrad den Winkel, ein Ring markiert Pixel 1. Die Wände heißen im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links). Raummaße und eigene Wandnamen stehen im Tab **System** unter **Raum**.
 
 ## Gruppen
 Ein Gerät darf in mehreren Gruppen sein. Gruppen sind Ziele für Szenen, Effekte und Playlists, und in der Live-Ansicht lassen sie sich an- und ausschalten. Beim Umbenennen ziehen Szenen mit.

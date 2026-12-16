@@ -143,7 +143,7 @@ Oberfläche: <http://localhost:8080/editor>. Tablet oder Handy im selben Netz: `
 
 Mit Optionen muss `serve` davor stehen: `python -m lichtsteuerung serve --port 8081`. Optionen: `--data <Ordner>`, `--port 8080`, `--log-file <Datei>`, `--no-git`. Ausführliche Ausgabe: `python -m lichtsteuerung -v serve`. Geräte nur suchen: `python -m lichtsteuerung discover [--scan 192.168.50.0/24]`.
 
-Den Editor schützt eine PIN (Zahnrad oben rechts → Zugang), vom Rechner selbst geht er immer ohne. Die Live-Ansicht `/live` bleibt für alle im Netz frei. Das ist Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS), also nur im eigenen bzw. Licht-WLAN betreiben.
+Den Editor schützt eine PIN (Tab System → Zugang), vom Rechner selbst geht er immer ohne. Die Live-Ansicht `/live` bleibt für alle im Netz frei. Das ist Schutz gegen Gäste, keine echte Sicherheit (kein HTTPS), also nur im eigenen bzw. Licht-WLAN betreiben.
 
 ## WLED-Geräte vorbereiten
 
@@ -245,8 +245,8 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync, Presets. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Profil oben, darunter die Live-Leiste als Reiter im Signalweg: Eingang (Quelle, Live-Eingang oder Datei), Bänder (Pegel automatisch oder fest in dBFS, Einmessen, Spektrum), Treffer (Kick, Snare), Tempo mit Tap (Taste **T** geht überall), Abschnitte (Breakdown/Build-up/Drop), Dateien mit Zeitleiste, Aufnahme und Fader 1–4 |
 | **Geräte** | Links die Liste: eine Zeile pro Gerät (Segmente eingerückt) mit Status, Strom und Live-Bild, Hinweise direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Darunter **Für alle Geräte**: Netz & Suche (mDNS, Scan, von Hand, Latenz), WLED-Einrichtung (Soll-Werte, Stand je Gerät), Strom & Netzteile, Farbabgleich, Typen & Ausgabe (Gerätetypen, Namensschema, Bildrate, Gamma). Rechts das gewählte Gerät mit den Reitern Status, Programm (alle Werte des Programms, speichert beim Verlassen eines Felds), Segmente und WLED (Soll-Werte und ganze WLED-Konfiguration) |
+| **System** | Was das ganze Programm betrifft, links die Abschnitte: Raum (Maße, Wandnamen), Live-Knöpfe (welcher Effekt beim Strobo-Knopf läuft), Anzeige (Bildrate der Vorschau, 3D-Vorschau), Daten & GitHub (Sichern beim Beenden, Hochladen), Zugang (PIN), Programm (Version, Update, Neuigkeiten, Handy) und Wegweiser zu dem, was in Audio, MIDI und Geräte steht. Oben die **Suche über alle Einstellungen**: findet Felder und Überschriften in System, Audio, MIDI und den Geräte-Werkzeugen (z. B. „Gamma“, „PIN“, „Soundkarte“), ein Treffer öffnet den Tab und lässt die Stelle kurz aufleuchten. Alte Links auf `#einstellungen` landen hier |
 | **Live** (oben rechts) | öffnet die Live-Ansicht |
-| **Zahnrad** (oben rechts) | System: Daten & GitHub (Sichern beim Beenden, Hochladen), PIN, Bildrate der Vorschau, Version, Update, Neuigkeiten, Handy. Darunter Links zu allem, was früher im Tab Einstellungen stand: Raummaße und Wandnamen (Raum → Werkzeuge), Strobo-Effekt der Live-Ansicht (Szenen), Typen, Strom und Ausfall-Grundlicht (Geräte) |
 | **Glühbirne** (oben rechts) | Wunschliste: Ideen und Wünsche eintragen, abhaken, bearbeiten. Unter „Wozu?“ wählst du, wozu ein Wunsch gehört (vorgewählt: wo du gerade bist, sonst „Anderes …“ und frei eintippen). Liegt als `daten/wuensche.md` im Datenordner, von Hand bearbeitbar (`- [ ]` offen, `- [x]` erledigt, Bezug in eckigen Klammern vor dem Text). Die Zahl am Knopf zeigt, wie viele offen sind |
 | **Fragezeichen** (oben rechts) | Hilfe: öffnet die Seite zum aktuellen Tab, auch in der Live-Ansicht (Taste **?** oder **F1**). Schalter „Kurz (ADHS)“ = das Wichtigste, 5 Schritte, Fakten; „Ausführlich“ = Erklärungen. Die Texte liegen als Markdown in `lichtsteuerung/hilfe/`, Aufbau siehe `hilfe.py` |
 | **Megafon** (oben rechts) | Neuigkeiten: was sich mit den Updates geändert hat (`CHANGELOG.md`). Geht nach einem Update einmal pro Browser von selbst auf |
@@ -285,7 +285,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | Decke / Boden | Lage in der Draufsicht und Drehung, Abstand zur Decke bzw. zum Boden (z. B. für hängende Töpfe) |
 | Frei | Position und alle drei Drehwinkel als Zahlen |
 
-In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand herum, das Mausrad ändert den Winkel, ein Ring markiert Pixel 1. In der Draufsicht rutschen Wandgeräte beim Ziehen an ihrer Wand entlang. Die Wände heißen in der Draufsicht im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links), eigene Namen und die Raummaße gibt es in den Werkzeugen unter **Raum**. Ändern sich die Raummaße, bleiben montierte Geräte an ihrer Wand bzw. unter der Decke.
+In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand herum, das Mausrad ändert den Winkel, ein Ring markiert Pixel 1. In der Draufsicht rutschen Wandgeräte beim Ziehen an ihrer Wand entlang. Die Wände heißen in der Draufsicht im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links), eigene Namen und die Raummaße und Wandnamen gibt es im Tab **System** unter **Raum**. Ändern sich die Raummaße, bleiben montierte Geräte an ihrer Wand bzw. unter der Decke.
 
 **Zu Hause vorbereiten:** Set-Mitschnitt im Tab Audio hochladen und öffnen. Die Vorab-Analyse zeigt Breakdowns (blau), Build-ups (gelb) und Drops (rot) auf der Zeitleiste. „Nächster Drop“ springt 4 Takte davor, Shift + Ziehen auf der Zeitleiste setzt eine Schleife. Beim Springen übernimmt die Live-Analyse die Vorgeschichte aus der Vorab-Analyse, Drops werden deshalb auch direkt nach dem Springen erkannt. Die Lichter reagieren genau wie live, auf echten Geräten oder nur in der Raumansicht (Schalter „Ausgabe“ oben).
 
@@ -379,7 +379,7 @@ Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automa
 | Playlist | Nur wenn es Playlists gibt. Antippen startet eine Playlist von vorn. Läuft eine, stehen darüber der aktuelle Eintrag, der nächste und große Knöpfe Zurück, Weiter (Taste **N**) und Anhalten |
 | Effekte | Die ganze Effekt-Bibliothek, nach Ordnern, mit Suchfeld (Taste **/**). Antippen = der Effekt läuft auf dem Ziel (Gruppen unter „Ziel“, nichts gewählt = alle Geräte) und bleibt, bis du etwas anderes antippst oder eine Szene kommt. Presets stehen als kleine Knöpfe unter dem Effekt. Laufende Effekte haben einen grünen Rand und eine grüne LED. Ohne Ziel ersetzt der Effekt alles, was vorher lief, auch ohne Szene |
 | Ziel für Flash, Strobo und Effekt-Pads | Gruppen antippen, auf die Flash, Strobo und Effekt-Pads wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
-| Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Tab Szenen → Halten-Knöpfe der Live-Ansicht |
+| Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Tab System → Live-Knöpfe |
 | Tap | Tempo antippen, der erste Tap legt die Eins fest |
 | Fader | erscheinen, wenn ein Effekt der Szene „Fader 1–4“ nutzt oder die Szene dem Fader einen Namen gibt (Szenen → bearbeiten → „Fader in der Live-Ansicht“) |
 
@@ -395,7 +395,7 @@ Als eigene App installieren wie unten bei Handy und Tablet, dann heißt sie „L
 
 **Gruppen anlegen:** Im Editor neben „Ziel“ (Tab Raum, Effekte, Szenen) auf **Gruppen …**. Dort Gruppen anlegen, umbenennen, löschen und Geräte per Antippen zuordnen. Ein Gerät darf in mehreren Gruppen sein. Beim Umbenennen ziehen Szenen und laufende Zuweisungen mit. Ist eine Gruppe in der Live-Ansicht aus, zeigt der Tab Raum das an, mit Knopf „Alle an“. Flash und Strobo gehen auch über ausgeschaltete Gruppen hinweg, wie über Blackout.
 
-**PIN für den Editor:** Zahnrad oben rechts → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
+**PIN für den Editor:** Tab System → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
 
 ## Auf Handy und Tablet
 
@@ -441,7 +441,7 @@ Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Ei
 
 Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `midi.json` (MIDI-Zuordnungen), `wuensche.md` (Wunschliste), `scenes/`.
 
-- Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar im System-Fenster (Zahnrad) unter Daten & GitHub
+- Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar im Tab System unter Daten & GitHub
 - **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
 - Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst `update-windows.bat`, dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
 - Steckt Git in einem unfertigen Merge oder Rebase, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen. Bis dahin wird nur in die Dateien gespeichert

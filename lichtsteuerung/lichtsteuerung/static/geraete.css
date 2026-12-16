@@ -1,5 +1,5 @@
-/* Tab „Geräte“: links Liste mit Live-Status und „Für alle Geräte“, rechts der Inspektor. Dazu das System-Fenster
-   (Zahnrad oben rechts), das den früheren Tab „Einstellungen“ ersetzt.
+/* Tab „Geräte“: links Liste mit Live-Status und „Für alle Geräte“, rechts der Inspektor.
+   Was das ganze Programm betrifft, steht im Tab „System“ (system.css).
    Gemeinsame Bausteine (Karten, Felder, Pegel, Punkte, Badges, Farbabgleich-Zeilen, Segment-Leiste) kommen aus style.css.
    Layout-Doku: design-system/pages/geraete.md und design-system/pages/system.md */
 

@@ -18,7 +18,8 @@
 .sys-search-card { display: grid; gap: var(--s2); }
 .sys-search { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); color: var(--muted);
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
-.sys-search:focus-within { border-color: var(--accent); }
+.sys-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sys-search input:focus-visible { outline: none; box-shadow: none; }
 .sys-search input { flex: 1; min-width: 0; min-height: 44px; padding: 0; font-size: 16px; color: var(--text); background: none; border: 0; outline: none; }
 .sys-search-card p { margin: 0; }
 .sys-results { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
@@ -31,6 +32,11 @@
 
 /* ---------- Felder ---------- */
 .sys-sec p { margin: 0 0 var(--s2); }
+.sys-sec > :last-child { margin-bottom: 0; }
+.sys-sec .error:empty { display: none; }
+.sys-sec .grid-form + p, .sys-sec .row + p { margin-top: var(--s3); }
+.sys-sec .grid-form.compact { max-width: 640px; }
+#sysView .grid-form { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 320px)); }
 .sys-sec > label.check { display: flex; margin: var(--s1) 0; }
 .sys-path { overflow-wrap: anywhere; }
 .sys-check { align-self: center; gap: var(--s2); }

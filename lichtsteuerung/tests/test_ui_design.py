@@ -42,7 +42,7 @@ PIXEL_TOL = 40            # so viel darf ein Farbkanal abweichen, ohne zu zähle
 
 DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 390, "height": 844}
-TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi"]
+TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi", "system"]
 # Teile, deren Inhalt sich von selbst ändert
 MASK = ["canvas", "#appVersion", ".version", "#bpmHead", "#beatDot", "#fps", ".toast", "#clock", "#lvl-db", "#dbVal"]
 STILL_CSS = """*, *::before, *::after { animation: none !important; transition: none !important;
@@ -333,7 +333,7 @@ def test_dialog_closes_with_escape(server, browser):
 
 # ---------- Früherer Tab „Einstellungen“ ----------
 
-# Jedes Feld des früheren Tabs hat einen neuen Platz: Geräte, Raum, Szenen oder das System-Fenster
+# Jedes Feld des früheren Tabs hat einen neuen Platz: im Tab Geräte oder im Tab System
 FORMER_SETTINGS = [
     "#outputFields [data-k=fps]", "#outputFields [data-k=gamma]", "#outputFields [data-k=status_interval_s]",
     "#powerBase [data-k=ma_per_channel]", "#powerBase [data-k=idle_ma_per_led]", "#powerBase [data-k=default_current_limit_a]",
@@ -357,37 +357,76 @@ def test_former_settings_all_have_a_place(server, browser):
         page.close()
 
 
-def test_system_window_and_its_links(server, browser):
-    """Zahnrad öffnet das System-Fenster (Kontrast, Namen), ein Wegweiser führt zur Stelle und schließt es."""
-    page = open_page(browser, server + "/editor", DESKTOP, "raum")
+def test_system_tab_links_jump_to_the_place(server, browser):
+    """Wegweiser im Tab System öffnen den Tab, wählen Werkzeug bzw. Audio-Schritt und lassen die Stelle aufleuchten."""
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
     try:
-        page.click("#systemBtn")
-        page.wait_for_timeout(300)
-        assert page.evaluate("document.getElementById('systemDialog').open")
-        bad = page.evaluate(CONTRAST_JS)
-        assert not bad, "Zu wenig Kontrast:\n" + "\n".join(bad[:20])
-        names = page.evaluate(NAMES_JS)
-        assert not names["nameless"], names["nameless"][:20]
-        page.click('[data-sys-go="geraete:tool:typen:outputCard"]')
+        page.click('[data-sys-jump="outputCard"]')
         page.wait_for_timeout(500)
-        assert not page.evaluate("document.getElementById('systemDialog').open")
+        assert page.evaluate("location.hash") == "#geraete"
         assert page.locator("#gxt-typen").is_visible() and page.locator("#outputCard").is_visible()
-        page.click("#systemBtn")
-        page.click('[data-sys-go="szenen:strobeEffect"]')
+        assert page.locator("#outputCard.gx-flash").count() == 1
+        page.click('button[data-tab="system"]')
+        page.click('[data-sys-jump="ap-eingang"]')
         page.wait_for_timeout(500)
-        assert page.locator("#strobeEffect").is_visible()
+        assert page.evaluate("location.hash") == "#audio" and page.locator("#ap-eingang").is_visible()
+        page.click('button[data-tab="system"]')
+        page.click('[data-sys-sec="sysPin"]')
+        page.wait_for_timeout(800)
+        assert page.locator('[data-sys-sec="sysPin"][aria-current="true"]').count() == 1
         assert not page.errors, page.errors
     finally:
         page.close()
 
 
-def test_old_settings_link_opens_system_window(server, browser):
+@pytest.mark.parametrize("query,hit,tab,visible", [
+    ("gamma", "Gamma", "geraete", "#gxt-typen"),          # Feld, das devtools.js erst baut
+    ("Soundkarte", "Eingang", "audio", "#ap-eingang"),    # nur im Tooltip
+    ("empfindlich", "Empfindlichkeit", "audio", "#ap-treffer"),  # anderer Audio-Schritt
+    ("pin", "Neue PIN", "system", "#sysPin"),
+    ("ausfall", None, "geraete", "#gxt-wled"),
+])
+def test_system_search_finds_and_jumps(server, browser, query, hit, tab, visible):
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
+    try:
+        page.fill("#sysSearch", query)
+        page.wait_for_timeout(150)
+        first = page.locator("#sysResults .sys-hit").first
+        assert first.count(), f"Kein Treffer für {query}"
+        if hit:
+            assert first.locator("b").inner_text() == hit
+        if hit and query.lower() in hit.lower():
+            assert first.locator("mark").count() == 1
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(600)
+        assert page.evaluate("location.hash") == "#" + tab
+        if visible:
+            assert page.locator(visible).is_visible()
+        assert page.locator(".gx-flash").count() >= 1
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+def test_system_search_without_hits_says_so(server, browser):
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
+    try:
+        page.fill("#sysSearch", "gibtsnichtxyz")
+        page.wait_for_timeout(150)
+        assert page.locator("#sysResults").is_hidden()
+        assert "Nichts gefunden" in page.inner_text("#sysSearchInfo")
+        page.keyboard.press("Escape")
+        assert page.input_value("#sysSearch") == ""
+    finally:
+        page.close()
+
+
+def test_old_settings_link_opens_system_tab(server, browser):
     page = open_page(browser, server + "/editor", DESKTOP)
     try:
         page.evaluate("location.hash = '#einstellungen'")
         page.wait_for_timeout(500)
-        assert page.evaluate("document.getElementById('systemDialog').open")
-        assert page.locator("#tab-raum").is_visible()
+        assert page.locator("#tab-system").is_visible()
+        assert page.evaluate("location.hash") == "#system"
     finally:
         page.close()
-

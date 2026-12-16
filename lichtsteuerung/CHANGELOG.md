@@ -20,12 +20,11 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Latenz im Status:** Nach „Latenz messen“ steht die Zeit auch im Status jedes Geräts.
 - **Im Raum zeigen:** springt in den Tab Raum, mit dem Gerät schon ausgewählt.
 
-### Einstellungen
-- **Kein eigener Tab mehr:** Jede Einstellung steht jetzt dort, wo sie wirkt. Es fällt nichts weg.
-- **System-Fenster:** Das neue Zahnrad oben rechts sammelt, was das ganze Programm betrifft: Daten & GitHub, PIN, Bildrate der Vorschau, Version, Update, Neuigkeiten und Handy. Darunter Links zu allen Stellen, wo die übrigen früheren Einstellungen jetzt stehen. Ein altes Lesezeichen auf „Einstellungen“ öffnet dieses Fenster.
-- **Raummaße und Wandnamen:** im Tab Raum bei den Werkzeugen unter „Raum“.
-- **Strobo-Knopf der Live-Ansicht:** im Tab Szenen unter „Halten-Knöpfe der Live-Ansicht“.
-- **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“.
+### Einstellungen → System
+- **Neuer Tab „System“ statt „Einstellungen“:** Links die Abschnitte Raum, Live-Knöpfe, Anzeige, Daten & GitHub, Zugang und Programm, ein Antippen springt hin. Es fällt nichts weg. Ein altes Lesezeichen auf „Einstellungen“ öffnet den neuen Tab.
+- **Suche über alle Einstellungen:** Oben im Tab System einfach eintippen, was du suchst, z. B. „Gamma“, „PIN“ oder „Soundkarte“. Gefunden wird auch, was in Audio, MIDI und den Geräte-Werkzeugen steht. Ein Treffer öffnet den richtigen Tab und lässt die Stelle kurz aufleuchten.
+- **Raummaße, Wandnamen und Strobo-Knopf:** stehen jetzt im Tab System unter „Raum“ und „Live-Knöpfe“.
+- **Gerätetypen, Namensschema, Bildrate, Gamma, Strom-Grundwerte, Ausfall-Licht:** im Tab Geräte unter „Für alle Geräte“. Der Abschnitt „In anderen Tabs“ im Tab System führt mit einem Klick dorthin.
 
 ## 16. Dezember 2026 – Effekte laden wieder · v0.36.1
 

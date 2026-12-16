@@ -13,7 +13,7 @@ import { WALLS, onWall, wallFrame } from "./mount.js";
 import { initScenes } from "./scenes.js";
 import { initPlaylists } from "./playlists.js";
 import { initSetup } from "./setup.js";
-import { initSettings, openSystem } from "./settings.js";
+import { initSettings } from "./settings.js";
 import { initNews } from "./news.js";
 import { initHelp } from "./help.js";
 import { initUpdate } from "./update.js";
@@ -26,8 +26,8 @@ import { initColorPicker } from "./colorpick.js";
 // ---------- Tabs ----------
 
 function showTab(name) {
-  // Früherer Tab „Einstellungen“ (Lesezeichen): jetzt das System-Fenster über dem Raum
-  if (name === "einstellungen") { name = "raum"; setTimeout(openSystem, 0); }
+  // Früherer Tab „Einstellungen“ (Lesezeichen): jetzt der Tab System
+  if (name === "einstellungen") name = "system";
   const tabs = $$("[data-tab]").map((b) => b.dataset.tab);
   if (!tabs.includes(name)) name = tabs[0];
   for (const t of tabs) $(`#tab-${t}`).hidden = t !== name;
@@ -143,7 +143,7 @@ function initRoom() {
   setPanel(localStorage.getItem("room.panel") !== "closed", false);
   $("#rmPanelToggle").addEventListener("click", () => setPanel($("#roomLayout").classList.contains("rm-collapsed")));
   on("tab", (name) => { if (name === "raum") room.resize(); });
-  // Aus dem Tab Geräte: „Im Raum zeigen“ wählt das Gerät hier aus; der Wegweiser im System-Fenster öffnet die Werkzeuge
+  // Aus dem Tab Geräte: „Im Raum zeigen“ wählt das Gerät hier aus
   on("room-select", (id) => {
     selected = id;
     room.selected = id;
@@ -151,7 +151,6 @@ function initRoom() {
     renderInspector();
     requestAnimationFrame(() => room.resize());
   });
-  on("room-panel", () => setPanel(true));
   on("state", () => {
     $("#assignTarget").innerHTML = targetOptions($("#assignTarget").value || "*");
     renderWallPick();
@@ -420,6 +419,7 @@ initMidi();
 initSetup();
 $$("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+on("show-tab", showTab);
 connect();
 initEffects().catch((e) => toast("Effekte nicht geladen: " + e.message, true));
 showTab(location.hash.slice(1) || "raum");
