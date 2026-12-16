@@ -1,11 +1,109 @@
-// Tab „Einstellungen".
+// Tab „System“: was das ganze Programm betrifft, mit Abschnitten links und einer Suche über alle Einstellungen.
+// - Abschnitte: Raum (Maße, Wandnamen), Live-Knöpfe (Strobo), Anzeige, Daten & GitHub, Zugang (PIN), Programm,
+//   dazu Wegweiser zu dem, was in Audio, MIDI und Geräte steht.
+// - Suche: liest Beschriftungen und Überschriften aus System, Audio, MIDI und den Geräte-Werkzeugen
+//   und springt hin (Tab öffnen, Audio-Schritt bzw. Geräte-Werkzeug wählen, Stelle kurz aufleuchten lassen).
+// Geräte-Einstellungen (Typen, Strom, Ausgabe, Ausfall-Licht) baut devtools.js/setup.js im Tab Geräte.
+// Alles speichert sofort beim Verlassen eines Felds. Aufbau: design-system/pages/system.md
 
-import { $, api, effectOptions, esc, on, store, toast } from "./core.js";
+import { $, $$, api, effectOptions, emit, esc, on, previewOn, renderWhenIdle, saveSettings, setPreview, store, toast } from "./core.js";
+import { openHelp } from "./help.js";
+
+let active = false;   // Tab System offen
 
 export function initSettings() {
-  on("state", render);
-  $("#settingsForm").addEventListener("submit", submit);
+  on("state", () => {
+    renderWhenIdle($("#sysData"), renderSystem);
+    renderWhenIdle($("#sysView"), renderView);
+    renderWhenIdle($("#sysRoom"), renderRoom);
+    renderStrobe();
+  });
+  on("effects-changed", renderStrobe);
+  on("tab", (name) => {
+    active = name === "system";
+    if (!active) return;
+    pinStatus();
+    $("#sysPreview").checked = previewOn();
+    $("#sysVersion").textContent = $("#appVersion").textContent;
+    requestAnimationFrame(markSection);
+  });
+  initFields();
   initPin();
+  initNav();
+  initSearch();
+  pinStatus();
+}
+
+// ---------- Felder ----------
+
+function initFields() {
+  $("#gitAutoCommit").addEventListener("change", (e) => saveSettings({ git: { auto_commit: e.target.checked } }));
+  $("#gitPush").addEventListener("change", (e) => saveSettings({ git: { push: e.target.checked } }));
+  $("#previewFps").addEventListener("change", (e) => {
+    const v = parseInt(e.target.value, 10);
+    if (v >= 1 && v <= 60) saveSettings({ preview_fps: v });
+    else e.target.value = store.state.settings.preview_fps;
+  });
+  $("#sysPreview").addEventListener("change", (e) => setPreview(e.target.checked));
+  $("#sysRoom").addEventListener("change", saveRoom);
+  $("#strobeEffect").addEventListener("change", (e) => saveSettings({ live: { strobe_effect: e.target.value } }));
+  $("#sysHelp").addEventListener("click", () => openHelp("update"));
+  $("#tab-system").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-sys-click]");
+    if (c) { document.getElementById(c.dataset.sysClick).click(); return; }
+    const j = e.target.closest("[data-sys-jump]");
+    if (j) jumpTo(document.getElementById(j.dataset.sysJump));
+  });
+}
+
+function renderSystem() {
+  const st = store.state;
+  const s = st.settings;
+  $("#dataInfo").textContent = `Datenordner: ${st.data_dir}`;
+  $("#gitState").textContent = st.git ? "Git aktiv" : "Git nicht verfügbar";
+  $("#gitState").className = `badge ${st.git ? "ok" : "warn"}`;
+  $("#gitAutoCommit").checked = s.git.auto_commit;
+  $("#gitPush").checked = s.git.push;
+  $("#gitAutoCommit").disabled = $("#gitPush").disabled = !st.git;
+  $("#sysVersion").textContent = $("#appVersion").textContent;
+}
+
+function renderView() {
+  $("#previewFps").value = store.state.settings.preview_fps;
+}
+
+function renderRoom() {
+  const r = store.state.settings.room;
+  $("#roomW").value = r.width_m;
+  $("#roomD").value = r.depth_m;
+  $("#roomH").value = r.height_m;
+  r.wall_names.forEach((n, i) => { $(`#wall${i}`).value = n; });
+}
+
+function saveRoom(ev) {
+  const r = store.state.settings.room;
+  const id = ev.target.id;
+  if (id.startsWith("wall")) {
+    const names = [0, 1, 2, 3].map((i) => $(`#wall${i}`).value.trim());
+    if (names.some((n) => !n)) { toast("Wandnamen dürfen nicht leer sein", true); renderRoom(); return; }
+    saveSettings({ room: { wall_names: names } });
+    return;
+  }
+  const key = { roomW: "width_m", roomD: "depth_m", roomH: "height_m" }[id];
+  const v = parseFloat(ev.target.value);
+  if (!key) return;
+  if (!(v > 0)) { renderRoom(); return; }
+  if (v !== r[key]) saveSettings({ room: { [key]: v } });
+}
+
+function renderStrobe() {
+  const st = store.state;
+  if (!st) return;
+  const sel = $("#strobeEffect");
+  if (document.activeElement === sel) return;
+  const html = effectOptions(st.effects, st.effect_folders, st.settings.live.strobe_effect);
+  if (sel.dataset.h !== html) { sel.dataset.h = html; sel.innerHTML = html; }
+  sel.value = st.settings.live.strobe_effect;
 }
 
 // ---------- Zugang (PIN) ----------
@@ -21,7 +119,6 @@ async function pinStatus() {
 }
 
 function initPin() {
-  on("tab", (name) => { if (name === "einstellungen") pinStatus(); });
   $("#pinForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     $("#pinError").textContent = "";
@@ -43,88 +140,192 @@ function initPin() {
   });
 }
 
-function render() {
-  const s = store.state.settings;
-  $("#settingsForm").innerHTML = `
-    <h3 class="full">Ausgabe</h3>
-    <label>Bildrate Ausgabe (Bilder/s)<input type="number" name="fps" min="10" max="60" value="${s.fps}"><span class="hint">Mehr als 60 zeigt WLED nicht an</span></label>
-    <label>Bildrate Vorschau (Bilder/s)<input type="number" name="preview_fps" min="1" max="60" value="${s.preview_fps}"></label>
-    <label>Gamma<input type="number" name="gamma" min="1" max="3" step="0.1" value="${s.color.gamma}">
-      <span class="hint">1 = aus. 2,2 = Helligkeitsstufen wirken gleichmäßig, dunkle Töne bleiben sauber</span></label>
-    <label>Statusabfrage alle (s)<input type="number" name="status_interval_s" min="2" step="1" value="${s.status_interval_s}"></label>
+// ---------- Abschnitte links ----------
 
-    <h3 class="full">Live-Ansicht</h3>
-    <label>Effekt für den Strobo-Knopf<select name="strobe_effect">${effectOptions(store.state.effects, store.state.effect_folders, s.live.strobe_effect)}</select>
-      <span class="hint">Läuft, solange „Strobo“ gedrückt ist, über allem</span></label>
-
-    <h3 class="full">Raum</h3>
-    <label>Breite x (m)<input type="number" name="room_w" min="0.5" step="0.1" value="${s.room.width_m}"></label>
-    <label>Tiefe y (m)<input type="number" name="room_d" min="0.5" step="0.1" value="${s.room.depth_m}"></label>
-    <label>Höhe z (m)<input type="number" name="room_h" min="0.5" step="0.1" value="${s.room.height_m}"></label>
-    <p class="muted small full">Wandnamen, so wie sie in der Draufsicht liegen. Geräte an einer Wand bleiben dort, wenn sich die Raummaße ändern.</p>
-    ${["oben", "rechts", "unten", "links"].map((pos, i) =>
-      `<label>Wand ${pos}<input type="text" name="wall_${i}" maxlength="40" value="${esc(s.room.wall_names[i])}"></label>`).join("")}
-
-    <h3 class="full">Strom</h3>
-    <label>Strom pro Kanal bei 255 (mA)<input type="number" name="ma_per_channel" step="0.5" value="${s.power.ma_per_channel}"></label>
-    <label>Ruhestrom pro LED (mA)<input type="number" name="idle_ma_per_led" step="0.1" value="${s.power.idle_ma_per_led}"></label>
-    <label>Standard-Grenze pro Gerät (A)<input type="number" name="default_current_limit_a" step="0.1" value="${s.power.default_current_limit_a}"></label>
-    <label>Neue Netzteile: nutzbar (%)<input type="number" name="psu_budget_pct" min="1" max="100" value="${Math.round(s.power.psu_budget_factor * 100)}"></label>
-    <label>Warnung ab Anteil begrenzter Bilder (%)<input type="number" name="warn_pct" min="0" max="100" value="${Math.round(s.power.warn_ratio * 100)}"></label>
-
-    <h3 class="full">Geräte</h3>
-    <label class="check"><input type="checkbox" name="naming_enabled" ${s.naming.enabled ? "checked" : ""}> Namensschema für eigene Geräte nutzen</label>
-    <label>Präfix Namensschema<input name="naming_prefix" value="${esc(s.naming.prefix)}"><span class="hint">Hostname &lt;Präfix&gt;-&lt;Ziffer&gt;&lt;Nr&gt;, z. B. adegan-101</span></label>
-    <label class="full">Gerätetypen (JSON)
-      <textarea name="device_types" rows="8" spellcheck="false" class="mono">${esc(JSON.stringify(s.device_types, null, 2))}</textarea>
-      <span class="hint">Schlüssel = interne Typ-ID. Felder: name, digit (Ziffer im Namensschema, optional), shape (line/point/matrix/cylinder), default_pixels, current_limit_a, max_brightness (0–1), length_m</span>
-    </label>
-
-    <h3 class="full">Einrichtung der Geräte (Ausfall-Grundlicht)</h3>
-    <label>Realtime-Timeout (s)<input type="number" name="rt_timeout" min="0.5" max="60" step="0.5" value="${s.setup.realtime_timeout_s}"><span class="hint">So lange hält WLED ohne Daten das letzte Bild (Neustart, Update), erst danach kommt das Grundlicht. Empfohlen 10 s</span></label>
-    <label>Farbe<input type="color" name="fb_color" value="${esc(s.setup.fallback_color)}"></label>
-    <label>Helligkeit (%)<input type="number" name="fb_bri" min="1" max="100" value="${Math.round(s.setup.fallback_brightness * 100)}"><span class="hint">Niedrig halten: dabei begrenzt nur WLED selbst</span></label>
-    <label>Effekt<select name="fb_fx"><option value="solid" ${s.setup.fallback_effect === "solid" ? "selected" : ""}>Einfarbig</option><option value="breathe" ${s.setup.fallback_effect === "breathe" ? "selected" : ""}>Atmen</option><option value="off" ${s.setup.fallback_effect === "off" ? "selected" : ""}>Dunkel (kein Grundlicht)</option></select></label>
-    <label>Preset-Platz<input type="number" name="fb_preset" min="1" max="250" value="${s.setup.fallback_preset}"></label>
-
-    <h3 class="full">Daten</h3>
-    <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" name="auto_commit" ${s.git.auto_commit ? "checked" : ""}> Beim Beenden Daten in Git sichern</label>
-    <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" name="git_push" ${s.git.push ? "checked" : ""}> … und zu GitHub hochladen</label>
-    <p class="full muted small">Diese zwei Schalter gelten nur für diesen Rechner (Datei local-settings.json im Datenordner, nicht in Git). Ebenso Soundkarte, Verstärkung und Licht-Vorlauf im Audio-Tab.</p>
-    <div class="full row end"><button class="btn primary" type="submit">Einstellungen speichern</button></div>`;
-  $("#dataInfo").textContent = `Datenordner: ${store.state.data_dir} · Git: ${store.state.git ? "aktiv" : "nicht verfügbar"}`;
+function initNav() {
+  $(".sys-nav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sys-sec]");
+    if (!b) return;
+    const sec = document.getElementById(b.dataset.sysSec);
+    sec.scrollIntoView({ block: "start", behavior: "smooth" });
+    setCurrent(b.dataset.sysSec);
+  });
+  let queued = false;
+  window.addEventListener("scroll", () => {
+    if (!active || queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; markSection(); });
+  }, { passive: true });
 }
 
-async function submit(ev) {
-  ev.preventDefault();
-  const f = new FormData(ev.target);
-  let types;
-  try { types = JSON.parse(f.get("device_types")); }
-  catch { toast("Gerätetypen: kein gültiges JSON", true); return; }
-  const num = (k) => parseFloat(f.get(k));
-  const body = {
-    fps: parseInt(f.get("fps"), 10),
-    preview_fps: parseInt(f.get("preview_fps"), 10),
-    status_interval_s: num("status_interval_s"),
-    color: { gamma: num("gamma") },
-    room: { width_m: num("room_w"), depth_m: num("room_d"), height_m: num("room_h"),
-      wall_names: [0, 1, 2, 3].map((i) => f.get(`wall_${i}`)) },
-    naming: { enabled: f.get("naming_enabled") === "on", prefix: f.get("naming_prefix").trim() },
-    device_types: types,
-    power: {
-      ma_per_channel: num("ma_per_channel"),
-      idle_ma_per_led: num("idle_ma_per_led"),
-      default_current_limit_a: num("default_current_limit_a"),
-      psu_budget_factor: num("psu_budget_pct") / 100,
-      warn_ratio: num("warn_pct") / 100,
-    },
-    git: { auto_commit: f.get("auto_commit") === "on", push: f.get("git_push") === "on" },
-    live: { strobe_effect: f.get("strobe_effect") },
-    setup: {
-      realtime_timeout_s: num("rt_timeout"), fallback_color: f.get("fb_color"),
-      fallback_brightness: num("fb_bri") / 100, fallback_effect: f.get("fb_fx"), fallback_preset: parseInt(f.get("fb_preset"), 10),
-    },
+function setCurrent(id) {
+  for (const b of $$(".sys-nav [data-sys-sec]")) b.setAttribute("aria-current", String(b.dataset.sysSec === id));
+}
+
+// Der Abschnitt, dessen Anfang zuletzt unter der Kopfzeile durchgelaufen ist
+function markSection() {
+  const secs = $$("#tab-system .sys-sec");
+  if (!secs.length) return;
+  const top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 64) + 40;
+  let cur = secs[0].id;
+  for (const s of secs) if (s.getBoundingClientRect().top <= top) cur = s.id;
+  // Ganz unten angekommen: der letzte Abschnitt, auch wenn er kurz ist
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = secs[secs.length - 1].id;
+  setCurrent(cur);
+}
+
+// ---------- Springen ----------
+
+/** Zu einem Element in einem beliebigen Tab springen: Tab öffnen, Audio-Schritt oder Geräte-Werkzeug wählen, aufleuchten. */
+export function jumpTo(el) {
+  if (!el) return;
+  const tab = el.closest(".tab");
+  if (!tab) return;
+  emit("show-tab", tab.id.slice(4));
+  const panel = el.closest(".audio-panel");
+  if (panel) document.getElementById(`as-${panel.id.slice(3)}`)?.click();
+  const pane = el.closest(".gx-tool-pane");
+  if (pane) emit("gx-select", { sel: `tool:${pane.id.slice(4)}` });
+  if (el === tab || el === panel || el === pane) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => flash(el)));
+}
+
+function flash(el) {
+  const target = el.matches("h2, h3, h4") ? el.closest(".card, .gx-thead") || el : el;
+  target.scrollIntoView({ block: "center", behavior: "smooth" });
+  target.classList.remove("gx-flash");
+  void target.offsetWidth;
+  target.classList.add("gx-flash");
+  const field = el.matches("input, select, textarea") ? el : el.querySelector?.("input, select, textarea");
+  if (field && !field.disabled && matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
+}
+
+// ---------- Suche über alle Einstellungen ----------
+
+// Wo gesucht wird: Tab, Bereich darin und wie der Bereich heißt
+const SCOPES = [
+  { root: "#tab-system .sys-sec:not(.sys-links)", name: () => "System" },
+  { root: "#tab-audio .audio-panel", name: (p) => `Audio › ${document.getElementById(`as-${p.id.slice(3)}`)?.getAttribute("aria-label") || ""}` },
+  { root: "#tab-midi", name: () => "MIDI" },
+  { root: "#tab-geraete .gx-tool-pane", name: (p) => `Geräte › ${text(p.querySelector(".gx-thead h2"))}` },
+];
+const SKIP = "input, select, textarea, option, button, svg, script, .pc-tag, .tag-pc, .readout, .hint, .badge";
+const MAX = 12;
+
+const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+
+// Eigener Text einer Beschriftung, ohne Auswahllisten, Werte und Zusätze
+function ownText(el) {
+  let out = "";
+  for (const n of el.childNodes) {
+    if (n.nodeType === 3) out += n.textContent;
+    else if (n.nodeType === 1 && !n.matches(SKIP)) out += " " + ownText(n);
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+// Klein, ohne Akzente, gleiche Länge wie das Original (für die Markierung)
+const fold = (s) => Array.from(s, (c) => {
+  const f = c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return f.length === 1 ? f : c.toLowerCase();
+}).join("");
+
+// Ausgeblendet, weil es hier nicht gilt (z. B. ASIO nur unter Windows); Tabs, Schritte und Werkzeuge zählen nicht
+function switchedOff(el, root) {
+  for (let n = el; n && n !== root; n = n.parentElement) if (n.hidden) return true;
+  return false;
+}
+
+function buildIndex() {
+  const list = [];
+  for (const scope of SCOPES) {
+    for (const root of $$(scope.root)) {
+      const area = scope.name(root);
+      for (const el of root.querySelectorAll("h2, h3, label")) {
+        if (switchedOff(el, root) || el.closest(".gx-thead")) continue;
+        const title = el.matches("label") ? ownText(el) : text(el);
+        if (!title || title.length > 80) continue;
+        const card = el.closest(".card");
+        const head = card && card !== el ? text(card.querySelector(".card-head h2, .card-head h3, :scope > h3")) : "";
+        const path = [area, head && head !== title ? head : ""].filter(Boolean).join(" › ");
+        // Suchwörter eines Abschnitts (data-sys-keys) hängen nur an seiner Überschrift
+        const sec = el.matches("h2") ? el.closest("[data-sys-keys]") : null;
+        const keys = [el.title, text(el.querySelector(".hint")), sec ? sec.dataset.sysKeys : ""].join(" ");
+        list.push({ el, title, path, keys });
+      }
+      // Werkzeug selbst (z. B. „Strom & Netzteile“)
+      const tool = root.querySelector(":scope > .gx-thead");
+      if (tool) list.push({ el: root, title: text(tool.querySelector("h2")), path: "Geräte", keys: text(tool.querySelector("p")) });
+    }
+  }
+  return list;
+}
+
+function search(q) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return { hits: [], more: 0, words };
+  const seen = new Set();
+  const hits = [];
+  buildIndex().forEach((e, i) => {
+    const t = fold(e.title);
+    const all = `${t} ${fold(e.path)} ${fold(e.keys)}`;
+    if (!words.every((w) => all.includes(w))) return;
+    const key = `${e.title}|${e.path}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const score = words.every((w) => t.startsWith(w) || t.includes(" " + w)) ? 3 : words.every((w) => t.includes(w)) ? 2 : 1;
+    hits.push({ ...e, score, i });
+  });
+  hits.sort((a, b) => b.score - a.score || a.i - b.i);
+  return { hits: hits.slice(0, MAX), more: Math.max(0, hits.length - MAX), words };
+}
+
+function mark(s, words) {
+  const f = fold(s);
+  const on = new Array(s.length).fill(false);
+  for (const w of words) {
+    for (let at = f.indexOf(w); at >= 0; at = f.indexOf(w, at + 1)) on.fill(true, at, at + w.length);
+  }
+  let out = "";
+  for (let i = 0; i < s.length;) {
+    let j = i;
+    while (j < s.length && on[j] === on[i]) j++;
+    out += on[i] ? `<mark>${esc(s.slice(i, j))}</mark>` : esc(s.slice(i, j));
+    i = j;
+  }
+  return out;
+}
+
+function initSearch() {
+  const input = $("#sysSearch"), list = $("#sysResults"), info = $("#sysSearchInfo");
+  const infoText = info.textContent;
+  let hits = [];
+  const show = () => {
+    const q = input.value.trim();
+    const r = search(q);
+    hits = r.hits;
+    list.hidden = !hits.length;
+    list.innerHTML = hits.map((h, i) => `<li><button type="button" class="sys-hit" data-hit="${i}"><b>${mark(h.title, r.words)}</b><small>${esc(h.path)}</small></button></li>`).join("");
+    info.textContent = !q ? infoText
+      : !hits.length ? `Nichts gefunden für „${q}“. Anders schreiben oder kürzer suchen.`
+        : `${hits.length + r.more} Treffer${r.more ? `, die ersten ${hits.length} hier. Genauer suchen für weniger` : ""}. Antippen springt hin.`;
   };
-  try { await api("PUT", "/api/settings", body); toast("Einstellungen gespeichert"); }
-  catch (e) { toast(e.message, true); }
+  input.addEventListener("input", show);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && hits.length) { e.preventDefault(); jumpTo(hits[0].el); }
+    else if (e.key === "ArrowDown" && hits.length) { e.preventDefault(); list.querySelector("button").focus(); }
+    else if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = ""; show(); }
+  });
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-hit]");
+    if (b) jumpTo(hits[+b.dataset.hit].el);
+  });
+  list.addEventListener("keydown", (e) => {
+    const btns = $$("#sysResults button");
+    const i = btns.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    (to < 0 ? input : btns[Math.min(to, btns.length - 1)]).focus();
+  });
 }

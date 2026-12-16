@@ -1,29 +1,44 @@
 // Segmente: die LEDs eines Geräts in Teile aufteilen, die wie eigene Geräte funktionieren.
-// Anzeige ab LED 1 (wie in WLED-Oberflächen üblich), gespeichert wird ab 0.
+// Steht im Reiter „Segmente“ des Geräte-Inspektors. Anzeige ab LED 1 (wie in WLED-Oberflächen üblich), gespeichert wird ab 0.
+// Gespeichert wird mit „Speichern“, weil die Bereiche erst zusammen passen müssen.
 
-import { $, api, esc, icon, loadState, store, toast } from "./core.js";
+import { $, api, emit, esc, icon, loadState, store, toast } from "./core.js";
 
 const COLORS = ["var(--accent)", "var(--info)", "var(--ok)", "var(--warn)", "#c08cff", "#5fd4d4", "#ff8fb0", "#d8d070"];
 
 let ctrl = null;    // Gerät, das aufgeteilt wird
 let rows = [];      // [{id|null, name, from, to}] – from/to ab 1, inklusive
 let wasSplit = false;
+let dirty = false;
 
 function usedIn(id) {
   return (store.state.scenes || []).filter((s) => s.entries.some((e) => e.target === id)).map((s) => s.name);
 }
 
 export function openSegments(ctrlId) {
+  if (dirty && ctrl) {
+    if (ctrl.id === ctrlId) return;   // gleiches Gerät: Entwurf behalten
+    if (!confirm(`Die Segmente von ${ctrl.id} sind noch nicht gespeichert. Verwerfen?`)) {
+      emit("gx-select", { sel: `dev:${ctrl.id}`, tab: "segmente" });
+      return;
+    }
+  }
   ctrl = store.state.devices.find((d) => d.id === ctrlId);
   if (!ctrl) return;
   const segs = store.state.devices.filter((d) => d.controller === ctrlId).sort((a, b) => a.start - b.start);
   rows = segs.map((d) => ({ id: d.id, name: d.name, from: d.start + 1, to: d.start + d.pixel_count }));
   wasSplit = rows.length > 0;
-  $("#segmentsTitle").textContent = `Segmente von ${ctrl.id}`;
   $("#segTotal").textContent = `${ctrl.pixel_count} LEDs`;
   $("#segError").textContent = "";
+  setDirty(false);
   render();
-  $("#segmentsDialog").showModal();
+}
+
+function setDirty(on) {
+  dirty = on;
+  $("#segDirty").hidden = !on;
+  $("#segOk").disabled = !on;
+  $("#segReset").disabled = !on;
 }
 
 /** Fehler der aktuellen Eingabe, leer = in Ordnung. */
@@ -77,6 +92,7 @@ function addRow() {
   const from = rows.reduce((m, r) => Math.max(m, r.to || 0), 0) + 1;
   if (from > n) { $("#segError").textContent = "Alle LEDs sind schon verteilt. Erst ein Segment kürzen."; return; }
   rows.push({ id: null, name: "", from, to: n });
+  setDirty(true);
   render();
   $(`.seg-row[data-i="${rows.length - 1}"] [data-f="to"]`)?.focus();
 }
@@ -92,6 +108,7 @@ async function fromWled() {
       const same = rows.find((o) => o.id && o.from === x.start + 1);
       return { id: same ? same.id : null, name: x.name, from: x.start + 1, to: x.start + x.count };
     });
+    setDirty(true);
     render();
     toast(`${rows.length} Segment${rows.length === 1 ? "" : "e"} aus WLED übernommen. Noch speichern.`);
   } catch (e) {
@@ -103,7 +120,6 @@ async function fromWled() {
 
 async function save(ev) {
   ev.preventDefault();
-  if (ev.submitter && ev.submitter.value === "cancel") { $("#segmentsDialog").close(); return; }
   const bad = problems();
   if (bad) { $("#segError").textContent = bad; return; }
   if (!rows.length && wasSplit && !confirm(`Aufteilung von ${ctrl.id} aufheben? Die Segmente werden gelöscht.`)) return;
@@ -112,11 +128,12 @@ async function save(ev) {
     const r = await api("PUT", `/api/devices/${encodeURIComponent(ctrl.id)}/segments`, {
       segments: rows.map((x) => ({ id: x.id || undefined, name: x.name.trim(), start: x.from - 1, count: x.to - x.from + 1 })),
     });
-    $("#segmentsDialog").close();
+    setDirty(false);
     toast(r.warnings.length ? r.warnings.join(" · ")
       : rows.length ? `${ctrl.id}: ${rows.length} Segment${rows.length === 1 ? "" : "e"} gespeichert` : `${ctrl.id} nicht mehr aufgeteilt`,
       r.warnings.length > 0);
     await loadState();
+    openSegments(ctrl.id);   // neue Segmente haben jetzt ihre IDs
   } catch (e) {
     $("#segError").textContent = e.message;
   } finally {
@@ -127,6 +144,7 @@ async function save(ev) {
 export function initSegments() {
   $("#segAdd").addEventListener("click", addRow);
   $("#segWled").addEventListener("click", fromWled);
+  $("#segReset").addEventListener("click", () => { if (ctrl) { dirty = false; openSegments(ctrl.id); } });
   $("#segList").addEventListener("input", (e) => {
     const row = e.target.closest("[data-i]");
     const f = e.target.dataset.f;
@@ -135,6 +153,7 @@ export function initSegments() {
     r[f] = f === "name" ? e.target.value : parseInt(e.target.value, 10);
     const c = $("[data-count]", row);
     if (c) c.textContent = Math.max(0, (r.to || 0) - (r.from || 0) + 1);
+    setDirty(true);
     renderBar();
   });
   $("#segList").addEventListener("click", (e) => {
@@ -144,6 +163,7 @@ export function initSegments() {
     const used = r.id ? usedIn(r.id) : [];
     if (used.length && !confirm(`${r.id} wird in ${used.join(", ")} genutzt. Trotzdem entfernen?`)) return;
     rows.splice(+del.dataset.del, 1);
+    setDirty(true);
     render();
   });
   $("#segmentsForm").addEventListener("submit", save);
