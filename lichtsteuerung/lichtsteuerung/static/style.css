@@ -49,6 +49,12 @@
   --ok: #3ddc84;
   --warn: #ffb020;
   --info: #22d3ee;
+  /* Modulations-Quellen (Graphen, Schnell-Knöpfe): Pegel, Impuls, Abschnitt, Schwingung, Fader */
+  --src-band: #b18cff;
+  --src-imp: #ff7aa8;
+  --src-sec: #ff9d5c;
+  --src-lfo: #4fd6c4;
+  --src-fader: #9aa1ac;
   /* Maße */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
   --radius: 3px;
@@ -567,6 +573,52 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
   cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mod-tag .ic { width: 12px; height: 12px; flex: none; }
 .mod-tag span { overflow: hidden; text-overflow: ellipsis; }
+/* Wert gerade jetzt (mit Modulation): Punkt auf dem Regler, Zahl neben dem Titel */
+.field .mod-live { position: absolute; z-index: 3; top: 50%; width: 10px; height: 10px; margin-left: -5px; transform: translateY(-50%) rotate(45deg);
+  background: var(--accent-2); box-shadow: 0 0 0 2px var(--bg), var(--glow); pointer-events: none; }
+.mod-now { margin-left: 6px; font: 12px var(--mono); color: var(--accent-2); }
+.mod-now:empty { display: none; }
+/* Schnell-Knöpfe unter dem Regler: mit einem Klick an Bass, Mitte, Höhen oder Beat koppeln */
+.mod-quick { display: flex; gap: 4px; flex-wrap: wrap; }
+.mod-quick .mod-quick-btn { min-height: 28px; padding: 2px 8px; font-size: 12px; max-width: 9em; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; border-color: color-mix(in srgb, var(--src) 40%, var(--line)); color: var(--muted); }
+.mod-quick .mod-quick-btn:hover { color: var(--text); border-color: var(--src); }
+.mod-quick .mod-quick-btn.on { color: var(--src); border-color: var(--src); background: color-mix(in srgb, var(--src) 14%, transparent); }
+@media (pointer: coarse) { .mod-quick .mod-quick-btn { min-height: 44px; padding: 4px 12px; } }
+/* Hüllkurve mit Griffen und Live-Verlauf in jeder Modulation */
+.mod-row { border-left: 3px solid var(--src, var(--line)); }
+.mod-graphs { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s2); }
+.mod-graph { display: grid; gap: 4px; min-width: 0; }
+.mod-graph-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mod-graph-head b { font-weight: 600; color: var(--text); }
+.mod-env-vals { color: var(--accent-2); font-size: 12px; }
+.mod-graph canvas { width: 100%; height: 130px; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); touch-action: none; }
+.mod-key { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+.mod-key i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--accent); }
+.mod-key i.k-src { border-top: 1px dashed var(--src); }
+/* Formel-Graph: Kurve oder Zeitspur, ziehen und zoomen */
+.fgraph { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: var(--s2); }
+.fgraph-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.fgraph-bar .spacer { flex: 1; }
+.fgraph-dev { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+.fgraph-state { color: var(--muted); font-family: var(--mono); }
+.fgraph-state.on { color: var(--ok); }
+.fgraph-canvas { width: 100%; height: 240px; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); touch-action: none; cursor: grab; }
+.fgraph-read { color: var(--muted); min-height: 1.4em; }
+.fgraph-vars { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.fgraph-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 8px; background: var(--card-2); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); color: var(--text); font: 13px var(--font); cursor: pointer; }
+.fgraph-chip code { font-family: var(--mono); color: var(--accent-2); }
+.fgraph-chip .v { font: 12px var(--mono); min-width: 3.2em; text-align: right; }
+.fgraph-chip .mb { width: 28px; height: 4px; background: var(--bg); position: relative; }
+.fgraph-chip .mb i { position: absolute; inset: 0 auto 0 0; background: var(--accent); width: 0; }
+.fgraph-chip.pinned { border-color: var(--warn); }
+.fgraph-chip.pinned code { color: var(--warn); }
+@media (pointer: coarse) { .fgraph-chip { min-height: 44px; } }
+.fgraph-pins { display: grid; gap: 4px; }
+.fgraph-pin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fgraph-pin code { color: var(--warn); font-family: var(--mono); }
+.fgraph-pin input[type=range] { flex: 1 1 160px; }
 @keyframes modflash { from { box-shadow: 0 0 0 2px var(--accent); } to { box-shadow: 0 0 0 2px transparent; } }
 .mod-row.flash { animation: modflash 1.6s ease-out; }
 

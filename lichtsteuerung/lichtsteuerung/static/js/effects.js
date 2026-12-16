@@ -2,10 +2,11 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
+import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, roomDevices, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv } from "./colorpick.js";
 import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
+import { configure as configureGraphs, formulaGraph, latest, liveDot, modGraphs, pushInfo, sourceKind, startLoop } from "./fxgraph.js";
 
 let catalog = null;
 let list = [];
@@ -205,6 +206,10 @@ export async function initEffects() {
   window.addEventListener("beforeunload", (e) => { if (isDirty()) e.preventDefault(); });
 
   catalog = (await api("GET", "/api/effects/schema")).catalog;
+  // Grafiken (Formel-Graph, Hüllkurven, Live-Punkte): Werte des Entwurfs vom Server, gezeichnet nur im Tab Effekte
+  configureGraphs({ catalog, effect: () => cur && cur.effect, devices: targetDevices });
+  on("ws:dinfo", (m) => { if (active && cur) pushInfo(m.d); });
+  startLoop(() => active && !!cur);
   await refreshList();
   // Der Zustand vom Server kann noch unterwegs sein: kurz darauf warten, damit das Richtige aufgeht
   if (!store.live) {
@@ -818,6 +823,16 @@ function renderLayers() {
   else box.innerHTML = `<p class="muted">Keine Ebenen: der Effekt ist schwarz. Mit „+ Ebene“ anfangen.</p>`;
 }
 
+/** Geräte im gewählten Ziel (für den Formel-Graphen: Pixelzahl und Zufallswerte des Geräts). */
+function targetDevices() {
+  if (!store.state) return [];
+  const all = roomDevices();
+  const hit = target === "*" ? all
+    : target.startsWith("group:") ? all.filter((d) => (d.groups || []).includes(target.slice(6)))
+      : all.filter((d) => d.id === target || d.controller === target);
+  return hit.length ? hit : all;
+}
+
 /** Vorschau-Effekt: bei Solo nur die Solo-Ebenen (der gespeicherte Effekt bleibt, wie er ist). */
 function previewEffect() {
   if (!cur || !solo.size) return cur.effect;
@@ -980,7 +995,7 @@ function layerCard(layer, i) {
   for (const k of ["blend", "opacity", "direction", "sync"]) addCtl(common, k, catalog.layer[k]);
   const params = $("[data-params]", card);
   for (const [k, spec] of Object.entries(genFields(layer.generator))) addCtl(params, k, spec);
-  if (layer.generator === "formula") card.append(formulaHelp(layer));
+  if (layer.generator === "formula") card.append(formulaGraph(layer, () => cur.effect.layers.indexOf(layer)), formulaHelp(layer));
   card.append(modsBlock(layer, numericParams(layer), "Modulation dieser Ebene"));
 
   $("[data-gen]", card).addEventListener("change", (ev) => {
@@ -1296,7 +1311,14 @@ function modulatable(ctl, holder, key, spec, rerender, pane = "layers") {
     tag.innerHTML = `${icon("music")}<span>${esc(names.join(", "))}</span>`;
     tag.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); jumpToMod(holder, key, pane); });
     if (t) t.append(tag); else ctl.prepend(tag);
+    // Wert gerade jetzt (mit Modulation): Punkt auf dem Regler und Zahl neben dem Titel
+    const now = document.createElement("output");
+    now.className = "mod-now";
+    now.title = "Wert gerade jetzt, mit Modulation (braucht die 3D-Vorschau)";
+    if (t) t.append(now);
+    liveDot(wrap, spec, () => liveValue(holder, key), now);
   }
+  if (pane === "layers") ctl.append(quickButtons(holder, key, spec, rerender));
   // Lange drücken: Wert bleibt, wie er vor dem Drücken war
   let timer = null, start = null, before = null;
   const cancel = () => { clearTimeout(timer); timer = null; };
@@ -1306,7 +1328,7 @@ function modulatable(ctl, holder, key, spec, rerender, pane = "layers") {
     addOrJump(holder, key, rerender, pane);
   };
   ctl.addEventListener("pointerdown", (ev) => {
-    if (ev.button > 0 || ev.target.closest(".mod-tag, select")) return;
+    if (ev.button > 0 || ev.target.closest(".mod-tag, .mod-quick, select")) return;
     start = [ev.clientX, ev.clientY];
     before = holder[key];
     cancel();
@@ -1323,6 +1345,71 @@ function modulatable(ctl, holder, key, spec, rerender, pane = "layers") {
     addOrJump(holder, key, rerender, pane);
   });
   return ctl;
+}
+
+/** Wert eines Parameters gerade jetzt laut Entwurf (null = unbekannt). */
+function liveValue(holder, key) {
+  const s = latest();
+  if (!s || !cur) return null;
+  if (holder === cur.effect) return s.fx ? s.fx[key] ?? null : null;
+  const L = s.layers && s.layers[cur.effect.layers.indexOf(holder)];
+  return L && L.p ? L.p[key] ?? null : null;
+}
+
+/** Schnell-Knöpfe: Bänder des Soundprofils (Bass, Mitte, Höhen, sonst die ersten drei) und der Beat. */
+function quickSources() {
+  const bands = (store.state && store.state.settings.audio.bands) || [];
+  const pref = ["bass", "mid", "high"].map((id) => bands.find((b) => b.id === id)).filter(Boolean);
+  const picked = pref.length >= 2 ? pref : bands.slice(0, 3);
+  return [...picked.map((b) => [b.id, b.name || b.id]), ["beat", "Beat"]];
+}
+
+/** Knöpfe unter dem Regler: mit einem Klick an eine Quelle koppeln, nochmal klicken = Kopplung weg. */
+function quickButtons(holder, key, spec, rerender) {
+  const box = document.createElement("span");
+  box.className = "mod-quick";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", `${spec.title || key} koppeln an`);
+  const mods = (holder.mods || []).filter((m) => m.param === key);
+  box.innerHTML = quickSources().map(([src, name]) => {
+    const on = mods.some((m) => m.source === src);
+    return `<button type="button" class="btn small mod-quick-btn ${on ? "on" : ""}" data-quick="${esc(src)}" aria-pressed="${on}"
+      style="--src: var(--src-${sourceKind(src)})" title="${on ? `Kopplung an ${esc(name)} entfernen` : `Mit ${esc(name)} koppeln`}">${esc(name)}</button>`;
+  }).join("");
+  box.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-quick]");
+    if (!b) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    quickToggle(holder, key, spec, b.dataset.quick, b.textContent, rerender);
+  });
+  return box;
+}
+
+function quickToggle(holder, key, spec, source, name, rerender) {
+  holder.mods = holder.mods || [];
+  const i = holder.mods.findIndex((m) => m.param === key && m.source === source);
+  lastChangeAt = 0;   // eigener Rückgängig-Schritt
+  if (i >= 0) {
+    holder.mods.splice(i, 1);
+    rerender(); changed();
+    toast(`Kopplung an ${name} entfernt`);
+    return;
+  }
+  if (holder.mods.length >= 8) return toast("Höchstens 8 Modulationen", true);
+  const lo = spec.minimum ?? spec.exclusiveMinimum ?? 0;
+  const hi = spec.maximum ?? spec.exclusiveMaximum ?? 1;
+  const room = (hi - holder[key]) / ((hi - lo) || 1);
+  // Steht der Regler schon fast oben, senkt die Quelle den Wert, sonst hebt sie ihn an
+  const amount = room >= 0.2 ? Math.min(0.5, Math.round(room * 100) / 100) : -0.5;
+  const m = { ...structuredClone(catalog.mod_default), param: key, source, amount, invert: false };
+  Object.assign(m, source === "beat"
+    ? { attack: 0, attack_unit: "s", release: 0.5, release_unit: "beats" }
+    : { attack: 0.02, attack_unit: "s", release: 0.25, release_unit: "s" });
+  holder.mods.push(m);
+  rerender(); changed();
+  toast(amount < 0 ? `Mit ${name} gekoppelt: senkt den Wert, weil der Regler schon fast oben steht. Stärke unten bei der Modulation`
+    : `Mit ${name} gekoppelt. Stärke und Hüllkurve unten bei der Modulation`);
 }
 
 function addOrJump(holder, key, rerender, pane) {
@@ -1383,6 +1470,13 @@ function initTestButtons() {
   on("state", sync);
 }
 
+/** Bereich eines Zahlen-Parameters (Effekt oder Ebene) aus dem Katalog. */
+function paramSpecOf(holder, key) {
+  if (holder === cur.effect) return catalog.effect[key] || {};
+  if (key in catalog.layer) return catalog.layer[key];
+  return genFields(holder.generator)[key] || {};
+}
+
 function modsBlock(holder, params, title) {
   holder.mods = holder.mods || [];
   const box = document.createElement("div");
@@ -1397,13 +1491,15 @@ function modsBlock(holder, params, title) {
       row.dataset.modIndex = String(j);
       const M = catalog.mod;
       const paramSpec = { title: "Parameter", enum: params.map(([k]) => k), labels: Object.fromEntries(params) };
+      const tagged = (el, name) => { el.dataset.mf = name; return el; };
+      row.style.setProperty("--src", `var(--src-${sourceKind(m.source)})`);
       row.append(
         fieldControl("param", paramSpec, m.param, (v) => { m.param = v; changed(); }),
         fieldControl("source", sourceSpec(M.source, m.source), m.source, (v) => { m.source = v; render(); changed(); }),
-        fieldControl("amount", M.amount, m.amount, (v) => { m.amount = v; changed(); }),
+        tagged(fieldControl("amount", M.amount, m.amount, (v) => { m.amount = v; changed(); }), "amount"),
         fieldControl("invert", M.invert, !!m.invert, (v) => { m.invert = v; changed(); }),
-        withUnit(fieldControl("attack", M.attack, m.attack, (v) => { m.attack = v; changed(); }), m, "attack_unit"),
-        withUnit(fieldControl("release", M.release, m.release, (v) => { m.release = v; changed(); }), m, "release_unit"),
+        tagged(withUnit(fieldControl("attack", M.attack, m.attack, (v) => { m.attack = v; changed(); }), m, "attack_unit"), "attack"),
+        tagged(withUnit(fieldControl("release", M.release, m.release, (v) => { m.release = v; changed(); }), m, "release_unit"), "release"),
       );
       if (m.source === "lfo" || m.source === "random") {
         row.append(fieldControl("sync", M.sync, m.sync, (v) => { m.sync = v; render(); changed(); }));
@@ -1417,6 +1513,13 @@ function modsBlock(holder, params, title) {
       del.setAttribute("aria-label", "Modulation entfernen");
       del.addEventListener("click", () => { holder.mods.splice(j, 1); render(); changed(); });
       row.append(del);
+      // Hüllkurve mit Griffen und Live-Verlauf; Ziehen ändert die Felder oben mit
+      row.append(modGraphs(m, () => paramSpecOf(holder, m.param), () => holder[m.param],
+        () => (holder === cur.effect ? { fx: true } : { li: cur.effect.layers.indexOf(holder) }), () => holder.mods.indexOf(m),
+        (field) => {
+          if (field) for (const inp of $$(`[data-mf="${field}"] input`, row)) inp.value = m[field];
+          changed();
+        }));
       box.append(row);
     });
     $("[data-add]", box).addEventListener("click", () => {

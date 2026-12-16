@@ -7,7 +7,7 @@ from typing import Any
 
 from ..models import ROLE_SOURCES, AudioSettings
 from . import formula
-from .model import GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, Effect, LayerBase, Modulation
+from .model import GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, SYNC_BARS, Effect, LayerBase, Modulation
 
 BASE_FIELDS = list(LayerBase.model_fields)
 
@@ -37,7 +37,8 @@ def catalog() -> dict[str, Any]:
     return {"effect": effect_props, "layer": base, "generators": generators, "mod": mod,
             "formula": {"variables": formula.VARIABLES, "levels": formula.LEVELS_DOC,
                         "functions": {k: f"{k}() – {v[3]}" for k, v in formula.FUNCTIONS.items()}},
-            "mod_default": Modulation(param="opacity", source="beat").model_dump(mode="json")}
+            "mod_default": Modulation(param="opacity", source="beat").model_dump(mode="json"),
+            "sync_bars": SYNC_BARS}
 
 
 def _type_text(p: dict[str, Any]) -> str:
