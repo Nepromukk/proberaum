@@ -35,15 +35,15 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 - **Schnell koppeln:** Unter jedem Zahlen-Regler einer Ebene koppeln Bass, Mitten, Höhen oder Beat ihn mit einem Klick an die Musik. Nochmal Klick = wieder weg.
 - **Live-Werte** kommen aus der Vorschau und brauchen die 3D-Vorschau. Ohne sie bewegen sich Formeln trotzdem, nur ohne Musik.
 
+## 16. Dezember 2026 – Effekte laden wieder · v0.36.1
+
+### Effekte
+- **Effektliste wieder da:** Seit v0.30.0 blieb die Bibliothek im Tab Effekte leer („Keine Treffer“) und unten kam „Effekte nicht geladen“. Schuld waren die neuen Knöpfe „Test ohne Musik“: Sie haben beim Start nach den Audio-Einstellungen geschaut, bevor die vom Programm geladen waren, und damit den ganzen Effekt-Tab angehalten. Betraf jeden Zugriff, ob am Rechner selbst oder übers Netz.
+
 ## 16. Dezember 2026 – Beat-MIDI mit halbem und doppeltem Tempo · v0.36.0
 
 ### MIDI
 - **Tempo für Beat und Takt-Eins:** Im MIDI-Ausgang gibt es neben „Wann senden“ eine Tempo-Wahl: ¼ und ½ senden nur jedes 4. bzw. 2. Signal (½ auf 1 und 3 im Takt), 2× und 4× senden zusätzlich gleichmäßig dazwischen. Den Abstand nimmt das Programm aus dem erkannten Tempo. Standard bleibt 1×.
-
-## 16. Dezember 2026 – Effekte laden wieder · v0.35.1
-
-### Effekte
-- **Effektliste wieder da:** Seit v0.30.0 blieb die Bibliothek im Tab Effekte leer („Keine Treffer“) und unten kam „Effekte nicht geladen“. Schuld waren die neuen Knöpfe „Test ohne Musik“: Sie haben beim Start nach den Audio-Einstellungen geschaut, bevor die vom Programm geladen waren, und damit den ganzen Effekt-Tab angehalten. Betraf jeden Zugriff, ob am Rechner selbst oder übers Netz.
 
 ## 12. Dezember 2026 – Firewall reparieren per Knopf · v0.35.0
 
