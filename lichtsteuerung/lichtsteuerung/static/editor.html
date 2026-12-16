@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/audio.css">
   <link rel="stylesheet" href="/static/geraete.css">
+<link rel="stylesheet" href="/static/system.css">
 </head>
 <body>
 <header class="topbar">
@@ -34,11 +35,11 @@
     <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
     <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
+    <button data-tab="system"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>System</button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
     <button class="quit-btn news-btn wish-btn" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen" aria-label="Wunschliste"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span class="btn-count" id="wishCount" hidden></span></button>
     <button class="quit-btn news-btn wish-btn" id="updateBtn" title="Update: auf GitHub nach einer neuen Version schauen" aria-label="Update"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg><span class="btn-count" id="updateCount" hidden></span></button>
     <button class="quit-btn news-btn" id="handyBtn" title="Handy verbinden: QR-Code für die Live-Ansicht" aria-label="Handy verbinden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg></button>
-    <button class="quit-btn news-btn" id="systemBtn" title="System: Daten und GitHub, PIN, Anzeige, Version" aria-label="System"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg></button>
     <button class="quit-btn news-btn" id="helpBtn" data-help-open title="Hilfe zu diesem Tab (Taste ? oder F1)" aria-label="Hilfe"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg></button>
     <button class="quit-btn news-btn" id="newsBtn" title="Neuigkeiten: was sich mit den Updates geändert hat" aria-label="Neuigkeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg></button>
     <button class="quit-btn" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)" aria-label="Programm beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg></button>
@@ -101,21 +102,6 @@
           <div id="assignList" class="assign-list"></div>
           <div class="warnings note" id="groupsOffInfo" hidden></div>
         </div>
-        <div class="card" id="roomDims">
-          <div class="card-head"><h2>Raum</h2><span class="muted small">speichert sofort</span></div>
-          <div class="grid-form compact">
-            <label>Breite x (m)<input type="number" id="roomW" min="0.5" max="100" step="0.1"></label>
-            <label>Tiefe y (m)<input type="number" id="roomD" min="0.5" max="100" step="0.1"></label>
-            <label>Höhe z (m)<input type="number" id="roomH" min="0.5" max="20" step="0.1"></label>
-          </div>
-          <p class="muted small">Wandnamen, so wie sie in der Draufsicht liegen. Geräte an einer Wand bleiben dort, wenn sich die Raummaße ändern.</p>
-          <div class="grid-form compact">
-            <label>Wand oben<input type="text" id="wall0" maxlength="40"></label>
-            <label>Wand rechts<input type="text" id="wall1" maxlength="40"></label>
-            <label>Wand unten<input type="text" id="wall2" maxlength="40"></label>
-            <label>Wand links<input type="text" id="wall3" maxlength="40"></label>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -154,9 +140,6 @@
             <canvas id="scnRoom" class="room-canvas small"></canvas>
             <h3 class="small muted">Effekt-Pads <span class="muted">(Live-Ansicht, MIDI 1–8)</span></h3>
             <div id="scnPads" class="scn-pads"></div>
-            <h3 class="small muted">Halten-Knöpfe der Live-Ansicht</h3>
-            <label class="scn-strobe">Strobo-Knopf spielt<select id="strobeEffect"></select></label>
-            <p class="muted small">Läuft, solange „Strobo“ gedrückt ist, über allem. Speichert sofort.</p>
           </aside>
         </div>
       </div>
@@ -997,6 +980,104 @@
     </div>
   </section>
 
+  <!-- ======================= System ======================= -->
+  <section id="tab-system" class="tab" hidden>
+    <div class="sys">
+      <nav class="card sys-nav" aria-label="Abschnitte">
+        <button type="button" data-sys-sec="sysRoom">Raum</button>
+        <button type="button" data-sys-sec="sysLive">Live-Knöpfe</button>
+        <button type="button" data-sys-sec="sysView">Anzeige</button>
+        <button type="button" data-sys-sec="sysData">Daten &amp; GitHub</button>
+        <button type="button" data-sys-sec="sysPin">Zugang</button>
+        <button type="button" data-sys-sec="sysProg">Programm</button>
+        <button type="button" data-sys-sec="sysElse">In anderen Tabs</button>
+      </nav>
+      <div class="sys-main">
+      <div class="card sys-search-card" role="search">
+        <label class="sys-search"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>
+          <input type="search" id="sysSearch" placeholder="Einstellung suchen, z. B. Gamma, PIN, Soundkarte" aria-label="Einstellung im ganzen Programm suchen" autocomplete="off" spellcheck="false"></label>
+        <p class="muted small" id="sysSearchInfo">Findet jede Einstellung im ganzen Programm, auch in Audio, MIDI und Geräte, und springt hin.</p>
+        <ul class="sys-results" id="sysResults" hidden></ul>
+      </div>
+      <section class="card sys-sec" id="sysRoom" data-sys-keys="Maße Größe Breite Tiefe Höhe Wand Wände Wandnamen">
+        <div class="card-head"><h2>Raum</h2><span class="muted small">speichert sofort</span></div>
+        <div class="grid-form compact">
+        <label>Breite x (m)<input type="number" id="roomW" min="0.5" max="100" step="0.1"></label>
+        <label>Tiefe y (m)<input type="number" id="roomD" min="0.5" max="100" step="0.1"></label>
+        <label>Höhe z (m)<input type="number" id="roomH" min="0.5" max="20" step="0.1"></label>
+        </div>
+        <p class="muted small">Wandnamen, so wie sie in der Draufsicht liegen. Geräte an einer Wand bleiben dort, wenn sich die Raummaße ändern.</p>
+        <div class="grid-form compact">
+        <label>Wand oben<input type="text" id="wall0" maxlength="40"></label>
+        <label>Wand rechts<input type="text" id="wall1" maxlength="40"></label>
+        <label>Wand unten<input type="text" id="wall2" maxlength="40"></label>
+        <label>Wand links<input type="text" id="wall3" maxlength="40"></label>
+        </div>
+      </section>
+      <section class="card sys-sec" id="sysLive" data-sys-keys="Strobo Blitz Halten Live-Ansicht">
+        <div class="card-head"><h2>Live-Knöpfe</h2><span class="muted small">speichert sofort</span></div>
+        <label class="sys-strobe">Strobo-Knopf spielt<select id="strobeEffect"></select><span class="hint">Läuft in der Live-Ansicht, solange „Strobo“ gedrückt ist, über allem.</span></label>
+      </section>
+      <section class="card sys-sec" id="sysView" data-sys-keys="fps Vorschau 3D Bildrate">
+        <div class="card-head"><h2>Anzeige</h2></div>
+        <div class="grid-form compact2">
+        <label>Bildrate Vorschau (Bilder/s)<input type="number" id="previewFps" min="1" max="60"><span class="hint">für alle Browser: Raumansichten und Effekt-Vorschau</span></label>
+        <label class="check sys-check"><input type="checkbox" id="sysPreview"><span>3D-Vorschau in diesem Browser<span class="hint">wie der Schalter „3D-Vorschau“ oben</span></span></label>
+        </div>
+
+      </section>
+      <section class="card sys-sec" id="sysData" data-sys-keys="Git GitHub Sichern Backup Hochladen Datenordner">
+        <div class="card-head"><h2>Daten &amp; GitHub</h2><span class="badge" id="gitState"></span></div>
+        <p class="muted small mono sys-path" id="dataInfo"></p>
+        <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" id="gitAutoCommit"> Beim Beenden Daten in Git sichern <span class="tag-pc">dieser Rechner</span></label>
+        <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" id="gitPush"> … und zu GitHub hochladen <span class="tag-pc">dieser Rechner</span></label>
+
+      </section>
+      <section class="card sys-sec" id="sysPin" data-sys-keys="PIN Passwort Kennwort Zugang Sperre Abmelden">
+        <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
+        <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Szenen schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
+        <form id="pinForm" class="row wrap">
+        <label>Neue PIN <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="new-password" placeholder="4–12 Ziffern" class="bpm-input"></label>
+        <button class="btn primary" type="submit">PIN setzen</button>
+        <button class="btn danger" type="button" id="pinClear">PIN entfernen</button>
+        <button class="btn" type="button" id="pinLogout" hidden>Abmelden</button>
+        </form>
+        <p class="error" id="pinError"></p>
+
+      </section>
+      <section class="card sys-sec" id="sysProg" data-sys-keys="Version Update Neuigkeiten Handy Hilfe">
+        <div class="card-head"><h2>Programm</h2><span class="mono small" id="sysVersion"></span></div>
+        <div class="row wrap">
+        <button class="btn small" data-sys-click="updateBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Update suchen</button>
+        <button class="btn small" data-sys-click="newsBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg>Neuigkeiten</button>
+        <button class="btn small" data-sys-click="handyBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg>Handy verbinden</button>
+        <button class="btn small" id="sysHelp"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg>Hilfe: Updates und Daten</button>
+        </div>
+        <p class="muted small">Die Knöpfe oben rechts bleiben alle, hier stehen sie noch einmal gesammelt.</p>
+
+      </section>
+      <section class="card sys-sec sys-links" id="sysElse">
+        <div class="card-head"><h2>In anderen Tabs</h2></div>
+        <p class="muted small">Was zu einem Gerät, zur Soundkarte oder zum MIDI-Controller gehört, steht bei Geräte, Audio und MIDI. Die Suche oben findet es auch.</p>
+        <h4>Nur auf diesem Rechner</h4>
+        <ul>
+        <li><button class="sys-link" data-sys-jump="ap-eingang"><span>Soundkarte, Verstärkung, Licht-Vorlauf, Exklusiv/ASIO, Live-Eingang beim Start</span><b>Audio › Eingang ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="tab-midi"><span>MIDI-Anschlüsse (Controller, Ausgang)</span><b>MIDI › Anschlüsse ›</b></button></li>
+        <li><span class="sys-link"><span>Beim Beenden sichern, zu GitHub hochladen</span><b>hier unter Daten &amp; GitHub</b></span></li>
+        <li><span class="sys-link"><span>Adresse und Port des Programms</span><b class="mono">local-settings.json</b></span></li>
+        </ul>
+        <h4>Für alle Geräte</h4>
+        <ul>
+        <li><button class="sys-link" data-sys-jump="outputCard"><span>Bildrate Ausgabe, Gamma, Statusabfrage</span><b>Geräte › Typen &amp; Ausgabe ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="typesCard"><span>Gerätetypen, Namensschema</span><b>Geräte › Typen &amp; Ausgabe ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="powerBase"><span>Strom-Grundwerte</span><b>Geräte › Strom &amp; Netzteile ›</b></button></li>
+        <li><button class="sys-link" data-sys-jump="setupSollCard"><span>Realtime-Timeout, Ausfall-Licht</span><b>Geräte › WLED-Einrichtung ›</b></button></li>
+        </ul>
+      </section>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <dialog id="dialog">
@@ -1077,63 +1158,6 @@
   </form>
 </dialog>
 
-<dialog id="systemDialog" class="news-dialog system-dialog" aria-labelledby="systemTitle">
-  <h3 id="systemTitle" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>System</h3>
-  <p class="muted small">Was das ganze Programm betrifft. Alles andere steht dort, wo es wirkt (unten verlinkt). Jede Änderung hier gilt sofort.</p>
-  <section class="sys-box" id="sysData">
-    <div class="card-head"><h2>Daten &amp; GitHub</h2><span class="badge" id="gitState"></span></div>
-    <p class="muted small mono sys-path" id="dataInfo"></p>
-    <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" id="gitAutoCommit"> Beim Beenden Daten in Git sichern <span class="tag-pc">dieser Rechner</span></label>
-    <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" id="gitPush"> … und zu GitHub hochladen <span class="tag-pc">dieser Rechner</span></label>
-  </section>
-  <section class="sys-box" id="sysPin">
-    <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
-    <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Szenen schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
-    <form id="pinForm" class="row wrap">
-      <label>Neue PIN <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="new-password" placeholder="4–12 Ziffern" class="bpm-input"></label>
-      <button class="btn primary" type="submit">PIN setzen</button>
-      <button class="btn danger" type="button" id="pinClear">PIN entfernen</button>
-      <button class="btn" type="button" id="pinLogout" hidden>Abmelden</button>
-    </form>
-    <p class="error" id="pinError"></p>
-  </section>
-  <section class="sys-box" id="sysView">
-    <div class="card-head"><h2>Anzeige</h2></div>
-    <div class="grid-form compact2">
-      <label>Bildrate Vorschau (Bilder/s)<input type="number" id="previewFps" min="1" max="60"><span class="hint">für alle Browser: Raumansichten und Effekt-Vorschau</span></label>
-      <label class="check sys-check"><input type="checkbox" id="sysPreview"><span>3D-Vorschau in diesem Browser<span class="hint">wie der Schalter „3D-Vorschau“ oben</span></span></label>
-    </div>
-  </section>
-  <section class="sys-box" id="sysProg">
-    <div class="card-head"><h2>Programm</h2><span class="mono small" id="sysVersion"></span></div>
-    <div class="row wrap">
-      <button class="btn small" data-sys-click="updateBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Update suchen</button>
-      <button class="btn small" data-sys-click="newsBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg>Neuigkeiten</button>
-      <button class="btn small" data-sys-click="handyBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg>Handy verbinden</button>
-      <button class="btn small" id="sysHelp"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg>Hilfe: Updates und Daten</button>
-    </div>
-    <p class="muted small">Die Knöpfe oben rechts bleiben alle, hier stehen sie nur noch einmal gesammelt.</p>
-  </section>
-  <section class="sys-links">
-    <h4>Nur auf diesem Rechner</h4>
-    <ul>
-      <li><button class="sys-link" data-sys-go="audio"><span>Soundkarte, Verstärkung, Licht-Vorlauf, Exklusiv/ASIO, Live-Eingang beim Start</span><b>Audio › Eingang ›</b></button></li>
-      <li><button class="sys-link" data-sys-go="midi"><span>MIDI-Anschlüsse (Controller, Ausgang)</span><b>MIDI › Anschlüsse ›</b></button></li>
-      <li><span class="sys-link"><span>Beim Beenden sichern, zu GitHub hochladen</span><b>hier oben</b></span></li>
-      <li><span class="sys-link"><span>Adresse und Port des Programms</span><b class="mono">local-settings.json</b></span></li>
-    </ul>
-    <h4>Früher unter „Einstellungen“, jetzt dort</h4>
-    <ul>
-      <li><button class="sys-link" data-sys-go="raum:roomDims"><span>Raummaße, Wandnamen</span><b>Raum › Werkzeuge ›</b></button></li>
-      <li><button class="sys-link" data-sys-go="szenen:strobeEffect"><span>Effekt für den Strobo-Knopf</span><b>Szenen › neben den Effekt-Pads ›</b></button></li>
-      <li><button class="sys-link" data-sys-go="geraete:tool:typen:outputCard"><span>Bildrate, Gamma, Statusabfrage</span><b>Geräte › Typen &amp; Ausgabe ›</b></button></li>
-      <li><button class="sys-link" data-sys-go="geraete:tool:typen:typesCard"><span>Gerätetypen, Namensschema</span><b>Geräte › Typen &amp; Ausgabe ›</b></button></li>
-      <li><button class="sys-link" data-sys-go="geraete:tool:strom:powerBase"><span>Strom-Grundwerte</span><b>Geräte › Strom &amp; Netzteile ›</b></button></li>
-      <li><button class="sys-link" data-sys-go="geraete:tool:wled:setupSollCard"><span>Realtime-Timeout, Ausfall-Licht</span><b>Geräte › WLED-Einrichtung ›</b></button></li>
-    </ul>
-  </section>
-  <form method="dialog" class="row end dialog-actions"><button class="btn primary" value="ok">Schließen</button></form>
-</dialog>
 
 <div id="toast" class="toast hidden"></div>
 <script type="module" src="/static/js/main.js"></script>

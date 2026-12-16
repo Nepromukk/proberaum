@@ -1,0 +1,65 @@
+/* Tab „System“: was das ganze Programm betrifft, Abschnitte links, Suche über alle Einstellungen oben.
+   Aufbau: design-system/pages/system.md */
+
+.sys { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.sys-main { display: grid; gap: var(--s3); min-width: 0; }
+.sys-main > * { min-width: 0; }
+
+/* ---------- Abschnitte (links) ---------- */
+.sys-nav { position: sticky; top: calc(var(--topbar-h, 64px) + 12px); display: grid; gap: 2px; padding: var(--s2); }
+.sys-nav button { min-height: 36px; padding: 6px 10px; text-align: left; font: inherit; font-size: 14px; color: var(--muted);
+  background: none; border: 0; border-left: 2px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; cursor: pointer; }
+.sys-nav button:hover { color: var(--text); background: var(--card-2); }
+.sys-nav button[aria-current="true"] { color: var(--text); background: var(--card-2); border-left-color: var(--accent); }
+.sys-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sys-sec { scroll-margin-top: calc(var(--topbar-h, 64px) + 16px); }
+
+/* ---------- Suche ---------- */
+.sys-search-card { display: grid; gap: var(--s2); }
+.sys-search { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s3); color: var(--muted);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.sys-search:focus-within { border-color: var(--accent); }
+.sys-search input { flex: 1; min-width: 0; min-height: 44px; padding: 0; font-size: 16px; color: var(--text); background: none; border: 0; outline: none; }
+.sys-search-card p { margin: 0; }
+.sys-results { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.sys-hit { display: grid; gap: 2px; width: 100%; padding: 8px 10px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sys-hit:hover, .sys-hit:focus-visible { border-color: var(--accent); outline: none; }
+.sys-hit b { font-weight: 600; font-size: 14px; }
+.sys-hit small { font-size: 12px; color: var(--muted); }
+.sys-hit mark { color: var(--text); background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 2px; }
+
+/* ---------- Felder ---------- */
+.sys-sec p { margin: 0 0 var(--s2); }
+.sys-sec > label.check { display: flex; margin: var(--s1) 0; }
+.sys-path { overflow-wrap: anywhere; }
+.sys-check { align-self: center; gap: var(--s2); }
+.sys-check > span { display: grid; gap: 2px; }
+.sys-strobe { display: grid; gap: var(--s1); max-width: 420px; }
+.sys-strobe .hint { font-size: 12px; color: var(--muted); }
+
+/* ---------- In anderen Tabs ---------- */
+.sys-links h4 { margin: var(--s4) 0 var(--s2); font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.sys-links ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.sys-link { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); width: 100%; margin: 0; padding: 8px 10px;
+  text-align: left; font: inherit; font-size: 14px; color: var(--text); background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sys-link b { font-weight: 600; text-align: right; color: var(--muted); }
+button.sys-link { cursor: pointer; }
+button.sys-link b { color: var(--accent-2); }
+button.sys-link:hover { border-color: var(--accent); }
+button.sys-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Kleinere Bildschirme ---------- */
+@media (max-width: 900px) {
+  .sys { grid-template-columns: minmax(0, 1fr); }
+  .sys-nav { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
+  .sys-nav button { border-left: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); }
+  .sys-nav button[aria-current="true"] { border-bottom-color: var(--accent); }
+}
+@media (max-width: 560px) {
+  .sys-link { flex-direction: column; gap: 2px; }
+  .sys-link b { text-align: left; }
+}
+@media (pointer: coarse) {
+  .sys-nav button, .sys-link, .sys-hit { min-height: 44px; }
+}
