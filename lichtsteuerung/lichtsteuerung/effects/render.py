@@ -713,6 +713,10 @@ class Ripple(_Clocked):
             self._spawn()
         self.rings = [r for r in self.rings if self.clock - r[0] <= p.life][-16:]
 
+    def info(self):
+        """Ringe gerade jetzt als [Alter in s, Nummer] (Formbild im Editor rechnet den Ursprung pro Gerät)."""
+        return {"r": [[round(self.clock - b, 3), k] for b, k in self.rings]}
+
     def render(self, u, seed):
         p = self.p
         n = len(u)

@@ -8,6 +8,7 @@ import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv } from "./colorpick.js";
 import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
 import { configure as configureGraphs, formulaGraph, framesNow, latest, liveDot, modGraphs, pickDevice, pushFrames, pushInfo, setDevice, sourceKind, startLoop } from "./fxgraph.js";
 import { blendControl, layersNow, pixelView, playerBar, signalBar, stackStrips } from "./fxview.js";
+import { SHAPES, shapeView } from "./fxshape.js";
 
 let catalog = null;
 let list = [];
@@ -1033,6 +1034,7 @@ function layerCard(layer, i) {
   const modOk = new Set(numericParams(layer).map(([k]) => k));
   const addCtl = (box, k, spec) => {
     const ctl = fieldControl(k, spec, layer[k], (v) => { layer[k] = v; changed(); });
+    ctl.dataset.pk = k;   // Formbild zieht die Zahl beim Ziehen eines Griffs nach
     box.append(modOk.has(k) ? modulatable(ctl, layer, k, spec, () => { renderLayers(); }) : ctl);
   };
   common.append(blendControl(layer, () => cur.effect.layers.indexOf(layer), catalog.layer.blend, (b) => {
@@ -1042,6 +1044,13 @@ function layerCard(layer, i) {
   const params = $("[data-params]", card);
   for (const [k, spec] of Object.entries(genFields(layer.generator))) addCtl(params, k, spec);
   if (layer.generator === "formula") card.append(formulaGraph(layer, () => cur.effect.layers.indexOf(layer)), formulaHelp(layer));
+  if (SHAPES.has(layer.generator)) {
+    const specOf = (k) => genFields(layer.generator)[k] || catalog.layer[k];
+    card.append(shapeView(layer, () => cur.effect.layers.indexOf(layer), specOf, (k) => {
+      for (const inp of $$(`[data-pk="${k}"] input`, card)) inp.value = layer[k];
+      changed();
+    }));
+  }
   card.append(modsBlock(layer, numericParams(layer), "Modulation dieser Ebene"));
 
   $("[data-gen]", card).addEventListener("change", (ev) => {

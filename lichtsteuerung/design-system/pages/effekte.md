@@ -88,6 +88,14 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 - **Wiedergabe** `.fx-play` unter der Vorschau: „Einfrieren“ (`snowflake`, eingefroren: „Weiter“ mit `play`, Rand `--info`), Bild zurück/vor (`skip-back`, `skip-forward`, Pfeiltasten), Seg „Echtzeit | Zeitlupe“ (¼ Tempo ab Klick), darunter Zustand in Mono. Nur Anzeige: der Browser zeigt Bilder und Werte aus seinem Verlauf (20 s), die Lampen laufen weiter.
 - **Signal-Leiste** `details.fx-signals` zwischen „Ebenen | Info | Mit KI“ und dem Bereich, zuklappbar (`localStorage` `fx.signals`). Gruppen „Pegel“, „Impulse“, „Abschnitte“, „Sonstige“, je Quelle ein Knopf `.sig` (links 3-px-Rand `--src-*`, Name, Wert in Mono, Balken unten 3 px). Benutzte Quelle: ganzer Rand in Quellen-Farbe. Gewählt: Umriss, Leiste `.sig-connect` mit Text und „Abbrechen (Esc)“, `body.fx-connecting` legt über jeden modulierbaren Regler „Hier verbinden“ (gestrichelt in `--connect` = Quellen-Farbe).
 
+## Formbild (v0.40.0, `static/js/fxshape.js`, `static/js/shapemath.js`)
+
+- Für Welle, Lauflicht, Strobo, Farbverlauf, Scanner und Pulsringe unter den Feldern der Ebene: `.fshape` (gestrichelte Linie oben wie der Formel-Graph), Kopf „Formbild · Art“ mit einem Satz, was man ziehen kann, darunter `canvas.fshape-canvas` 180 px (`role="img"`, Felder bleiben der Weg für Tastatur und Screenreader).
+- Aufbau: Welle, Lauflicht, Pulsringe links die Form aus den Grundwerten, rechts live auf der Röhre (unter 460 px Breite untereinander, Fläche 300 px hoch). Strobo: Zeitleiste mit Schlägen, darunter ein Blitz auf der Röhre. Farbverlauf: Balken, Griff darunter, Farbfelder und Tempo. Scanner: Röhre live oben, darunter der Weg über einen Durchgang (Zeit nach rechts) als Wärmebild.
+- Griffe wie bei der Hüllkurve: Quadrat 12 px in `--accent` (aktiv gefüllt), Beschriftung Mono 12 px in `--accent-2`, am oberen Rand unter dem Griff. Fangradius Maus 14 px, Finger 24 px. Ziehen setzt das Feld in Schritt und Grenzen des Felds, die Zahl im Feld zieht mit, Rückgängig fasst ein Ziehen zusammen.
+- Farben: Form in der Farbe der Ebene (Fläche 35 %, Linie mindestens 35 % hell), Grundhelligkeit und Lebensdauer gestrichelt `--warn`, Hilfslinien `--line-strong`, Strich „jetzt“ `--accent-2` 2 px.
+- Live: Phase und modulierte Werte aus `dinfo`, Pulsringe zusätzlich die Ringe (`v.r`, Alter und Nummer; Ursprung pro Gerät wie in `render.py`). Ohne Vorschau die einfache Uhr. Die Formeln in `shapemath.js` prüft `tests/test_fxshape_js.py` gegen `render.py`.
+
 ## Ebene kopieren
 
 - Inspektor-Kopf: nach „duplizieren“ (`copy`) der Knopf „kopieren“ (`clipboard-copy`). Stapel-Fuß: „Einfügen“ (`clipboard-paste`), nur sichtbar, wenn etwas kopiert ist; Titel nennt Ebene und Herkunft.

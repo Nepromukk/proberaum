@@ -599,6 +599,11 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .mod-key i.k-src { border-top: 1px dashed var(--src); }
 /* Formel-Graph: Kurve oder Zeitspur, ziehen und zoomen */
 .fgraph { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: var(--s2); }
+/* Formbild je Ebenen-Art (fxshape.js): Form mit Griffen, daneben live auf der Röhre */
+.fshape { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: var(--s2); }
+.fshape-head { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+.fshape-head b { font-weight: 600; color: var(--text); }
+.fshape-canvas { width: 100%; height: 180px; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); touch-action: none; }
 .fgraph-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .fgraph-bar .spacer { flex: 1; }
 .fgraph-dev { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
