@@ -107,6 +107,8 @@ export function initMidi() {
         saveConfig((c) => { c.out.events[el.dataset.evon].on = el.checked; });
       } else if (el.dataset.evwhen !== undefined) {
         saveConfig((c) => { c.out.events[el.dataset.evwhen].when = el.value; });
+      } else if (el.dataset.evrate !== undefined) {
+        saveConfig((c) => { c.out.events[el.dataset.evrate].rate = parseFloat(el.value); });
       }
     });
   }
@@ -318,6 +320,8 @@ function renderOut() {
       ${e.held ? `<span class="midi-when-none"></span>` : `<select class="midi-when" data-evwhen="${e.key}" aria-label="Wann senden" title="Nur senden, solange dieser Abschnitt läuft (Audio-Analyse)">${
         Object.entries(info.conditions || { always: "immer" }).map(([k, l]) =>
           `<option value="${k}" ${(ev[e.key].when || "always") === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`}
+      ${(info.rate_events || []).includes(e.key) ? `<select class="midi-rate" data-evrate="${e.key}" aria-label="Tempo" title="Tempo: ½ und ¼ senden nur jedes 2./4. Signal, 2× und 4× senden zusätzlich gleichmäßig dazwischen">${
+        (info.rates || []).map((r) => `<option value="${r.value}" ${Number(ev[e.key].rate ?? 1) === r.value ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : `<span class="midi-rate-none"></span>`}
       ${sendBtn(e.key)}
     </div>`).join("");
   const sc = info.config.out.scenes;

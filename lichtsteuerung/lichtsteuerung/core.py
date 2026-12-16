@@ -199,6 +199,8 @@ class Core:
                 "functions": midi_mod.functions(scenes, self.groups(), self.playlists.list()),
                 "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
                 "conditions": midi_mod.SECTION_CONDITIONS,
+                "rates": [{"value": v, "label": lbl} for v, lbl in midi_mod.RATES.items()],
+                "rate_events": list(midi_mod.RATE_EVENTS),
                 "cc_sources": self._midi_cc_sources(), "velocity_actions": list(midi_mod.VELOCITY_ACTIONS),
                 "feedback_actions": list(midi_mod.FEEDBACK_ACTIONS), "cc_start": midi_mod.CC_START,
                 "scenes": [{"id": s["id"], "name": s["name"]} for s in scenes],

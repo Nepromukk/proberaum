@@ -321,8 +321,10 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .midi-note input { width: 68px; }
 .midi-row .midi-when-none { width: 150px; }
 .midi-row select.midi-when { width: 150px; min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+.midi-row select.midi-rate { width: 120px; min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
 #midiEvents .midi-row, #midiScenes .midi-row, #midiCc .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
-#midiEvents .midi-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+#midiEvents .midi-row { grid-template-columns: minmax(0, 1fr) auto auto auto auto; }
+.midi-row .midi-rate-none { width: 120px; }
 .midi-opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); font-size: 13px; }
 .midi-opts .check { font-size: 13px; color: var(--muted); }
 .midi-opts .midi-note input { width: 60px; }
