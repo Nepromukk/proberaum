@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 16. Dezember 2026 – Effekte laden wieder · v0.36.1
+
+### Effekte
+- **Effektliste wieder da:** Seit v0.30.0 blieb die Bibliothek im Tab Effekte leer („Keine Treffer“) und unten kam „Effekte nicht geladen“. Schuld waren die neuen Knöpfe „Test ohne Musik“: Sie haben beim Start nach den Audio-Einstellungen geschaut, bevor die vom Programm geladen waren, und damit den ganzen Effekt-Tab angehalten. Betraf jeden Zugriff, ob am Rechner selbst oder übers Netz.
+
 ## 16. Dezember 2026 – Beat-MIDI mit halbem und doppeltem Tempo · v0.36.0
 
 ### MIDI

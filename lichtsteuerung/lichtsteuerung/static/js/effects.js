@@ -1373,9 +1373,10 @@ function initTestButtons() {
       }
     } catch (err) { toast(err.message, true); }
   });
-  // Bei Abschnitten „DnB“ gibt es kein Normal
+  // Bei Abschnitten „DnB“ gibt es kein Normal. Der Zustand kommt erst nach dem Verbinden,
+  // beim Start ist store.state also noch leer.
   const sync = () => {
-    const dnb = store.state.settings?.audio?.section_model === "dnb";
+    const dnb = store.state?.settings?.audio?.section_model === "dnb";
     $("[data-test-sec=normal]").hidden = dnb;
   };
   sync();
