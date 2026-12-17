@@ -2,7 +2,7 @@
 titel: Updates und Daten
 reihenfolge: 90
 tabs: system
-suche: Update, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Wunschliste, Claude Desktop
+suche: Update, Update laden, Neustart, Pause, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Wunschliste, Claude Desktop
 ---
 
 # Kurz
@@ -11,7 +11,7 @@ suche: Update, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleic
 Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sichert das Programm sie per Git und lädt sie zu GitHub hoch, so haben Zuhause und Proberaum denselben Stand.
 
 ## So geht's
-1. **Update**: Pfeil nach unten oben rechts, dann **Jetzt aktualisieren**. Das Programm sichert, holt die neue Version und startet neu.
+1. **Update**: Pfeil nach unten oben rechts, dann **Update laden**. Die neue Version kommt im Hintergrund, das Licht läuft weiter. Danach **Jetzt neu starten**: Das Programm sichert und startet neu, die Lampen sind nur ein paar Sekunden ohne Bild.
 2. **Beenden** mit dem Ein/Aus-Knopf: sichert, lädt zu GitHub hoch und zeigt, ob alles geklappt hat.
 3. Den Stand vom anderen Rechner holt ebenfalls **Update**. Bei Konflikten gewinnen die Daten des Rechners, auf dem du gerade bist.
 4. **Megafon** zeigt, was sich mit den Updates geändert hat. Nach einem Update geht es einmal von selbst auf.
@@ -34,7 +34,12 @@ Nicht in Git sind `local-settings.json` (Soundkarte und alles, was nur zu diesem
 Änderungen werden sofort in die Dateien geschrieben. Ein Git-Commit entsteht erst beim Beenden, einer für die ganze Sitzung und nur für den Datenordner. Danach lädt das Programm zu GitHub hoch. Beides lässt sich im Tab **System** unter **Daten & GitHub** abschalten. Steckt Git in einem unfertigen Zustand, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen.
 
 ## Update
-Der Knopf **Update** fragt GitHub nach einer neuen Version. **Jetzt aktualisieren** sichert die Daten, committet sie, holt den neuen Stand und installiert fehlende Pakete. Danach startet das Programm neu und die Seite lädt sich selbst. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest.
+Der Knopf **Update** fragt GitHub nach einer neuen Version. Aktualisiert wird in zwei Schritten, damit das Licht nur kurz aus ist:
+
+1. **Update laden** holt den neuen Stand, während das Programm weiterläuft. Kommen neue Pakete dazu, installiert es sie gleich mit. Du kannst das Fenster schließen, es lädt trotzdem fertig.
+2. **Jetzt neu starten** sichert die Daten, committet sie, setzt den geladenen Stand ein und startet das Programm neu. Die Lampen fallen dabei für etwa 5 bis 10 Sekunden auf ihr Grundlicht, am besten also zwischen zwei Songs. Die Seite lädt sich danach selbst.
+
+Muss ein schon installiertes Paket erneuert werden, geht das erst, wenn das Programm aus ist. Dann sagt der Dialog vorher, dass die Pause diesmal länger dauert. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest. Per Doppelklick auf `update-windows.bat` geht das Update weiter in einem Rutsch.
 
 ## Mit Windows starten
 Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: Szene, Zuweisungen und Master.

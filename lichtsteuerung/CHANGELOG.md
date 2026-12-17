@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 17. Dezember 2026 – Update ohne lange Licht-Pause · v0.42.0
+
+### Update
+- **Erst laden, dann neu starten:** Der Update-Knopf holt die neue Version jetzt mit **Update laden** im Hintergrund, das Licht läuft dabei weiter. Neu gestartet wird erst, wenn du **Jetzt neu starten** drückst, zum Beispiel zwischen zwei Songs.
+- **Kurze Pause:** Beim Neustart sind die Lampen nur noch etwa 5 bis 10 Sekunden ohne Bild statt einer halben Minute oder länger. Deine Daten werden vorher wie gewohnt gesichert.
+- **Neue Pakete:** Bringt ein Update neue Pakete mit, werden sie schon beim Laden installiert. Muss ein vorhandenes Paket erneuert werden, sagt der Dialog vorher, dass die Pause diesmal länger dauert.
+
 ## 16. Dezember 2026 – Effekt-Editor: Großansicht mit X/Y-Pad · v0.41.0
 
 ### Effekte
