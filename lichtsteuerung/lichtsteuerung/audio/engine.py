@@ -184,7 +184,8 @@ class AudioEngine:
         """Totes Gerät im Hintergrund schließen: Manche Treiber hängen dabei, das darf nichts aufhalten."""
         def run():
             try:
-                close()
+                with sources.com_apartment():   # Windows: der Treiber erwartet COM auch beim Schließen
+                    close()
             except Exception as e:
                 log.info("Getrenntes Audiogerät ließ sich nicht sauber schließen: %s", e)
         t = threading.Thread(target=run, name="audio-close", daemon=True)
