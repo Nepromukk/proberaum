@@ -89,7 +89,12 @@ Klappt etwas nicht, steht das Protokoll in `<Ordner>\setup\install.log`. Das Set
 
 **Aktualisieren:** `update-windows.bat` per Doppelklick. Es schaut auf GitHub nach einem neuen Stand und macht nur dann etwas: Programm kurz beenden (auch im Autostart), Datenordner nach `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update` kopieren und ungespeicherte Daten committen, `git pull`, neue Pakete nachziehen, wieder so starten wie vorher. Haben GitHub und dieser Rechner dieselbe Stelle einer Datei geändert, gewinnt dieser Rechner. Danach im Browser Strg+F5. Klappt `git pull` nicht, stellt es den alten Stand wieder her und startet die alte Version.
 
-**Update-Knopf:** Im Editor oben rechts (Pfeil nach unten). Eine Zahl daran zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und startet mit „Jetzt aktualisieren“ genau dieses Skript in einem eigenen Fenster auf dem Rechner mit dem Programm, auch wenn du ihn vom Tablet aus drückst. Die Seite wartet, bis das Programm wieder läuft, und lädt dann neu. Geht nur unter Windows; braucht die PIN, wenn eine gesetzt ist.
+**Update-Knopf:** Im Editor oben rechts (Pfeil nach unten). Eine Zahl daran zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und arbeitet in zwei Schritten, damit das Licht nur kurz aus ist:
+
+1. **Update laden** holt den neuen Stand im Hintergrund (`git fetch`), das Programm und das Licht laufen weiter, am Programmordner ändert sich noch nichts. Kommen mit dem Update ganz neue Pakete dazu, werden sie gleich mit installiert.
+2. **Jetzt neu starten** startet `update-windows.bat 8080 neustart <PID>` in einem eigenen Fenster auf dem Rechner mit dem Programm, auch wenn du vom Tablet aus drückst. Das Programm beendet sich (Daten werden committet, nicht hochgeladen), das Skript wartet darauf, kopiert und committet die Daten wie oben, setzt den geholten Stand ein (`git rebase`, ohne erneut zu GitHub zu gehen) und startet wieder wie vorher. Die Lampen sind dabei nur einige Sekunden ohne Bild. Müsste ein schon installiertes Paket erneuert werden, passiert das erst in diesem Schritt (Windows sperrt geladene Dateien), dann dauert die Pause länger; der Dialog sagt das vorher.
+
+Die Seite wartet, bis das neue Programm antwortet, und lädt dann neu. Geht nur unter Windows; braucht die PIN, wenn eine gesetzt ist. Das komplette Update in einem Rutsch per Doppelklick auf `update-windows.bat` gibt es weiter.
 
 ### Windows von Hand (ohne Adminrechte)
 

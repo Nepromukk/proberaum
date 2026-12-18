@@ -772,8 +772,43 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.get("/api/update")
     def api_update_check():
-        """Gibt es auf GitHub einen neueren Stand? ?force=1 fragt sofort, sonst höchstens alle 10 Minuten."""
-        return jsonify(app.config["UPDATER"].check(force=request.args.get("force") == "1"))
+        """Gibt es auf GitHub einen neueren Stand? ?force=1 fragt sofort, sonst höchstens alle 10 Minuten.
+        prepared: wie weit „Update laden“ ist."""
+        upd = app.config["UPDATER"]
+        return jsonify({**upd.check(force=request.args.get("force") == "1"), "prepared": upd.prepared()})
+
+    @app.post("/api/update/laden")
+    def api_update_prepare():
+        """Knopf „Update laden“: neuen Stand und Pakete im Hintergrund holen, das Licht läuft weiter."""
+        try:
+            return jsonify(app.config["UPDATER"].prepare())
+        except (RuntimeError, OSError) as e:
+            raise ConfigError(f"Update ließ sich nicht laden: {e}") from None
+
+    @app.post("/api/update/neustart")
+    def api_update_restart():
+        """Knopf „Jetzt neu starten“ nach „Update laden“: update-windows.bat im schnellen Modus starten,
+        dann selbst beenden. Das Skript wartet darauf, setzt den geholten Stand ein und startet wieder."""
+        stop = app.config.get("SHUTDOWN")
+        if stop is None:
+            return jsonify(error="Neustart ist hier nicht verfügbar"), 503
+        upd = app.config["UPDATER"]
+        port = int(app.config.get("PORT") or core.settings.web.port)
+        try:
+            res = upd.restart(port)
+        except (RuntimeError, OSError) as e:
+            raise ConfigError(f"Neustart ließ sich nicht starten: {e}") from None
+        # Wie beim Update-Skript: nur committen, hochgeladen wird beim nächsten normalen Beenden.
+        # Die Stopp-Datei hält den Autostart-Wächter an, neu starten soll erst das Skript mit dem neuen Stand.
+        core.push_on_exit = False
+        stop_flag = core.store.path / "logs" / "STOP"
+        try:
+            stop_flag.parent.mkdir(parents=True, exist_ok=True)
+            stop_flag.touch()
+        except OSError:
+            pass
+        threading.Timer(0.3, stop).start()   # erst antworten, dann beenden
+        return jsonify(ok=True, port=port, started=app_version.STARTED, **res)
 
     @app.post("/api/update")
     def api_update_start():

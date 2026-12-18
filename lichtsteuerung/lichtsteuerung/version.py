@@ -5,12 +5,14 @@ from __future__ import annotations
 import functools
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
 from . import __version__
 
 CODE_DIR = Path(__file__).resolve().parent.parent
+STARTED = time.time()   # Start dieses Prozesses: daran erkennt die Seite nach einem Neustart das neue Programm
 
 
 @functools.lru_cache(maxsize=1)
@@ -32,4 +34,4 @@ def _git() -> tuple[str | None, str | None]:
 def info() -> dict[str, Any]:
     commit, date = _git()
     return {"version": __version__, "label": f"v{__version__}",
-            "commit": commit, "date": date}
+            "commit": commit, "date": date, "started": STARTED}

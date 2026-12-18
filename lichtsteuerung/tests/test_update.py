@@ -1,6 +1,8 @@
 """Update-Knopf: GitHub-Stand prüfen und update-windows.bat starten."""
+import json
 import shutil
 import subprocess
+import time
 
 import pytest
 
@@ -91,6 +93,9 @@ def test_update_api(tmp_path):
         def check(self, force=False):
             return {"available": True, "behind": 2, "commits": ["a", "b"], "force": force}
 
+        def prepared(self):
+            return {"state": "idle"}
+
         def start(self, port):
             if getattr(self, "fail", False):
                 raise RuntimeError("geht nicht")
@@ -103,8 +108,180 @@ def test_update_api(tmp_path):
     app.config["PORT"] = 8085
     c = app.test_client()
     assert c.get("/api/update").json["force"] is False
+    assert c.get("/api/update").json["prepared"] == {"state": "idle"}
     assert c.get("/api/update?force=1").json["behind"] == 2
     assert c.post("/api/update").json == {"ok": True, "port": 8085} and fake.port == 8085
     fake.fail = True
     r = c.post("/api/update")
+    assert r.status_code == 400 and "geht nicht" in r.json["error"]
+
+
+def push_change(other, name="neu.txt", text="x", msg="Effekte: neue Ebene"):
+    (other / name).write_text(text)
+    git(other, "add", "-A")
+    git(other, "commit", "-q", "-m", msg)
+    git(other, "push", "-q", "origin", "HEAD:main")
+
+
+@pytest.fixture
+def launches(monkeypatch):
+    """Nur den Start von cmd.exe abfangen, git läuft echt weiter."""
+    calls, real = [], subprocess.Popen
+
+    def popen(args, *a, **kw):
+        if args and args[0] == "cmd.exe":
+            calls.append((args, kw))
+            return None
+        return real(args, *a, **kw)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    return calls
+
+
+def wait_prepared(upd):
+    t0 = time.monotonic()
+    while upd.prepared()["state"] == "loading" and time.monotonic() - t0 < 20:
+        time.sleep(0.05)
+    return upd.prepared()
+
+
+def test_prepare_then_quick_restart(repos, launches):
+    """„Update laden“ holt nur, der Programmordner bleibt unverändert; der Neustart startet das Skript schnell."""
+    laptop, other = repos
+    calls = launches
+    upd = Updater(laptop, windows=True)
+    with pytest.raises(RuntimeError, match="Erst"):
+        upd.restart(8080, pid=1)
+    upd.prepare()
+    assert wait_prepared(upd)["state"] == "none"          # nichts Neues
+    push_change(other)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=laptop, capture_output=True, text=True).stdout
+    assert upd.prepare()["state"] == "loading"
+    p = wait_prepared(upd)
+    assert p["state"] == "ready" and p["behind"] == 1 and p["commits"] == ["Effekte: neue Ebene"]
+    assert p["pip_after_stop"] is False and p["target"]
+    assert not (laptop / "neu.txt").exists()               # läuft weiter mit dem alten Stand
+    assert subprocess.run(["git", "rev-parse", "HEAD"], cwd=laptop, capture_output=True, text=True).stdout == head
+    assert upd.restart(8081, pid=4242) == {"pip": False}
+    args, kw = calls[0]
+    assert args[:2] == ["cmd.exe", "/c"] and args[2].endswith("update-windows.bat")
+    assert args[3:] == ["8081", "neustart", "4242"] and kw["cwd"] == laptop
+    assert upd.prepared()["state"] == "restarting"
+    assert upd.prepare()["state"] == "restarting"          # zweimal drücken startet nichts doppelt
+
+
+def test_prepare_only_on_windows(repos):
+    laptop, _ = repos
+    with pytest.raises(RuntimeError, match="nur unter Windows"):
+        Updater(laptop, windows=False).prepare()
+
+
+def test_prepare_error_shows_in_state(tmp_path):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    (plain / "update-windows.bat").write_text("@echo off\r\n")
+    upd = Updater(plain, windows=True)
+    upd.prepare()
+    p = wait_prepared(upd)
+    assert p["state"] == "error" and "kein Git-Repo" in p["error"]
+
+
+class FakePip:
+    """pip-Aufrufe aufzeichnen; --dry-run meldet die Pakete aus todo als nötig."""
+
+    def __init__(self, todo, fail_install=False):
+        self.todo, self.fail_install, self.calls = todo, fail_install, []
+
+    def __call__(self, *args, timeout=600):
+        self.calls.append(args)
+        if "--dry-run" in args:
+            report = {"install": [{"metadata": {"name": n}} for n in self.todo]}
+            return subprocess.CompletedProcess(args, 0, json.dumps(report), "")
+        return subprocess.CompletedProcess(args, 1 if self.fail_install else 0, "", "")
+
+
+def test_new_packages_install_while_running(repos, launches):
+    laptop, other = repos
+    (laptop / "requirements.txt").write_text("flask\n")
+    git(laptop, "add", "-A")
+    git(laptop, "commit", "-q", "-m", "Pakete")
+    git(laptop, "push", "-q", "origin", "HEAD:main")
+    git(other, "pull", "-q", "origin", "main")
+    push_change(other, "requirements.txt", "flask\ngibt-es-nicht-paket\n", "Neues Paket")
+    calls = launches
+    upd = Updater(laptop, windows=True)
+    upd._pip = pip = FakePip(["gibt-es-nicht-paket"])
+    upd.prepare()
+    p = wait_prepared(upd)
+    assert p["state"] == "ready" and p["pip_after_stop"] is False and p["installed"] == ["gibt-es-nicht-paket"]
+    assert any("--dry-run" in c for c in pip.calls) and pip.calls[-1][:2] == ("install", "-q")
+    assert upd.restart(8080, pid=7) == {"pip": False} and calls[0][0][-1] == "7"
+
+
+def test_package_upgrade_waits_for_restart(repos, launches):
+    """Ein schon geladenes Paket erneuern geht unter Windows erst nach dem Beenden: Skript bekommt „pip“."""
+    laptop, other = repos
+    push_change(other, "requirements.txt", "pytest>=999\n", "Paket erneuern")
+    calls = launches
+    upd = Updater(laptop, windows=True)
+    upd._pip = pip = FakePip(["pytest"])
+    upd.prepare()
+    p = wait_prepared(upd)
+    assert p["state"] == "ready" and p["pip_after_stop"] is True and p["installed"] == []
+    assert len(pip.calls) == 1                             # nur nachgesehen, nichts installiert
+    assert upd.restart(8080, pid=7) == {"pip": True}
+    assert calls[0][0][3:] == ["8080", "neustart", "7", "pip"]
+
+
+def test_failed_package_install_falls_back_to_restart(repos):
+    laptop, other = repos
+    push_change(other, "requirements.txt", "gibt-es-nicht-paket\n", "Neues Paket")
+    upd = Updater(laptop, windows=True)
+    upd._pip = FakePip(["gibt-es-nicht-paket"], fail_install=True)
+    upd.prepare()
+    assert wait_prepared(upd)["pip_after_stop"] is True
+
+
+def test_update_prepare_and_restart_api(tmp_path):
+    from lichtsteuerung.app import create_app
+    from lichtsteuerung.core import Core
+
+    class Fake:
+        fail = False
+
+        def check(self, force=False):
+            return {"available": True, "behind": 1, "commits": ["a"]}
+
+        def prepared(self):
+            return {"state": "ready"}
+
+        def prepare(self):
+            if self.fail:
+                raise RuntimeError("geht nicht")
+            return {"state": "loading", "step": "…"}
+
+        def restart(self, port):
+            if self.fail:
+                raise RuntimeError("geht nicht")
+            self.port = port
+            return {"pip": False}
+
+    core = Core(tmp_path / "daten", use_git=False)
+    app, _ = create_app(core)
+    fake = Fake()
+    app.config["UPDATER"] = fake
+    app.config["PORT"] = 8086
+    c = app.test_client()
+    assert c.post("/api/update/neustart").status_code == 503     # ohne Server (Tests) kein Neustart
+    stopped = []
+    app.config["SHUTDOWN"] = lambda: stopped.append(1)
+    assert c.post("/api/update/laden").json["state"] == "loading"
+    r = c.post("/api/update/neustart").json
+    assert r["ok"] is True and r["port"] == 8086 and r["pip"] is False and r["started"] > 0
+    assert fake.port == 8086 and core.push_on_exit is False
+    assert (core.store.path / "logs" / "STOP").exists()          # Autostart-Wächter startet nicht selbst neu
+    time.sleep(0.5)
+    assert stopped == [1]
+    fake.fail = True
+    assert c.post("/api/update/laden").status_code == 400
+    r = c.post("/api/update/neustart")
     assert r.status_code == 400 and "geht nicht" in r.json["error"]

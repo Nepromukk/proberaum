@@ -7,6 +7,10 @@ rem Vor dem Holen werden sie kopiert (%LOCALAPPDATA%\Lichtsteuerung\daten-vor-up
 rem committet. Aendern GitHub und dieser Rechner dieselbe Stelle, gewinnt dieser Rechner.
 rem Anderer Port als 8080: update-windows.bat 8081
 rem Vom Update-Knopf im Editor gestartet: update-windows.bat 8080 auto (Fenster schliesst nach Erfolg selbst)
+rem Schneller Neustart nach "Update laden" im Editor: update-windows.bat 8080 neustart <PID> [pip]
+rem   Der neue Stand ist schon geholt, das Programm (Prozess PID) beendet sich selbst. Das Skript wartet
+rem   darauf, sichert die Daten, setzt den Stand ein (ohne erneut zu GitHub zu gehen) und startet wieder.
+rem   Mit "pip" werden danach noch Pakete erneuert, sonst entfaellt das.
 setlocal
 title Lichtsteuerung aktualisieren
 set "PORT=8080"
@@ -29,6 +33,7 @@ if errorlevel 1 goto no_install
 rem ---------- Gibt es etwas Neues? ----------
 call :ensure_identity
 call :abort_stuck_rebase
+if /i "%~2"=="neustart" goto quick
 git rev-parse --abbrev-ref @{u} >nul 2>nul
 if errorlevel 1 goto no_upstream
 echo Frage GitHub nach dem neuesten Stand ...
@@ -89,7 +94,61 @@ goto done
 echo Schon aktuell, nichts zu tun.
 goto done
 
+rem ---------- Schneller Neustart (nach "Update laden" im Editor) ----------
+:quick
+set "PID=%~3"
+set "AUTO="
+if exist "%STARTUP%\Lichtsteuerung.vbs" set "AUTO=1"
+set "WAS=1"
+git rev-parse --abbrev-ref @{u} >nul 2>nul
+if errorlevel 1 goto no_upstream
+echo Warte, bis das Programm beendet ist ...
+set /a TRIES=0
+:wait_pid
+rem Erst weg, wenn der Port nicht mehr antwortet UND der Prozess (er sichert noch die Daten) beendet ist
+call :is_running
+if defined RUNNING goto quick_wait_next
+if "%PID%"=="" goto quick_stopped
+"%SystemRoot%\System32\tasklist.exe" /FI "PID eq %PID%" /NH 2>nul | "%SystemRoot%\System32\find.exe" " %PID% " >nul
+if errorlevel 1 goto quick_stopped
+:quick_wait_next
+set /a TRIES+=1
+if %TRIES% geq 30 goto no_stop
+timeout /t 1 /nobreak >nul
+goto wait_pid
+:quick_stopped
+if not defined AUTO echo Das alte Programmfenster kannst du schliessen.
+call :save_data
+set "OLD="
+for /f %%h in ('git rev-parse HEAD') do set "OLD=%%h"
+echo Setze den neuen Stand ein ...
+rem Wie git pull --rebase, nur ohne erneutes Holen: der Stand kam schon mit "Update laden"
+git rebase --autostash -X theirs
+if errorlevel 1 goto pull_failed
+if /i not "%~4"=="pip" goto quick_restart
+echo Ziehe Pakete nach ...
+python -m pip install --disable-pip-version-check -q -r requirements.txt
+if errorlevel 1 goto pip_failed
+:quick_restart
+call :restart_quick
+echo.
+echo === Update fertig ===
+echo Im Browser laedt die Seite von selbst neu, auf Tablet und Handy die Seite bzw. App neu oeffnen.
+goto done
+
 rem ---------- Hilfen ----------
+:restart_quick
+rem Autostart: das Startskript bleibt liegen, die Stopp-Datei hat den Waechter angehalten.
+rem Hat sich das Startskript mit dem Update nicht geaendert, reicht es, es wieder anzustossen.
+if not defined AUTO goto restart
+if not exist "%STARTUP%\Lichtsteuerung.vbs" goto restart
+if not defined OLD goto restart
+git diff --quiet %OLD% HEAD -- lichtsteuerung/service.py
+if errorlevel 1 goto restart
+echo Starte das Programm wieder mit Autostart ...
+start "" wscript.exe "%STARTUP%\Lichtsteuerung.vbs"
+exit /b 0
+
 :restart
 if defined AUTO (
   echo Starte das Programm wieder mit Autostart ...
@@ -194,6 +253,11 @@ goto fail
 
 :done
 echo.
+if /i "%~2"=="neustart" (
+  echo Dieses Fenster schliesst sich gleich von selbst.
+  timeout /t 5 >nul
+  exit /b 0
+)
 if /i "%~2"=="auto" (
   echo Dieses Fenster schliesst sich gleich von selbst.
   timeout /t 15 >nul
