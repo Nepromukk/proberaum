@@ -2,7 +2,7 @@
 titel: Audio
 reihenfolge: 60
 tabs: audio
-suche: Audio, Quelle, Eingang, Soundkarte, Mithören, Loopback, Tempo, BPM, Tap, Pegel, dBFS, Einmessen, Bänder, Frequenzbänder, Band-Profil, Soundprofil, Profil, Kick, Snare, Treffer, Abschnitte, Breakdown, Build-up, Drop, Ruhige Phase, Aufnahme, Datei, Zeitleiste, Fader
+suche: Audio, Quelle, Eingang, Soundkarte, Ausstecken, Umstecken, Neu einlesen, Mithören, Loopback, Tempo, BPM, Tap, Pegel, dBFS, Einmessen, Bänder, Frequenzbänder, Band-Profil, Soundprofil, Profil, Kick, Snare, Treffer, Abschnitte, Breakdown, Build-up, Drop, Ruhige Phase, Aufnahme, Datei, Zeitleiste, Fader
 ---
 
 # Kurz
@@ -34,6 +34,8 @@ Ein Profil enthält Bänder, Rollen, Abschnitts-Erkennung, Beat-Filter, Tempo-Be
 
 ## Eingang
 **Quelle**: Aus, Live-Eingang oder Datei (öffnet den Reiter Dateien). Eingang, Verstärkung, Ausgabe, Licht-Vorlauf, Exklusiv-Modus und ASIO tragen das Schild „dieser Rechner“: Sie gelten nur hier und wandern nicht über GitHub mit. Links stehen der Eingangspegel groß, die Quelle und die gemessene Verzögerung vom Ton bis zum fertigen Bild.
+
+**Soundkarte aus- oder umstecken**: Kommt vom Eingang nichts mehr an, schaltet das Programm ihn ab (Pegel 0, die Taktuhr läuft weiter) und sucht ihn alle paar Sekunden. Ist er wieder da, geht es von selbst weiter. Ebenso die Ausgabe einer Datei: Sie läuft stumm im Takt weiter, bis die Karte wieder steckt. Der Knopf **↻** neben Eingang und Ausgabe liest die Geräte sofort neu ein, z. B. für eine frisch angesteckte Karte. Ein laufender Eingang wird dafür kurz neu geöffnet. Hilft das nicht, startet der Knopf **Neu starten** oben rechts das ganze Programm neu.
 
 ## Bänder und Pegel
 **Automatisch** misst jedes Band an seinem eigenen Spitzenwert, der langsam absinkt. **Fest (dBFS)** nutzt feste Werte: Jede Band-Zeile zeigt dann ihren Pegel mit grau hinterlegtem Bereich, der 0–100 % ergibt, die Ränder lassen sich ziehen. **Einmessen …** rechnet die festen Werte und die Schwellen der Abschnitte aus einem Song aus (2–5 Minuten mit ruhiger Stelle und Drop).

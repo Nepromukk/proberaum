@@ -314,6 +314,35 @@ def test_editor_starts_without_load_errors(server, browser):
         page.close()
 
 
+def test_audio_tab_waits_for_state_before_device_list(server, browser):
+    """Tab Audio beim Laden offen: Die Geräteliste kann vor dem Zustand kommen. Früher kam dann
+    „can't access property settings …“ als Fehlermeldung."""
+    page = browser.new_page(viewport=DESKTOP)
+    page.add_init_script(TOAST_SPY)
+
+    def slow_state(route):
+        import time
+        time.sleep(1.0)
+        route.continue_()
+
+    page.route("**/api/state", slow_state)
+    try:
+        page.goto(server + "/editor#audio")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_function("document.querySelectorAll('#inDevice option').length > 0", timeout=5000)
+        assert not [t for t in page.evaluate("window.__toasts") if "settings" in t or "null" in t]
+        # ↻ neben der Auswahl liest neu ein
+        page.keyboard.press("Escape")       # Neuigkeiten-Fenster nach dem Start
+        page.click("#inRefresh")
+        page.wait_for_function("window.__toasts.some((t) => t.startsWith('Geräte neu eingelesen'))", timeout=5000)
+        assert page.is_visible("#outRefresh")
+        assert page.is_visible("#restartBtn") and page.is_visible("#quitBtn")
+        box_r, box_q = page.locator("#restartBtn").bounding_box(), page.locator("#quitBtn").bounding_box()
+        assert box_r["x"] < box_q["x"] and abs(box_r["y"] - box_q["y"]) < 2   # direkt links daneben
+    finally:
+        page.close()
+
+
 def test_dialog_closes_with_escape(server, browser):
     page = open_page(browser, server + "/editor", DESKTOP, "effekte")
     try:

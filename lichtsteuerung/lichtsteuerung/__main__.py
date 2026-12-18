@@ -66,7 +66,25 @@ def cmd_serve(args) -> int:
         core.stop()
         server.server_close()
         core.sync_data()   # Daten committen und hochladen (macht nichts, wenn der Knopf das schon erledigt hat)
+    if app.config.get("RESTART"):
+        return _restart(args)
     return 0
+
+
+# Rückgabewert für „bitte neu starten“: start-windows.bat startet dann im selben Fenster neu, der
+# Autostart (Windows-Skript, systemd, launchd) startet nach jedem Ende bzw. nach Code ≠ 0 neu.
+RESTART_EXIT = 3
+
+
+def _restart(args) -> int:
+    logging.info("Starte neu …")
+    if getattr(args, "log_file", None) or os.name == "nt":
+        return RESTART_EXIT
+    # Linux/macOS im Terminal: niemand startet neu, also selbst (gleicher Prozess, gleiches Terminal)
+    for stream in (sys.stdout, sys.stderr):
+        stream.flush()
+    os.execv(sys.executable, [sys.executable, "-m", "lichtsteuerung", *sys.argv[1:]])
+    return RESTART_EXIT   # nur erreicht, wenn execv fehlschlägt (wirft dann ohnehin)
 
 
 def cmd_discover(args) -> int:

@@ -2,7 +2,7 @@
 titel: Updates und Daten
 reihenfolge: 90
 tabs: system
-suche: Update, Update laden, Neustart, Pause, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Wunschliste, Claude Desktop
+suche: Update, Update laden, Neustart, Neu starten, Pause, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Wunschliste, Claude Desktop
 ---
 
 # Kurz
@@ -20,6 +20,7 @@ Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sich
 ## Gut zu wissen
 - VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update`.
 - ABSTURZ: Wird das Fenster einfach geschlossen, holt das Programm die Sicherung beim nächsten Start nach.
+- NEU STARTEN: Kreispfeil neben dem Ein/Aus-Knopf. Sichert (ohne Hochladen) und startet frisch, im selben Fenster bzw. per Autostart.
 - NUR HIER: Soundkarte, Verstärkung, Licht-Vorlauf und Port stehen in `local-settings.json` und bleiben pro Rechner.
 - VERSION: Steht oben neben dem Namen. Zweite Zahl = neue Funktionen, dritte = Fehlerbehebungen.
 

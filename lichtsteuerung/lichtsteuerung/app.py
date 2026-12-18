@@ -634,6 +634,10 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_audio_devices():
         return jsonify(core.audio.devices())
 
+    @app.post("/api/audio/devices/refresh")
+    def api_audio_devices_refresh():
+        return jsonify(core.audio.refresh_devices())
+
     @app.post("/api/audio/asio")
     def api_audio_asio():
         enable = body().get("enable")
@@ -769,6 +773,23 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             pass
         threading.Timer(0.5, stop).start()   # erst antworten, dann beenden
         return jsonify(result)
+
+    @app.post("/api/restart")
+    def api_restart():
+        """Knopf „Neu starten“ im Editor: Daten committen (Hochladen erst beim nächsten Beenden, das ginge
+        sonst ins Netz und dauert), beenden und frisch starten. Wer neu startet, steht in cmd_serve:
+        Autostart bzw. start-windows.bat, sonst startet sich das Programm selbst wieder."""
+        stop = app.config.get("SHUTDOWN")
+        if stop is None:
+            return jsonify(error="Neustart ist hier nicht verfügbar"), 503
+        app.config["RESTART"] = True
+        core.push_on_exit = False
+        try:   # liegt eine Stopp-Datei, würde der Autostart-Wächter aufhören statt neu zu starten
+            (core.store.path / "logs" / "STOP").unlink(missing_ok=True)
+        except OSError:
+            pass
+        threading.Timer(0.3, stop).start()   # erst antworten, dann beenden
+        return jsonify(ok=True, started=app_version.STARTED)
 
     @app.get("/api/update")
     def api_update_check():

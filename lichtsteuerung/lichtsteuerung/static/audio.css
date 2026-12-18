@@ -94,6 +94,10 @@ details.ap-more[open] summary { margin-bottom: var(--s2); }
 .in-db .readout { font-size: 18px; color: var(--text); }
 .pc-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .pc-row > select, .pc-row > input { flex: 1; min-width: 0; }
+.dev-refresh { flex: none; }
+.dev-refresh.busy .ic { animation: dev-spin .8s linear infinite; }
+@keyframes dev-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dev-refresh.busy .ic { animation: none; opacity: .5; } }
 .pc-tag { flex: none; font: 500 11px var(--mono); color: var(--info); border: 1px solid color-mix(in srgb, var(--info) 40%, transparent);
   border-radius: var(--radius-sm); padding: 0 5px; white-space: nowrap; }
 .ap-checks { display: grid; gap: var(--s2); align-content: start; }

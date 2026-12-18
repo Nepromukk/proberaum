@@ -42,6 +42,7 @@
     <button class="quit-btn news-btn" id="handyBtn" title="Handy verbinden: QR-Code für die Live-Ansicht" aria-label="Handy verbinden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg></button>
     <button class="quit-btn news-btn" id="helpBtn" data-help-open title="Hilfe zu diesem Tab (Taste ? oder F1)" aria-label="Hilfe"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg></button>
     <button class="quit-btn news-btn" id="newsBtn" title="Neuigkeiten: was sich mit den Updates geändert hat" aria-label="Neuigkeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg></button>
+    <button class="quit-btn news-btn" id="restartBtn" title="Programm neu starten, z. B. wenn eine Soundkarte hängt (Daten werden vorher gesichert, Licht ein paar Sekunden aus)" aria-label="Programm neu starten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rotate-cw"></use></svg></button>
     <button class="quit-btn" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)" aria-label="Programm beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg></button>
   </nav>
   <div class="controls">
@@ -450,7 +451,7 @@
             </div>
             <div class="grid-form compact2">
               <label class="full" title="Soundkarten-Eingang oder ein Ausgang zum Mithören (was auf den Lautsprechern läuft)">Eingang
-                <span class="pc-row"><select id="inDevice"></select><span class="pc-tag">dieser Rechner</span></span></label>
+                <span class="pc-row"><select id="inDevice"></select><button type="button" class="btn small icon dev-refresh" id="inRefresh" title="Geräte neu einlesen, z. B. nach dem Ein- oder Umstecken einer Soundkarte. Ein laufender Eingang wird dafür kurz neu geöffnet." aria-label="Geräte neu einlesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#refresh-cw"></use></svg></button><span class="pc-tag">dieser Rechner</span></span></label>
               <label class="full">Eingangsverstärkung
                 <span class="range"><input type="range" id="gain" min="-24" max="24" step="0.5"><span class="readout" id="gainVal"></span><span class="pc-tag">dieser Rechner</span></span></label>
               <label class="check full"><input type="checkbox" id="autostart"> Live-Eingang beim Start öffnen <span class="pc-tag">dieser Rechner</span></label>
@@ -459,7 +460,7 @@
           <div class="card">
             <div class="card-head"><h2>Dateien abspielen</h2></div>
             <div class="grid-form compact2">
-              <label>Ausgabe <span class="pc-row"><select id="outDevice"></select><span class="pc-tag">dieser Rechner</span></span></label>
+              <label>Ausgabe <span class="pc-row"><select id="outDevice"></select><button type="button" class="btn small icon dev-refresh" id="outRefresh" title="Geräte neu einlesen, z. B. nach dem Ein- oder Umstecken einer Soundkarte. Eine laufende Datei spielt dabei weiter." aria-label="Geräte neu einlesen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#refresh-cw"></use></svg></button><span class="pc-tag">dieser Rechner</span></span></label>
               <label class="check"><input type="checkbox" id="playOutput"> Dateien hörbar abspielen <span class="pc-tag">dieser Rechner</span></label>
             </div>
           </div>

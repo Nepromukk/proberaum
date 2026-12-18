@@ -49,3 +49,16 @@ def test_bat_main_part_does_not_exit_early(script):
         if code.startswith("rem"):
             continue
         assert not re.match(r"^exit\s+/b\b", code), f"exit /b im Hauptteil: {ln!r}"
+
+
+def test_start_bat_restarts_in_same_window_on_code_3():
+    """Knopf „Neu starten“: Das Programm endet mit Code 3, start-windows.bat startet es im selben Fenster neu.
+    Bis zur ersten python-Zeile darf sich nichts verschieben: ein laufendes Fenster liest nach einem Update
+    an derselben Stelle in der neuen Datei weiter."""
+    lines = _lines(ROOT / "start-windows.bat")
+    first = lines.index("python -m lichtsteuerung %*")
+    rest = [ln.lower() for ln in lines[first + 1:]]
+    assert rest[0] == ":nochmal"
+    assert 'if not "%errorlevel%"=="3" goto ende' in rest
+    assert "python -m lichtsteuerung %*" in rest and "goto nochmal" in rest
+    assert rest[-2:] == [":ende", "pause"]

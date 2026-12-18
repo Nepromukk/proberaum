@@ -53,7 +53,7 @@ export function initAudio() {
     renderStatus();
     maybeLoadTimeline();
   });
-  on("state", () => { renderSettings(); checkProfileChanged(); });
+  on("state", () => { renderSettings(); renderDevices(); checkProfileChanged(); });
   initHits();
   on("tab", (name) => {
     active = name === "audio";
@@ -79,6 +79,8 @@ export function initAudio() {
   $("#srcFile").addEventListener("click", () => showStep("dateien"));
   $("#inDevice").addEventListener("change", (e) => saveAudio({ input_device: e.target.value || null }));
   $("#outDevice").addEventListener("change", (e) => saveAudio({ output_device: e.target.value || null }));
+  $("#inRefresh").addEventListener("click", refreshDevices);
+  $("#outRefresh").addEventListener("click", refreshDevices);
   $("#playOutput").addEventListener("change", (e) => saveAudio({ play_output: e.target.checked }));
   $("#exclusive").addEventListener("change", (e) => saveAudio({ wasapi_exclusive: e.target.checked }));
   $("#autostart").addEventListener("change", (e) => saveField("source", e.target.checked ? "live" : "off"));
@@ -899,24 +901,60 @@ function renderSettings(force = false) {
   renderBands(force);
 }
 
+let devList = null;   // letzte Geräteliste vom Programm
+
 async function loadDevices() {
   try {
-    const d = await api("GET", "/api/audio/devices");
-    const a = store.state.settings.audio;
-    const opt = (x, sel) => {
-      const v = x.value ?? x.name;
-      return `<option value="${esc(v)}" ${v === sel ? "selected" : ""}>${esc(x.name)} · ${esc(x.hostapi)} · ${x.latency_ms} ms${x.default ? " (Standard)" : ""}</option>`;
-    };
-    const opts = (list, sel) => `<option value="">Standard</option>` + list.map((x) => opt(x, sel)).join("");
-    // Eingänge: erst Soundkarten-Eingänge, dann Ausgänge zum Mithören (was auf die Lautsprecher geht)
-    const mics = d.inputs.filter((x) => x.kind !== "loopback");
-    const loops = d.inputs.filter((x) => x.kind === "loopback");
-    $("#inDevice").innerHTML = `<option value="">Standard</option>`
-      + (mics.length ? `<optgroup label="Eingänge">${mics.map((x) => opt(x, a.input_device)).join("")}</optgroup>` : "")
-      + (loops.length ? `<optgroup label="Ausgänge mithören (was auf den Lautsprechern läuft)">${loops.map((x) => opt(x, a.input_device)).join("")}</optgroup>` : "");
-    $("#outDevice").innerHTML = opts(d.outputs, a.output_device);
-    $("#deviceError").textContent = [d.error || d.note, d.loopback_note].filter(Boolean).join(" · ");
+    devList = await api("GET", "/api/audio/devices");
+    renderDevices();
   } catch (e) { toast(e.message, true); }
+}
+
+/** Knopf ↻: Geräte neu einlesen (nach dem Ein- oder Umstecken einer Soundkarte) */
+async function refreshDevices() {
+  const btns = [$("#inRefresh"), $("#outRefresh")];
+  if (btns[0].disabled) return;
+  btns.forEach((b) => { b.disabled = true; b.classList.add("busy"); });
+  try {
+    devList = await api("POST", "/api/audio/devices/refresh");
+    renderDevices();
+    const r = devList.result;
+    toast(r ? `Geräte neu eingelesen · ${r}` : "Geräte neu eingelesen", !!r && /nicht/.test(r));
+  } catch (e) { toast(e.message, true); }
+  finally { btns.forEach((b) => { b.disabled = false; b.classList.remove("busy"); }); }
+}
+
+/** Auswahl füllen. Braucht Liste und Einstellungen; was zuerst kommt, wartet auf das andere. */
+function renderDevices() {
+  const d = devList;
+  if (!d || !store.state) return;
+  const a = store.state.settings.audio;
+  const val = (x) => x.value ?? x.name;
+  // Gespeichertes Gerät in der Liste finden. Windows nummeriert eine Karte an einer anderen USB-Buchse neu
+  // („Line (2- UMC204HD)“), das Programm findet sie trotzdem, also hier auch.
+  const base = (n) => String(n).replace(/(^|\()\d+- /g, "$1").toLowerCase();
+  const pick = (list, sel) => {
+    if (!sel) return "";
+    const hit = list.find((x) => val(x) === sel) || list.find((x) => base(val(x)).includes(base(sel)));
+    return hit ? val(hit) : null;
+  };
+  const opt = (x, sel) => {
+    const v = val(x);
+    return `<option value="${esc(v)}" ${v === sel ? "selected" : ""}>${esc(x.name)} · ${esc(x.hostapi)} · ${x.latency_ms} ms${x.default ? " (Standard)" : ""}</option>`;
+  };
+  // Gewähltes Gerät gerade nicht da (ausgesteckt): trotzdem zeigen, sonst stünde dort „Standard“
+  const missing = (sel, found) => sel && found === null ? `<option value="${esc(sel)}" selected>${esc(sel)} · nicht gefunden</option>` : "";
+  const inSel = pick(d.inputs, a.input_device), outSel = pick(d.outputs, a.output_device);
+  // Eingänge: erst Soundkarten-Eingänge, dann Ausgänge zum Mithören (was auf die Lautsprecher geht)
+  const mics = d.inputs.filter((x) => x.kind !== "loopback");
+  const loops = d.inputs.filter((x) => x.kind === "loopback");
+  $("#inDevice").innerHTML = `<option value="">Standard</option>`
+    + (mics.length ? `<optgroup label="Eingänge">${mics.map((x) => opt(x, inSel)).join("")}</optgroup>` : "")
+    + (loops.length ? `<optgroup label="Ausgänge mithören (was auf den Lautsprechern läuft)">${loops.map((x) => opt(x, inSel)).join("")}</optgroup>` : "")
+    + missing(a.input_device, inSel);
+  $("#outDevice").innerHTML = `<option value="">Standard</option>` + d.outputs.map((x) => opt(x, outSel)).join("")
+    + missing(a.output_device, outSel);
+  $("#deviceError").textContent = [d.error || d.note, d.loopback_note].filter(Boolean).join(" · ");
 }
 
 // ---------- Tempo: Sicherheit mit ziehbarem Strich ----------
@@ -1008,8 +1046,12 @@ function renderStatus() {
   let info = "Keine Quelle: Pegel sind 0, die Taktuhr läuft mit dem eingestellten Tempo.";
   if (src.kind === "live") info = `${src.loopback ? "Mithören" : "Live"}: ${src.device} · ${src.hostapi}${src.exclusive ? " exklusiv" : ""} · ${src.samplerate} Hz · Treiberlatenz ${src.latency_ms} ms${src.note ? ` · ${src.note}` : ""}`;
   if (src.kind === "file") info = `Datei: ${src.file} · ${src.audible ? "hörbar" : "stumm"}${src.output_error ? ` (${src.output_error})` : ""}`;
+  const lost = a.reconnecting;   // Gerät ausgesteckt, das Programm sucht es
+  if (lost && lost.kind === "live") info = `Eingang „${lost.device}“ getrennt, seit ${lost.seconds} s. Pegel sind 0, die Taktuhr läuft weiter.`;
   $("#srcInfo").textContent = info;
-  $("#srcShort").textContent = src.kind === "live" ? `${src.loopback ? "Mithören" : "Live"} · ${src.device}` : src.kind === "file" ? "Datei" : "keine Quelle";
+  $("#srcShort").textContent = lost && lost.kind === "live" ? `Eingang weg · ${lost.device}`
+    : src.kind === "live" ? `${src.loopback ? "Mithören" : "Live"} · ${src.device}` : src.kind === "file" ? "Datei" : "keine Quelle";
+  $("#srcLive").classList.toggle("active", src.kind === "live" || !!(lost && lost.kind === "live"));
   $("#audioError").textContent = a.error || "";
   const lvl = (a.level_db + 60) / 60;
   bar($("#lvl-db"), lvl);

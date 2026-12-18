@@ -22,6 +22,7 @@ Das Programm läuft auf dem Rechner im Proberaum und schickt die Bilder per WLAN
 - FIREWALL: Windows fragt beim ersten Start. „Private Netzwerke erlauben“, sonst kommen Tablet und Handy nicht drauf.
 - PIN: Tab System → Zugang. Schützt den Editor auf anderen Geräten, die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne.
 - BEENDEN: Ein/Aus-Knopf oben rechts. Sichert die Daten und lädt sie zu GitHub hoch.
+- NEU STARTEN: Kreispfeil links neben dem Ein/Aus-Knopf. Sichert die Daten und startet das Programm frisch, das Licht ist ein paar Sekunden aus.
 
 # Ausführlich
 
