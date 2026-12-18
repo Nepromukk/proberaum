@@ -1,5 +1,6 @@
 """Soundkarte während des Betriebs aus- und wieder einstecken, Geräte neu einlesen (Knopf ↻)."""
 
+import sys
 import threading
 import time
 
@@ -26,6 +27,10 @@ class PlugSD:
         self.opened = []
         self.rescans = 0
         self._initialized = 1
+        self.calls = []                     # (was, Thread) für alles, was unter Windows COM braucht
+
+    def _note(self, what):
+        self.calls.append((what, threading.current_thread()))
 
     @staticmethod
     def _dev(name, out=False):
@@ -35,10 +40,12 @@ class PlugSD:
     # --- wie sounddevice ---
     def _terminate(self):
         assert not [s for s in self.streams if s.open], "Streams müssen vor dem Neu-Einlesen zu sein"
+        self._note("terminate")
         self._initialized -= 1
         self.devs = []
 
     def _initialize(self):
+        self._note("initialize")
         self._initialized += 1
         self.devs = list(self.plugged)
         self.rescans += 1
@@ -68,6 +75,7 @@ class PlugSD:
         return self._stream(kw, "out")
 
     def _stream(self, kw, kind):
+        self._note("open")
         dev = self.devs[kw["device"]]
         if dev not in self.plugged:
             raise RuntimeError("Invalid device")   # wie PortAudio bei einem verschwundenen Gerät
@@ -99,6 +107,7 @@ class FakeStream:
         return self.running and not self.dead
 
     def start(self):
+        self.fake._note("start")
         self.running = True
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -120,6 +129,7 @@ class FakeStream:
     abort = stop
 
     def close(self):
+        self.fake._note("close-dead" if self.dead else "close")   # tot: im Hintergrund, darf woanders sein
         self.open = False
 
 
@@ -272,3 +282,127 @@ def test_refresh_api(tmp_path, fake):
         assert "Neue Karte" in [d["name"] for d in r.json["inputs"]]
     finally:
         core.audio.shutdown()
+
+
+# ---------- Windows: alles an PortAudio im selben Thread ----------
+
+def in_new_thread(fn):
+    """Wie eine Anfrage an den Webserver: jede kommt aus einem neuen Thread."""
+    box = {}
+
+    def run():
+        try:
+            box["result"] = fn()
+        except Exception as e:
+            box["error"] = e
+    t = threading.Thread(target=run)
+    t.start()
+    t.join(5)
+    if "error" in box:
+        raise box["error"]
+    return box.get("result")
+
+
+def test_portaudio_calls_stay_in_one_thread(tmp_path, fake):
+    """Einlesen, Öffnen, Starten und Schließen müssen unter Windows im selben Thread passieren (COM), sonst
+    kommen „Invalid device“, „Unanticipated host error“ oder „Failed to load ASIO driver“."""
+    eng = fast(AudioEngine(AudioSettings(input_device="USB Audio CODEC"), tmp_path))
+    try:
+        in_new_thread(eng.start_live)
+        in_new_thread(eng.refresh_devices)                 # Knopf ↻: liest neu ein und öffnet wieder
+        fake.unplug("USB Audio CODEC")
+        assert wait(lambda: eng.status()["reconnecting"] is not None)
+        fake.plug("USB Audio CODEC")
+        assert wait(lambda: eng.source is not None)       # Überwachung verbindet neu
+        in_new_thread(lambda: eng.start_live("USB Audio CODEC"))
+        in_new_thread(eng.stop_source)
+    finally:
+        eng.shutdown()
+    kinds = [w for w, _ in fake.calls]
+    for k in ("terminate", "initialize", "open", "start", "close"):
+        assert k in kinds
+    threads = {t for w, t in fake.calls if w != "close-dead"}
+    assert len(threads) == 1 and threads.pop().name == "portaudio"
+
+
+def test_sounddevice_is_loaded_in_portaudio_thread(monkeypatch, fake):
+    loaded = []
+    monkeypatch.undo()   # echtes sources.sounddevice, nur das Laden selbst ersetzt
+    monkeypatch.setattr(sources, "_sd_loaded", None)
+    monkeypatch.delitem(sys.modules, "sounddevice", raising=False)
+
+    def load():
+        loaded.append(threading.current_thread().name)
+        sources._sd_loaded = fake
+        sys.modules["sounddevice"] = fake
+        return fake
+    monkeypatch.setattr(sources, "_import_sd", load)
+    try:
+        assert in_new_thread(sources.sounddevice) is fake
+        assert in_new_thread(sources.sounddevice) is fake    # danach ohne Umweg
+        assert loaded == ["portaudio"]
+    finally:
+        sys.modules.pop("sounddevice", None)
+
+
+class HostErr:
+    """Letzte Treiber-Meldung wie Pa_GetLastHostErrorInfo."""
+
+    def __init__(self, api, code, text):
+        self.hostApiType, self.errorCode, self.errorText = api, code, text.encode()
+
+
+def with_host_errors(sd, now):
+    sd._lib = type("Lib", (), {"Pa_GetLastHostErrorInfo": staticmethod(lambda: now[0])})()
+    sd._ffi = type("Ffi", (), {"string": staticmethod(lambda b: b)})()
+    return sd
+
+
+class PortAudioError(Exception):
+    pass
+
+
+def test_stale_driver_message_is_dropped(fake):
+    now = [HostErr(11, 0, "WdmSyncIoctl: DeviceIoControl GLE = 0x00000492")]   # vom Einlesen (WDM-KS)
+    sd = with_host_errors(fake, now)
+    e = PortAudioError("Error starting stream: Unanticipated host error", -9999, (3, 0, "WdmSyncIoctl: ..."))
+    msg = sources.describe_error(sd, e, sources._host_error(sd), "Eingang „X“ (Windows WASAPI)")
+    assert msg == ("Eingang „X“ (Windows WASAPI) lässt sich nicht öffnen: "
+                   "Error starting stream: Unanticipated host error [PaErrorCode -9999]")
+
+
+@pytest.mark.parametrize("api, code, text, expect", [
+    (13, -2147024891, "UNKNOWN ERROR", "Datenschutz und Sicherheit › Mikrofon"),      # E_ACCESSDENIED
+    (13, -2004287478, "AUDCLNT_E_DEVICE_IN_USE", "für sich allein"),
+    (3, 0, "Failed to load ASIO driver", "ASIO-Treiber ließ sich nicht laden"),
+])
+def test_fresh_driver_message_explains(fake, api, code, text, expect):
+    now = [HostErr(11, 0, "alt")]
+    sd = with_host_errors(fake, now)
+    before = sources._host_error(sd)
+    now[0] = HostErr(api, code, text)
+    msg = sources.describe_error(sd, PortAudioError("Error opening InputStream: Invalid device", -9996), before, "Eingang „X“")
+    assert "[PaErrorCode -9996]" in msg and text in msg and expect in msg
+    if api == 13:
+        assert f"0x{code & 0xFFFFFFFF:08X}" in msg
+
+
+def test_open_error_names_device_and_cleans_up(tmp_path, fake, monkeypatch):
+    now = [HostErr(11, 0, "alt")]
+    with_host_errors(fake, now)
+
+    def refuse(**kw):
+        now[0] = HostErr(13, -2147024891, "UNKNOWN ERROR")
+        raise PortAudioError("Error opening InputStream: Invalid device", -9996)
+    monkeypatch.setattr(fake, "InputStream", refuse)
+    eng = AudioEngine(AudioSettings(input_device="USB Audio CODEC"), tmp_path)
+    try:
+        with pytest.raises(AudioError) as err:
+            in_new_thread(eng.start_live)
+        msg = str(err.value)
+        assert msg.startswith("Eingang „USB Audio CODEC“ (Windows WASAPI) lässt sich nicht öffnen: Error opening")
+        assert "Desktop-Apps" in msg and eng.status()["error"] == msg
+    finally:
+        eng.shutdown()
+    time.sleep(0.3)
+    assert not [t for t in threading.enumerate() if t.name == "audio-live"]   # Verarbeitung nicht liegen gelassen

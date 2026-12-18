@@ -8,6 +8,7 @@ und damit das Licht funktionieren trotzdem.
 from __future__ import annotations
 
 import collections
+import contextlib
 import json
 import logging
 import os
@@ -137,14 +138,93 @@ def _prepare_load() -> None:
         os.environ.pop("SD_ENABLE_ASIO", None)
 
 
+# ---------- Ein fester Thread für PortAudio ----------
+# Unter Windows richtet PortAudio beim Einlesen der Geräte (Pa_Initialize, passiert beim Laden von sounddevice
+# und bei rescan) COM für den Thread ein, der gerade einliest. Streams müssen in einem Thread mit COM geöffnet
+# und gestartet werden, sonst kommen Fehler, die nach etwas ganz anderem klingen: WASAPI „Invalid device“ beim
+# Öffnen oder „Unanticipated host error“ beim Starten, ASIO „Failed to load ASIO driver“.
+# Der Webserver bearbeitet aber jede Anfrage in einem neuen Thread. Deshalb laufen Laden, Neu-Einlesen,
+# Öffnen, Starten und Schließen laufender Streams alle in einem einzigen Thread, der so lange lebt wie das
+# Programm (wie in einem einfachen Programm, das alles im Hauptthread macht).
+# Abfragen der Geräteliste brauchen das nicht, sie lesen nur, was PortAudio beim Einlesen gespeichert hat.
+
+_COINIT_APARTMENTTHREADED = 0x2   # wie PortAudio selbst; ASIO-Treiber brauchen das
+
+
+@contextlib.contextmanager
+def com_apartment():
+    """Windows: COM für den aktuellen Thread einrichten und am Ende wieder abmelden. Sonst nichts."""
+    done = None
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ole32 = ctypes.windll.ole32
+            if ole32.CoInitializeEx(None, _COINIT_APARTMENTTHREADED) in (0, 1):   # S_OK, S_FALSE
+                done = ole32.CoUninitialize
+        except Exception:
+            pass
+    try:
+        yield
+    finally:
+        if done is not None:
+            done()
+
+
+class _PaThread:
+    """Führt Aufrufe an PortAudio nacheinander im selben, dauerhaften Thread aus."""
+
+    def __init__(self):
+        self._q: queue.Queue = queue.Queue()
+        self._thread: threading.Thread | None = None
+        self._start_lock = threading.Lock()
+
+    def call(self, fn, *args, **kwargs):
+        if threading.current_thread() is self._thread:
+            return fn(*args, **kwargs)
+        with self._start_lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(target=self._run, name="portaudio", daemon=True)
+                self._thread.start()
+        job = {"fn": fn, "args": args, "kwargs": kwargs, "done": threading.Event()}
+        self._q.put(job)
+        job["done"].wait()
+        if "error" in job:
+            raise job["error"]
+        return job.get("result")
+
+    def _run(self) -> None:
+        with com_apartment():   # bleibt auch über das Neu-Einlesen hinweg eingerichtet
+            while True:
+                job = self._q.get()
+                try:
+                    job["result"] = job["fn"](*job["args"], **job["kwargs"])
+                except BaseException as e:
+                    job["error"] = e
+                finally:
+                    job["done"].set()
+
+
+_pa = _PaThread()
+_sd_loaded = None   # sounddevice, sobald es fertig geladen ist
+
+
+def _import_sd():
+    global _sd_loaded
+    import sounddevice as sd
+    _sd_loaded = sd
+    return sd
+
+
 def sounddevice():
-    """sounddevice-Modul oder Exception mit verständlicher Meldung."""
+    """sounddevice-Modul oder Exception mit verständlicher Meldung. Geladen wird im PortAudio-Thread."""
+    sd = _sd_loaded
+    if sd is not None and sys.modules.get("sounddevice") is sd:
+        return sd
     with _load_lock:
         if "sounddevice" not in sys.modules:
             _prepare_load()
         try:
-            import sounddevice as sd
-            return sd
+            return _pa.call(_import_sd)
         except (ImportError, OSError) as e:
             raise RuntimeError(f"Audio-Geräte nicht verfügbar (sounddevice/PortAudio): {e}") from e
 
@@ -155,13 +235,101 @@ def rescan() -> None:
     Vorher müssen alle Streams von sounddevice geschlossen sein, PortAudio würde sie sonst hart abräumen.
     Das Mithören (Loopback) ist nicht betroffen, es liest bei jedem Öffnen frisch ein."""
     sd = sounddevice()
-    with _pa_lock:
-        term, init = getattr(sd, "_terminate", None), getattr(sd, "_initialize", None)
-        if term is None or init is None:
-            return
-        if getattr(sd, "_initialized", 0) > 0:
-            term()
-        init()
+
+    def run():
+        with _pa_lock:
+            term, init = getattr(sd, "_terminate", None), getattr(sd, "_initialize", None)
+            if term is None or init is None:
+                return
+            if getattr(sd, "_initialized", 0) > 0:
+                term()
+            init()
+    _pa.call(run)
+
+
+# ---------- Verständliche Fehlermeldungen beim Öffnen ----------
+# Die eigentliche Ursache steht oft nur in der letzten Meldung des Treibers an PortAudio (z. B. „Zugriff
+# verweigert“ hinter WASAPI „Invalid device“). Diese Meldung bleibt aber stehen, bis die nächste kommt:
+# sounddevice hängt deshalb manchmal eine alte an (z. B. von WDM-KS beim Einlesen). Hier zählt sie nur,
+# wenn sie beim Öffnen neu dazugekommen ist.
+
+_PA_ASIO, _PA_WASAPI = 3, 13   # PaHostApiTypeId
+_WASAPI_HINTS = {
+    0x80070005: "Windows sperrt den Zugriff: Einstellungen › Datenschutz und Sicherheit › Mikrofon › "
+                "„Desktop-Apps den Zugriff auf das Mikrofon erlauben“ einschalten.",
+    0x8889000A: "Ein anderes Programm belegt die Karte für sich allein (z. B. DAW, Voicemeeter, ASIO4ALL). "
+                "Das Programm schließen oder dort den Exklusiv-Modus ausschalten.",
+    0x88890004: "Die Karte wurde ausgesteckt oder in Windows umgestellt. ↻ neben der Auswahl drücken.",
+    0x88890008: "Die Karte kann das Format nicht. In Windows unter Geräteeigenschaften › Erweitert das "
+                "Standardformat prüfen (z. B. 48000 Hz).",
+    0x88890010: "Der Windows-Audiodienst läuft nicht. Windows neu starten.",
+    0x800401F0: "Interner Fehler (COM im falschen Thread). Bitte das Programm neu starten und den Fehler melden.",
+}
+_ASIO_LOAD_HINT = ("Der ASIO-Treiber ließ sich nicht laden. Oft hat ein anderes Programm (z. B. eine DAW) ihn "
+                   "gerade in Benutzung. Sonst denselben Eingang mit „Windows WASAPI“ wählen.")
+
+
+def _host_error(sd) -> tuple | None:
+    """Letzte Meldung eines Treibers an PortAudio: (Host-API-Typ, Code, Text) oder None."""
+    lib, ffi = getattr(sd, "_lib", None), getattr(sd, "_ffi", None)
+    if lib is None or ffi is None:
+        return None
+    try:
+        info = lib.Pa_GetLastHostErrorInfo()
+        text = ffi.string(info.errorText).decode("utf-8", "replace") if info.errorText else ""
+        return int(info.hostApiType), int(info.errorCode), text
+    except Exception:
+        return None
+
+
+def describe_error(sd, e: Exception, before: tuple | None, what: str) -> str:
+    """Fehler beim Öffnen oder Starten als Satz. before: _host_error() vor dem Versuch."""
+    args = getattr(e, "args", ())
+    if len(args) >= 2 and isinstance(args[1], int):   # PortAudioError: Text, PaErrorCode, evtl. Treiber-Info
+        msg = f"{args[0]} [PaErrorCode {args[1]}]"     # Treiber-Info von sounddevice weglassen, sie kann alt sein
+    else:
+        msg = str(e)
+    hint = None
+    after = _host_error(sd)
+    if after is not None and after != before and (after[1] or after[2]):
+        api, code, text = after
+        if api == _PA_WASAPI:
+            code &= 0xFFFFFFFF
+            msg += f" · Windows meldet {text or 'einen Fehler'} (0x{code:08X})"
+            hint = _WASAPI_HINTS.get(code)
+        else:
+            msg += f" · Treiber meldet: {text or 'Fehler'}" + (f" ({code})" if code else "")
+            if api == _PA_ASIO and "load" in text.lower():
+                hint = _ASIO_LOAD_HINT
+    return f"{what} lässt sich nicht öffnen: {msg}" + (f". {hint}" if hint else "")
+
+
+def _start_stream(sd, factory, kwargs: dict, what: str, ready=None):
+    """Im PortAudio-Thread: Stream anlegen, ready(stream) aufrufen, starten. Fehler als RuntimeError mit Satz."""
+    before = _host_error(sd)
+    stream = None
+    try:
+        stream = factory(**kwargs)
+        if ready is not None:
+            ready(stream)
+        stream.start()
+        return stream
+    except Exception as e:
+        if stream is not None:
+            try:
+                stream.close()
+            except Exception:
+                pass
+        raise RuntimeError(describe_error(sd, e, before, what)) from e
+
+
+def _label(sd, dev, kind: str) -> str:
+    """„Name“ (Host-API) eines Geräts für Meldungen."""
+    try:
+        d = sd.query_devices(dev, kind)
+        return f"„{d['name']}“ ({sd.query_hostapis(d['hostapi'])['name']})"
+    except Exception:
+        return "„Standard“" if dev is None else f"Nr. {dev}"
 
 
 # Unter Windows gibt es jedes Gerät mehrfach (MME, DirectSound, WASAPI, WDM-KS, evtl. ASIO).
@@ -290,11 +458,18 @@ def _stream_active(stream) -> bool:
 
 
 def _close_stream(stream, alive: bool) -> None:
-    """Stream beenden. Ist das Gerät weg, abbrechen statt auf das Leeren des Puffers zu warten."""
-    try:
-        (stream.stop if alive else getattr(stream, "abort", stream.stop))()
-    finally:
-        stream.close()
+    """Stream beenden. Ein laufender wird im PortAudio-Thread gestoppt und geschlossen. Ist das Gerät weg, wird
+    abgebrochen statt auf das Leeren des Puffers zu warten, und zwar dort, wo der Aufrufer ist: Manche Treiber
+    hängen dabei, das darf den PortAudio-Thread nicht blockieren (die Audio-Zentrale macht das im Hintergrund)."""
+    def close():
+        try:
+            (stream.stop if alive else getattr(stream, "abort", stream.stop))()
+        finally:
+            stream.close()
+    if alive:
+        _pa.call(close)
+    else:
+        close()
 
 
 # So lange ohne Block vom Treiber gilt ein Gerät als weg (normal kommt alle ~10 ms einer)
@@ -313,21 +488,36 @@ class LiveInput:
         self.sr = int(info["default_samplerate"])
         self.channels = max(1, min(2, int(info["max_input_channels"])))
         self.note = None
+        self.exclusive = False
+        self.stream = None
+        self.latency = 0.0
+        self._last_cb = time.monotonic()
         self._worker = _Worker(handler, "audio-live")
         kwargs = dict(device=dev, channels=self.channels, samplerate=self.sr, blocksize=HOP,
                       dtype="float32", latency="low", callback=self._cb)
-        self.exclusive = False
+        try:
+            _pa.call(self._open, sd, dev, kwargs, exclusive)
+        except Exception:
+            self._worker.stop()
+            raise
+
+    def _open(self, sd, dev, kwargs: dict, exclusive: bool) -> None:
+        """Im PortAudio-Thread: öffnen und starten, exklusiv nur, wenn gewünscht und möglich."""
+        what = f"Eingang „{self.device_name}“ ({self.hostapi})"
+
+        def ready(stream):
+            self.stream = stream
+            self.latency = float(stream.latency)
+            self._last_cb = time.monotonic()
         if exclusive and _is_wasapi(sd, dev):
             try:
-                self.stream = sd.InputStream(**kwargs, extra_settings=sd.WasapiSettings(exclusive=True))
+                _start_stream(sd, sd.InputStream, {**kwargs, "extra_settings": sd.WasapiSettings(exclusive=True)},
+                              what, ready)
                 self.exclusive = True
+                return
             except Exception as e:
                 self.note = f"Exklusiv-Modus nicht möglich, nutze geteilten Modus: {e}"
-        if not self.exclusive:
-            self.stream = sd.InputStream(**kwargs)
-        self.latency = float(self.stream.latency)
-        self._last_cb = time.monotonic()
-        self.stream.start()
+        _start_stream(sd, sd.InputStream, kwargs, what, ready)
 
     def _cb(self, indata, frames, time_info, status):
         self._last_cb = time.monotonic()
@@ -411,21 +601,30 @@ class FilePlayer:
             return
         sd = sounddevice()
         dev = resolve_device(output_device, "output")
-        out = sd.OutputStream(device=dev, samplerate=self.sr, channels=min(2, self.channels), blocksize=HOP,
-                              dtype="float32", latency=max(self.MIN_OUTPUT_LATENCY, self._lookahead + 0.02),
-                              callback=self._out_cb)
+        kwargs = dict(device=dev, samplerate=self.sr, channels=min(2, self.channels), blocksize=HOP,
+                      dtype="float32", latency=max(self.MIN_OUTPUT_LATENCY, self._lookahead + 0.02),
+                      callback=self._out_cb)
+
+        def ready(out):   # im PortAudio-Thread, vor dem Start
+            try:
+                name = sd.query_devices(out.device if dev is None else dev)["name"]
+            except Exception:
+                name = str(output_device or "Standard")
+            self.out = out   # Taktgeber für stumm hört damit auf
+            if self._pacer_thread is not None:
+                self._pacer_thread.join(timeout=0.5)
+                self._pacer_thread = None
+            self.latency = float(out.latency)
+            self._last_out = time.monotonic()
+            self.out_name, self.out_error = name, None
         try:
-            name = sd.query_devices(out.device if dev is None else dev)["name"]
+            _pa.call(_start_stream, sd, sd.OutputStream, kwargs, f"Ausgabe {_label(sd, dev, 'output')}", ready)
         except Exception:
-            name = str(output_device or "Standard")
-        self.out = out   # Taktgeber für stumm hört damit auf
-        if self._pacer_thread is not None:
-            self._pacer_thread.join(timeout=0.5)
-            self._pacer_thread = None
-        self.latency = float(out.latency)
-        self._last_out = time.monotonic()
-        self.out_name, self.out_error = name, None
-        out.start()
+            if self.out is not None:   # angelegt, aber Start ging schief: wieder stumm im Takt
+                self.out = None
+                self.latency = 0.0
+                self._start_pacer()
+            raise
 
     def output_alive(self) -> bool:
         """Ausgabe läuft noch (oder gibt es gar nicht). Nach dem Ausstecken ruft der Treiber nicht mehr zurück."""

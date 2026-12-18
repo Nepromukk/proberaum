@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Soundkarte öffnet wieder per Klick · v0.43.2
+
+### Audio
+- **Eingang öffnen:** Unter Windows scheiterte das Öffnen eines Eingangs per Klick oft, obwohl Windows die Karte hörte. Je nach Treiber kam „Invalid device“, „Unanticipated host error“ (mit einem WDM-KS-Text) oder bei ASIO „Failed to load ASIO driver“. Das Programm hat die Karte aus wechselnden Hintergrund-Threads geöffnet, Windows verlangt dafür aber immer denselben. Jetzt laufen Einlesen, Öffnen, Starten und Schließen alle in einem festen Audio-Thread, auch nach ↻ und beim Wiederverbinden.
+- **Verständlichere Meldung:** Klappt das Öffnen trotzdem nicht, nennt die Meldung das Gerät und die Antwort von Windows bzw. vom ASIO-Treiber, oft mit dem nächsten Schritt (z. B. Mikrofon-Zugriff in den Windows-Einstellungen erlauben, anderes Programm belegt die Karte). Alte, unpassende Treibertexte werden nicht mehr angehängt.
+
 ## 18. Dezember 2026 – Start trotz kaputter Einstellungsdatei · v0.43.1
 
 ### Programm

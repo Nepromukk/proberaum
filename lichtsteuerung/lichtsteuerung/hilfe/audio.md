@@ -37,6 +37,8 @@ Ein Profil enthält Bänder, Rollen, Abschnitts-Erkennung, Beat-Filter, Tempo-Be
 
 **Soundkarte aus- oder umstecken**: Kommt vom Eingang nichts mehr an, schaltet das Programm ihn ab (Pegel 0, die Taktuhr läuft weiter) und sucht ihn alle paar Sekunden. Ist er wieder da, geht es von selbst weiter. Ebenso die Ausgabe einer Datei: Sie läuft stumm im Takt weiter, bis die Karte wieder steckt. Der Knopf **↻** neben Eingang und Ausgabe liest die Geräte sofort neu ein, z. B. für eine frisch angesteckte Karte. Ein laufender Eingang wird dafür kurz neu geöffnet. Hilft das nicht, startet der Knopf **Neu starten** oben rechts das ganze Programm neu.
 
+**Eingang lässt sich nicht öffnen**: Die Meldung nennt das Gerät und, wenn es eine gibt, die Antwort von Windows oder vom ASIO-Treiber, oft mit dem nächsten Schritt. Beispiele: Mikrofon-Zugriff für Desktop-Apps in den Windows-Einstellungen gesperrt, die Karte ist von einem anderen Programm exklusiv belegt, der ASIO-Treiber ist schon in einer DAW offen. Zeigt Windows unter System › Sound › Eingabe beim Reinsprechen Pegel, liegt es nicht an der Karte.
+
 ## Bänder und Pegel
 **Automatisch** misst jedes Band an seinem eigenen Spitzenwert, der langsam absinkt. **Fest (dBFS)** nutzt feste Werte: Jede Band-Zeile zeigt dann ihren Pegel mit grau hinterlegtem Bereich, der 0–100 % ergibt, die Ränder lassen sich ziehen. **Einmessen …** rechnet die festen Werte und die Schwellen der Abschnitte aus einem Song aus (2–5 Minuten mit ruhiger Stelle und Drop).
 
