@@ -95,7 +95,7 @@ async function check(force) {
   pollPrepared();
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let polling = false;
 async function pollPrepared() {
@@ -125,7 +125,7 @@ async function alive() {
   } catch { return false; }
 }
 
-function overlay(title, html) {
+export function overlay(title, html) {
   let box = $("#updateOverlay");
   if (!box) {
     box = document.createElement("div");
@@ -138,7 +138,7 @@ function overlay(title, html) {
   return box;
 }
 
-async function started() {
+export async function started() {
   try {
     const r = await fetch("/api/version", { cache: "no-store" });
     if (!r.ok) return { up: r.status !== 502 && r.status !== 503, started: null };

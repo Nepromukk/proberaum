@@ -141,7 +141,7 @@ class Core:
         self.midi.connect(self.settings.midi.input, self.settings.midi.output)
         if self.settings.audio.source == "live":
             try:
-                self.audio.start_live()
+                self.audio.start_live(retry=True)   # Soundkarte noch nicht eingesteckt: verbindet, sobald sie da ist
             except AudioError as e:
                 log.warning("Live-Eingang nicht gestartet: %s", e)
 

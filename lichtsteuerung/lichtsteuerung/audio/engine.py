@@ -65,6 +65,10 @@ def next_grid_in(b: float, grid: str) -> float:
     return min(((off - in_bar) % 4.0) or 4.0 for off in BEAT_GRIDS.get(grid, BEAT_GRIDS["straight"]))
 
 class AudioEngine:
+    # Gerät ausgesteckt: so oft prüfen, ob die Quelle noch liefert, und so oft neu verbinden
+    WATCH_S = 0.5
+    RETRY_S = 3.0
+
     def __init__(self, settings: AudioSettings, files_dir: Path):
         self.s = settings
         sources.configure_asio(settings.asio)
@@ -92,6 +96,12 @@ class AudioEngine:
         self._last_block_mono: float | None = None
         self._lat_avg = 0.0                       # gemessen: Ton am Eingang → Bild gerechnet (ms)
         self._lat_max = 0.0
+        self._live_spec: str | None = None        # womit der Live-Eingang gestartet wurde (None = aus Einstellungen)
+        # Gerät weg (ausgesteckt): {"kind": "live"|"output", "name", "spec", "since", "next", "player"}
+        self._lost: dict[str, Any] | None = None
+        self._closing: list[threading.Thread] = []  # tote Streams, die im Hintergrund geschlossen werden
+        self._watch_stop = threading.Event()
+        threading.Thread(target=self._watchdog, name="audio-watchdog", daemon=True).start()
 
     # ---------- Zeit ----------
 
@@ -122,33 +132,184 @@ class AudioEngine:
 
     def stop_source(self) -> None:
         with self._lock:
+            self._lost = None   # bewusst gestoppt oder neue Quelle: nicht mehr neu verbinden
             self.stop_recording()
             if self.source is not None:
                 try:
                     self.source.stop()
                 except Exception:
                     log.exception("Quelle ließ sich nicht sauber stoppen")
-            self.source = None
-            self.analyzer = None
-            # Uhr nahtlos in freien Lauf überführen
-            now = time.monotonic()
-            t = self.audio_now(now)
-            self._map = None
-            self._mono0 = now - t
+            self._detach()
 
-    def start_live(self, device: str | None = None) -> None:
+    def _detach(self) -> None:
+        """Quelle abhängen: Pegel auf 0, die Uhr läuft nahtlos frei weiter."""
+        self.source = None
+        self.analyzer = None
+        now = time.monotonic()
+        t = self.audio_now(now)
+        self._map = None
+        self._mono0 = now - t
+
+    def start_live(self, device: str | None = None, retry: bool = False) -> None:
+        """Live-Eingang öffnen. retry: geht es nicht (Gerät noch nicht da), im Hintergrund weiter versuchen."""
         with self._lock:
             self.stop_source()
+            self._live_spec = device
             try:
-                src = open_input(device if device is not None else self.s.input_device, self._on_block,
-                                 exclusive=self.s.wasapi_exclusive)
+                self._open_live(device)
             except Exception as e:
                 self.error = str(e)
+                if retry:
+                    self._mark_lost("live", device or self.s.input_device or "Standard")
                 raise AudioError(str(e)) from e
-            self._new_analyzer(src.sr)
-            self.analyzer.reset_time(self.audio_now())
-            self.source = src
-            self.error = None
+
+    def _open_live(self, device: str | None) -> None:
+        src = open_input(device if device is not None else self.s.input_device, self._on_block,
+                         exclusive=self.s.wasapi_exclusive)
+        self._new_analyzer(src.sr)
+        self.analyzer.reset_time(self.audio_now())
+        self.source = src
+        self.error = None
+
+    # ---------- Gerät ausgesteckt / Geräte neu einlesen ----------
+
+    def _mark_lost(self, kind: str, name: str, player: FilePlayer | None = None) -> None:
+        now = time.monotonic()
+        self._lost = {"kind": kind, "name": name, "since": now, "next": now + self.RETRY_S, "player": player}
+        if kind == "live":
+            self.error = (f"Eingang „{name}“ ist weg (ausgesteckt?). Sobald er wieder da ist, geht es von selbst "
+                          "weiter. Sonst ↻ neben der Auswahl drücken.")
+
+    def _close_later(self, close) -> None:
+        """Totes Gerät im Hintergrund schließen: Manche Treiber hängen dabei, das darf nichts aufhalten."""
+        def run():
+            try:
+                close()
+            except Exception as e:
+                log.info("Getrenntes Audiogerät ließ sich nicht sauber schließen: %s", e)
+        t = threading.Thread(target=run, name="audio-close", daemon=True)
+        t.start()
+        self._closing.append(t)
+
+    def _rescan(self) -> None:
+        """Geräte neu einlesen (nur, wenn kein Stream von sounddevice mehr offen ist)."""
+        for t in self._closing:
+            t.join(timeout=1.0)
+        self._closing = [t for t in self._closing if t.is_alive()]
+        if self._closing:
+            raise AudioError("Der Audio-Treiber hängt nach dem Ausstecken. Bitte das Programm neu starten.")
+        try:
+            sources.rescan()
+        except RuntimeError:
+            pass   # kein PortAudio: nur das Mithören, das liest ohnehin frisch ein
+        except Exception as e:
+            raise AudioError(f"Geräte ließen sich nicht neu einlesen: {e}") from e
+
+    def _watchdog(self) -> None:
+        while not self._watch_stop.wait(self.WATCH_S):
+            if not self._lock.acquire(timeout=0.2):
+                continue   # gerade wird umgeschaltet
+            try:
+                self._check_source()
+            except Exception:
+                log.exception("Fehler bei der Überwachung der Audioquelle")
+            finally:
+                self._lock.release()
+
+    def _check_source(self) -> None:
+        src = self.source
+        alive = getattr(src, "alive", None)
+        if src is not None and src.kind == "live" and alive is not None and not alive():
+            log.warning("Audio-Eingang %s liefert nichts mehr (ausgesteckt?)", src.device_name)
+            self.stop_recording()
+            self._detach()
+            self._close_later(src.stop)
+            self._mark_lost("live", src.device_name)
+        elif isinstance(src, FilePlayer) and src.out is not None and not src.output_alive():
+            name = src.out_name or "Standard"
+            log.warning("Audio-Ausgabe %s ist weg (ausgesteckt?), Datei läuft stumm weiter", name)
+            old = src.drop_output(f"Ausgabe „{name}“ ist weg (ausgesteckt?), spielt stumm weiter. "
+                                  "Sobald sie wieder da ist, ist der Ton zurück.")
+            self._close_later(lambda: sources._close_stream(old, False))
+            self._mark_lost("output", name, src)
+        lost = self._lost
+        if lost is not None and time.monotonic() >= lost["next"]:
+            self._reconnect(lost)
+
+    def _reconnect(self, lost: dict[str, Any]) -> bool:
+        """Getrenntes Gerät wieder öffnen. True, wenn es geklappt hat (sonst später noch einmal)."""
+        try:
+            if lost["kind"] == "live":
+                if self.source is not None:   # inzwischen läuft etwas anderes
+                    self._lost = None
+                    return False
+                spec = self._live_spec if self._live_spec is not None else self.s.input_device
+                if not sources.loopback.is_loopback(spec):
+                    self._rescan()
+                self._open_live(self._live_spec)
+                log.info("Audio-Eingang %s wieder verbunden", self.source.device_name)
+            else:
+                p = lost["player"]
+                if self.source is not p or p.out is not None:
+                    self._lost = None
+                    return False
+                self._rescan()
+                p.attach_output(self.s.output_device)
+                log.info("Audio-Ausgabe %s wieder verbunden", p.out_name)
+        except Exception as e:
+            lost["next"] = time.monotonic() + self.RETRY_S
+            lost["last_error"] = str(e)
+            return False
+        self._lost = None
+        return True
+
+    def refresh_devices(self) -> dict:
+        """Knopf ↻: Geräte neu einlesen. Ein laufender Eingang bzw. die Ausgabe einer Datei wird dafür kurz
+        geschlossen und gleich wieder geöffnet, ein getrenntes Gerät sofort neu gesucht."""
+        note = None
+        with self._lock:
+            src = self.source
+            if self._lost is not None:
+                ok = self._reconnect(self._lost)
+                if ok:
+                    note = "Wieder verbunden"
+                elif self._lost is not None and self._lost.get("last_error"):
+                    note = f"Noch nicht wieder da: {self._lost['last_error']}"
+            elif isinstance(src, LiveInput):
+                spec, rec = self._live_spec, self.recorder is not None
+                self.stop_recording()
+                if src.alive():
+                    src.stop()
+                else:
+                    self._close_later(src.stop)
+                self._detach()
+                try:
+                    self._rescan()
+                    self._open_live(spec)
+                    note = "Eingang neu geöffnet" + (" (Aufnahme dabei beendet)" if rec else "")
+                except Exception as e:
+                    self._mark_lost("live", src.device_name)
+                    note = f"Eingang nicht wieder geöffnet: {e}"
+            elif isinstance(src, FilePlayer) and src.play_output:
+                alive = src.output_alive()
+                old = src.drop_output(None)
+                if old is not None and alive:
+                    try:
+                        sources._close_stream(old, True)
+                    except Exception:
+                        pass
+                elif old is not None:
+                    self._close_later(lambda: sources._close_stream(old, False))
+                try:
+                    self._rescan()
+                    src.attach_output(self.s.output_device)
+                except Exception as e:
+                    src.out_error = f"Ausgabe nicht geöffnet, spielt stumm: {e}"
+                    self._mark_lost("output", self.s.output_device or "Standard", src)
+                    note = src.out_error
+            else:
+                self._rescan()
+        return {**list_devices(), "result": note}
 
     def open_file(self, name: str) -> dict:
         path = self._file_path(name)
@@ -379,9 +540,13 @@ class AudioEngine:
         snap = a.snapshot() if a is not None else Snapshot()
         now = self.audio_now()
         src = self.source.status() if self.source is not None else {"kind": "off"}
+        lost = self._lost
         return {
             "source": src,
             "error": self.error,
+            # Gerät ausgesteckt, wird gesucht: was und seit wann (Sekunden)
+            "reconnecting": {"kind": lost["kind"], "device": lost["name"],
+                             "seconds": round(time.monotonic() - lost["since"])} if lost else None,
             "asio": sources.asio_status(),
             "aubio": aubio is not None,
             "bpm": round(self.tracker.bpm, 2),
@@ -584,5 +749,6 @@ class AudioEngine:
         return sources.asio_status()
 
     def shutdown(self) -> None:
+        self._watch_stop.set()
         self._analysis_cancel.set()
         self.stop_source()

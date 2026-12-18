@@ -35,6 +35,7 @@ Eigene Regeln in `static/audio.css`, gemeinsame Bausteine (Karten, Felder, Pegel
   Werte `ratio_fast`/`ratio_slow` aus dem Status), 0-/100-%-Ränder in den Band-Zeilen (nur Fest), Bandgrenzen im Spektrum, Mindest-Sicherheit am Sicherheits-Balken.
   Die Anzeige rechts in einer Ziehzeile hat feste Breite, damit die Spur beim Ziehen nicht springt.
 - **dieser Rechner:** Felder, die nicht über GitHub wandern (`LOCAL_SETTING_KEYS`), tragen das Schild `.pc-tag` (Cyan).
+- **Geräte neu einlesen:** Quadratischer Knopf `.dev-refresh` (Symbol `refresh-cw`) direkt rechts neben den Auswahlen Eingang und Ausgabe, vor dem Schild. Während des Einlesens dreht sich das Symbol (`.busy`, bei reduzierter Bewegung nur blasser). Ist das gespeicherte Gerät nicht da, steht es als „… · nicht gefunden“ in der Auswahl statt „Standard“. Getrennter Eingang: Quelle-Zeile und Leiste zeigen „Eingang weg“, der Fehlertext sagt, dass er von selbst wiederkommt.
 - Querverweise sind Knöpfe (`data-astep-go`), z. B. „In „Bänder“ ändern“ unter den Messwerten.
 
 ## Breiten

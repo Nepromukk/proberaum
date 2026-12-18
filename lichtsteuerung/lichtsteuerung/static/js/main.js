@@ -16,7 +16,7 @@ import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
 import { initNews } from "./news.js";
 import { initHelp } from "./help.js";
-import { initUpdate } from "./update.js";
+import { initUpdate, overlay, sleep, started } from "./update.js";
 import { initHandy } from "./handy.js";
 import { initWledConfig } from "./wledcfg.js";
 import { initMidi } from "./midi.js";
@@ -63,6 +63,7 @@ function initHeader() {
   on("preview", (v) => { $("#previewToggle").checked = v; $("#sysPreview").checked = v; });
   $("#blackout").addEventListener("click", () => action("blackout.toggle"));
   $("#quitBtn").addEventListener("click", quitProgram);
+  $("#restartBtn").addEventListener("click", restartProgram);
   on("state", () => {
     const msg = store.state.git_problem;
     const box = $("#gitProblem");
@@ -124,6 +125,44 @@ async function quitProgram() {
   }
   box.querySelector(".card").innerHTML = `<h2>Programm beendet</h2>${lines.join("")}
     <p class="muted small">Neu starten mit start-windows.bat, per Autostart beim nächsten Windows-Start. Dieses Fenster kann zu.</p>`;
+}
+
+// ---------- Programm neu starten ----------
+// Beenden und frisch starten, z. B. wenn eine Soundkarte oder ein Treiber hängt. Wer neu startet:
+// Autostart bzw. start-windows.bat (im selben Fenster), sonst das Programm selbst. Diese Seite wartet und lädt neu.
+
+async function restartProgram() {
+  if (!confirm("Programm neu starten?\n\nDie Lampen sind dabei ein paar Sekunden ohne Bild. Die Daten werden vorher "
+    + "gesichert, zu GitHub hochgeladen wird erst beim nächsten Beenden.")) return;
+  overlay("Neustart …", `<p class="muted">Daten werden gesichert, dann startet das Programm neu.</p>`);
+  let res;
+  try { res = await api("POST", "/api/restart"); }
+  catch (e) {
+    const box = overlay("Neustart ging nicht", `<p class="bad">${esc(e.message)}</p>
+      <div class="row end"><button class="btn" id="restartClose">Schließen</button></div>`);
+    box.querySelector("#restartClose").addEventListener("click", () => box.remove());
+    return;
+  }
+  // Neues Programm erkennen: anderer Startzeitpunkt, oder einmal weg und wieder da
+  const t0 = Date.now();
+  let wentDown = false;
+  while (Date.now() - t0 < 90 * 1000) {
+    await sleep(500);
+    const now = await started();
+    const s = Math.round((Date.now() - t0) / 1000);
+    if (!now.up) wentDown = true;
+    if (now.up && ((now.started && now.started !== res.started) || (wentDown && !now.started))) {
+      overlay("Neustart fertig", `<p class="ok">Das Programm läuft wieder (${s} s). Seite lädt neu …</p>`);
+      await sleep(600);
+      location.reload();
+      return;
+    }
+    overlay("Neustart …", `<p class="muted">${wentDown ? "Programm startet wieder." : "Daten werden gesichert, dann wird das Programm kurz beendet."} (${s} s)</p>`);
+  }
+  const box = overlay("Neustart dauert länger", `<p class="bad">Das Programm ist noch nicht wieder da.</p>
+    <p class="muted">Läuft es nicht, starte es mit start-windows.bat. Steht im Programmfenster ein Fehler, schick ihn an Claude.</p>
+    <div class="row end"><button class="btn" id="restartReload">Seite neu laden</button></div>`);
+  box.querySelector("#restartReload").addEventListener("click", () => location.reload());
 }
 
 // ---------- Raum ----------

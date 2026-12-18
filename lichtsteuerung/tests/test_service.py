@@ -41,3 +41,44 @@ def test_gitignore_gets_new_entries(tmp_path):
     DataStore(d)
     text = (d / ".gitignore").read_text()
     assert "logs/" in text and "recordings/" in text and text.count("runtime.json") == 1
+
+
+def test_restart_button_stops_and_lets_autostart_restart(tmp_path):
+    from lichtsteuerung.app import create_app
+    from lichtsteuerung.core import Core
+
+    core = Core(tmp_path / "d", use_git=False)
+    app, _ = create_app(core)
+    called = []
+    app.config["SHUTDOWN"] = lambda: called.append(1)
+    stop = core.store.path / "logs" / "STOP"
+    stop.parent.mkdir(parents=True, exist_ok=True)
+    stop.touch()   # übrig geblieben: der Autostart-Wächter würde sonst aufhören statt neu zu starten
+    r = app.test_client().post("/api/restart")
+    assert r.status_code == 200 and r.json["started"]
+    assert app.config["RESTART"] and not core.push_on_exit and not stop.exists()
+    import time
+    end = time.monotonic() + 2
+    while not called and time.monotonic() < end:
+        time.sleep(0.05)
+    assert called == [1]
+
+
+def test_restart_exit_code_or_self_exec(monkeypatch):
+    import argparse
+    import os
+    import sys
+
+    from lichtsteuerung import __main__ as m
+
+    # Autostart (immer mit --log-file) und Windows (start-windows.bat): Code 3, die starten neu
+    assert m._restart(argparse.Namespace(log_file="x.log")) == m.RESTART_EXIT == 3
+    monkeypatch.setattr(m.os, "name", "nt")
+    assert m._restart(argparse.Namespace(log_file=None)) == 3
+    # Linux/macOS im Terminal: selbst neu starten, gleicher Aufruf
+    monkeypatch.setattr(m.os, "name", "posix")
+    calls = []
+    monkeypatch.setattr(m.os, "execv", lambda exe, argv: calls.append((exe, argv)))
+    monkeypatch.setattr(sys, "argv", ["/x/__main__.py", "serve", "--port", "8081"])
+    m._restart(argparse.Namespace(log_file=None))
+    assert calls == [(sys.executable, [sys.executable, "-m", "lichtsteuerung", "serve", "--port", "8081"])]

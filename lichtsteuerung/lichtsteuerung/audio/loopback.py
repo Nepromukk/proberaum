@@ -313,6 +313,18 @@ class LoopbackInput:
         finally:
             self._worker.stop()
 
+    def alive(self) -> bool:
+        """Läuft der Mitschnitt noch? Stille ist kein Ausfall (WASAPI schweigt, wenn nichts spielt),
+        ein ausgesteckter Ausgang beendet aber den Stream bzw. parec."""
+        try:
+            if self._stream is not None and hasattr(self._stream, "is_active"):
+                return bool(self._stream.is_active())
+            if self._proc is not None and hasattr(self._proc, "poll"):
+                return self._proc.poll() is None
+        except Exception:
+            return False
+        return True
+
     @property
     def dropped(self) -> int:
         return self._worker.dropped

@@ -10,6 +10,19 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 18. Dezember 2026 – Soundkarte umstecken, Neustart-Knopf · v0.43.0
+
+### Audio
+- **Soundkarte ausstecken:** Kommt vom Eingang nichts mehr an, schaltet das Programm ihn sauber ab. Die Lichter bleiben nicht mehr auf dem letzten Pegel hängen, die Taktuhr läuft weiter. Oben steht „Eingang weg“.
+- **Wieder einstecken:** Das Programm sucht die Karte alle paar Sekunden und verbindet sich von selbst, sobald sie wieder da ist. Auch an einer anderen USB-Buchse, wo Windows sie umbenennt („2- …“).
+- **Ausgabe einer Datei:** Wird die Karte beim Abspielen gezogen, läuft die Datei stumm im Takt weiter und der Ton kommt zurück, sobald die Karte wieder steckt.
+- **Knopf ↻ neben Eingang und Ausgabe:** liest die Geräte sofort neu ein, z. B. für eine frisch angesteckte Karte. Ein laufender Eingang wird dafür kurz neu geöffnet.
+- **Fehlermeldung beim Öffnen:** Stand beim Laden der Seite der Tab Audio offen, kam manchmal „can't access property settings …“. Behoben.
+- **Gerät nicht da:** Steckt die gewählte Karte gerade nicht, steht sie als „nicht gefunden“ in der Auswahl statt „Standard“.
+
+### Programm
+- **Neu starten:** Neuer Knopf mit Kreispfeil links neben dem Ein/Aus-Knopf. Sichert die Daten und startet das Programm frisch (im selben Fenster bzw. per Autostart), die Seite lädt danach von selbst neu. Das Licht ist dabei ein paar Sekunden aus.
+
 ## 17. Dezember 2026 – Update ohne lange Licht-Pause · v0.42.0
 
 ### Update
