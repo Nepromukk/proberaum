@@ -69,6 +69,15 @@ function initHeader() {
     const box = $("#gitProblem");
     box.hidden = !msg;
     if (msg) box.textContent = `Git-Problem: ${msg} Bis dahin werden Änderungen nur in die Dateien gespeichert, nicht in Git.`;
+    // Kaputte Einstellungsdatei beim Start ersetzt: einmal sagen, was passiert ist, bis „Verstanden“
+    const data = store.state.data_problem;
+    const seen = localStorage.getItem("dataProblemSeen");
+    $("#dataProblem").hidden = !data || seen === data;
+    if (data) $("#dataProblemText").textContent = data;
+  });
+  $("#dataProblemOk").addEventListener("click", () => {
+    if (store.state && store.state.data_problem) localStorage.setItem("dataProblemSeen", store.state.data_problem);
+    $("#dataProblem").hidden = true;
   });
   on("live", (l) => {
     const eng = (l && l.engine) || {};

@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 18. Dezember 2026 – Start trotz kaputter Einstellungsdatei · v0.43.1
+
+### Programm
+- **Kaputte Rechner-Einstellungen:** War `local-settings.json` beschädigt (zum Beispiel leer nach einem Absturz von Windows), brach der Start mit „kein gültiges JSON“ ab. Jetzt legt das Programm die Datei beiseite, startet mit der Sicherungskopie oder mit Standardwerten und sagt oben im Editor, was passiert ist.
+- **Sicherungskopie:** Die Einstellungen für diesen Rechner liegen jetzt doppelt im Datenordner, damit beim nächsten Mal Soundkarte und Port erhalten bleiben.
+- **Sicheres Speichern:** Alle Dateien im Datenordner werden vor dem Ersetzen fest auf die Platte geschrieben. Nach einem Absturz oder Stromausfall steht die alte oder die neue Fassung da, keine leere Datei.
+
 ## 18. Dezember 2026 – Soundkarte umstecken, Neustart-Knopf · v0.43.0
 
 ### Audio

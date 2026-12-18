@@ -353,6 +353,8 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .news-fresh .news-fresh-title { font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); margin-bottom: var(--s2); }
 .git-problem { margin: var(--s3) 18px 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
   border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 10%, var(--card)); color: var(--warn); font-size: 14px; }
+.data-problem:not([hidden]) { display: flex; align-items: center; gap: var(--s3); justify-content: space-between; }
+.data-problem .btn { flex: none; }
 .quit-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
   background: color-mix(in srgb, var(--bg) 92%, transparent); }
 .quit-overlay .card { max-width: 520px; width: 100%; }

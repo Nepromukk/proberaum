@@ -1434,6 +1434,7 @@ class Core:
                 "actions": self.actions.catalog(),
                 "git": self.store.git_enabled,
                 "git_problem": self.store.git_problem(),
+                "data_problem": self.store.data_problem,
                 "data_dir": str(self.store.path),
                 "subnet_guess": discovery.local_subnet_guess(),
                 "live": self.live(),

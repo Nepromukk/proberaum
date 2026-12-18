@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -364,6 +365,144 @@ def test_local_settings_are_git_ignored(tmp_path):
     store.sync()
     tracked = subprocess.run(["git", "ls-files"], cwd=store.path, capture_output=True, text=True).stdout
     assert "settings.json" in tracked and "local-settings.json" not in tracked
+
+
+# ---------- Kaputte Rechner-Einstellungen ----------
+
+def _local_setup(tmp_path, device="MOTU M2"):
+    data = tmp_path / "daten"
+    store = DataStore(data, use_git=False)
+    s = store.load_settings()
+    s.audio.input_device = device
+    s.web.port = 8081
+    s.fps = 50
+    store.save_settings(s)
+    return data
+
+
+@pytest.mark.parametrize("content", [b"", b"\x00" * 300, b"{\"audio\": {\"input_dev", b"[1, 2]"])
+def test_broken_local_settings_restored_from_backup(tmp_path, content):
+    """Leere, genullte (Absturz von Windows) oder abgeschnittene local-settings.json: Start klappt mit der Kopie."""
+    data = _local_setup(tmp_path)
+    assert json.loads((data / "local-settings.backup.json").read_text(encoding="utf-8"))["audio"]["input_device"] == "MOTU M2"
+    (data / "local-settings.json").write_bytes(content)
+    store = DataStore(data, use_git=False)
+    s = store.load_settings()
+    assert s.audio.input_device == "MOTU M2" and s.web.port == 8081 and s.fps == 50
+    aside = list(data.glob("local-settings.kaputt-*.json"))
+    assert len(aside) == 1 and aside[0].read_bytes() == content
+    assert json.loads((data / "local-settings.json").read_text(encoding="utf-8"))["audio"]["input_device"] == "MOTU M2"
+    assert "Sicherungskopie" in store.data_problem and aside[0].name in store.data_problem
+    # Beim nächsten Start ist alles wieder normal
+    again = DataStore(data, use_git=False)
+    assert again.load_settings().audio.input_device == "MOTU M2" and again.data_problem is None
+
+
+def test_broken_local_settings_without_backup_start_with_defaults(tmp_path):
+    """Genau der Fall aus v0.43.0: leere Datei, noch keine Kopie. Start mit Standardwerten statt Abbruch."""
+    data = _local_setup(tmp_path)
+    (data / "local-settings.backup.json").unlink()
+    (data / "local-settings.json").write_text("", encoding="utf-8")
+    store = DataStore(data, use_git=False)
+    s = store.load_settings()
+    assert s.audio.input_device is None and s.web.port == Settings().web.port
+    assert s.fps == 50   # gemeinsame Einstellungen bleiben
+    assert "Standard" in store.data_problem and "Datei leer" in store.data_problem
+    assert json.loads((data / "local-settings.json").read_text(encoding="utf-8")) == {}
+    assert (data / "local-settings.backup.json").exists()
+
+
+def test_local_settings_with_invalid_values_and_broken_backup(tmp_path):
+    data = _local_setup(tmp_path)
+    local = json.loads((data / "local-settings.json").read_text(encoding="utf-8"))
+    local["audio"]["gain_db"] = 999
+    (data / "local-settings.json").write_text(json.dumps(local), encoding="utf-8")
+    (data / "local-settings.backup.json").write_text("{kaputt", encoding="utf-8")
+    store = DataStore(data, use_git=False)
+    s = store.load_settings()
+    assert s.audio.gain_db == 0 and s.audio.input_device is None
+    assert "ungültige Werte" in store.data_problem and "gain_db" in store.data_problem
+    assert len(list(data.glob("local-settings.kaputt-*.json"))) == 1
+
+
+def test_local_settings_with_bom_still_load(tmp_path):
+    """Mit dem Windows-Editor gespeichert (UTF-8 mit BOM): kein Grund, die Datei wegzulegen."""
+    data = _local_setup(tmp_path)
+    text = (data / "local-settings.json").read_text(encoding="utf-8")
+    (data / "local-settings.json").write_text("\ufeff" + text, encoding="utf-8")
+    store = DataStore(data, use_git=False)
+    assert store.load_settings().audio.input_device == "MOTU M2" and store.data_problem is None
+    assert not list(data.glob("local-settings.kaputt-*.json"))
+
+
+def test_broken_shared_settings_still_stop_the_start(tmp_path):
+    """settings.json ist versioniert und gilt für alle Rechner: dort nichts still zurücksetzen."""
+    data = _local_setup(tmp_path)
+    (data / "settings.json").write_text("", encoding="utf-8")
+    with pytest.raises(DataError, match="settings.json: kein gültiges JSON"):
+        DataStore(data, use_git=False).load_settings()
+    assert (data / "local-settings.json").exists() and not list(data.glob("local-settings.kaputt-*.json"))
+
+
+def test_backup_created_for_existing_local_settings(tmp_path):
+    """Rechner, die von v0.43.0 kommen, haben noch keine Kopie: beim ersten Start anlegen."""
+    data = _local_setup(tmp_path)
+    (data / "local-settings.backup.json").unlink()
+    DataStore(data, use_git=False).load_settings()
+    assert json.loads((data / "local-settings.backup.json").read_text(encoding="utf-8"))["audio"]["input_device"] == "MOTU M2"
+
+
+def test_data_files_are_flushed_to_disk_before_replace(tmp_path, monkeypatch):
+    """Ohne fsync kann die Datei nach einem Absturz von Windows leer sein, obwohl sie umbenannt wurde."""
+    from lichtsteuerung import access, datastore
+    events = []
+    real_fsync, real_replace = os.fsync, os.replace
+    monkeypatch.setattr(datastore.os, "fsync", lambda fd: (events.append("fsync"), real_fsync(fd))[1])
+    monkeypatch.setattr(datastore.os, "replace", lambda a, b: (events.append(("replace", Path(b).name)), real_replace(a, b))[1])
+    store = DataStore(tmp_path / "daten", use_git=False)
+    store.save_settings(Settings())
+    names = [e[1] for e in events if e != "fsync"]
+    assert names == ["local-settings.json", "local-settings.backup.json", "settings.json"]
+    for i, e in enumerate(events):
+        if e != "fsync":
+            assert events[i - 1] == "fsync", events
+    events.clear()
+    access.Access(tmp_path / "daten")
+    assert events[0] == "fsync" and events[1] == ("replace", "secret.json")
+    if os.name != "nt":
+        assert (tmp_path / "daten" / "secret.json").stat().st_mode & 0o077 == 0
+
+
+def test_core_starts_with_empty_local_settings_and_tells_the_editor(tmp_path):
+    from lichtsteuerung.core import Core
+    data = _local_setup(tmp_path)
+    (data / "local-settings.backup.json").unlink()
+    (data / "local-settings.json").write_bytes(b"")
+    core = Core(data, use_git=False)
+    assert "zurückgesetzt" in core.state()["data_problem"]
+    assert Core(data, use_git=False).state()["data_problem"] is None
+
+
+def test_set_aside_local_settings_stay_out_of_git(tmp_path):
+    if not shutil.which("git"):
+        pytest.skip("git fehlt")
+    store = DataStore(tmp_path / "daten")
+    store.load_settings()
+    (store.path / "local-settings.json").write_text("", encoding="utf-8")
+    store = DataStore(tmp_path / "daten")
+    store.load_settings()
+    store.sync()
+    tracked = subprocess.run(["git", "ls-files"], cwd=store.path, capture_output=True, text=True).stdout
+    assert "local-settings" not in tracked
+    assert list(store.path.glob("local-settings.kaputt-*.json")) and (store.path / "local-settings.backup.json").exists()
+
+
+def test_repo_data_gitignore_matches_program():
+    """Die versionierte daten/.gitignore enthält alle Einträge, die das Programm selbst ergänzen würde."""
+    from lichtsteuerung.datastore import GITIGNORE
+    have = (Path(__file__).parent.parent / "daten" / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "local-settings.*.json" in have
+    assert all(ln in have for ln in GITIGNORE.splitlines() if ln and not ln.startswith("#"))
 
 
 # ---------- Neuigkeiten ----------
