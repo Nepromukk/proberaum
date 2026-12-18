@@ -7,3 +7,5 @@ recordings/
 logs/
 secret.json
 local-settings.json
+# zweite Kopie davon und beiseitegelegte kaputte Fassungen
+local-settings.*.json

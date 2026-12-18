@@ -13,12 +13,13 @@ import hashlib
 import hmac
 import json
 import logging
-import os
 import re
 import secrets
 import threading
 from pathlib import Path
 from typing import Any
+
+from .datastore import write_file_safely
 
 log = logging.getLogger(__name__)
 
@@ -55,14 +56,8 @@ class Access:
             return {}
 
     def _save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"session_key": self.session_key, "pin": self._pin}, indent=2), encoding="utf-8")
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-        os.replace(tmp, self.path)
+        write_file_safely(self.path, json.dumps({"session_key": self.session_key, "pin": self._pin}, indent=2),
+                          mode=0o600)
 
     # ---------- PIN ----------
 

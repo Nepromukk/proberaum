@@ -2,7 +2,15 @@
 
 - devices.json, psus.json, settings.json  → versioniert
 - local-settings.json                     → Einstellungen nur für diesen Rechner (Soundkarte, Port, Git),
-                                            nicht versioniert, überschreibt die Werte aus settings.json
+                                            nicht versioniert, überschreibt die Werte aus settings.json.
+                                            Daneben local-settings.backup.json als zweite Kopie: Ist die
+                                            Datei kaputt, wird sie als local-settings.kaputt-<Zeit>.json
+                                            beiseitegelegt und das Programm startet mit der Kopie bzw.
+                                            mit Standardwerten.
+
+Geschrieben wird jede Datei erst in eine temporäre Datei, die auf die Platte geschrieben (fsync) und dann
+umbenannt wird. So bleibt auch nach einem Absturz von Windows oder Stromausfall die alte oder die neue
+Fassung übrig, keine leere Datei.
 
 Git: Gespeichert wird sofort in die Dateien, committet nur einmal beim Beenden des Programms
 (und beim Start, falls vom letzten Mal etwas liegen geblieben ist, z. B. nach hartem Beenden).
@@ -43,9 +51,44 @@ recordings/
 logs/
 # Einstellungen nur für diesen Rechner (Soundkarte, Port, Git)
 local-settings.json
+# zweite Kopie davon und beiseitegelegte kaputte Fassungen
+local-settings.*.json
 """
 
 LOCAL_FILE = "local-settings.json"
+LOCAL_BACKUP = "local-settings.backup.json"
+
+
+def write_file_safely(target: Path, text: str, mode: int | None = None) -> None:
+    """Text so schreiben, dass nach einem Absturz die alte oder die neue Fassung dasteht.
+
+    Erst in target.tmp, auf die Platte zwingen (fsync), dann umbenennen. Ohne fsync kann Windows nach einem
+    Bluescreen oder Stromausfall die Umbenennung schon kennen, den Inhalt aber noch nicht: die Datei ist
+    dann leer oder voller Nullbytes. mode: Dateirechte (z. B. 0o600), gesetzt, bevor etwas drinsteht.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        if mode is not None:
+            try:
+                os.chmod(tmp, mode)
+            except OSError:
+                pass
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, target)
+    if os.name != "nt":   # unter Linux/macOS auch die Umbenennung festschreiben (Windows kann das nicht)
+        try:
+            fd = os.open(target.parent, os.O_RDONLY)
+        except OSError:
+            return
+        try:
+            os.fsync(fd)
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
 
 
 def _get(d: dict, path: str) -> tuple[bool, Any]:
@@ -88,6 +131,22 @@ def split_settings(data: dict) -> tuple[dict, dict]:
     return shared, local
 
 
+def _merge_local(shared: dict, local: dict) -> dict:
+    """Gemeinsame Einstellungen mit den Werten dieses Rechners darüber."""
+    merged = json.loads(json.dumps(shared))
+    for key in LOCAL_SETTING_KEYS:
+        found, value = _get(local, key)
+        if found:
+            _set(merged, key, value)
+    return merged
+
+
+def _first_error(e: ValidationError) -> str:
+    err = e.errors()[0]
+    where = ".".join(str(x) for x in err.get("loc", ()))
+    return f"{where}: {err.get('msg', '')}" if where else str(err.get("msg", ""))
+
+
 class DataError(Exception):
     """Datei im Datenordner ist kaputt oder ungültig."""
 
@@ -97,6 +156,8 @@ class DataStore:
         self.path = Path(path).expanduser().resolve()
         self.path.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        # Hinweis für die Oberfläche, wenn beim Laden eine kaputte Datei ersetzt werden musste
+        self.data_problem: str | None = None
         self._git = shutil.which("git") if use_git else None
         self._git_env: dict[str, str] | None = None
         self._pending: list[str] = []   # Änderungen seit dem letzten Commit (für die Commit-Nachricht)
@@ -115,6 +176,11 @@ class DataStore:
         Beim ersten Start mit dieser Aufteilung wandern die Rechner-Werte aus settings.json in die lokale
         Datei. Stehen sie (z. B. nach git pull von einem älteren Stand) wieder in settings.json, gewinnt
         die lokale Datei und settings.json wird bereinigt.
+
+        Ist local-settings.json kaputt (leer, kein JSON, ungültige Werte), startet das Programm trotzdem:
+        die Datei wird beiseitegelegt, dann gilt die zweite Kopie (local-settings.backup.json) oder,
+        wenn auch die nicht taugt, die Standardwerte. Kaputtes in settings.json bricht weiter ab, denn
+        die Datei ist versioniert und gilt für alle Rechner.
         """
         p = self.path / "settings.json"
         if not p.exists():
@@ -122,26 +188,107 @@ class DataStore:
             self.save_settings(settings, "settings.json angelegt")
             return settings
         raw = self._read_settings_file(p)
-        lp = self.path / LOCAL_FILE
-        local = self._read_settings_file(lp) if lp.exists() else None
         shared, from_shared = split_settings(raw)
-        if local is None:
-            local = from_shared
-            self._write_json(LOCAL_FILE, local)
-            if from_shared:
-                log.info("Rechner-Einstellungen (Soundkarte, Port, Git) nach %s übernommen", LOCAL_FILE)
-        merged = json.loads(json.dumps(shared))
-        for key in LOCAL_SETTING_KEYS:
-            found, value = _get(local, key)
-            if found:
-                _set(merged, key, value)
-        try:
-            settings = Settings.model_validate(merged)
+        try:   # taugt settings.json für sich (mit Standardwerten für den Rechner)?
+            Settings.model_validate(shared)
         except ValidationError as e:
-            raise DataError(f"{p} bzw. {lp}: ungültige Werte:\n{e}") from e
+            raise DataError(f"{p}: ungültige Werte:\n{e}") from e
+
+        local = self._load_local(shared, from_shared)
+        try:   # scheitert nur noch an Rechner-Werten, die (von einem älteren Stand) in settings.json stehen
+            settings = Settings.model_validate(_merge_local(shared, local))
+        except ValidationError as e:
+            raise DataError(f"{p}: ungültige Werte:\n{e}") from e
         if from_shared:   # settings.json ohne Rechner-Werte neu schreiben
             self._save("settings.json", shared, "Rechner-Einstellungen aus settings.json entfernt (jetzt lokal)")
         return settings
+
+    def _load_local(self, shared: dict, from_shared: dict) -> dict:
+        """Rechner-Einstellungen lesen; kaputte Datei beiseitelegen und mit Kopie bzw. Standard weiter."""
+        lp = self.path / LOCAL_FILE
+        bak = self.path / LOCAL_BACKUP
+        if not lp.exists():
+            self._write_local(from_shared)
+            if from_shared:
+                log.info("Rechner-Einstellungen (Soundkarte, Port, Git) nach %s übernommen", LOCAL_FILE)
+            return from_shared
+        local, problem = self._check_local(lp, shared)
+        if local is not None:
+            if self._read_quiet(bak) != local:   # zweite Kopie anlegen bzw. nachziehen
+                with self._lock:
+                    self._write_json(LOCAL_BACKUP, local)
+            return local
+
+        aside = self._set_aside(lp)
+        where = f"Die kaputte Datei liegt jetzt als {aside.name} im Datenordner." if aside else ""
+        local = self._check_local(bak, shared)[0] if bak.exists() else None
+        if local is not None:
+            self._write_local(local, quiet=True)
+            self.data_problem = (f"Die Einstellungen für diesen Rechner ({LOCAL_FILE}) waren beschädigt ({problem}). "
+                                 f"Sie sind aus der Sicherungskopie wiederhergestellt. Bitte Soundkarte und Port "
+                                 f"kurz prüfen. {where}").strip()
+        else:
+            local = from_shared
+            self._write_local(local, quiet=True)
+            self.data_problem = (f"Die Einstellungen für diesen Rechner ({LOCAL_FILE}) waren beschädigt ({problem}) "
+                                 f"und sind auf Standard zurückgesetzt. Bitte im Tab Audio Soundkarte, ASIO, "
+                                 f"Verstärkung und MIDI neu wählen. {where}").strip()
+        log.error("%s", self.data_problem)
+        return local
+
+    @staticmethod
+    def _check_local(lp: Path, shared: dict) -> tuple[dict | None, str | None]:
+        """(Inhalt, None) wenn die lokale Einstellungsdatei taugt, sonst (None, was nicht stimmt)."""
+        try:
+            text = lp.read_text(encoding="utf-8-sig")   # -sig: mit Notepad gespeichert (BOM) geht auch
+        except (OSError, UnicodeDecodeError) as e:
+            return None, f"nicht lesbar: {e}"
+        if not text.strip(" \t\r\n\x00"):
+            return None, "Datei leer"
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError as e:
+            return None, f"kein gültiges JSON in Zeile {e.lineno}: {e.msg}"
+        if not isinstance(raw, dict):
+            return None, "kein JSON-Objekt"
+        try:
+            Settings.model_validate(_merge_local(shared, raw))
+        except ValidationError as e:
+            return None, f"ungültige Werte: {_first_error(e)}"
+        return raw, None
+
+    def _set_aside(self, lp: Path) -> Path | None:
+        """Kaputte Datei unter neuem Namen aufheben (nicht in Git), damit man nachsehen kann."""
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        target = lp.with_name(f"{lp.stem}.kaputt-{stamp}{lp.suffix}")
+        n = 2
+        while target.exists():
+            target = lp.with_name(f"{lp.stem}.kaputt-{stamp}-{n}{lp.suffix}")
+            n += 1
+        try:
+            os.replace(lp, target)
+            return target
+        except OSError as e:
+            log.warning("%s ließ sich nicht umbenennen: %s", lp.name, e)
+            return None
+
+    def _write_local(self, local: dict, quiet: bool = False) -> None:
+        try:
+            with self._lock:
+                self._write_json(LOCAL_FILE, local)
+                self._write_json(LOCAL_BACKUP, local)
+        except OSError as e:
+            if not quiet:
+                raise
+            # Start nicht daran scheitern lassen: die Werte gelten trotzdem, gespeichert wird beim nächsten Ändern
+            log.warning("%s nicht geschrieben: %s", LOCAL_FILE, e)
+
+    @staticmethod
+    def _read_quiet(p: Path) -> Any:
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
 
     def _read_settings_file(self, p: Path) -> dict:
         try:
@@ -187,8 +334,12 @@ class DataStore:
 
     def save_settings(self, settings: Settings, message: str = "Einstellungen geändert") -> None:
         shared, local = split_settings(settings.model_dump(mode="json"))
-        self._write_json(LOCAL_FILE, local)   # nicht versioniert, kein Commit
-        self._save("settings.json", shared, message)
+        with self._lock:
+            # nicht versioniert, kein Commit; zwei Kopien nacheinander: ein Absturz trifft höchstens eine
+            self._write_json(LOCAL_FILE, local)
+            self._write_json(LOCAL_BACKUP, local)
+            self._write_json("settings.json", shared)
+            self._commit(message)
 
     def save_devices(self, devices: list[Device], message: str = "Geräte geändert") -> None:
         data = DevicesFile(devices=devices).model_dump(mode="json")
@@ -219,11 +370,7 @@ class DataStore:
     def write_text(self, rel: str, text: str, message: str) -> None:
         """Textdatei (z. B. Markdown) im Datenordner schreiben, wird beim Beenden mit committet."""
         with self._lock:
-            target = self.path / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp = target.with_suffix(target.suffix + ".tmp")
-            tmp.write_text(text, encoding="utf-8")
-            os.replace(tmp, target)
+            write_file_safely(self.path / rel, text)
             self._commit(message)
 
     def commit(self, message: str) -> None:
@@ -245,12 +392,8 @@ class DataStore:
             self._commit(message)
 
     def _write_json(self, name: str, data: Any) -> None:
-        # Erst in eine temporäre Datei, dann ersetzen: kein halb geschriebenes JSON bei Absturz
-        target = self.path / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_suffix(target.suffix + ".tmp")
-        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        os.replace(tmp, target)
+        # Erst in eine temporäre Datei, auf die Platte, dann ersetzen: kein halbes oder leeres JSON nach Absturz
+        write_file_safely(self.path / name, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
     # ---------- Git ----------
 

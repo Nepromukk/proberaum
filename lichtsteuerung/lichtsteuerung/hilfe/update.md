@@ -21,7 +21,7 @@ Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sich
 - VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update`.
 - ABSTURZ: Wird das Fenster einfach geschlossen, holt das Programm die Sicherung beim nächsten Start nach.
 - NEU STARTEN: Kreispfeil neben dem Ein/Aus-Knopf. Sichert (ohne Hochladen) und startet frisch, im selben Fenster bzw. per Autostart.
-- NUR HIER: Soundkarte, Verstärkung, Licht-Vorlauf und Port stehen in `local-settings.json` und bleiben pro Rechner.
+- NUR HIER: Soundkarte, Verstärkung, Licht-Vorlauf und Port stehen in `local-settings.json` (mit Sicherungskopie) und bleiben pro Rechner. Ist die Datei kaputt, startet das Programm trotzdem.
 - VERSION: Steht oben neben dem Namen. Zweite Zahl = neue Funktionen, dritte = Fehlerbehebungen.
 
 # Ausführlich
@@ -30,6 +30,8 @@ Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sich
 Standard ist der Ordner `lichtsteuerung/daten` im Repo: Geräte, Netzteile, Einstellungen, Effekte, Ordner, Szenen, Playlists, Band-Profile, MIDI-Zuordnungen und die Wunschliste. Alles sind lesbare Dateien und von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld.
 
 Nicht in Git sind `local-settings.json` (Soundkarte und alles, was nur zu diesem Rechner gehört), `runtime.json` (letzter Zustand), `secret.json` (PIN), Aufnahmen und Logs.
+
+Von `local-settings.json` liegt immer eine zweite Kopie daneben (`local-settings.backup.json`). Ist die Datei beim Start kaputt, benennt das Programm sie in `local-settings.kaputt-<Datum-Uhrzeit>.json` um, nimmt die Kopie und startet. Taugt auch die Kopie nicht, startet es mit Standardwerten: Dann im Tab Audio Soundkarte, ASIO, Verstärkung und MIDI neu wählen. Ein Hinweis oben im Editor sagt, was passiert ist.
 
 ## Sichern und Hochladen
 Änderungen werden sofort in die Dateien geschrieben. Ein Git-Commit entsteht erst beim Beenden, einer für die ganze Sitzung und nur für den Datenordner. Danach lädt das Programm zu GitHub hoch. Beides lässt sich im Tab **System** unter **Daten & GitHub** abschalten. Steckt Git in einem unfertigen Zustand, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen.
