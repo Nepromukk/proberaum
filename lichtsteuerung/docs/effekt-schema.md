@@ -89,6 +89,17 @@ Feste Quellen:
 
 Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. Pegel (Bänder und `volume`) liegen zwischen 0 und 1. `buildup` steigt während eines Build-ups von 0 auf 1. Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.
 
+## Richtung wechseln (Lauflichter)
+Die Generatoren `chase`, `theater`, `meteor`, `scanner`, `juggle` können auf Schläge die Laufrichtung umdrehen und beim nächsten Schlag wieder zurück. Die Position springt dabei nicht, der Schweif läuft mit um. Mit Takt-Sync bleibt das Tempo im Takt. Beispiel: `"flip_on": "kick_hit", "flip_chance": 0.5, "flip_min": 2` dreht bei etwa jeder zweiten Kick, frühestens 2 Beats nach dem letzten Wechsel. Mit einem Band (z. B. `bass`) zählt jedes Überschreiten von `flip_level`.
+
+| Feld | Typ | Bereich | Standard | Bedeutung |
+|---|---|---|---|---|
+| `flip_on` | Quelle: `off`, Impuls oder Pegel (siehe Modulation) |  | `"off"` | Richtung wechseln bei: off = nie. Ein Impuls (kick_hit, snare_hit, beat …) oder ein Pegel (Band-ID wie bass, volume, Rolle, Fader), der die Schwelle überschreitet |
+| `flip_level` | Zahl | 0 … 1 | `0.6` | Schwelle: Nur bei Pegeln: so laut muss der Schlag werden, damit er zählt. Impulse (Kick, Snare …) zählen immer |
+| `flip_chance` | Zahl | 0 … 1 | `1.0` | Wahrscheinlichkeit: Anteil der Schläge, die wirklich umdrehen. Unter 1 = mal kurze, mal lange Strecken |
+| `flip_min` | Zahl | 0 … 16 | `1.0` | Mindestabstand (Beats): So lange läuft das Licht nach einem Wechsel mindestens, bevor ein Schlag es wieder umdreht |
+| `flip_max` | Zahl | 0 … 32 | `0.0` | Zurück nach (Beats): 0 = läuft umgekehrt bis zum nächsten Schlag. Sonst kehrt es nach einer zufälligen Zeit zwischen Mindestabstand und diesem Wert von selbst um |
+
 ## Generator `gradient`: Farbverlauf
 Farbverlauf: Farben über das Gerät verteilt, optional wandernd. Eine Farbe = einfarbig.
 
@@ -123,6 +134,8 @@ Lauflicht/Komet: ein oder mehrere Lichter mit auslaufendem Schweif.
 | `tail` | Zahl | 0 … 1 | `0.7` | Schweif: Anteil der Länge, der weich ausläuft |
 | `speed` | Zahl | -10 … 10 | `0.5` | Tempo: Durchläufe pro Sekunde |
 | `bounce` | `true`/`false` |  | `false` | Pendeln: Hin und her statt im Kreis |
+
+Dazu die Felder unter „Richtung wechseln“ (`flip_on` …).
 
 ## Generator `noise`: Rauschen (Feuer/Nebel)
 Rauschen: fließende, zufällige Strukturen, z. B. Feuer, Glut, Nebel, Wasser.
@@ -175,6 +188,8 @@ Theater-Lauflicht (WLED „Theater“): jedes n-te Pixel leuchtet, das Muster r�
 | `width` | Ganzzahl | 1 … 19 | `1` | Breite (Pixel) |
 | `speed` | Zahl | 0 … 60 | `10.0` | Tempo: Schritte pro Sekunde |
 
+Dazu die Felder unter „Richtung wechseln“ (`flip_on` …).
+
 ## Generator `meteor`: Meteor (WLED)
 Meteor (WLED „Meteor“): heller Kopf, der Schweif verglimmt zufällig ungleichmäßig.
 
@@ -184,6 +199,8 @@ Meteor (WLED „Meteor“): heller Kopf, der Schweif verglimmt zufällig ungleic
 | `size` | Zahl | 0.01 … 0.5 | `0.05` | Kopfgröße: Anteil der Gerätelänge |
 | `decay` | Zahl | 0.01 … 1 | `0.15` | Verglimmen: hoch = kurzer Schweif |
 | `speed` | Zahl | 0.05 … 5 | `0.5` | Tempo: Durchläufe pro Sekunde |
+
+Dazu die Felder unter „Richtung wechseln“ (`flip_on` …).
 
 ## Generator `lightning`: Gewitter (WLED)
 Gewitter (WLED „Lightning“): unregelmäßige Folgen kurzer Blitze, an zufälliger Stelle.
@@ -248,6 +265,8 @@ Scanner: ein Licht gleitet hin und her und zieht einen Schweif (Larson-Scanner, 
 | `speed` | Zahl | -5 … 5 | `0.5` | Tempo: Durchgänge (hin und zurück) pro Sekunde |
 | `count` | Ganzzahl | 1 … 4 | `1` | Anzahl: Mehrere Scanner, versetzt |
 
+Dazu die Felder unter „Richtung wechseln“ (`flip_on` …).
+
 ## Generator `ripple`: Pulsringe
 Pulsringe: Ringe breiten sich von einem Punkt aus und verblassen, auf Wunsch bei jedem Beat oder Drop.
 
@@ -272,6 +291,8 @@ Pendel: mehrere farbige Punkte schwingen unterschiedlich schnell hin und her (WL
 | `spread` | Zahl | 0 … 1 | `0.25` | Versatz: Wie verschieden schnell die Punkte schwingen |
 | `tail` | Zahl | 0 … 1 | `0.4` | Schweif |
 | `speed` | Zahl | -5 … 5 | `0.3` | Tempo: Schwingungen pro Sekunde |
+
+Dazu die Felder unter „Richtung wechseln“ (`flip_on` …).
 
 ## Generator `aurora`: Polarlicht
 Polarlicht: langsam wandernde, weiche Lichtvorhänge mit wechselnden Farben (WLED „Aurora“).

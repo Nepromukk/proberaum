@@ -8,12 +8,14 @@ Beat-Position kommt). Dadurch springt nichts, wenn man im Editor am Tempo dreht.
 
 from __future__ import annotations
 
+import math
+import random
 from types import SimpleNamespace
 
 import numpy as np
 
-from .model import SYNC_BARS, Effect, LayerBase
-from .modulation import ModContext, ParamModulator
+from .model import FLIP_PULSES, SYNC_BARS, Effect, LayerBase
+from .modulation import FADERS, ModContext, ParamModulator
 
 F = np.float32
 
@@ -84,6 +86,15 @@ class Generator:
         self.layer = layer
         self.p = SimpleNamespace(**{k: getattr(layer, k) for k in type(layer).model_fields})
         self.phase = 0.0
+        self.travel = 0.0      # zurückgelegte Strecke (immer vorwärts), für Simulationen in festen Schritten
+        # Richtung wechseln bei Schlägen (nur Lauflichter mit flip_on): 1 = eingestellte Richtung, -1 = umgekehrt
+        self.flipdir = 1.0
+        self.since = math.inf  # Strecke (Phase) seit dem letzten Wechsel: Schweif läuft sauber um
+        self.flip_beats = math.inf
+        self.flip_back = 0.0   # nach so vielen Beats von selbst zurück (0 = erst beim nächsten Schlag)
+        self.flip_armed = True
+        self.sync_off = 0.0    # Versatz bei Takt-Sync, damit die Position beim Wechsel nicht springt
+        self.rng = random.Random()
         self.mod = ParamModulator(layer, previous.mod if previous else None)
         self.state: dict[int, object] = {}
         if previous is not None:
@@ -95,6 +106,8 @@ class Generator:
 
     def take_state(self, other: "Generator") -> None:
         self.phase = other.phase
+        for k in ("travel", "flipdir", "since", "flip_beats", "flip_back", "flip_armed", "sync_off", "rng"):
+            setattr(self, k, getattr(other, k))
         if self.stateful:
             self.state = other.state
 
@@ -103,12 +116,65 @@ class Generator:
         for k, v in self.mod.values(dt, ctx).items():
             setattr(self.p, k, v)
         speed = getattr(self.p, "speed", 0.0)
-        if self.layer.sync != "free":
-            # Ein Durchlauf pro Takt-Länge, ausgerichtet am Beat
-            self.phase = float(np.sign(speed)) * ctx.beat_pos / (4.0 * SYNC_BARS[self.layer.sync])
+        old = self.phase
+        synced = self.layer.sync != "free"
+        # Takt-Sync: ein Durchlauf pro Takt-Länge, ausgerichtet am Beat
+        base = float(np.sign(speed)) * ctx.beat_pos / (4.0 * SYNC_BARS[self.layer.sync]) if synced else 0.0
+        if self._flip_due(dt, ctx):
+            if synced:   # an der aktuellen Stelle spiegeln: Tempo bleibt im Takt, die Position springt nicht
+                self.sync_off += 2.0 * self.flipdir * base
+            self.flipdir = -self.flipdir
+            self.since, self.flip_beats, self.flip_back = 0.0, 0.0, 0.0
+            p = self.p
+            if self.flipdir < 0 and p.flip_max > 0:
+                lo = min(max(p.flip_min, 0.25), p.flip_max)
+                self.flip_back = lo + self.rng.random() * (p.flip_max - lo)
+        if synced:
+            self.phase = self.sync_off + self.flipdir * base
         else:
-            self.phase += dt * tempo * speed
+            self.phase += dt * tempo * speed * self.flipdir
+        step = abs(self.phase - old)
+        self.travel += step
+        self.since += step
         self.advance(dt * tempo, ctx)
+
+    @property
+    def flipping(self) -> bool:
+        return getattr(self.layer, "flip_on", "off") != "off"
+
+    def _flip_due(self, dt: float, ctx: ModContext) -> bool:
+        """Soll die Laufrichtung in diesem Bild umdrehen? (Schlag der Quelle, Zufall, Mindestabstand, Rückweg)"""
+        if not self.flipping:
+            return self.flipdir < 0   # Option abgeschaltet: einmal zurück in die eingestellte Richtung
+        p, src = self.p, self.layer.flip_on
+        self.flip_beats += dt * ctx.bpm / 60.0
+        if src in FLIP_PULSES:
+            hit = src in ctx.triggers
+        else:   # Pegel: zählt beim Überschreiten der Schwelle, erst wieder nach deutlichem Abfallen
+            lvl = ctx.faders[int(src[-1]) - 1] if src in FADERS else ctx.levels.get(src, 0.0)
+            thr = max(p.flip_level, 0.02)
+            hit = self.flip_armed and lvl >= thr
+            if hit:
+                self.flip_armed = False
+            elif lvl < thr * 0.8:
+                self.flip_armed = True
+        if hit and self.flip_beats >= p.flip_min and self.rng.random() < p.flip_chance:
+            return True
+        return self.flipdir < 0 and self.flip_back > 0 and self.flip_beats >= self.flip_back
+
+    def tail_sign(self, legacy: float = 1.0) -> float:
+        """Seite des Schweifs (+1 = hinter einem vorwärts laufenden Licht). Ohne Richtungswechsel wie bisher,
+        mit ihm immer hinter dem Licht, auch nach dem Umdrehen."""
+        if not self.flipping:
+            return legacy
+        return self.flipdir * (-1.0 if getattr(self.p, "speed", 0.0) < 0 else 1.0)
+
+    def past(self, b: float, s: float) -> float:
+        """Phase, an der das Licht die Strecke b zurück war (s = Laufrichtung). Nach einem Wechsel liegt der
+        ältere Teil des Wegs gespiegelt: Das Licht läuft über seinen eigenen Schweif zurück."""
+        if b <= self.since or not self.flipping:
+            return self.phase - s * b
+        return self.phase + s * (b - 2.0 * self.since)
 
     def advance(self, dt: float, ctx: ModContext) -> None:
         pass
@@ -149,14 +215,25 @@ class Wave(Generator):
         return np.broadcast_to(self.col, (len(u), 3)), alpha
 
 
-def comet(u: np.ndarray, head: float, length: float, tail: float, sign: float, wrap: bool) -> np.ndarray:
-    """Helligkeit eines Lichts mit Kopf bei head, Schweif dahinter (gegen die Laufrichtung)."""
+def comet(u: np.ndarray, head: float, length: float, tail: float, sign: float, wrap: bool,
+          since: float = math.inf) -> np.ndarray:
+    """Helligkeit eines Lichts mit Kopf bei head, Schweif dahinter (gegen die Laufrichtung).
+
+    since: Strecke seit dem letzten Richtungswechsel. Ist sie kürzer als das Licht, liegt der ältere Teil
+    des Schweifs gespiegelt auf der anderen Seite (das Licht läuft über seinen Schweif zurück)."""
     n = len(u)
     px = 1.0 / max(n - 1, 1)
     d = ((head - u) * sign) % 1.0 if wrap else (head - u) * sign   # Abstand hinter dem Kopf
     solid = length * (1.0 - tail)
-    behind = np.where(d <= solid, 1.0, 1.0 - (d - solid) / max(length - solid, 1e-6))
-    lvl = np.where((d >= 0) & (d < length), behind, 0.0)
+
+    def profile(b):
+        return np.where(b <= solid, 1.0, 1.0 - (b - solid) / max(length - solid, 1e-6))
+
+    lvl = np.where((d >= 0) & (d < min(length, since)), profile(d), 0.0)
+    if since < length:
+        ds = np.where(d < since, d, d - 1.0) if wrap else d   # vor dem Kopf: negativ
+        b = 2.0 * since - ds   # Weg zurück zu dieser Stelle über den Wendepunkt
+        lvl = np.maximum(lvl, np.where((b > since) & (b < length), profile(b), 0.0))
     ahead = (1.0 - d) % 1.0 if wrap else -d  # Abstand vor dem Kopf: weiche Vorderkante
     return np.maximum(lvl, np.where((ahead >= 0) & (ahead < px), 1.0 - ahead / px, 0.0)).astype(F)
 
@@ -169,14 +246,16 @@ class Chase(Generator):
         p = self.p
         alpha = np.zeros(len(u), F)
         count = max(1, int(p.count))
+        s = self.tail_sign()
+        since = self.since if self.flipping else math.inf
         for j in range(count):
             base = self.phase + j / count
             if p.bounce:
                 head = float(triangle(base))
                 sign = 1.0 if (base % 2.0) < 1.0 else -1.0
-                lvl = comet(u, head, p.length, p.tail, sign, False)
+                lvl = comet(u, head, p.length, p.tail, sign * s, False, since)
             else:
-                lvl = comet(u, base % 1.0, p.length, p.tail, 1.0, True)
+                lvl = comet(u, base % 1.0, p.length, p.tail, s, True, since)
             alpha = np.maximum(alpha, lvl)
         return np.broadcast_to(self.col, (len(u), 3)), np.clip(alpha, 0.0, 1.0)
 
@@ -229,7 +308,7 @@ MAX_STEPS = 12
 
 
 def _steps(gen: "Generator", st: dict) -> int:
-    total = int(gen.phase * SIM_RATE)
+    total = int(gen.travel * SIM_RATE)   # Strecke statt Phase: läuft auch nach einem Richtungswechsel vorwärts
     n = max(0, min(MAX_STEPS, total - st.get("done", total - 1)))
     st["done"] = total
     return n
@@ -540,9 +619,10 @@ class Scanner(Generator):
         alpha = np.zeros(len(u), F)
         count = max(1, int(p.count))
         back = 0.12 * p.tail   # Schweif: frühere Positionen, so weit zurück (in Durchgängen)
+        s = self.tail_sign(1.0 if p.speed >= 0 else -1.0)
         for j in range(count):
             for k in range(TRAIL_SAMPLES if p.tail > 0 else 1):
-                ph = self.phase + j / count - back * k / TRAIL_SAMPLES * (1 if self.p.speed >= 0 else -1)
+                ph = self.past(back * k / TRAIL_SAMPLES, s) + j / count
                 head = 0.5 - 0.5 * np.cos(np.pi * triangle(2.0 * ph))   # bremst an den Enden wie KITT
                 w = (1.0 - k / TRAIL_SAMPLES) ** 2
                 alpha = np.maximum(alpha, _blob(u, head, p.width * 0.6) * w)
@@ -560,12 +640,13 @@ class Juggle(Generator):
         alpha = np.zeros(n, F)
         count = max(1, int(p.count))
         back = 0.08 * p.tail
+        s = self.tail_sign()
         for j in range(count):
             f = 1.0 + j * p.spread * 0.5
             col = self.cols[j % len(self.cols)]
             a = np.zeros(n, F)
             for k in range(TRAIL_SAMPLES if p.tail > 0 else 1):
-                ph = (self.phase - back * k / TRAIL_SAMPLES) * f + j * 0.13
+                ph = self.past(back * k / TRAIL_SAMPLES, s) * f + j * 0.13
                 pos = 0.5 + 0.5 * np.sin(2 * np.pi * ph)
                 a = np.maximum(a, _blob(u, pos, p.size) * (1.0 - k / TRAIL_SAMPLES) ** 2)
             take = a > alpha
@@ -783,6 +864,8 @@ class CompiledEffect:
         for g in self.gens:
             d = {"p": {k: round(float(getattr(g.p, k)), 4) for k in g.mod.ranges}, "m": mods(g.mod),
                  "ph": round(float(g.phase), 5)}
+            if g.flipping:
+                d["fd"] = g.flipdir   # Laufrichtung (Richtung wechseln bei), für den Schweif im Formbild
             extra = g.info()
             if extra:
                 d["v"] = extra

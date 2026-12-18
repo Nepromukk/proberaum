@@ -1049,7 +1049,8 @@ function layerCard(layer, i) {
   }));
   for (const k of ["opacity", "direction", "sync"]) addCtl(common, k, catalog.layer[k]);
   const params = $("[data-params]", card);
-  for (const [k, spec] of Object.entries(genFields(layer.generator))) addCtl(params, k, spec);
+  for (const [k, spec] of Object.entries(genFields(layer.generator))) if (!FLIP.includes(k)) addCtl(params, k, spec);
+  if (genFields(layer.generator).flip_on) params.after(flipBlock(layer, addCtl));
   if (layer.generator === "formula") card.append(formulaGraph(layer, () => cur.effect.layers.indexOf(layer)), formulaHelp(layer));
   if (SHAPES.has(layer.generator)) {
     const specOf = (k) => genFields(layer.generator)[k] || catalog.layer[k];
@@ -1089,6 +1090,39 @@ function layerCard(layer, i) {
     renderLayers(); changed();
   });
   return card;
+}
+
+const FLIP = ["flip_on", "flip_level", "flip_chance", "flip_min", "flip_max"];
+
+/** Lauflichter: Richtung wechseln auf Schläge. Die übrigen Felder erst, wenn eine Quelle gewählt ist. */
+function flipBlock(layer, addCtl) {
+  const F = genFields(layer.generator);
+  const box = document.createElement("div");
+  box.className = "fields flip-fields";
+  const render = () => {
+    box.innerHTML = "";
+    box.append(fieldControl("flip_on", flipSourceSpec(F.flip_on, layer.flip_on), layer.flip_on || "off",
+      (v) => { layer.flip_on = v; render(); changed(); }));
+    if ((layer.flip_on || "off") === "off") return;
+    if (!(F.flip_on.pulses || []).includes(layer.flip_on)) addCtl(box, "flip_level", F.flip_level);
+    for (const k of ["flip_chance", "flip_min", "flip_max"]) addCtl(box, k, F[k]);
+  };
+  render();
+  return box;
+}
+
+/** Auswahl für „Richtung wechseln bei“: aus, Impulse, dann Bänder, Gesamtpegel, Rollen, Fader. */
+function flipSourceSpec(spec, current) {
+  const bands = (store.state && store.state.settings.audio.bands) || [];
+  const labels = { ...Object.fromEntries(bands.map((b) => [b.id, `Pegel ${b.name}`])), ...(spec.labels || {}) };
+  const fixed = spec.order || Object.keys(spec.labels || {});   // Reihenfolge vom Server (Labels kommen sortiert)
+  const at = fixed.indexOf("volume");
+  const options = [...fixed.slice(0, at), ...bands.map((b) => b.id), ...fixed.slice(at)];
+  if (current && !options.includes(current)) {
+    options.push(current);
+    labels[current] = `${current} (Band fehlt, liefert 0)`;
+  }
+  return { ...spec, enum: options, labels };
 }
 
 /** Quellen-Auswahl: Frequenzbänder aus den Audio-Einstellungen, dann die festen Quellen. */

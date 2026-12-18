@@ -73,6 +73,11 @@ def _formulas(effect: Effect) -> list[str]:
     return [f for layer in effect.layers if layer.generator == "formula" for f in (layer.color, layer.bright)]
 
 
+def _flip_sources(effect: Effect) -> set[str]:
+    """Quellen von „Richtung wechseln bei“ (Lauflichter), ohne „aus“."""
+    return {x for layer in effect.layers if (x := getattr(layer, "flip_on", "off")) != "off"}
+
+
 ROLE_SOURCES = ("synth", "vocal", "hihat")   # Rollen: welche Bänder dahinterstehen, legt das Soundprofil fest
 
 
@@ -81,7 +86,7 @@ def profile_sources(effect: Effect) -> dict[str, list[str]]:
 
     Damit filtert die Effekt-Liste „Nur passend zum Soundprofil“: Ein Effekt passt, wenn er Bänder oder
     Rollen nutzt und jedes seiner Bänder im eingestellten Profil vorkommt."""
-    names = {m.source for holder in (effect, *effect.layers) for m in holder.mods}
+    names = {m.source for holder in (effect, *effect.layers) for m in holder.mods} | _flip_sources(effect)
     for f in _formulas(effect):
         names |= formula.band_names(f)
     roles = sorted(n for n in names if n in ROLE_SOURCES)
@@ -93,6 +98,7 @@ def faders_used(effect: Effect) -> list[int]:
     """Welche Fader (1–4) der Effekt als Modulationsquelle oder in einer Formel (f1–f4) nutzt."""
     used = {int(m.source[-1]) for holder in (effect, *effect.layers) for m in holder.mods
             if m.source.startswith("fader")}
+    used |= {int(x[-1]) for x in _flip_sources(effect) if x.startswith("fader")}
     for f in _formulas(effect):
         used |= {int(n[1]) for n in formula.used_names(f) if n in ("f1", "f2", "f3", "f4")}
     return sorted(used)

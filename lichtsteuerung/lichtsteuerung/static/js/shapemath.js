@@ -56,7 +56,8 @@ export function comet(u, head, length, tail, sign, wrap, px) {
   return Math.max(lvl, ahead >= 0 && ahead < px ? 1 - ahead / px : 0);
 }
 
-export function chaseAlpha(u, p, ph, n) {
+/** dir: Seite des Schweifs (1 wie bisher, -1 nach „Richtung wechseln bei“ umgedreht). */
+export function chaseAlpha(u, p, ph, n, dir = 1) {
   const px = 1 / Math.max(n - 1, 1);
   const count = Math.max(1, Math.trunc(p.count));
   let a = 0;
@@ -64,9 +65,9 @@ export function chaseAlpha(u, p, ph, n) {
     const base = ph + j / count;
     if (p.bounce) {
       const sign = mod(base, 2) < 1 ? 1 : -1;
-      a = Math.max(a, comet(u, tri(base), p.length, p.tail, sign, false, px));
+      a = Math.max(a, comet(u, tri(base), p.length, p.tail, sign * dir, false, px));
     } else {
-      a = Math.max(a, comet(u, mod(base, 1), p.length, p.tail, 1, true, px));
+      a = Math.max(a, comet(u, mod(base, 1), p.length, p.tail, dir, true, px));
     }
   }
   return clamp01(a);
