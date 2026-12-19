@@ -36,6 +36,7 @@ from .effects.modulation import ModContext
 from .effects.render import CompiledEffect
 from .geometry import local_layout
 from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
+from .sysload import SysLoad
 from .wintime import precise_timing
 
 
@@ -182,6 +183,7 @@ class Engine:
         self._fps_window = 0.0
         self._fps_count = 0
         self._tick_ms = 0.0
+        self._sysload = SysLoad()
         self._tick_ms_max = 0.0
         self._frames = 0
         self._limited_ratio: dict[str, float] = {}
@@ -337,9 +339,11 @@ class Engine:
         self._update_snapshot()
         self._thread = threading.Thread(target=self._run, name="render", daemon=True)
         self._thread.start()
+        self._sysload.start()
 
     def stop(self) -> None:
         self._stop.set()
+        self._sysload.stop()
         if self._thread:
             self._thread.join(timeout=2)
         self._sender.close()
@@ -833,6 +837,7 @@ class Engine:
             "fps_target": self._settings.fps,
             "tick_ms": round(self._tick_ms, 2),
             "tick_ms_max": round(self._tick_ms_max, 2),
+            "sys": self._sysload.values(),
             "frames": self._frames,
             "send_errors": self._sender.errors,
             "fading": self._fade_from is not None,

@@ -44,7 +44,7 @@ DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 390, "height": 844}
 TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi", "system"]
 # Teile, deren Inhalt sich von selbst ändert
-MASK = ["canvas", ".sig-val", ".sig-bar", ".fx-play-state", "#appVersion", ".version", "#bpmHead", "#beatDot", "#fps", ".toast", "#clock", "#lvl-db", "#dbVal"]
+MASK = ["canvas", ".sig-val", ".sig-bar", ".fx-play-state", "#appVersion", ".version", "#bpmHead", "#beatDot", "#fps", "#cpuLoad", ".toast", "#clock", "#lvl-db", "#dbVal"]
 STILL_CSS = """*, *::before, *::after { animation: none !important; transition: none !important;
   caret-color: transparent !important; scroll-behavior: auto !important; }"""
 
