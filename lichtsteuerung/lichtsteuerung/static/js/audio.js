@@ -800,6 +800,7 @@ function bindProfiles() {
   $("#bandProfileDelete").addEventListener("click", deleteProfile);
   let asked = false;   // Profile einmal laden, sobald die Einstellungen da sind
   on("state", () => { if (!asked) { asked = true; loadProfiles(); } });
+  on("import-done", (r) => { if (r.results.some((x) => x.kind === "profile" && x.id)) loadProfiles(); });
   if (store.state) { asked = true; loadProfiles(); }
 }
 

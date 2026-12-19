@@ -16,6 +16,7 @@ import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
 import { initNews } from "./news.js";
 import { initHelp } from "./help.js";
+import { initImport } from "./importer.js";
 import { initUpdate, overlay, sleep, started } from "./update.js";
 import { initHandy } from "./handy.js";
 import { initWledConfig } from "./wledcfg.js";
@@ -481,6 +482,7 @@ async function saveGeometry() {
 // PIN gesetzt und Sitzung abgelaufen: Seite neu laden, der Server zeigt dann die PIN-Abfrage
 on("pin-required", () => location.reload());
 initDialog();
+initImport();
 initGroups();
 initSegments();
 initHeader();
