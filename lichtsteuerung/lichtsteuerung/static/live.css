@@ -28,6 +28,11 @@ body.live {
 .tempo .beat-cells { align-self: center; gap: 5px; }
 .tempo .beat-cell { width: 14px; height: 14px; border-radius: var(--radius-sm); }
 .live-tap { min-height: 48px; padding: 0 18px; font-size: 16px; }
+/* Raumlicht: mittig im Kopf, leuchtet warm, solange es läuft */
+.live-center { flex: 1 1 0; display: flex; justify-content: center; min-width: 0; }
+.live-room { min-height: 48px; padding: 0 18px; font-size: 16px; gap: 8px; }
+.live-room.on { background: color-mix(in srgb, #e88a48 24%, var(--card-2)); border-color: #e88a48; color: #ffd2a8;
+  box-shadow: 0 0 18px color-mix(in srgb, #e88a48 40%, transparent); }
 .live-top > :not(.spacer) { flex-shrink: 0; }
 
 .offline {
@@ -79,7 +84,8 @@ body.live {
 }
 .live-master { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 3.4em; align-items: center; gap: var(--s3); color: var(--text); font-size: 15px; }
 .live-master .readout { color: var(--text); font-size: 15px; text-align: right; }
-.live-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
+.live-master .big-range { min-width: 0; }   /* sonst gewinnt die Mindestbreite aller Schieber und drückt sich unter die Zahl */
+.live-buttons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
 .live-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   min-height: 72px; padding: 8px 4px; border-radius: var(--radius); cursor: pointer;
@@ -96,6 +102,7 @@ body.live {
   box-shadow: 0 0 20px color-mix(in srgb, var(--danger) 50%, transparent); }
 .live-btn.freeze.on { background: color-mix(in srgb, var(--info) 22%, var(--card-2)); border-color: var(--info); color: var(--info); }
 .live-btn.flash.on { background: #f3eee8; border-color: #fff; color: #120e0a; box-shadow: 0 0 28px rgb(255 255 255 / .45); }
+.live-btn.stop .ic { width: 20px; height: 20px; }
 .live-btn.strobe.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
 
 /* Großer Regler mit dickem Griff (Master, Fader) */
@@ -139,6 +146,7 @@ body.live {
   .live-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .live-btn { min-height: 104px; font-size: 15px; }
   .live-btn.hold { min-height: 150px; }
+  .live-btn.stop { grid-column: 1 / -1; min-height: 56px; flex-direction: row; gap: 10px; }
   .live-btn .ic { width: 28px; height: 28px; }
   .live-scenes { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .live-scene { min-height: 112px; }
@@ -195,6 +203,7 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .pad.flash { --c: #f3eee8; --on: #120e0a; }
 .pad.strobe { --c: var(--accent); --on: var(--on-accent); }
 .pad.tap { --c: var(--accent-2); }
+.pad.stop { --c: var(--line-strong); }
 /* Tap-Pad blinkt im Takt, die Eins weiß */
 .pad.tap::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--beat, 0);
   box-shadow: inset 0 0 0 2px var(--c), inset 0 0 calc(var(--pad, 72px) * .3) color-mix(in srgb, var(--c) 45%, transparent),
@@ -302,7 +311,7 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .sec-badge[data-sec="buildup"] { background: var(--warn); color: #1a1200; }
 .sec-badge[data-sec="breakdown"] { background: #8a7dff; color: #0c0820; }
 .sec-badge[data-sec="quiet"] { background: #4a6a8a; color: #fff; }
-.live-pl-mini { flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-pl-mini { flex: 0 1 auto; max-width: 30%; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live-top > .live-pl-mini { flex-shrink: 1; }
 .conn-led { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 8px var(--danger); }
 .conn-led.ok { background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 70%, transparent); }
@@ -319,15 +328,16 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .live-tabs [role="tab"][aria-selected="true"] { color: var(--accent-2); box-shadow: inset 0 2px 0 var(--accent); }
 .live-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
 
-/* Handy hochkant: Not-Leiste schmal in einer Zeile (Master + 4 Knöpfe), mehr Platz für den Reiter */
+/* Handy hochkant: Not-Leiste schmal in einer Zeile (Master + 5 Knöpfe), mehr Platz für den Reiter */
 @media (max-width: 640px) {
   .live-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2);
     padding-top: 8px; padding-bottom: 8px; }
-  .live-master { grid-template-columns: minmax(0, 1fr) 3.1em; gap: 14px; font-size: 12px; }
+  .live-master { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; font-size: 12px; }
   .live-master .readout { white-space: nowrap; }
   .live-master > .ic { display: none; }
   .live-master .readout { font-size: 12px; }
-  .live-buttons { grid-template-columns: repeat(4, 48px); gap: 5px; }
+  .live-buttons { grid-template-columns: repeat(5, 42px); gap: 4px; }
+  .live-room { padding: 0 12px; }
   .live-btn { min-height: 48px; padding: 4px 2px; gap: 2px; font-size: 10px; }
   .live-btn .ic { width: 20px; height: 20px; }
   .live-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

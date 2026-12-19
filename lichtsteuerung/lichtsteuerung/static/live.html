@@ -31,6 +31,10 @@
   <button class="btn live-tap" id="liveTap" title="Im Takt tippen, der erste Tap legt die Eins fest (Taste T)">
     <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
   <span class="sec-badge" id="liveSec" title="Abschnitt aus der Audio-Erkennung"></span>
+  <div class="live-center">
+    <button class="btn live-room" id="liveRoom" aria-pressed="false" title="Angenehmes Raumlicht auf allen Lampen, weich überblendet. Nochmal tippen = zurück zu dem, was vorher lief (Taste R)">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-ceiling"></use></svg><span>Raumlicht</span></button>
+  </div>
   <span class="live-pl-mini" id="plMini"></span>
   <span class="conn-led ok" id="connLed" role="img" aria-label="Verbunden" title="Verbunden"></span>
   <button class="btn icon" id="fullscreen" hidden title="Vollbild" aria-label="Vollbild">
@@ -69,11 +73,11 @@
     <div class="live-scenes" id="scenes"></div>
   </section>
   <section id="effPadBox" data-tab="sc" aria-labelledby="effPadTitle" hidden>
-    <h2 class="live-h" id="effPadTitle">Effekt-Pads <span class="muted small">auf „Ziel“ unten, nichts gewählt = alle</span></h2>
+    <h2 class="live-h" id="effPadTitle">Effekt-Pads <span class="muted small">auf „Ziel“ unten, nichts gewählt = alle · leuchtendes Pad nochmal = aus</span></h2>
     <div class="live-effpads" id="effPads"></div>
   </section>
   <section id="fxBox" data-tab="fx" aria-labelledby="fxTitle" hidden>
-    <h2 class="live-h" id="fxTitle">Effekte <span class="muted small">antippen = läuft auf „Ziel“ unten, nichts gewählt = alle</span></h2>
+    <h2 class="live-h" id="fxTitle">Effekte <span class="muted small">antippen = läuft auf „Ziel“ unten, nichts gewählt = alle · nochmal = aus</span></h2>
     <div class="live-fx-tools">
       <input type="search" class="live-fx-filter" id="fxFilter" placeholder="Effekt suchen" aria-label="Effekt suchen" autocomplete="off">
       <div class="seg live-fx-audio" id="fxAudio" role="group" aria-label="Nach Musik filtern">
@@ -105,7 +109,7 @@
       <a class="chip" href="/editor">Editor öffnen</a>
     </div>
   </section>
-  <p class="live-keys muted small" data-tab="mo">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+  <p class="live-keys muted small" data-tab="mo">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>R</b> Raumlicht · <b>X</b> Stopp · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
 </main>
 
 <!-- Pad-Ansicht: Raster wie ein MIDI-Controller. Pads lösen beim Drücken aus, nicht erst beim Loslassen -->
@@ -133,6 +137,7 @@
       <button class="pad fn flash" id="padFlash" aria-pressed="false" title="Gedrückt halten: alles weiß"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg><span class="lbl">Flash</span></button>
       <button class="pad fn strobe" id="padStrobe" aria-pressed="false" title="Gedrückt halten: Strobo über allem"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span class="lbl">Strobo</span></button>
       <button class="pad fn tap" id="padTap" title="Im Takt tippen, der erste Tap legt die Eins fest"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg><span class="lbl">Tap</span></button>
+      <button class="pad fn stop" id="padStop" title="Alle Effekte beenden: Szene, Pads und Playlist aus, die Lampen blenden aus"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg><span class="lbl">Stopp</span></button>
     </div>
   </div>
 </section>
@@ -153,6 +158,8 @@
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg><span>Flash</span></button>
     <button class="live-btn hold strobe" id="liveStrobe" aria-pressed="false" title="Gedrückt halten: Strobo über allem">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span>Strobo</span></button>
+    <button class="live-btn stop" id="liveStop" title="Alle Effekte beenden: Szene, Pads, Playlist und Raumlicht aus, die Lampen blenden aus (Taste X)">
+      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg><span>Stopp</span></button>
   </div>
 </footer>
 

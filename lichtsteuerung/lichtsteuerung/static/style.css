@@ -108,6 +108,11 @@ a { color: var(--accent-2); }
   padding: 6px 18px; background: var(--card); border-bottom: 1px solid var(--line);
 }
 .brand, .controls, .row { display: flex; align-items: center; gap: 10px; }
+/* Raumlicht: mittig in der Kopfzeile, leuchtet warm, solange es läuft */
+.top-center { flex: 1 1 auto; display: flex; justify-content: center; }
+.room-btn { padding-block: 4px; }
+.topbar .room-btn.active { background: color-mix(in srgb, #e88a48 24%, var(--card-2)); border-color: #e88a48; color: #ffd2a8;
+  box-shadow: 0 0 14px color-mix(in srgb, #e88a48 35%, transparent); }
 .brand h1 { font-family: var(--font-brand); font-weight: 600; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-2); }
 .brand-mark { width: 8px; height: 8px; background: var(--accent); color: var(--accent); box-shadow: var(--led); flex: none; }
 .wrap { flex-wrap: wrap; }
@@ -429,6 +434,9 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .led.warn { background: var(--warn); color: var(--warn); box-shadow: var(--led); }
 .fx-live-now { display: grid; gap: 2px; margin-bottom: var(--s2); padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .fx-live-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); padding: 0 4px 2px; }
+.fx-live-all { justify-content: center; margin-top: 4px; }
+.fx-live-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.fx-live-stop .ic { width: 14px; height: 14px; }
 .fx-live-row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; padding: 5px 6px;
   background: none; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--text); font: inherit; font-size: 14px; }
 button.fx-live-row { cursor: pointer; min-height: 44px; }
@@ -1050,10 +1058,13 @@ dialog { max-height: 92dvh; overflow: auto; }
   .topbar {
     display: grid; gap: 6px 8px; padding: max(6px, env(safe-area-inset-top)) 10px 6px;
     grid-template-columns: auto auto auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "brand beat bpm tap master black black" "tabs tabs tabs tabs tabs prev out";
+    grid-template-areas: "brand beat bpm tap master room black" "tabs tabs tabs tabs tabs prev out";
   }
   .topbar .controls { display: contents; }
   .topbar .brand { grid-area: brand; gap: 6px; }
+  .topbar .top-center { grid-area: room; }
+  .room-btn { padding: 7px 9px; }
+  .room-btn .lbl { display: none; }
   .topbar .brand h1 { display: none; }
   .topbar .brand-mark { display: none; }
   #tapBtn .ic { display: none; }

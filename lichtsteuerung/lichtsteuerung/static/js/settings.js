@@ -47,6 +47,7 @@ function initFields() {
   $("#sysPreview").addEventListener("change", (e) => setPreview(e.target.checked));
   $("#sysRoom").addEventListener("change", saveRoom);
   $("#strobeEffect").addEventListener("change", (e) => saveSettings({ live: { strobe_effect: e.target.value } }));
+  $("#roomEffect").addEventListener("change", (e) => saveSettings({ live: { room_effect: e.target.value } }));
   $("#sysHelp").addEventListener("click", () => openHelp("update"));
   $("#tab-system").addEventListener("click", (e) => {
     const c = e.target.closest("[data-sys-click]");
@@ -96,14 +97,17 @@ function saveRoom(ev) {
   if (v !== r[key]) saveSettings({ room: { [key]: v } });
 }
 
+// Auswahl für die Live-Knöpfe: Strobo und Raumlicht spielen je einen Effekt aus der Bibliothek
 function renderStrobe() {
   const st = store.state;
   if (!st) return;
-  const sel = $("#strobeEffect");
-  if (document.activeElement === sel) return;
-  const html = effectOptions(st.effects, st.effect_folders, st.settings.live.strobe_effect);
-  if (sel.dataset.h !== html) { sel.dataset.h = html; sel.innerHTML = html; }
-  sel.value = st.settings.live.strobe_effect;
+  for (const [id, key] of [["#strobeEffect", "strobe_effect"], ["#roomEffect", "room_effect"]]) {
+    const sel = $(id);
+    if (document.activeElement === sel) continue;
+    const html = effectOptions(st.effects, st.effect_folders, st.settings.live[key]);
+    if (sel.dataset.h !== html) { sel.dataset.h = html; sel.innerHTML = html; }
+    sel.value = st.settings.live[key];
+  }
 }
 
 // ---------- Zugang (PIN) ----------

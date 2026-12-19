@@ -92,7 +92,7 @@ Ziehen verschiebt, Mausrad oder zwei Finger zoomen, Doppelklick zeigt wieder das
 Regler verstellen, **Als Preset speichern …**, Namen geben. Ein Preset speichert nur die Abweichungen. Über das Feld **Preset** oben bearbeitest du ein Preset, Speichern ändert dann nur das Preset. Ebenen hinzufügen oder entfernen geht nur im Effekt selbst.
 
 ## Vorschau, Live und Rückgängig
-Der Editor arbeitet zuerst an einem Entwurf, der nur in der Vorschau läuft. **Live schalten** bringt ihn auf die Lampen, **Live bearbeiten** zeigt jede Änderung sofort. **Strg+Z** und **Strg+Y** gehen bis zu 100 Schritte zurück und vor, am Tablet die runden Pfeile oben. Der Schalter **3D-Vorschau** aus spart Rechenzeit, die Lampen laufen unverändert weiter.
+Der Editor arbeitet zuerst an einem Entwurf, der nur in der Vorschau läuft. **Live schalten** bringt ihn auf die Lampen, **Live bearbeiten** zeigt jede Änderung sofort. **Stopp** daneben nimmt, was auf dem gewählten Ziel läuft, wieder herunter. Links unter „Läuft gerade“ beendet das Quadrat neben einem Effekt nur diesen, „Alle stoppen“ alles. **Strg+Z** und **Strg+Y** gehen bis zu 100 Schritte zurück und vor, am Tablet die runden Pfeile oben. Der Schalter **3D-Vorschau** aus spart Rechenzeit, die Lampen laufen unverändert weiter.
 
 Unter der Vorschau steht **Test ohne Musik**. Die obere Reihe löst einzelne Impulse aus: Beat, Takt 1, Kick, Snare und den Drop-Impuls. Die untere hält einen Abschnitt fest (Drop, Build-up, Breakdown, ruhige Phase, Normal, Stille), bis du **Echt** wählst. Im Build-up steigt der Build-up-Wert in 8 Sekunden an wie bei echter Musik. So siehst du Musik-Modulationen ohne Musik. Das wirkt nur auf die Vorschau, die Lampen laufen unverändert, und beim Wechsel des Reiters springt es auf „Echt“ zurück.
 

@@ -10,6 +10,23 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Effekte beenden, Knopf Raumlicht · v0.45.0
+
+### Live
+- **Nochmal tippen = aus:** Ein laufender Effekt in der Live-Ansicht (Reiter Effekte und Pads) endet, wenn du ihn nochmal antippst. Darunter läuft wieder, was vorher lief, zum Beispiel die Szene. Mit gewähltem Ziel endet er nur dort.
+- **Effekt-Pads:** Auch Pads mit „Setzen“ leuchten jetzt, solange sie laufen, und gehen mit einem zweiten Tipp wieder aus.
+- **Stopp:** Neuer Knopf in der Not-Leiste und bei den Funktions-Pads (Taste X). Er beendet alles, was läuft: Szene, Pads, Effekte, Playlist und Raumlicht. Die Lampen blenden in einer Sekunde aus.
+- **Raumlicht:** Neuer Knopf oben in der Mitte, in der Live-Ansicht und im Editor (Taste R). Er blendet weich auf ruhiges, warmes Licht ohne Flackern. Nochmal tippen holt Szene und Pads von vorher zurück. Der Effekt heißt „Raumlicht“ und lässt sich wie jeder andere anpassen, unter System › Live-Knöpfe kannst du auch einen anderen wählen.
+- **Handy mit PIN:** Effekt-Pads, Stopp und Raumlicht gehen auch auf Handys, wenn für den Editor eine PIN gesetzt ist.
+- **Master am Handy:** Der Schieber rutschte unter die Prozentzahl. Behoben.
+
+### Effekte
+- **Läuft gerade:** Neben jedem laufenden Effekt beendet ein Quadrat genau diesen, darunter „Alle stoppen“.
+- **Stopp neben „Live schalten“:** nimmt, was auf dem gewählten Ziel läuft, wieder von den Lampen und beendet „Live bearbeiten“.
+
+### MIDI
+- **Neue Funktionen:** „Raumlicht an/aus“ (Pad leuchtet mit) und „Alle Effekte stoppen“ lassen sich auf Controller-Tasten legen.
+
 ## 19. Dezember 2026 – Lauflichter drehen auf die Kick um · v0.44.0
 
 ### Effekte

@@ -29,8 +29,8 @@ Erzeugt mit `search.py … --page live --density 4`, dann angepasst. Alles ander
 ## Aufbau seit v0.28: Reiter, Statuszeile, Not-Leiste
 
 - **Reiter unten** (`.live-tabs`, 52–54 px hoch, Symbol + Wort): Szenen, Effekte, Playlist (nur mit Playlists), Pads, Mehr. In der Mitte steht nur der gewählte Bereich, die Sektionen tragen `data-tab`. Gemerkt pro Gerät (`licht.liveTab`).
-- **Statuszeile oben:** BPM + Beat, Abschnitts-Plakette (Drop Akzent, Build-up Bernstein, Breakdown Violett, ruhig Blaugrau, Stille grau), Playlist-Teil gekürzt mit Auslassung, Verbindungs-LED (grün/rot). Am Handy fallen Marke, Vollbild, Hilfe und Editor oben weg, sie stehen unter „Mehr“.
-- **Not-Leiste** bleibt fest über den Reitern. Handy hochkant: eine Zeile, Master links, vier 48-px-Knöpfe rechts. Handy quer (Höhe unter 520 px): 84 px breite Spalte rechts, Master senkrecht, Knöpfe nur als Symbol. Tablet quer: Seitenspalte wie bisher.
+- **Statuszeile oben:** BPM + Beat, Abschnitts-Plakette (Drop Akzent, Build-up Bernstein, Breakdown Violett, ruhig Blaugrau, Stille grau), Knopf **Raumlicht** mittig (leuchtet warm Bernstein #e88a48, solange es läuft, Taste R), Playlist-Teil gekürzt mit Auslassung (höchstens 30 % Breite), Verbindungs-LED (grün/rot). Am Handy fallen Marke, Vollbild, Hilfe und Editor oben weg, sie stehen unter „Mehr“.
+- **Not-Leiste** bleibt fest über den Reitern. Fünf Knöpfe: Blackout, Einfrieren, Flash, Strobo, Stopp (Taste X). Handy hochkant: eine Zeile, Master links, fünf 42-px-Knöpfe rechts. Tablet quer: Stopp über volle Breite unter den vier großen Knöpfen. Pad-Ansicht: Stopp als sechstes Funktions-Pad. Handy quer (Höhe unter 520 px): 84 px breite Spalte rechts, Master senkrecht, Knöpfe nur als Symbol. Tablet quer: Seitenspalte wie bisher.
 - **Vibrieren:** 12 ms bei jedem Tipp auf Knopf, Pad oder Chip, nur bei Touch, abschaltbar (`licht.vibrate`).
 
 ## Pad-Ansicht (`/live#pad`)

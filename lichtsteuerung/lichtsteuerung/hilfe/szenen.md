@@ -34,7 +34,7 @@ Der Stift auf einer Kachel öffnet den Editor neben den Kacheln. Rechts zeigt di
 Jeder Eintrag verbindet ein **Ziel** mit einem **Effekt**. Ziele sind alle Geräte, eine Gruppe oder ein einzelnes Gerät bzw. Segment. Neben dem Effekt kannst du ein **Preset** wählen, also eine gespeicherte Einstellung desselben Effekts. Passt ein Preset nicht mehr zum Effekt, läuft dort der Effekt ohne Preset.
 
 ## Effekt-Pads
-Unter dem Raum stehen 8 Plätze für **Effekt-Pads**. Freien Platz antippen legt eines an. Pro Pad wählst du den Effekt und die Art: **Halten** (läuft, solange gedrückt), **Umschalten** (an bis zum nächsten Tippen) oder **Setzen** (bleibt bis zum nächsten Pad oder zur nächsten Szene). Die Pads wechseln mit der Szene. Am MIDI-Controller lernst du „Effekt-Pad 1“ bis „Effekt-Pad 8“ einmal, dann liegt immer das Pad der laufenden Szene darauf.
+Unter dem Raum stehen 8 Plätze für **Effekt-Pads**. Freien Platz antippen legt eines an. Pro Pad wählst du den Effekt und die Art: **Halten** (läuft, solange gedrückt), **Umschalten** (an bis zum nächsten Tippen) oder **Setzen** (bleibt bis zum nächsten Pad, zur nächsten Szene oder bis du es nochmal tippst). Die Pads wechseln mit der Szene. Am MIDI-Controller lernst du „Effekt-Pad 1“ bis „Effekt-Pad 8“ einmal, dann liegt immer das Pad der laufenden Szene darauf.
 
 ## Fader
 Effekte können „Fader 1–4“ als Quelle nutzen, etwa für Tempo oder Farbe. Gibt die Szene einem Fader einen Namen oder nutzt einer ihrer Effekte ihn, erscheint er in der Live-Ansicht.

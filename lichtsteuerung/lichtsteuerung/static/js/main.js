@@ -23,6 +23,8 @@ import { initMidi } from "./midi.js";
 import { initWishes } from "./wishes.js";
 import { initColorPicker } from "./colorpick.js";
 
+let roomLocalAt = 0;   // Raumlicht eben selbst geschaltet: kurz keinen älteren Server-Stand drüberschreiben
+
 // ---------- Tabs ----------
 
 function showTab(name) {
@@ -62,6 +64,14 @@ function initHeader() {
   $("#previewToggle").addEventListener("change", (e) => setPreview(e.target.checked));
   on("preview", (v) => { $("#previewToggle").checked = v; $("#sysPreview").checked = v; });
   $("#blackout").addEventListener("click", () => action("blackout.toggle"));
+  $("#roomBtn").addEventListener("click", () => {
+    const b = $("#roomBtn");
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+    roomLocalAt = performance.now();
+    action("room.toggle");
+  });
   $("#quitBtn").addEventListener("click", quitProgram);
   $("#restartBtn").addEventListener("click", restartProgram);
   on("state", () => {
@@ -90,6 +100,11 @@ function initHeader() {
     if (rt.output !== undefined) $("#output").checked = rt.output;
     $("#blackout").classList.toggle("active", !!rt.blackout);
     $("#blackout").setAttribute("aria-pressed", String(!!rt.blackout));
+    if (performance.now() - roomLocalAt > 700) {
+      const room = !!(l && l.room && l.room.on);
+      $("#roomBtn").classList.toggle("active", room);
+      $("#roomBtn").setAttribute("aria-pressed", String(room));
+    }
     // In der Live-Ansicht ausgeschaltete Gruppen: sonst wundert man sich hier über dunkle Geräte
     const off = (eng.live && eng.live.groups_off) || [];
     const box = $("#groupsOffInfo");
