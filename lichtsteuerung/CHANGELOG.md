@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Formeln drehen auf Schläge um · v0.48.0
+
+### Effekte
+- **Richtung wechseln bei Formeln:** Formel-Ebenen haben jetzt dieselben Felder „Richtung wechseln“ wie die Lauflichter. Auf einen Schlag läuft die Zeit der Formel rückwärts weiter, beim nächsten wieder vorwärts. Das Muster springt dabei nicht, auch mit Takt-Sync bleibt es im Takt. Effekte ohne diese Einstellung laufen wie bisher.
+
 ## 19. Dezember 2026 – Schneller auf schwachen Rechnern · v0.47.0
 
 ### Leistung

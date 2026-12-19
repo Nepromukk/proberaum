@@ -79,7 +79,8 @@ VARIABLES: dict[str, str] = {
     "x": "Position entlang des Geräts, 0 = Anfang, 1 = Ende (nach „Richtung“)",
     "i": "Nummer des Pixels, 0, 1, 2 …",
     "n": "Anzahl Pixel des Geräts",
-    "t": "Zeit, läuft mit „Tempo“ (pro Sekunde) bzw. im Takt, wenn Takt-Sync an ist",
+    "t": "Zeit, läuft mit „Tempo“ (pro Sekunde) bzw. im Takt, wenn Takt-Sync an ist. "
+         "Mit „Richtung wechseln“ läuft t ab dem Schlag rückwärts, ohne Sprung",
     "sec": "Sekunden seit dem Start, ohne Tempo",
     "beat": "Position im Schlag 0..1 (0 = genau auf dem Schlag)",
     "bar": "Position im Takt 0..1 (0 = Taktanfang)",

@@ -334,7 +334,7 @@ class StrobeLayer(LayerBase):
                          description="Streifen springen bei jedem Blitz woandershin, aus = gleichmäßig verteilt")
 
 
-class FormulaLayer(LayerBase):
+class FormulaLayer(FlipFields, LayerBase):
     """Formel: Farbe und Helligkeit jedes Pixels als Rechenausdruck, z. B. Wellen, Muster, Pegelbalken.
     Die Farbe ist eine Stelle im Farbverlauf (0..1), die Helligkeit 0..1. Rechnet pro Gerät."""
 

@@ -89,8 +89,8 @@ Feste Quellen:
 
 Impulse (`beat`, `bar`, `drop`) springen auf 1 und klingen mit `release` ab. Pegel (Bänder und `volume`) liegen zwischen 0 und 1. `buildup` steigt während eines Build-ups von 0 auf 1. Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.
 
-## Richtung wechseln (Lauflichter)
-Die Generatoren `chase`, `theater`, `meteor`, `scanner`, `juggle` können auf Schläge die Laufrichtung umdrehen und beim nächsten Schlag wieder zurück. Die Position springt dabei nicht, der Schweif läuft mit um. Mit Takt-Sync bleibt das Tempo im Takt. Beispiel: `"flip_on": "kick_hit", "flip_chance": 0.5, "flip_min": 2` dreht bei etwa jeder zweiten Kick, frühestens 2 Beats nach dem letzten Wechsel. Mit einem Band (z. B. `bass`) zählt jedes Überschreiten von `flip_level`.
+## Richtung wechseln (Lauflichter und Formeln)
+Die Generatoren `chase`, `theater`, `meteor`, `formula`, `scanner`, `juggle` können auf Schläge die Laufrichtung umdrehen und beim nächsten Schlag wieder zurück. Die Position springt dabei nicht, der Schweif läuft mit um. Mit Takt-Sync bleibt das Tempo im Takt. Beispiel: `"flip_on": "kick_hit", "flip_chance": 0.5, "flip_min": 2` dreht bei etwa jeder zweiten Kick, frühestens 2 Beats nach dem letzten Wechsel. Mit einem Band (z. B. `bass`) zählt jedes Überschreiten von `flip_level`.
 
 | Feld | Typ | Bereich | Standard | Bedeutung |
 |---|---|---|---|---|
@@ -237,8 +237,10 @@ Die Farbe ist eine Stelle im Farbverlauf (0..1), die Helligkeit 0..1. Rechnet pr
 | `a` | Zahl | 0 … 1 | `0.5` | Regler A: Frei für die Formel (Variable a), modulierbar |
 | `b` | Zahl | 0 … 1 | `0.5` | Regler B: Frei für die Formel (Variable b), modulierbar |
 
+Dazu die Felder unter „Richtung wechseln“ (`flip_on` …).
+
 Formeln (Python-Schreibweise, nur Mathe):
-Variablen: `x` = Position entlang des Geräts, 0 = Anfang, 1 = Ende (nach „Richtung“); `i` = Nummer des Pixels, 0, 1, 2 …; `n` = Anzahl Pixel des Geräts; `t` = Zeit, läuft mit „Tempo“ (pro Sekunde) bzw. im Takt, wenn Takt-Sync an ist; `sec` = Sekunden seit dem Start, ohne Tempo; `beat` = Position im Schlag 0..1 (0 = genau auf dem Schlag); `bar` = Position im Takt 0..1 (0 = Taktanfang); `kick` = 1 bei jedem Schlag, klingt in 0,25 s auf 0 ab; `drop` = 1 beim Drop, klingt in 2 s auf 0 ab; `buildup` = Build-up-Fortschritt 0..1; `bpm` = Tempo der Musik in BPM; `a` = Regler A (0..1), modulierbar; `b` = Regler B (0..1), modulierbar; `f1` = Fader 1 (0..1); `f2` = Fader 2 (0..1); `f3` = Fader 3 (0..1); `f4` = Fader 4 (0..1); `rnd` = Zufallszahl 0..1 pro Pixel, bleibt fest; `dev` = Zufallszahl 0..1 pro Gerät, bleibt fest (Geräte unterscheiden sich); Frequenzbänder und Pegel 0..1 unter ihrer ID, z. B. bass, mid, high, volume.
+Variablen: `x` = Position entlang des Geräts, 0 = Anfang, 1 = Ende (nach „Richtung“); `i` = Nummer des Pixels, 0, 1, 2 …; `n` = Anzahl Pixel des Geräts; `t` = Zeit, läuft mit „Tempo“ (pro Sekunde) bzw. im Takt, wenn Takt-Sync an ist. Mit „Richtung wechseln“ läuft t ab dem Schlag rückwärts, ohne Sprung; `sec` = Sekunden seit dem Start, ohne Tempo; `beat` = Position im Schlag 0..1 (0 = genau auf dem Schlag); `bar` = Position im Takt 0..1 (0 = Taktanfang); `kick` = 1 bei jedem Schlag, klingt in 0,25 s auf 0 ab; `drop` = 1 beim Drop, klingt in 2 s auf 0 ab; `buildup` = Build-up-Fortschritt 0..1; `bpm` = Tempo der Musik in BPM; `a` = Regler A (0..1), modulierbar; `b` = Regler B (0..1), modulierbar; `f1` = Fader 1 (0..1); `f2` = Fader 2 (0..1); `f3` = Fader 3 (0..1); `f4` = Fader 4 (0..1); `rnd` = Zufallszahl 0..1 pro Pixel, bleibt fest; `dev` = Zufallszahl 0..1 pro Gerät, bleibt fest (Geräte unterscheiden sich); Frequenzbänder und Pegel 0..1 unter ihrer ID, z. B. bass, mid, high, volume.
 Funktionen: `sin()` Sinus (Bogenmaß); `cos()` Kosinus (Bogenmaß); `tan()` Tangens; `abs()` Betrag; `sqrt()` Wurzel (negativ = 0); `exp()` e hoch x; `log()` natürlicher Logarithmus; `floor()` abrunden; `ceil()` aufrunden; `round()` runden; `fract()` Nachkommaanteil 0..1, z. B. fract(t) = Sägezahn; `tri()` Dreieck 0→1→0, Periode 1; `wave()` weiche Welle 0→1→0, Periode 1; `min()` kleinerer Wert; `max()` größerer Wert; `pow()` Potenz |a| hoch b; `step()` 0 unter der Kante, 1 ab der Kante; `clamp()` begrenzen, Standard 0..1; `mix()` überblenden von a nach b mit Anteil k; `smooth()` weicher Übergang 0..1 zwischen zwei Kanten; `noise()` weiches Rauschen 0..1, z. B. noise(x*8, t).
 Konstanten: `pi`, `tau`. Rechenzeichen: + - * / % ** und Vergleiche (< > <= >= == !=, ergeben 0 oder 1). Bedingung: `a if x < 0.5 else b`. Ergebnis wird auf 0..1 begrenzt.
 
