@@ -218,8 +218,9 @@ class BandProfiles:
 
     # ---------- Schreiben ----------
 
-    def _write(self, name: str, description: str, audio: dict[str, Any], overwrite: bool) -> str:
-        pid = slug(name)
+    def _write(self, name: str, description: str, audio: dict[str, Any], overwrite: bool,
+               pid: str | None = None) -> str:
+        pid = pid or slug(name)
         existing = self._user()
         if not overwrite:
             base, n = pid, 2
@@ -239,8 +240,16 @@ class BandProfiles:
         desc = " ".join(str(description or "").split())[:MAX_DESCRIPTION]
         return self._write(name, desc, audio.model_dump(mode="json"), overwrite=True)
 
-    def import_data(self, data: Any, current: AudioSettings) -> tuple[str, list[str]]:
-        """Exportierte Datei (JSON-Objekt oder Text) als eigenes Profil anlegen. Liefert ID und Hinweise."""
+    def import_data(self, data: Any, current: AudioSettings, replace: str | None = None) -> tuple[str, list[str]]:
+        """Exportierte Datei (JSON-Objekt oder Text) als eigenes Profil anlegen. Liefert ID und Hinweise.
+        replace: ID eines eigenen Profils, das stattdessen überschrieben wird (Mehrfach-Import)."""
+        name, desc, audio, notes = self.read_import(data, current)
+        if replace is not None and replace not in self._user():
+            raise ValueError(f"Band-Profil {replace} gibt es nicht")
+        return self._write(name, desc, audio, overwrite=replace is not None, pid=replace), notes
+
+    def read_import(self, data: Any, current: AudioSettings) -> tuple[str, str, dict[str, Any], list[str]]:
+        """Profil-Datei prüfen, ohne zu speichern. Liefert Name, Beschreibung, audio und Hinweise."""
         if isinstance(data, str):
             try:
                 data = json.loads(data)
@@ -264,7 +273,7 @@ class BandProfiles:
         merged(current, audio)   # prüft, wirft ValueError
         name = clean_name(data.get("name") or "Importiertes Profil")
         desc = " ".join(str(data.get("description") or "").split())[:MAX_DESCRIPTION]
-        return self._write(name, desc, audio, overwrite=False), notes
+        return name, desc, audio, notes
 
     def delete(self, pid: str) -> None:
         if pid.startswith("builtin:"):

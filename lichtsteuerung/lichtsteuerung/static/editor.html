@@ -122,6 +122,7 @@
         <div id="sceneButtons" class="scene-buttons scn-tiles"></div>
         <div class="row wrap scn-lib-tools">
           <select id="sceneEditList" aria-label="Szene zum Bearbeiten"></select>
+          <button class="btn small" data-import title="Szenen, Effekte, Playlists oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
           <button class="btn small" id="sceneCapture" title="Die aktuellen Zuweisungen als neue Szene übernehmen">Aus aktuellen Zuweisungen</button>
           <button class="btn small primary" id="sceneNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
         </div>
@@ -172,6 +173,7 @@
       <div class="card-head"><h2>Playlist bearbeiten</h2>
         <div class="row wrap">
           <select id="plEditList" aria-label="Playlist zum Bearbeiten"></select>
+          <button class="btn small" data-import title="Playlists, Effekte, Szenen oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
           <button class="btn small primary" id="plNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
         </div>
       </div>
@@ -217,6 +219,7 @@
       <aside class="card fx-list">
         <div class="card-head"><h2>Bibliothek</h2><span class="spacer"></span>
           <button class="btn small only-narrow" id="fxToggle">Liste ausblenden</button>
+          <button class="btn small icon" data-import title="Effekte, Playlists, Szenen oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)" aria-label="Importieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg></button>
           <button class="btn small primary" id="fxNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button></div>
         <div class="fx-tools">
           <input id="fxSearch" type="search" placeholder="Suchen …" aria-label="Effekte suchen">
@@ -1092,6 +1095,7 @@
 
 </main>
 
+<input type="file" id="importFiles" multiple accept=".json,.zip,.txt,.md,application/json,application/zip,text/plain" hidden aria-label="Dateien importieren">
 <dialog id="dialog">
   <form method="dialog" id="dialogForm">
     <h3 id="dialogTitle" tabindex="-1"></h3>

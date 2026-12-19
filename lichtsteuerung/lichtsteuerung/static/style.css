@@ -617,6 +617,14 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 .fx-big { position: fixed; inset: 0; z-index: 90; background: var(--bg); }
 .fx-big[hidden] { display: none; }
 body.fx-big-open { overflow: hidden; }
+/* Mehrfach-Import: Dateien ins Fenster ziehen */
+body.drop-import::after {
+  content: "Loslassen zum Importieren (Effekte, Playlists, Szenen, Band-Profile, ZIP)";
+  position: fixed; inset: var(--s3); z-index: 1000; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: var(--s3);
+  border: 3px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--card-2) 85%, transparent);
+  color: var(--text); font-weight: 600;
+}
 .fx-big-room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .fx-big .glass { background: color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--line-strong); border-radius: var(--radius); }

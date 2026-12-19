@@ -21,6 +21,7 @@ from .audio.engine import AudioError
 from . import changelog
 from . import handy
 from . import hilfe
+from . import importer
 from . import version as app_version
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
@@ -498,6 +499,34 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_effect_import():
         effect, warnings = core.import_effect_text(str(body().get("text", "")))
         return jsonify(effect=effect.model_dump(mode="json"), warnings=warnings)
+
+    def upload_files() -> list[tuple[str, bytes]]:
+        """Dateien für den Mehrfach-Import: als Formular (files) oder JSON {"files": [{"name", "text"}]}."""
+        files = [(f.filename or "Datei", f.read()) for f in request.files.getlist("files")]
+        data = request.get_json(silent=True)
+        if not files and isinstance(data, dict) and isinstance(data.get("files"), list):
+            files = [(str(x.get("name") or "Datei"), str(x.get("text") or "").encode())
+                     for x in data["files"] if isinstance(x, dict)]
+        if not files:
+            raise ConfigError("Keine Dateien bekommen")
+        return files
+
+    @app.post("/api/import/check")
+    def api_import_check():
+        return jsonify(importer.check(core, upload_files()))
+
+    @app.post("/api/import")
+    def api_import():
+        files = upload_files()
+        raw = request.form.get("choices")
+        data = request.get_json(silent=True)
+        try:
+            choices = json.loads(raw) if raw else (data.get("choices") if isinstance(data, dict) else None) or {}
+        except json.JSONDecodeError:
+            raise ConfigError("choices: kein gültiges JSON") from None
+        if not isinstance(choices, dict):
+            raise ConfigError("choices: Objekt erwartet")
+        return jsonify(importer.apply(core, files, choices))
 
     @app.post("/api/effects/prompt")
     def api_effect_prompt():

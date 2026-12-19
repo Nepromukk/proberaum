@@ -10,6 +10,15 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Viele Dateien auf einmal importieren · v0.49.0
+
+### Bibliothek
+- **Mehrere Dateien importieren:** Neuer Knopf „Import“ bei Effekte, Playlists und Szenen. Man kann viele Dateien auf einmal auswählen oder einfach ins Editor-Fenster ziehen. Es gehen einzelne Dateien, Dateien mit einer ganzen Liste, ZIP-Archive und auch kopierte KI-Antworten als Textdatei.
+- **Art wird erkannt:** Ob Effekt, Playlist, Szene oder Band-Profil, sieht das Programm am Inhalt. Vor dem Speichern zeigt ein Fenster, was gefunden wurde und was nicht lesbar ist.
+- **Gleicher Name:** Gibt es einen Namen schon, fragt das Fenster nach: als Kopie mit Nummer im Namen, den vorhandenen ersetzen oder überspringen.
+- **Passt zusammen:** Kommen eine Playlist und ihre Effekte im selben Import, zeigt die Playlist danach auf die neu gespeicherten Effekte. Mehrere neue Effekte landen gemeinsam in einem Ordner „Import <Datum>“.
+- **Übersicht am Ende:** Danach steht kurz da, was neu ist, was ersetzt oder übersprungen wurde und was warum nicht ging.
+
 ## 19. Dezember 2026 – Formeln drehen auf Schläge um · v0.48.0
 
 ### Effekte
