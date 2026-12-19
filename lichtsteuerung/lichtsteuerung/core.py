@@ -850,6 +850,15 @@ class Core:
         self._notify("effects")
         return self.get_preset(effect_id, pid)
 
+    def import_presets(self, effect_id: str, presets: dict[str, Preset]) -> None:
+        """Presets aus einer Effekt-Datei übernehmen. Gibt es den Namen schon, wird das vorhandene ersetzt."""
+        by_name = {p.name.lower(): pid for pid, p in self.presets.of(effect_id).items()}
+        incoming = {by_name.get(p.name.lower(), pid): p for pid, p in presets.items()}
+        with self._lock:
+            self.presets.put_many(effect_id, incoming, f"Presets für {effect_id} importiert")
+        self.engine.update_effect(effect_id, self._variants(effect_id))
+        self._notify("effects")
+
     def delete_preset(self, effect_id: str, preset_id: str) -> list[str]:
         if not self.presets.exists(effect_id, preset_id):
             raise NotFound(f"Preset '{preset_id}' für Effekt '{effect_id}' gibt es nicht")

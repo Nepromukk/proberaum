@@ -2,7 +2,7 @@
 // Jede Änderung geht sofort als Entwurf an den Server (nur Vorschau, nie an die Geräte),
 // erst „Live schalten" oder „Live bearbeiten" bringt den Effekt auf die Lampen.
 
-import { $, $$, action, api, debounce, esc, fieldControl, icon, on, openForm, previewOn, roomDevices, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
+import { $, $$, action, api, debounce, download, esc, fieldControl, icon, on, openForm, previewOn, roomDevices, store, targetLabel, targetOptions, toast, unitSelect } from "./core.js";
 import { RoomView } from "./room.js";
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv } from "./colorpick.js";
 import { folderList, folderOf, initDrag, isFolder, itemsOf, newFolderId } from "./fxtree.js";
@@ -27,6 +27,7 @@ const closedFolders = new Set(loadPref("fx.closed", []));
 const filterClosed = new Set();
 let filterSig = "";
 let filteringNow = false;
+let shownMatch = () => true;   // Filter der Liste (Suche, Schlagwörter, Musik, Soundprofil), für „Exportieren“
 
 function loadPref(key, fallback) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; }
@@ -155,6 +156,8 @@ export async function initEffects() {
     setCurrent(null, { name: "Neuer Effekt", description: "", brightness: 1, speed: 1, mods: [],
       layers: [layerFromDefaults("gradient")] }, true, null, { folder: cur ? cur.folder : "" });
   });
+  $("#fxExport").addEventListener("click", exportCurrent);
+  $("#fxExportMany").addEventListener("click", exportMany);
   $("#fxDuplicate").addEventListener("click", () => {
     if (!cur) return;
     setCurrent(null, { ...structuredClone(cur.effect), name: cur.effect.name + " (Kopie)" }, true, null,
@@ -441,6 +444,7 @@ function renderList() {
   const sig = filtering ? JSON.stringify([q, want, audioFilter, profileOnly, [...have]]) : "";
   if (sig !== filterSig) { filterSig = sig; filterClosed.clear(); }
   filteringNow = filtering;
+  shownMatch = match;
   for (const b of $$("#fxAudioFilter [data-audio]")) {
     const on = b.dataset.audio === audioFilter;
     b.classList.toggle("active", on);
@@ -565,6 +569,43 @@ function editFolder(id) {
     }
     await saveFolders(tree);
   });
+}
+
+// ---------- Exportieren: Datei herunterladen, auch vom Handy oder einem anderen Rechner aus ----------
+
+async function exportCurrent() {
+  if (!cur || !cur.id) return toast("Erst speichern, dann exportieren", true);
+  try {
+    const name = await download(`/api/effects/${encodeURIComponent(cur.id)}/export`, `${cur.id}.json`);
+    toast(isDirty() ? `${name} enthält den gespeicherten Stand, ungespeicherte Änderungen fehlen` : `${name} heruntergeladen`);
+  } catch (e) { toast(e.message, true); }
+}
+
+function exportMany() {
+  const byId = new Map(list.map((x) => [x.id, x]));
+  const countIn = (items) => items.reduce((n, it) => n + (isFolder(it) ? countIn(it.items) : byId.has(it) ? 1 : 0), 0);
+  const shown = filteringNow ? list.filter(shownMatch).map((x) => x.id) : [];
+  const n = (k) => `${k} ${k === 1 ? "Effekt" : "Effekte"}`;
+  const options = [
+    ...(filteringNow ? [["@shown", `Treffer der Suche / des Filters (${n(shown.length)})`]] : []),
+    ["", `Ganze Bibliothek (${n(list.length)})`],
+    ...folderList(folders.items).map((f) => [f.id, `Ordner: ${f.path} (${n(countIn(f.node.items))})`]),
+  ];
+  const preset = filteringNow ? "@shown" : "";
+  openForm("Effekte exportieren", [
+    { type: "select", name: "what", label: "Was", options, value: preset },
+    { type: "info", value: "Lädt eine ZIP-Datei herunter, Ordner als Unterordner, Presets kommen mit. Einlesen geht hier oder auf einem anderen Rechner über „Import“. Einen einzelnen Effekt gibt es im Editor über ⋯ › „Als Datei exportieren“." },
+  ], async (v) => {
+    let url = "/api/effect-export";
+    if (v.what === "@shown") {
+      if (!shown.length) throw new Error("Keine Treffer zum Exportieren");
+      url += `?ids=${shown.map(encodeURIComponent).join(",")}`;
+    } else if (v.what) {
+      url += `?folder=${encodeURIComponent(v.what)}`;
+    }
+    const name = await download(url, "effekte.zip");
+    toast(`${name} heruntergeladen`);
+  }, { okLabel: "Herunterladen" });
 }
 
 function confirmDiscard() {
@@ -743,6 +784,7 @@ function changed(send = true) {
   $("#fxSave").disabled = !isDirty();
   $("#fxRevert").disabled = !cur.id || !isDirty();
   $("#fxDelete").disabled = !cur.id;
+  $("#fxExport").disabled = !cur.id;
   if (send) {
     pushDraft();
     if (liveEdit) pushLive();

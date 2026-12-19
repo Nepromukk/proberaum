@@ -389,7 +389,6 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
   grid-template-columns: 250px minmax(0, 1fr) clamp(280px, 26vw, 400px); }
 .fx-list { position: sticky; top: var(--fx-top); max-height: calc(100vh - var(--fx-top) - var(--s3)); overflow: auto; }
 .fx-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1); margin-bottom: var(--s2); }
-.fx-tools input { grid-column: 1 / -1; }
 .fx-tools input, .fx-tools select { width: 100%; min-width: 0; }
 .fx-audio-filter { display: flex; margin-bottom: var(--s2); }
 .fx-audio-filter .btn { flex: 1; justify-content: center; white-space: nowrap; }
