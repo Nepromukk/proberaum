@@ -52,7 +52,7 @@
     <span class="beat-dot" id="beatDot" title="Beat" aria-hidden="true"></span>
     <span class="readout bpm" id="bpmHead" title="Tempo">– BPM</span>
     <button class="btn small" id="tapBtn" title="Tap-Tempo (Taste T)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
-    <span class="readout" id="fps" title="Bilder pro Sekunde (Ist / Soll)">– fps</span>
+    <span class="readout" id="fps" title="Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll)">– fps</span>
     <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
       <input type="checkbox" id="output"><span>Ausgabe</span>
     </label>
@@ -143,6 +143,7 @@
               </div>
             </div>
             <canvas id="scnRoom" class="room-canvas small"></canvas>
+            <p class="preview-off small muted">3D-Vorschau aus, spart Rechenzeit <button type="button" class="btn small" data-preview-on>Einschalten</button></p>
             <h3 class="small muted">Effekt-Pads <span class="muted">(Live-Ansicht, MIDI 1–8)</span></h3>
             <div id="scnPads" class="scn-pads"></div>
           </aside>
@@ -355,6 +356,7 @@
           </div>
           <button class="btn small icon" data-fxbig title="Großansicht: Vorschau bildschirmfüllend, Regler und X/Y-Pad darüber" aria-label="Großansicht öffnen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#maximize"></use></svg></button>
           <span class="muted small fx-side-note">Entwurf, erst mit „Live schalten“ auf den Lampen</span>
+          <p class="preview-off small muted">3D-Vorschau aus, spart Rechenzeit <button type="button" class="btn small" data-preview-on>Einschalten</button></p>
         </div>
         <canvas id="fxRoom" class="room-canvas small"></canvas>
         <div class="fx-side-controls">

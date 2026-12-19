@@ -62,6 +62,7 @@ function initHeader() {
   $("#output").addEventListener("change", (e) => action("output.set", { on: e.target.checked }));
   $("#previewToggle").checked = previewOn();
   $("#previewToggle").addEventListener("change", (e) => setPreview(e.target.checked));
+  $$("[data-preview-on]").forEach((b) => b.addEventListener("click", () => setPreview(true)));
   on("preview", (v) => { $("#previewToggle").checked = v; $("#sysPreview").checked = v; });
   $("#blackout").addEventListener("click", () => action("blackout.toggle"));
   $("#roomBtn").addEventListener("click", () => {
@@ -89,10 +90,24 @@ function initHeader() {
     if (store.state && store.state.data_problem) localStorage.setItem("dataProblemSeen", store.state.data_problem);
     $("#dataProblem").hidden = true;
   });
+  // Bildrate des Programms (nicht des Browsers). Bleibt sie einige Sekunden deutlich unter dem Soll: gelb mit Tipp
+  let slowSince = null;
+  const showFps = (eng) => {
+    const el = $("#fps");
+    if (eng.fps === undefined) { el.textContent = "– fps"; return; }
+    el.textContent = `${Math.round(eng.fps)} / ${eng.fps_target} fps`;
+    const now = performance.now();
+    slowSince = eng.fps < eng.fps_target * 0.8 ? (slowSince ?? now) : null;
+    const slow = slowSince !== null && now - slowSince > 3000;
+    el.classList.toggle("slow", slow);
+    el.title = `Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll). Rechenzeit pro Bild: ${eng.tick_ms ?? "–"} ms`
+      + (slow ? "\nDer Rechner kommt nicht hinterher. Hilft: andere Programme schließen, 3D-Vorschau aus, "
+        + "Bildrate senken (Geräte › Typen & Ausgabe)." : "");
+  };
   on("live", (l) => {
     const eng = (l && l.engine) || {};
     const rt = eng.runtime || {};
-    $("#fps").textContent = eng.fps !== undefined ? `${Math.round(eng.fps)} / ${eng.fps_target} fps` : "– fps";
+    showFps(eng);
     if (!dragging && rt.master !== undefined) {
       master.value = rt.master;
       $("#masterVal").textContent = Math.round(rt.master * 100) + " %";

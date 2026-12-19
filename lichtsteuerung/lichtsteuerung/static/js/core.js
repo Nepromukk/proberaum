@@ -87,11 +87,27 @@ try { preview = localStorage.getItem("licht.preview") !== "off"; } catch { /* pr
 
 export const previewOn = () => preview;
 
+// Bilder nur, wenn die Vorschau an ist und der Tab zu sehen ist (versteckter Tab: Programm kodiert nichts,
+// Browser entschlüsselt nichts). Die Klasse no-preview blendet die Vorschau-Fenster ganz aus (style.css).
+const wantFrames = () => wsFrames && preview && !document.hidden;
+let sentFrames = null;
+
+function sendHello() {
+  const want = wantFrames();
+  if (!ws || ws.readyState !== WebSocket.OPEN || want === sentFrames) return;
+  sentFrames = want;
+  ws.send(JSON.stringify({ t: "hello", frames: want }));
+}
+
+document.addEventListener("visibilitychange", sendHello);
+document.documentElement.classList.toggle("no-preview", !preview);
+
 export function setPreview(on) {
   preview = !!on;
   try { localStorage.setItem("licht.preview", preview ? "on" : "off"); } catch { /* egal */ }
   if (!preview) { store.frames = {}; store.dframes = null; }
-  if (wsFrames && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "hello", frames: preview }));
+  document.documentElement.classList.toggle("no-preview", !preview);
+  sendHello();
   emit("preview", preview);
 }
 
@@ -102,7 +118,8 @@ export function connect({ onOpen = loadState, frames = true } = {}) {
   wsFrames = frames;
   ws = new WebSocket(`${proto}://${location.host}/ws`);
   ws.onopen = () => {
-    if (!frames || !preview) ws.send(JSON.stringify({ t: "hello", frames: false }));
+    sentFrames = true;   // Programm schickt neuen Verbindungen Bilder, bis sie abwinken
+    sendHello();
     emit("connection", true);
     onOpen();
   };

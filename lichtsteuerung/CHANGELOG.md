@@ -15,6 +15,15 @@ Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster
 ### Effekte
 - **Richtung wechseln bei Formeln:** Formel-Ebenen haben jetzt dieselben Felder „Richtung wechseln“ wie die Lauflichter. Auf einen Schlag läuft die Zeit der Formel rückwärts weiter, beim nächsten wieder vorwärts. Das Muster springt dabei nicht, auch mit Takt-Sync bleibt es im Takt. Effekte ohne diese Einstellung laufen wie bisher.
 
+## 19. Dezember 2026 – Schneller auf schwachen Rechnern · v0.47.0
+
+### Leistung
+- **Flüssiger auf schwachen Rechnern:** Das Programm rechnet die Bilder für die Lampen jetzt auch dann im Takt, wenn nebenbei die Musik ausgewertet wird. Vorher haben sich beide auf langsamen Laptops gegenseitig ausgebremst, sodass aus 30 Bildern pro Sekunde nur 6 wurden.
+- **Musik-Auswertung sparsamer:** Die Auswertung der Frequenzbänder braucht nur noch etwa ein Drittel der Rechenzeit, mit genau denselben Ergebnissen.
+- **3D-Vorschau aus:** Ist der Schalter „3D-Vorschau“ aus, verschwinden die Vorschau-Fenster in Effekte und Szenen ganz und werden nicht mehr gezeichnet. Stattdessen steht dort ein Knopf „Einschalten“. Die Raumansicht zum Platzieren der Geräte bleibt.
+- **Tab im Hintergrund:** Ist der Editor-Tab nicht zu sehen, schickt das Programm ihm keine Vorschaubilder mehr. Beim Zurückwechseln geht es sofort weiter.
+- **Bildrate oben:** Die Anzeige „fps“ zählt die Bilder, die das Programm für die Lampen rechnet (nicht die des Browsers). Bleibt sie einige Sekunden deutlich unter dem Soll, wird sie gelb, und der Hinweis beim Darüberfahren nennt Rechenzeit und Tipps.
+
 ## 19. Dezember 2026 – Geräte einzeln neu starten · v0.46.0
 
 ### Geräte
