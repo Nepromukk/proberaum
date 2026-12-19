@@ -295,6 +295,8 @@ def test_wled_setup_reboots_when_needed_and_warns(setup):
     assert not r.json["errors"] and r.json["rebooted"] is True and sims[0].reboots == 1
     assert sims[0].cfg["wifi"]["sleep"] is False
     assert client.post("/api/devices/adegan-101/setup", json={"keys": [], "reboot": "ja"}).status_code == 400
+    # Knopf „Neu starten“ im Geräte-Inspektor
+    assert client.post("/api/devices/adegan-101/reboot").status_code == 200 and sims[0].reboots == 2
     # Hinweise auf Ursachen für Verzögerung
     sims[0].cfg["hw"]["led"]["ins"][0]["pin"] = [5]
     sims[0].wifi_signal = 30

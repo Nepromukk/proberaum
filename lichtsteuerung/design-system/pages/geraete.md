@@ -18,7 +18,7 @@ Farben, Schrift, Fingergrößen wie in `MASTER.md`. Styles in `static/geraete.cs
 
 ## Ein Gerät
 
-- **Kopf** (`#gxDevHead`): Status-Punkt, ID (Mono), Typ und Adresse, rechts „In WLED öffnen ↗“, Blinken, Haken „aktiv“, Entfernen.
+- **Kopf** (`#gxDevHead`): Status-Punkt, ID (Mono), Typ und Adresse, rechts „In WLED öffnen ↗“, Blinken, Neu starten (mit Rückfrage), Haken „aktiv“, Entfernen.
 - **Reiter** (`role="tablist"`): Status | Programm | Segmente | WLED. Segmente haben nur Status und Programm.
   - **Status**: vier Kennzahlen (Strom, Netz, LEDs, Latenz), großer Live-Streifen, Hinweise mit Knopf zum Beheben,
     Liste Netzteil / Gruppen / Lage im Raum / Typ mit Sprung-Knöpfen.

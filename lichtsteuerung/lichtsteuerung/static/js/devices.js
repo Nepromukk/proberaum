@@ -126,11 +126,23 @@ function onClick(ev) {
   const d = current();
   if (!d) return;
   if (a.dataset.act === "identify") action("device.identify", { device: d.id, seconds: 5 });
+  if (a.dataset.act === "reboot") rebootDevice(d);
   if (a.dataset.act === "delete") removeDevice(d);
   if (a.dataset.act === "room") {
     location.hash = "#raum";
     emit("room-select", d.id);
   }
+}
+
+// WLED neu starten, z. B. wenn ein Gerät hängt oder nicht mehr reagiert. Ein Segment startet sein ganzes Gerät neu.
+async function rebootDevice(d) {
+  const id = d.controller || d.id;
+  if (!confirm(`${id} neu starten?${d.controller ? ` Das startet das ganze Gerät mit allen Segmenten.` : ""}\n\n`
+    + "Seine Lampen sind ein paar Sekunden dunkel, danach verbindet sich das Programm von selbst wieder.")) return;
+  try {
+    await api("POST", `/api/devices/${encodeURIComponent(id)}/reboot`);
+    toast(`${id} startet neu`);
+  } catch (e) { toast(e.message, true); }
 }
 
 async function removeDevice(d) {
@@ -313,6 +325,7 @@ function renderDevice(d, changed) {
     <span class="spacer"></span>
     ${host ? `<a class="btn small" href="${esc(host)}" target="_blank" rel="noopener" title="WLED-Oberfläche des Geräts in einem neuen Fenster">In WLED öffnen ↗</a>` : ""}
     <button class="btn small" data-act="identify" title="${seg ? "Segment" : "Gerät"} 5 s weiß blinken lassen">${icon("lightbulb")}Blinken</button>
+    <button class="btn small" data-act="reboot" title="${seg ? `Ganzes Gerät ${esc(d.controller)} neu starten (WLED)` : "WLED auf dem Gerät neu starten, z. B. wenn es hängt"}">${icon("rotate-cw")}Neu starten</button>
     <label class="check small" title="Aktiv = wird vom Programm angesteuert"><input type="checkbox" data-f="enabled" ${d.enabled ? "checked" : ""}> aktiv</label>
     <button class="btn small icon danger" data-act="delete" title="${seg ? "Segment" : "Gerät"} entfernen" aria-label="${esc(d.id)} entfernen">${icon("trash-2")}</button>`;
   // Segmente haben nur Status und Programm (IP, Netzteil, WLED kommen vom Gerät)

@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Geräte einzeln neu starten · v0.46.0
+
+### Geräte
+- **Neu starten:** Oben im Geräte-Inspektor startet ein Knopf WLED auf dem gewählten Gerät neu, etwa wenn es hängt. Nach einer Rückfrage sind seine Lampen ein paar Sekunden dunkel, danach verbindet sich das Programm von selbst wieder. Bei einem Segment startet das ganze Gerät.
+
 ## 19. Dezember 2026 – Effekte beenden, Knopf Raumlicht · v0.45.0
 
 ### Live
