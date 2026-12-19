@@ -20,7 +20,9 @@ import math
 from collections import deque
 
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfilt_zi
+from scipy.signal import butter, sosfilt_zi
+
+from .filt import sosfilt_block
 
 from ..models import HIT_SOURCES
 
@@ -66,8 +68,8 @@ class _Band:
         self.last = -1e9
 
     def feed(self, x: np.ndarray, t: float, dt: float, sensitivity: float, silent: bool) -> bool:
-        y, self.zi = sosfilt(self.sos, x, zi=self.zi)
-        self.win.append(float(np.mean(y * y)))
+        y, self.zi = sosfilt_block(self.sos, x, self.zi)
+        self.win.append(float(np.dot(y, y)) / len(y))
         e = 10.0 * math.log10(sum(self.win) / len(self.win) + 1e-12)
         self.flux = e - self.hist[0]
         self.hist.append(e)
