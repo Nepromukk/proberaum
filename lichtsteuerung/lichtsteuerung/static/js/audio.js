@@ -1121,10 +1121,13 @@ function fmtTime(s) {
   return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 }
 
-// Beat-Anzeige zwischen den Status-Updates (4 pro Sekunde) selbst weiterrechnen
-function animate() {
+// Beat-Anzeige zwischen den Status-Updates (4 pro Sekunde) selbst weiterrechnen.
+// Etwa 30 Bilder pro Sekunde reichen dafür und sparen auf schwachen Rechnern die Hälfte des Neuzeichnens.
+let animAt = 0;
+function animate(now) {
   requestAnimationFrame(animate);
-  if (!audio) return;
+  if (!audio || now - animAt < 30) return;
+  animAt = now;
   const pos = audio.beat_pos + ((performance.now() - audioAt) / 1000) * audio.bpm / 60;
   const beat = ((Math.floor(pos) % 4) + 4) % 4;
   const flash = 1 - (pos - Math.floor(pos));

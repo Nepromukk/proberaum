@@ -28,7 +28,9 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfilt_zi
+from scipy.signal import butter, sosfilt_zi
+
+from .filt import sosfilt_block
 
 from ..models import ROLE_SOURCES, AudioSettings
 from ..timing import to_seconds
@@ -331,8 +333,8 @@ class Analyzer:
         # Bandfilter im Zeitbereich: Energie genau dieses Blocks, ohne Analysefenster
         energy = {}
         for k, sos in self._sos.items():
-            y, self._zi[k] = sosfilt(sos, x, zi=self._zi[k])
-            energy[k] = float(np.mean(y * y))
+            y, self._zi[k] = sosfilt_block(sos, x, self._zi[k])
+            energy[k] = float(np.dot(y, y)) / len(y)
         energy["volume"] = rms * rms
         before = dict(self._lvl)
 
@@ -376,7 +378,7 @@ class Analyzer:
         if self._tempo is not None:
             xb = x
             if self._beat_sos is not None:
-                xb, self._beat_zi = sosfilt(self._beat_sos, x, zi=self._beat_zi)
+                xb, self._beat_zi = sosfilt_block(self._beat_sos, x, self._beat_zi)
                 xb = xb.astype(np.float32)
             self._tempo_buf = np.concatenate([self._tempo_buf, xb])
             is_beat = 0
@@ -416,8 +418,8 @@ class Analyzer:
         """Einsatz-Wert dieses Blocks: positive Pegel-Sprünge (dB) je Bereich, summiert."""
         e = np.empty(len(self._onset_sos))
         for k, sos in enumerate(self._onset_sos):
-            y, self._onset_zi[k] = sosfilt(sos, x, zi=self._onset_zi[k])
-            e[k] = 10.0 * math.log10(float(np.mean(y * y)) + 1e-10)
+            y, self._onset_zi[k] = sosfilt_block(sos, x, self._onset_zi[k])
+            e[k] = 10.0 * math.log10(float(np.dot(y, y)) / len(y) + 1e-10)
         prev, self._onset_prev = self._onset_prev, e
         onset = 0.0 if prev is None or silent else float(np.maximum(0.0, e - prev).sum())
         if self._est.feed(onset):

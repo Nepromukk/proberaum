@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import logging
 import queue
+import sys
 import threading
 import time
 import zlib
@@ -55,6 +56,11 @@ MIN_GAP = 0.016
 ALIGN_FRAMES = 4
 # Letztes Stück vor einem Bild genau schlafen statt auf das Ereignis zu warten
 FINE_WAIT = 0.002
+# Python lässt immer nur einen Thread rechnen und wechselt standardmäßig erst nach 5 ms. Die Render-Schleife gibt
+# den Interpreter pro Bild viele Male kurz ab (Senden, größere numpy-Rechnungen) und wartet dann jedes Mal, bis
+# z. B. die Audio-Analyse ihre 5 ms verbraucht hat. Auf schwachen Rechnern wurden so aus 30 Bildern 6.
+# Mit 0,5 ms kommt sie schnell wieder dran; das Umschalten selbst kostet kaum etwas.
+THREAD_SWITCH_S = 0.0005
 
 # Halten-Knöpfe (Flash, Strobo): so lange wirkt ein "an", wenn der Browser nichts mehr schickt.
 # Der Browser wiederholt "an" alle 0,4 s. Reißt das WLAN ab, geht der Knopf von selbst aus.
@@ -327,6 +333,7 @@ class Engine:
 
     def start(self) -> None:
         precise_timing()
+        sys.setswitchinterval(min(sys.getswitchinterval(), THREAD_SWITCH_S))
         self._update_snapshot()
         self._thread = threading.Thread(target=self._run, name="render", daemon=True)
         self._thread.start()
