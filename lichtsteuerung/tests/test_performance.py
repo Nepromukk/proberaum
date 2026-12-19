@@ -60,3 +60,40 @@ def test_engine_start_switches_threads_often():
         eng.stop()
         sys.setswitchinterval(old)
 
+
+
+def _engine_with_draft(monkeypatch):
+    from lichtsteuerung.effects.model import Effect
+    from lichtsteuerung.models import Device
+    eng = Engine(Settings(fps=60, preview_fps=20), [Device(id="d1", name="D1", host="10.0.0.1", pixel_count=30)], [],
+                 resolve=lambda d: None)
+    eng._output = False
+    eng.set_draft("*", Effect.model_validate({"name": "T", "layers": [{"generator": "gradient", "colors": ["#ff0000"]}]}))
+    calls = []
+    real = eng._render_device
+    monkeypatch.setattr(eng, "_render_device", lambda a, d, cap=None: calls.append(a) or real(a, d, cap))
+    return eng, calls
+
+
+def test_draft_renders_only_when_picked_up(monkeypatch):
+    """Der Entwurf wird nicht in jedem Bild gerechnet, sondern nur, wenn jemand das letzte Ergebnis abgeholt hat."""
+    eng, calls = _engine_with_draft(monkeypatch)
+    eng._process_commands()
+    draft = eng._draft[1]
+    for _ in range(10):
+        eng._tick(1 / 60)
+    assert sum(1 for a in calls if a is draft) == 1          # einmal gleich nach dem Setzen, dann nicht mehr
+    assert eng.draft_preview() is not None                   # abholen …
+    eng._draft_at = -1e9                                      # (Mindestabstand 1/preview_fps überspringen)
+    eng._tick(1 / 60)
+    assert sum(1 for a in calls if a is draft) == 2          # … dann wieder neu
+    assert eng.draft_info() is not None                       # Werte für die Grafiken gibt es trotzdem jedes Bild
+
+
+def test_snapshot_explains_slow_frames():
+    eng = Engine(Settings(fps=10), [], [], resolve=lambda d: None)
+    eng._stats(0.0, 0.004, cpu_ms=3.0, late_ms=1.0)
+    eng._update_snapshot()
+    s = eng.snapshot()
+    assert {"tick_cpu_ms", "late_ms"} <= set(s)
+    assert s["tick_cpu_ms"] > 0 and s["late_ms"] > 0

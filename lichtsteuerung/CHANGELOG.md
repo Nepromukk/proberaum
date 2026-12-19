@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Weniger Last durch die Effekt-Vorschau · v0.50.1
+
+### Leistung
+- **Vorschau im Editor sparsamer:** Ist ein Effekt im Editor offen, rechnet das Programm seine Vorschau nur noch so oft, wie der Browser sie anzeigt (meist 20-mal pro Sekunde), statt in jedem Bild für die Lampen. Ist die 3D-Vorschau aus oder der Tab versteckt, rechnet es sie gar nicht. Mit offenem Effekt sinkt die Rechenzeit pro Bild so etwa auf die Hälfte.
+- **Woran es hakt:** Der Hinweis an der fps-Zahl zeigt jetzt, wie viel das Programm pro Bild selbst rechnet und wie viel es wartet. Fällt die Bildrate, steht dort, ob das Programm zu viel rechnet oder von einem anderen Programm ausgebremst wird.
+
 ## 19. Dezember 2026 – Auslastung des Rechners im Blick · v0.50.0
 
 ### Oben in der Leiste
