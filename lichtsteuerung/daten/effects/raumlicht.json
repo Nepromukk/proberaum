@@ -1,0 +1,18 @@
+{
+  "name": "Raumlicht",
+  "description": "Angenehmes, warmes Licht zum Reden und Aufbauen: ruhige Bernstein-Flächen, die kaum merklich wandern. Kein Flackern.",
+  "brightness": 0.55,
+  "layers": [
+    {
+      "generator": "noise",
+      "colors": [
+        "#4a1804",
+        "#a4501a",
+        "#e88a48"
+      ],
+      "scale": 1.2,
+      "speed": 0.03,
+      "contrast": 0.7
+    }
+  ]
+}

@@ -75,8 +75,8 @@
     "tempo_min_confidence": 0.4,
     "kick_sensitivity": 0.5,
     "snare_sensitivity": 0.5,
-    "bpm_min": 130.0,
-    "bpm_max": 210.0,
+    "bpm_min": 160.0,
+    "bpm_max": 185.0,
     "default_bpm": 174.0,
     "level_attack_ms": 5.0,
     "level_release_ms": 120.0,
@@ -171,7 +171,8 @@
   "git": {},
   "web": {},
   "live": {
-    "strobe_effect": "strobo"
+    "strobe_effect": "strobo",
+    "room_effect": "raumlicht"
   },
   "midi": {},
   "status_interval_s": 10.0
