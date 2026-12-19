@@ -2,7 +2,7 @@
 titel: Raum und Geräte
 reihenfolge: 80
 tabs: raum, geraete
-suche: Raum, Geräte, WLED, Suchen, Einrichten, WLED-Einrichtung, WLED-Konfiguration, Sichern, Wiederherstellen, Übertragen, Rohdaten, Segmente, Montage, Wand, Decke, Draufsicht, 3D, Position, Raummaße, Wandnamen, Gruppen, Blinken, Strom, Netzteil, Helligkeitsgrenze, Farbabgleich, Latenz, WLAN, Gerätetypen, Namensschema, Bildrate, Gamma, Programm, Status
+suche: Raum, Geräte, WLED, Suchen, Einrichten, WLED-Einrichtung, WLED-Konfiguration, Sichern, Wiederherstellen, Übertragen, Rohdaten, Segmente, Montage, Wand, Decke, Draufsicht, 3D, Position, Raummaße, Wandnamen, Gruppen, Blinken, Neu starten, Neustart, hängt, Strom, Netzteil, Helligkeitsgrenze, Farbabgleich, Latenz, WLAN, Gerätetypen, Namensschema, Bildrate, Gamma, Programm, Status
 ---
 
 # Kurz
@@ -29,7 +29,7 @@ Im Tab Geräte steht links die Liste mit allen Geräten und den Werkzeugen „f�
 Links steht eine Zeile pro Gerät mit Status-Punkt, Strom gegen Grenze und Live-Bild, Segmente eingerückt. Darüber die Übersicht, etwa „3/3 online“, und der Filter **Mit Hinweis**. Hat ein Gerät ein Problem (offline, schwaches WLAN, oft begrenzt), steht der Hinweis direkt in der Zeile. Darunter folgen **Gerät hinzufügen …** und die Werkzeuge **Für alle Geräte**: Netz & Suche, WLED-Einrichtung, Strom & Netzteile, Farbabgleich sowie Typen & Ausgabe. Was gerade gewählt ist, erscheint rechts. Am Handy steht es unter der Liste.
 
 ## Ein Gerät
-Oben stehen Name, Adresse, **In WLED öffnen**, **Blinken**, der Haken **aktiv** und Entfernen. Darunter vier Reiter:
+Oben stehen Name, Adresse, **In WLED öffnen**, **Blinken**, **Neu starten** (startet WLED auf dem Gerät neu, z. B. wenn es hängt; die Lampen sind ein paar Sekunden dunkel, bei einem Segment startet das ganze Gerät), der Haken **aktiv** und Entfernen. Darunter vier Reiter:
 
 - **Status**: Strom, WLAN, LEDs und Latenz, das Live-Bild, Hinweise mit Knopf zum Beheben, Netzteil, Gruppen, Lage im Raum und Typ.
 - **Programm**: alles, was das Programm über das Gerät weiß: ID, Anzeigename, IP, Pixelanzahl, Typ, Netzteil, Stromgrenze, Helligkeitsgrenze, Gruppen und der Farbabgleich dieses Geräts. Gespeichert wird beim Verlassen eines Felds. Beim Umbenennen der ID ziehen Segmente mit, Szenen mit der alten ID nicht.
