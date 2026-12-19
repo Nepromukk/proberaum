@@ -189,6 +189,23 @@
     "polarlicht",
     "pulsringe",
     "waechterauge",
-    "blaulauf-mit-drop-rot-und-lila-mitten"
+    "blaulauf-mit-drop-rot-und-lila-mitten",
+    "blaulauf-mit-drop-rot-und-lila-mitten-2",
+    "raumlicht",
+    {
+      "id": "56122797",
+      "name": "Import 19.12. 05:00",
+      "items": [
+        "druckwelle",
+        "geisterklinge",
+        "glutwaechter",
+        "kernschmelze",
+        "pendelhieb",
+        "geisterklinge-2",
+        "seelenfaenger",
+        "sog",
+        "spektrum-zonen"
+      ]
+    }
   ]
 }

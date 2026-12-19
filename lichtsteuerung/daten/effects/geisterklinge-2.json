@@ -1,0 +1,131 @@
+{
+  "name": "Geisterklinge 2",
+  "tags": [
+    "magier",
+    "kampf",
+    "geist"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.3,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.6,
+          "attack": 0.03,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#001418",
+        "#000608"
+      ]
+    },
+    {
+      "generator": "noise",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.7,
+          "attack": 0.03
+        }
+      ],
+      "colors": [
+        "#000000",
+        "#002028",
+        "#003840"
+      ],
+      "scale": 2.0,
+      "speed": 0.2
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.8,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#8030e0"
+      ],
+      "color": "0",
+      "bright": "smooth(0.3, 0.15, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "strobe",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#00a0a0",
+        "#6000ff"
+      ],
+      "speed": 12.0
+    },
+    {
+      "generator": "chase",
+      "blend": "mask",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "color": "#ffffff",
+      "count": 3,
+      "tail": 0.6,
+      "speed": 1.0,
+      "bounce": true
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#204040"
+      ],
+      "color": "0",
+      "bright": "smooth(0.8, 1, x) * high",
+      "speed": 0.0
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "name": "Sog",
+  "tags": [
+    "Drop",
+    "buildup",
+    "venue"
+  ],
+  "layers": [
+    {
+      "generator": "aurora",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.6,
+          "attack": 0.05,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#1c0070",
+        "#10004a",
+        "#4a0fa0"
+      ],
+      "scale": 1.5,
+      "speed": 0.1
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.8,
+          "attack": 0.02,
+          "release": 0.4
+        },
+        {
+          "param": "opacity",
+          "source": "sec_breakdown",
+          "amount": -1.0,
+          "attack": 0.5,
+          "release": 0.5
+        }
+      ],
+      "colors": [
+        "#500000"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#ffffff"
+      ],
+      "color": "0",
+      "bright": "smooth(buildup, buildup - 0.1, x) * 0.6",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#ff2000",
+        "#ffffff"
+      ],
+      "color": "1 - x",
+      "bright": "smooth(bass*0.5, bass*0.5 - 0.1, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.8,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#5b9cff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.35, 0.2, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#c0d8ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.75, 1, x) * high * 0.6",
+      "speed": 0.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#ffffff",
+        "#ff0000"
+      ]
+    }
+  ]
+}
