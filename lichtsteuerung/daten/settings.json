@@ -76,7 +76,7 @@
     "kick_sensitivity": 0.5,
     "snare_sensitivity": 0.5,
     "bpm_min": 160.0,
-    "bpm_max": 185.0,
+    "bpm_max": 200.0,
     "default_bpm": 174.0,
     "level_attack_ms": 5.0,
     "level_release_ms": 120.0,
