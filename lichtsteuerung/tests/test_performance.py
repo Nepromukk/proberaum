@@ -95,5 +95,5 @@ def test_snapshot_explains_slow_frames():
     eng._stats(0.0, 0.004, cpu_ms=3.0, late_ms=1.0)
     eng._update_snapshot()
     s = eng.snapshot()
-    assert {"tick_cpu_ms", "late_ms", "proc_cpu"} <= set(s)
+    assert {"tick_cpu_ms", "late_ms"} <= set(s)
     assert s["tick_cpu_ms"] > 0 and s["late_ms"] > 0

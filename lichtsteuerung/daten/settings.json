@@ -75,23 +75,23 @@
     "tempo_min_confidence": 0.4,
     "kick_sensitivity": 0.5,
     "snare_sensitivity": 0.5,
-    "bpm_min": 120.0,
-    "bpm_max": 195.0,
+    "bpm_min": 160.0,
+    "bpm_max": 200.0,
     "default_bpm": 174.0,
     "level_attack_ms": 5.0,
     "level_release_ms": 120.0,
     "breakdown_ratio": 0.35,
-    "min_breakdown_s": 1.0,
+    "min_breakdown_s": 0.5,
     "min_breakdown_unit": "beats",
     "breakdown_measure": "short",
     "section_model": "dnb",
     "beat_grid": "twostep",
     "quiet_phase_s": 1.0,
-    "quiet_phase_unit": "beats",
+    "quiet_phase_unit": "bars",
     "drop_ratio": 0.6,
     "drop_hold_s": 1.0,
     "drop_hold_unit": "beats",
-    "noise_floor_db": -36.0,
+    "noise_floor_db": -34.0,
     "level_mode": "fixed",
     "bands": [
       {
@@ -108,7 +108,7 @@
         "id": "bass",
         "name": "kick",
         "lo_hz": 80.0,
-        "hi_hz": 130.0
+        "hi_hz": 120.0
       },
       {
         "lo_db": -50.0,
@@ -119,11 +119,11 @@
         "hi_hz": 1500.0
       },
       {
-        "lo_db": -55.0,
-        "hi_db": -25.0,
+        "lo_db": -30.0,
+        "hi_db": -15.0,
         "id": "snare",
         "name": "Snare",
-        "lo_hz": 160.0,
+        "lo_hz": 170.0,
         "hi_hz": 400.0
       },
       {
@@ -143,8 +143,9 @@
       "sub"
     ],
     "buildup_bands": [
-      "bass",
-      "snare"
+      "mid",
+      "snare",
+      "high"
     ],
     "synth_bands": [
       "bass",
@@ -156,9 +157,9 @@
     "hihat_bands": [
       "high"
     ],
-    "quiet_db": -30.0,
-    "buildup_db": -24.0,
-    "drop_db": -17.0
+    "quiet_db": -38.0,
+    "buildup_db": -29.0,
+    "drop_db": -19.0
   },
   "setup": {
     "realtime_timeout_s": 2.5,
@@ -170,7 +171,8 @@
   "git": {},
   "web": {},
   "live": {
-    "strobe_effect": "strobo"
+    "strobe_effect": "strobo",
+    "room_effect": "raumlicht"
   },
   "midi": {},
   "status_interval_s": 10.0

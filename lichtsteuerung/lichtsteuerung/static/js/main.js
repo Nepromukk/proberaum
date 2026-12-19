@@ -95,8 +95,7 @@ function initHeader() {
   const fpsHint = (eng, slow) => {
     const ms = (v) => (v ?? "–").toString().replace(".", ",");
     let t = "Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll)."
-      + `\nPro Bild: ${ms(eng.tick_ms)} ms, davon selbst gerechnet ${ms(eng.tick_cpu_ms)} ms. Zu spät dran: ${ms(eng.late_ms)} ms.`
-      + (eng.proc_cpu !== undefined ? ` Programm-CPU: ${eng.proc_cpu} % (100 = ein Kern).` : "");
+      + `\nPro Bild: ${ms(eng.tick_ms)} ms, davon selbst gerechnet ${ms(eng.tick_cpu_ms)} ms. Zu spät dran: ${ms(eng.late_ms)} ms.`;
     if (!slow) return t;
     const budget = 1000 / Math.max(1, eng.fps_target);
     if ((eng.tick_cpu_ms ?? 0) > budget * 0.7) {
@@ -119,10 +118,34 @@ function initHeader() {
     el.classList.toggle("slow", slow);
     el.title = fpsHint(eng, slow);
   };
+  // Auslastung des Rechners: Prozessor gesamt, Details im Tooltip. Lange über 90 %: gelb
+  let busySince = null;
+  const num = (v, d = 0) => v.toLocaleString("de-DE", { maximumFractionDigits: d });
+  const showLoad = (sys) => {
+    const el = $("#cpuLoad");
+    if (!sys) { el.textContent = "CPU –"; return; }
+    const cpu = sys.cpu;
+    el.textContent = cpu === undefined ? "CPU –" : `CPU ${Math.round(cpu)} %`;
+    const now = performance.now();
+    busySince = cpu >= 90 ? (busySince ?? now) : null;
+    const busy = busySince !== null && now - busySince > 3000;
+    el.classList.toggle("slow", busy);
+    const lines = [`Prozessor gesamt (${sys.cores} Kerne): ${cpu === undefined ? "–" : num(cpu) + " %"}`,
+      `davon dieses Programm: ${sys.proc_cpu === undefined ? "–" : num(sys.proc_cpu, 1) + " %"}`];
+    if (sys.mem_total_mb) {
+      lines.push(`Arbeitsspeicher: ${num(sys.mem_used_mb / 1024, 1)} von ${num(sys.mem_total_mb / 1024, 1)} GB belegt (${num(sys.mem)} %)`);
+    }
+    if (sys.proc_mem_mb !== undefined) lines.push(`davon dieses Programm: ${num(sys.proc_mem_mb)} MB`);
+    if (!sys.psutil) lines.push("Für die Gesamtwerte fehlt das Paket psutil. Es kommt mit dem nächsten Update "
+      + "oder über „pip install -r requirements.txt“.");
+    if (busy) lines.push("Der Rechner ist fast voll ausgelastet. Hilft: andere Programme schließen, 3D-Vorschau aus.");
+    el.title = "Auslastung des Rechners, einmal pro Sekunde gemessen\n" + lines.join("\n");
+  };
   on("live", (l) => {
     const eng = (l && l.engine) || {};
     const rt = eng.runtime || {};
     showFps(eng);
+    showLoad(eng.sys);
     if (!dragging && rt.master !== undefined) {
       master.value = rt.master;
       $("#masterVal").textContent = Math.round(rt.master * 100) + " %";

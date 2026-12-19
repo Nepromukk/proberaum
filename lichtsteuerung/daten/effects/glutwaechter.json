@@ -1,0 +1,133 @@
+{
+  "name": "Glutwächter",
+  "tags": [
+    "magier",
+    "feuer",
+    "Drop"
+  ],
+  "layers": [
+    {
+      "generator": "noise",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 2.0
+        }
+      ],
+      "colors": [
+        "#000000",
+        "#200400",
+        "#401000"
+      ],
+      "scale": 2.5,
+      "speed": 0.1
+    },
+    {
+      "generator": "noise",
+      "blend": "add",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.4,
+          "attack": 0.5,
+          "release": 2.0
+        }
+      ],
+      "colors": [
+        "#000000",
+        "#301000",
+        "#602000"
+      ],
+      "scale": 3.0,
+      "speed": 0.15,
+      "flow": 0.15
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#ff6000"
+      ],
+      "color": "0",
+      "bright": "smooth(buildup, buildup - 0.15, x) * 0.6",
+      "speed": 0.0
+    },
+    {
+      "generator": "ripple",
+      "blend": "add",
+      "opacity": 0.4,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#ff6000"
+      ],
+      "trigger": "kick_hit",
+      "origin": "start",
+      "speed": 2.0,
+      "width": 0.25,
+      "life": 0.4
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.8,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#d01000"
+      ],
+      "color": "0",
+      "bright": "smooth(0.3, 0.15, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#403020"
+      ],
+      "color": "0",
+      "bright": "smooth(0.8, 1, x) * high",
+      "speed": 0.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 0.9,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#ff2000",
+        "#ff7000"
+      ]
+    }
+  ]
+}

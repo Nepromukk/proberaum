@@ -10,11 +10,18 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
-## 19. Dezember 2026 – Weniger Last durch die Effekt-Vorschau · v0.49.1
+## 19. Dezember 2026 – Weniger Last durch die Effekt-Vorschau · v0.50.1
 
 ### Leistung
 - **Vorschau im Editor sparsamer:** Ist ein Effekt im Editor offen, rechnet das Programm seine Vorschau nur noch so oft, wie der Browser sie anzeigt (meist 20-mal pro Sekunde), statt in jedem Bild für die Lampen. Ist die 3D-Vorschau aus oder der Tab versteckt, rechnet es sie gar nicht. Mit offenem Effekt sinkt die Rechenzeit pro Bild so etwa auf die Hälfte.
-- **Woran es hakt:** Der Hinweis an der fps-Zahl zeigt jetzt, wie viel das Programm pro Bild selbst rechnet, wie viel es wartet und wie viel CPU es braucht. Fällt die Bildrate, steht dort, ob das Programm zu viel rechnet oder von einem anderen Programm ausgebremst wird.
+- **Woran es hakt:** Der Hinweis an der fps-Zahl zeigt jetzt, wie viel das Programm pro Bild selbst rechnet und wie viel es wartet. Fällt die Bildrate, steht dort, ob das Programm zu viel rechnet oder von einem anderen Programm ausgebremst wird.
+
+## 19. Dezember 2026 – Auslastung des Rechners im Blick · v0.50.0
+
+### Oben in der Leiste
+- **CPU-Anzeige neben der Bildrate:** Oben steht jetzt, wie stark der Prozessor des Rechners gerade ausgelastet ist. Fährt man mit der Maus darüber, steht da auch, wie viel davon auf die Lichtsteuerung selbst entfällt und wie voll der Arbeitsspeicher ist (gesamt und für das Programm).
+- **Kostet fast nichts:** Die Werte werden nur einmal pro Sekunde im Hintergrund abgefragt, das merkt die Lichtausgabe nicht. Ist der Rechner einige Sekunden fast voll ausgelastet, wird die Anzeige gelb.
+- **Neues Paket:** Für die Gesamtwerte braucht das Programm das Paket psutil. „Update laden“ installiert es von selbst. Fehlt es, steht oben nur ein Strich, und beim Drüberfahren sieht man den Anteil der Lichtsteuerung.
 
 ## 19. Dezember 2026 – Viele Dateien auf einmal importieren · v0.49.0
 

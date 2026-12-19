@@ -2,53 +2,9 @@
   "version": 1,
   "devices": [
     {
-      "id": "wled-8a7b74",
-      "name": "WLED-SoundReactive",
-      "host": "192.168.0.100",
-      "ddp_port": 4048,
-      "http_port": 80,
-      "pixel_count": 300,
-      "type": null,
-      "enabled": true,
-      "groups": [],
-      "psu": null,
-      "current_limit_a": 0.85,
-      "max_brightness": 1.0,
-      "color_gain": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "geometry": {
-        "shape": "line",
-        "position": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "rotation": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "mount": null,
-        "length_m": null,
-        "width": null,
-        "height": null,
-        "serpentine": false,
-        "spacing_m": null,
-        "radius_m": null,
-        "height_m": null,
-        "turns": null
-      },
-      "mac": "ccdba78a7b74",
-      "controller": null,
-      "start": 0
-    },
-    {
       "id": "adegan-101",
       "name": "Röhre 01",
-      "host": "192.168.0.102",
+      "host": "192.168.1.11",
       "ddp_port": 4048,
       "http_port": 80,
       "pixel_count": 144,
@@ -97,7 +53,7 @@
     {
       "id": "adegan-102",
       "name": "Röhre 02",
-      "host": "192.168.0.103",
+      "host": "192.168.1.12",
       "ddp_port": 4048,
       "http_port": 80,
       "pixel_count": 144,
@@ -146,7 +102,7 @@
     {
       "id": "adegan-105",
       "name": "Röhre 05",
-      "host": "192.168.0.104",
+      "host": "192.168.1.15",
       "ddp_port": 4048,
       "http_port": 80,
       "pixel_count": 144,
@@ -195,7 +151,7 @@
     {
       "id": "adegan-104",
       "name": "Röhre 04",
-      "host": "192.168.0.105",
+      "host": "192.168.1.14",
       "ddp_port": 4048,
       "http_port": 80,
       "pixel_count": 144,
@@ -244,7 +200,7 @@
     {
       "id": "adegan-103",
       "name": "Röhre 03",
-      "host": "192.168.0.106",
+      "host": "192.168.1.13",
       "ddp_port": 4048,
       "http_port": 80,
       "pixel_count": 144,

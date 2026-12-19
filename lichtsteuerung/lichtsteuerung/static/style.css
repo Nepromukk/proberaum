@@ -800,7 +800,8 @@ body.fx-connecting #tab-effekte .modable:hover::after { background: color-mix(in
 /* ---------- Audio ---------- */
 .beat-dot { width: 10px; height: 10px; background: var(--accent); color: var(--accent); opacity: .25; box-shadow: var(--led); }
 .readout.bpm { color: var(--text); min-width: 5.5em; }
-#fps.slow { color: var(--warn); }
+#fps.slow, #cpuLoad.slow { color: var(--warn); }
+#cpuLoad { min-width: 5.5em; }
 .range { display: flex; gap: var(--s2); align-items: center; }
 .range input[type=range] { flex: 1; }
 .bpm-big { font-family: var(--mono); font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4ch; letter-spacing: -.02em; }
@@ -1087,7 +1088,7 @@ dialog { max-height: 92dvh; overflow: auto; }
   #beatDot { grid-area: beat; width: 10px; height: 10px; }
   #bpmHead { grid-area: bpm; min-width: 0; }
   #tapBtn { grid-area: tap; }
-  #fps { display: none; }
+  #fps, #cpuLoad { display: none; }
   .topbar label.fader { grid-area: master; min-width: 0; }
   .topbar label.fader > .ic, .topbar label.fader > .lbl { display: none; }
   .topbar label.fader input[type=range] { min-width: 0; flex: 1; }

@@ -1,0 +1,22 @@
+{
+  "name": "Spektrum-Zonen",
+  "tags": [
+    "analyse",
+    "bänder"
+  ],
+  "layers": [
+    {
+      "generator": "formula",
+      "colors": [
+        "#4a0fa0",
+        "#ff0000",
+        "#ff6000",
+        "#5b9cff",
+        "#ffffff"
+      ],
+      "color": "floor(x*5)/5 + 0.1",
+      "bright": "0.08 + 0.92 * (sub if x < 0.2 else (bass if x < 0.4 else (snare if x < 0.6 else (mid if x < 0.8 else high)))) * step(0.02, fract(x*5))",
+      "speed": 0.0
+    }
+  ]
+}

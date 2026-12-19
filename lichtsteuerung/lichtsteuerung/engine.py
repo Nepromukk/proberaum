@@ -36,6 +36,7 @@ from .effects.modulation import ModContext
 from .effects.render import CompiledEffect
 from .geometry import local_layout
 from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
+from .sysload import SysLoad
 from .wintime import precise_timing
 
 
@@ -187,13 +188,12 @@ class Engine:
         self._fps_window = 0.0
         self._fps_count = 0
         self._tick_ms = 0.0
+        self._sysload = SysLoad()
         self._tick_ms_max = 0.0
         # Woran es hakt, wenn die Bildrate fällt: selbst gerechnet (CPU-Zeit dieses Threads) oder gewartet
         # (andere Threads/Programme), und wie spät die Schleife nach dem Schlafen dran war
         self._tick_cpu_ms = 0.0
         self._late_ms = 0.0
-        self._cpu_mark = (time.perf_counter(), time.process_time())
-        self._proc_cpu = 0.0
         self._frames = 0
         self._limited_ratio: dict[str, float] = {}
         self._psu_limited_ratio: dict[str, float] = {}
@@ -351,9 +351,11 @@ class Engine:
         self._update_snapshot()
         self._thread = threading.Thread(target=self._run, name="render", daemon=True)
         self._thread.start()
+        self._sysload.start()
 
     def stop(self) -> None:
         self._stop.set()
+        self._sysload.stop()
         if self._thread:
             self._thread.join(timeout=2)
         self._sender.close()
@@ -834,10 +836,6 @@ class Engine:
     def _stats(self, t0: float, t1: float, cpu_ms: float = 0.0, late_ms: float = 0.0) -> None:
         self._tick_cpu_ms = self._tick_cpu_ms * 0.95 + cpu_ms * 0.05
         self._late_ms = self._late_ms * 0.95 + late_ms * 0.05
-        wall, proc = time.perf_counter(), time.process_time()
-        if wall - self._cpu_mark[0] >= 1.0:   # CPU des ganzen Programms (alle Threads), 100 = ein Kern voll
-            self._proc_cpu = (proc - self._cpu_mark[1]) / (wall - self._cpu_mark[0]) * 100.0
-            self._cpu_mark = (wall, proc)
         self._frames += 1
         self._fps_count += 1
         if t0 - self._fps_window >= 1.0:
@@ -871,7 +869,7 @@ class Engine:
             "tick_ms_max": round(self._tick_ms_max, 2),
             "tick_cpu_ms": round(self._tick_cpu_ms, 2),
             "late_ms": round(self._late_ms, 2),
-            "proc_cpu": round(self._proc_cpu),
+            "sys": self._sysload.values(),
             "frames": self._frames,
             "send_errors": self._sender.errors,
             "fading": self._fade_from is not None,
