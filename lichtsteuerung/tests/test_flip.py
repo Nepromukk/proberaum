@@ -118,7 +118,7 @@ def test_turning_option_off_restores_direction_smoothly():
     assert off.gens[0].flipdir == 1 and off.gens[0].phase > p
 
 
-@pytest.mark.parametrize("gen", ["scanner", "meteor", "juggle", "theater"])
+@pytest.mark.parametrize("gen", ["scanner", "meteor", "juggle", "theater", "formula"])
 def test_other_runners_flip(gen):
     c = CompiledEffect(Effect(name="t", layers=[{"generator": gen, "flip_on": "kick_hit", "flip_min": 0}]))
     p0 = steps(c, 10)

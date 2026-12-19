@@ -144,7 +144,7 @@ def reference_markdown(audio: AudioSettings | None = None) -> str:
         "`buildup` steigt während eines Build-ups von 0 auf 1. "
         "Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.",
         "",
-        "## Richtung wechseln (Lauflichter)",
+        "## Richtung wechseln (Lauflichter und Formeln)",
         f"Die Generatoren {', '.join(f'`{g}`' for g, m in LAYER_TYPES.items() if issubclass(m, FlipFields))} "
         "können auf Schläge die Laufrichtung umdrehen und beim nächsten Schlag wieder zurück. "
         "Die Position springt dabei nicht, der Schweif läuft mit um. Mit Takt-Sync bleibt das Tempo im Takt. "
