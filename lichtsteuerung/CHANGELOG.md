@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Lauflichter drehen auf die Kick um · v0.44.0
+
+### Effekte
+- **Richtung wechseln bei:** Lauflicht, Theater, Meteor, Scanner und Pendel können auf einen Schlag (Kick, Snare, Beat, Drop oder einen Pegel wie Bass mit Schwelle) die Laufrichtung umdrehen und beim nächsten Schlag wieder zurück. Das Licht springt dabei nicht, der Schweif läuft über den alten Weg mit um. Takt-Sync bleibt im Takt.
+- **Mal kurz, mal lang:** Mit „Wahrscheinlichkeit“ drehen nur manche Schläge um, „Mindestabstand“ verhindert Zappeln bei schnellen Kicks, „Zurück nach“ holt das Licht nach einer zufälligen Strecke von selbst zurück.
+- **KI:** Die KI kennt die neuen Felder und kann sie in Effekten einsetzen.
+
 ## 19. Dezember 2026 – Soundkarte öffnet wieder per Klick · v0.43.2
 
 ### Audio

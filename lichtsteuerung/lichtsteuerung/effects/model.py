@@ -130,6 +130,47 @@ class LayerBase(_Strict):
         return self
 
 
+# Richtung wechseln auf Schläge (Lauflichter): Quelle wie bei Modulationen, aber nur Impulse und Pegel
+FLIP_PULSES = ("kick_hit", "snare_hit", "beat", "bar", "drop", "hihat_on", "vocal_on")
+FLIP_LABELS = {"off": "aus", "kick_hit": "Kick", "snare_hit": "Snare", "beat": "jeder Beat", "bar": "Taktanfang",
+               "drop": "Drop", "hihat_on": "Hi-Hats setzen ein", "vocal_on": "Vocal setzt ein",
+               "volume": "Gesamtpegel", "synth": "Synth (Rolle)", "vocal": "Vocal (Rolle)", "hihat": "Hi-Hats (Rolle)",
+               "fader1": "Fader 1", "fader2": "Fader 2", "fader3": "Fader 3", "fader4": "Fader 4"}
+
+
+class FlipFields(_Strict):
+    """Lauflichter drehen auf Schläge die Richtung um und beim nächsten Schlag wieder zurück."""
+
+    flip_on: str = Field("off", pattern=SOURCE_PATTERN, title="Richtung wechseln bei",
+                         description="off = nie. Ein Impuls (kick_hit, snare_hit, beat …) oder ein Pegel "
+                                     "(Band-ID wie bass, volume, Rolle, Fader), der die Schwelle überschreitet",
+                         json_schema_extra={"labels": FLIP_LABELS, "order": list(FLIP_LABELS), "bands": True,
+                                            "pulses": list(FLIP_PULSES)})
+    flip_level: float = Field(0.6, ge=0, le=1, title="Schwelle",
+                              description="Nur bei Pegeln: so laut muss der Schlag werden, damit er zählt. "
+                                          "Impulse (Kick, Snare …) zählen immer", json_schema_extra={"step": 0.01})
+    flip_chance: float = Field(1.0, ge=0, le=1, title="Wahrscheinlichkeit",
+                               description="Anteil der Schläge, die wirklich umdrehen. Unter 1 = mal kurze, "
+                                           "mal lange Strecken", json_schema_extra={"step": 0.05})
+    flip_min: float = Field(1.0, ge=0, le=16, title="Mindestabstand (Beats)",
+                            description="So lange läuft das Licht nach einem Wechsel mindestens, "
+                                        "bevor ein Schlag es wieder umdreht", json_schema_extra={"step": 0.25})
+    flip_max: float = Field(0.0, ge=0, le=32, title="Zurück nach (Beats)",
+                            description="0 = läuft umgekehrt bis zum nächsten Schlag. Sonst kehrt es nach einer "
+                                        "zufälligen Zeit zwischen Mindestabstand und diesem Wert von selbst um",
+                            json_schema_extra={"step": 0.25})
+
+    @field_validator("flip_on")
+    @classmethod
+    def _flip_source(cls, v):
+        if v in ("lfo", "random", "buildup") or v.startswith("sec_"):
+            raise ValueError(f"Richtung wechseln bei: '{v}' geht nicht, nur Impulse (z. B. kick_hit) oder Pegel (z. B. bass)")
+        return v
+
+
+FLIP_FIELDS = tuple(FlipFields.model_fields)
+
+
 class GradientLayer(LayerBase):
     """Farbverlauf: Farben über das Gerät verteilt, optional wandernd. Eine Farbe = einfarbig."""
 
@@ -166,7 +207,7 @@ class WaveLayer(LayerBase):
                        description="Helligkeit in den dunklen Bereichen", json_schema_extra={"step": 0.01})
 
 
-class ChaseLayer(LayerBase):
+class ChaseLayer(FlipFields, LayerBase):
     """Lauflicht/Komet: ein oder mehrere Lichter mit auslaufendem Schweif."""
 
     generator: Literal["chase"] = "chase"
@@ -238,7 +279,7 @@ class CandleLayer(LayerBase):
     multi: bool = Field(False, title="Jedes Pixel einzeln", description="false = ganzes Gerät flackert gemeinsam")
 
 
-class TheaterLayer(LayerBase):
+class TheaterLayer(FlipFields, LayerBase):
     """Theater-Lauflicht (WLED „Theater“): jedes n-te Pixel leuchtet, das Muster rückt schrittweise weiter."""
 
     generator: Literal["theater"] = "theater"
@@ -249,7 +290,7 @@ class TheaterLayer(LayerBase):
                          json_schema_extra={"step": 0.5})
 
 
-class MeteorLayer(LayerBase):
+class MeteorLayer(FlipFields, LayerBase):
     """Meteor (WLED „Meteor“): heller Kopf, der Schweif verglimmt zufällig ungleichmäßig."""
 
     generator: Literal["meteor"] = "meteor"
@@ -348,7 +389,7 @@ class PlasmaLayer(LayerBase):
                             json_schema_extra={"step": 0.01})
 
 
-class ScannerLayer(LayerBase):
+class ScannerLayer(FlipFields, LayerBase):
     """Scanner: ein Licht gleitet hin und her und zieht einen Schweif (Larson-Scanner, WLED „Scanner“)."""
 
     generator: Literal["scanner"] = "scanner"
@@ -378,7 +419,7 @@ class RippleLayer(LayerBase):
     life: float = Field(0.8, ge=0.1, le=5, title="Lebensdauer (s)", json_schema_extra={"step": 0.05})
 
 
-class JuggleLayer(LayerBase):
+class JuggleLayer(FlipFields, LayerBase):
     """Pendel: mehrere farbige Punkte schwingen unterschiedlich schnell hin und her (WLED „Juggle“, „Sinelon“)."""
 
     generator: Literal["juggle"] = "juggle"

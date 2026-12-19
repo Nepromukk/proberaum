@@ -7,7 +7,8 @@ from typing import Any
 
 from ..models import ROLE_SOURCES, AudioSettings
 from . import formula
-from .model import GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, SYNC_BARS, Effect, LayerBase, Modulation
+from .model import (FLIP_FIELDS, GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, SYNC_BARS, Effect, FlipFields,
+                    LayerBase, Modulation)
 
 BASE_FIELDS = list(LayerBase.model_fields)
 
@@ -42,6 +43,8 @@ def catalog() -> dict[str, Any]:
 
 
 def _type_text(p: dict[str, Any]) -> str:
+    if p.get("pulses"):
+        return "Quelle: `off`, Impuls oder Pegel (siehe Modulation)"
     if p.get("bands"):
         return "Quelle, siehe unten"
     if p.get("format") == "formula":
@@ -140,6 +143,15 @@ def reference_markdown(audio: AudioSettings | None = None) -> str:
         "Pegel (Bänder und `volume`) liegen zwischen 0 und 1. "
         "`buildup` steigt während eines Build-ups von 0 auf 1. "
         "Pegel, LFO, Zufall und Fader werden mit `attack`/`release` geglättet.",
+        "",
+        "## Richtung wechseln (Lauflichter)",
+        f"Die Generatoren {', '.join(f'`{g}`' for g, m in LAYER_TYPES.items() if issubclass(m, FlipFields))} "
+        "können auf Schläge die Laufrichtung umdrehen und beim nächsten Schlag wieder zurück. "
+        "Die Position springt dabei nicht, der Schweif läuft mit um. Mit Takt-Sync bleibt das Tempo im Takt. "
+        "Beispiel: `\"flip_on\": \"kick_hit\", \"flip_chance\": 0.5, \"flip_min\": 2` dreht bei etwa jeder zweiten Kick, "
+        "frühestens 2 Beats nach dem letzten Wechsel. Mit einem Band (z. B. `bass`) zählt jedes Überschreiten von `flip_level`.",
+        "",
+        _table(FlipFields),
     ]
     for gid, model in LAYER_TYPES.items():
         parts += [
@@ -147,8 +159,10 @@ def reference_markdown(audio: AudioSettings | None = None) -> str:
             f"## Generator `{gid}`: {GENERATOR_LABELS[gid]}",
             (model.__doc__ or "").strip(),
             "",
-            _table(model, skip=tuple(BASE_FIELDS) + ("generator",)),
+            _table(model, skip=tuple(BASE_FIELDS) + FLIP_FIELDS + ("generator",)),
         ]
+        if issubclass(model, FlipFields):
+            parts += ["", "Dazu die Felder unter „Richtung wechseln“ (`flip_on` …)."]
         if gid == "formula":
             parts += ["", "Formeln (Python-Schreibweise, nur Mathe):", formula.reference(), "",
                       "Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), "

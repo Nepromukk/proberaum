@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Richtung wechseln, Kick, umdrehen, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet
 ---
 
 # Kurz
@@ -49,6 +49,11 @@ Am schnellsten geht es mit den Knöpfen unter jedem Regler: **Bass**, **Mitten**
 Jede Modulation zeigt eine **Hüllkurve**: gestrichelt ein Beispiel der Quelle (ein Schlag bzw. ein Signal, das an- und wieder ausgeht), durchgezogen, was beim Regler ankommt. Die Griffe lassen sich ziehen: **A** waagrecht = Anstieg, **R** waagrecht = Abklingen, **S** senkrecht = Stärke. Die Felder darüber ziehen mit, und Strg+Z nimmt es zurück. Daneben steht **Live, letzte 4 s**: dünn die Quelle (Schläge als Striche), dick der Wert am Regler, unten der Abschnitt. So siehst du, ob der Bass wirklich ankommt und wie lange es nachleuchtet. Die Farbe am linken Rand zeigt die Art der Quelle: lila Pegel, rosa Impuls, orange Abschnitt, türkis LFO oder Zufall.
 
 Die Abschnitts-Quellen (**Drop läuft**, **Build-up läuft**, **Breakdown läuft**, **Ruhige Phase läuft**, **Normal läuft**, **Stille**) sind 1, solange die Audio-Erkennung in diesem Abschnitt ist, sonst 0. „Normal läuft“ gibt es nur bei Abschnitten „Klassisch“, bei „DnB“ ist sie ausgeblendet. Anders als der Drop-Impuls klingen sie nicht von selbst ab. Der Haken **Umkehren** dreht jede Quelle um (1 − Wert): „Drop läuft“ umgekehrt heißt „immer, wenn kein Drop ist“. Anstieg und Abklingen gelten dabei weiter, damit der Wechsel weich wird.
+
+## Richtung wechseln auf Schläge
+**Lauflicht**, **Theater**, **Meteor**, **Scanner** und **Pendel** haben das Feld **Richtung wechseln bei**. Wähle Kick, Snare, Beat oder einen Pegel wie Bass: Bei einem Schlag dreht das Licht um und läuft zurück, beim nächsten Schlag wieder in die eingestellte Richtung. Es springt dabei nicht, der Schweif läuft mit um. Bei einem Pegel zählt jedes Überschreiten der **Schwelle**, so reagiert es nur auf heftige Bass-Schläge.
+
+**Wahrscheinlichkeit** unter 1 lässt manche Schläge aus, dadurch läuft das Licht mal kurz, mal lang in eine Richtung. **Mindestabstand** verhindert, dass es bei schnellen Kicks nur zappelt. **Zurück nach** (in Beats) holt es nach einer zufälligen Strecke von selbst in die eingestellte Richtung zurück, 0 heißt erst beim nächsten Schlag. Mit Takt-Sync bleibt das Tempo im Takt. Ohne Musik testest du es mit dem Knopf **Kick** in der Vorschau.
 
 ## Signal-Leiste
 Über den Ebenen stehen alle Quellen, sortiert nach Art: **Pegel** (Bänder und Rollen), **Impulse** (Beat, Kick …), **Abschnitte** und **Sonstige** (LFO, Zufall, Fader). Jede zeigt ihren Wert gerade jetzt, Impulse leuchten kurz auf. Quellen, die der Effekt schon nutzt, sind umrandet. Zum Koppeln eine Quelle anklicken, dann einen Regler: Über jedem Regler steht „Hier verbinden“, ein Klick legt die Modulation an (Tastatur: Regler ansteuern, Enter). **Esc** oder **Abbrechen** beendet das. Die Leiste lässt sich zuklappen, der Browser merkt es sich.

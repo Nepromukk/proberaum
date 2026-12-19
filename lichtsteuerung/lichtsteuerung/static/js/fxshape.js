@@ -117,7 +117,9 @@ function live(layer, li) {
   const L = (s && s.layers && s.layers[li]) || null;
   const p = { ...layer };
   if (L && L.p) for (const [k, v] of Object.entries(L.p)) p[k] = v;
-  return { s, L, p, ph: (L && L.ph) || 0 };
+  // fd: Laufrichtung bei „Richtung wechseln bei“ (fehlt = Option aus). Dann liegt der Schweif immer hinter dem Licht.
+  const fd = L && L.fd ? L.fd * ((p.speed ?? 0) < 0 ? -1 : 1) : 0;
+  return { s, L, p, ph: (L && L.ph) || 0, fd };
 }
 
 // ---------- Welle ----------
@@ -195,10 +197,10 @@ function drawChase(cv, layer, li) {
     { id: "T", x: Xd(solid), y: Y(1), lbl: "Schweif", left: true },
   ];
 
-  const { p, ph } = live(layer, li);
+  const { p, ph, fd } = live(layer, li);
   const n = 160, U = tubeU(n + 1, p.direction), dev = pickDevice();
   frame(c, B);
-  area(c, B, n, (x, i) => chaseAlpha(U[i], p, ph, dev.n), col, 0.3);
+  area(c, B, n, (x, i) => chaseAlpha(U[i], p, ph, dev.n, fd || 1), col, 0.3);
   const k = Math.max(1, Math.trunc(layer.count));
   label(c, `auf der Röhre, live · ${k} ${k === 1 ? "Licht" : "Lichter"} · ${layer.bounce ? "pendelt" : "im Kreis"}`,
     B.l, B.t + B.h + 14);
@@ -386,10 +388,10 @@ function drawScanner(cv, layer, li) {
   const B = { l: 14, t: 14, w: w - 28, h: 22 };
   const A = { l: 14, t: 66, w: w - 28, h: h - 100 };
   const col = hexRgb(layer.color);
-  const { p, ph } = live(layer, li);
+  const { p, ph, fd } = live(layer, li);
   const sign = (layer.speed ?? 0) >= 0 ? 1 : -1;
   const n = 160, U = tubeU(n, p.direction);
-  strip(c, B, n, (x, i) => col.map((v) => v * scannerAlpha(U[i], p, ph, (p.speed ?? 0) >= 0 ? 1 : -1)));
+  strip(c, B, n, (x, i) => col.map((v) => v * scannerAlpha(U[i], p, ph, fd || ((p.speed ?? 0) >= 0 ? 1 : -1))));
   label(c, "auf der Röhre, live", B.l, B.t + B.h + 14);
 
   // Weg über einen Durchgang: Zeit nach rechts, Röhre von oben (Anfang) nach unten (Ende)
