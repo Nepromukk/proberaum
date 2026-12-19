@@ -137,6 +137,11 @@ class Engine:
         # Impulse (Beat, Kick …) dauern nur ein Bild: sie werden gesammelt, bis jemand die Werte abholt.
         self._draft_info: dict[str, Any] | None = None
         self._draft_trig: set[str] = set()
+        # Den Entwurf nur neu rechnen, wenn das letzte Ergebnis abgeholt wurde (Browser zeigt die Vorschau mit
+        # preview_fps, meist 20/s). Sonst lief er in jedem Bild (30–60/s) mit und verdoppelte die Rechenzeit.
+        # Holt niemand ab (Vorschau aus, Tab versteckt), wird er gar nicht gerechnet.
+        self._draft_pulled = True
+        self._draft_at = -1e9
         # Gerät, dessen Ebenen einzeln mitgeschickt werden (Ebenen-Streifen, Mischmodus-Vorschau, Pixel-Lupe).
         # None oder nicht im Ziel: das erste Gerät im Ziel.
         self._inspect: str | None = None
@@ -183,6 +188,12 @@ class Engine:
         self._fps_count = 0
         self._tick_ms = 0.0
         self._tick_ms_max = 0.0
+        # Woran es hakt, wenn die Bildrate fällt: selbst gerechnet (CPU-Zeit dieses Threads) oder gewartet
+        # (andere Threads/Programme), und wie spät die Schleife nach dem Schlafen dran war
+        self._tick_cpu_ms = 0.0
+        self._late_ms = 0.0
+        self._cpu_mark = (time.perf_counter(), time.process_time())
+        self._proc_cpu = 0.0
         self._frames = 0
         self._limited_ratio: dict[str, float] = {}
         self._psu_limited_ratio: dict[str, float] = {}
@@ -313,12 +324,14 @@ class Engine:
 
     def draft_preview(self) -> dict[str, bytes] | None:
         with self._snap_lock:
+            self._draft_pulled = True
             return None if self._draft_preview is None else dict(self._draft_preview)
 
     def draft_info(self) -> dict[str, Any] | None:
         """Werte des Entwurfs gerade jetzt (siehe CompiledEffect.info) plus Musik-Zustand „ctx“.
         ctx.trig: alle Impulse seit dem letzten Abholen."""
         with self._snap_lock:
+            self._draft_pulled = True
             if self._draft_info is None:
                 return None
             trig, self._draft_trig = self._draft_trig, set()
@@ -329,6 +342,7 @@ class Engine:
     def draft_layers(self) -> list[bytes] | None:
         """Pro Ebene des Entwurfs ein Streifen mit STRIP_PIXELS Pixeln (RGB, 8 Bit), sonst None."""
         with self._snap_lock:
+            self._draft_pulled = True
             return None if self._draft_layers is None else list(self._draft_layers)
 
     def start(self) -> None:
@@ -361,8 +375,9 @@ class Engine:
                 self._process_commands()
                 dt = min(t0 - last, 0.25)  # nach Hängern keine Riesensprünge
                 last = t0
+                c0 = time.thread_time()
                 self._tick(dt)
-                self._stats(t0, time.perf_counter())
+                self._stats(t0, time.perf_counter(), (time.thread_time() - c0) * 1000.0, max(0.0, t0 - planned) * 1000.0)
             except Exception:  # Die Schleife darf nie sterben
                 log.exception("Fehler in der Render-Schleife")
             period = max(1.0 / self._settings.fps, MIN_GAP)
@@ -515,6 +530,7 @@ class Engine:
                     prev = self._draft[1] if self._draft else None
                     self._draft = (target or "*", CompiledEffect(effect, prev))
                     self._draft_map = None
+                self._draft_pulled, self._draft_at = True, -1e9
             elif cmd == "draft_map":
                 if arg is None:
                     self._draft_map = None
@@ -523,8 +539,10 @@ class Engine:
                     self._draft_map = {t: Assignment({}, CompiledEffect(e, old_map[t].compiled if t in old_map else None), None)
                                        for t, e in arg.items()}
                     self._draft = None
+                self._draft_pulled, self._draft_at = True, -1e9
             elif cmd == "inspect":
                 self._inspect = arg
+                self._draft_pulled, self._draft_at = True, -1e9
             elif cmd == "test":
                 pulse, section, set_section = arg
                 if pulse:
@@ -694,6 +712,11 @@ class Engine:
             self._freeze_frames = {k: v.copy() for k, v in frames.items()}
 
         # Entwurf (Editor): wie live, aber ohne Master/Blackout und ohne Senden
+        has_draft = self._draft is not None or self._draft_map is not None
+        draft_due = not has_draft or (
+            self._draft_pulled and now - self._draft_at >= 0.9 / max(1, self._settings.preview_fps))
+        if has_draft and draft_due:
+            self._draft_pulled, self._draft_at = False, now
         draft_frames = None
         draft_layers = None
         draft_info = None
@@ -708,6 +731,12 @@ class Engine:
                     "tm": round(time.monotonic(), 4)}
             except Exception:
                 draft_info = None
+        if self._draft and not draft_due:
+            # Werte für die Grafiken sind billig und laufen jedes Bild mit, Ebenen-Anteile bleiben vom letzten Mal
+            old = self._draft_info
+            if draft_info is not None and old is not None and "dl" in old:
+                draft_info["dl"] = old["dl"]
+        elif self._draft:
             try:
                 draft_layers = [(np.clip(x, 0.0, 1.0) ** (1 / 2.2) * 255).astype(np.uint8).tobytes()
                                 for x in c.layer_strips(STRIP_U, STRIP_SEED)]
@@ -730,7 +759,7 @@ class Engine:
                 draft_frames[d.id] = f * device_max_brightness(d, self._settings)
             if draft_info is not None and capture is not None and len(capture) == len(c.gens):
                 draft_info["dl"] = device_layers(insp, capture, c.brightness)
-        elif self._draft_map is not None:
+        elif self._draft_map is not None and draft_due:
             draft_frames = {d.id: self._render_device(self._lookup(self._draft_map, d), d) * device_max_brightness(d, self._settings)
                             for d in devices}
 
@@ -793,15 +822,22 @@ class Engine:
         self._last_report = report
         with self._snap_lock:
             self._preview = preview
-            self._draft_preview = draft_preview
-            self._draft_layers = draft_layers
+            if draft_due:
+                self._draft_preview = draft_preview
+                self._draft_layers = draft_layers
             self._draft_info = draft_info
-            if draft_info is None:
+            if self._draft is None:
                 self._draft_trig.clear()
-            else:
+            else:   # Impulse dauern ein Bild: auch in Bildern ohne neuen Entwurf sammeln
                 self._draft_trig.update(dctx.triggers)
 
-    def _stats(self, t0: float, t1: float) -> None:
+    def _stats(self, t0: float, t1: float, cpu_ms: float = 0.0, late_ms: float = 0.0) -> None:
+        self._tick_cpu_ms = self._tick_cpu_ms * 0.95 + cpu_ms * 0.05
+        self._late_ms = self._late_ms * 0.95 + late_ms * 0.05
+        wall, proc = time.perf_counter(), time.process_time()
+        if wall - self._cpu_mark[0] >= 1.0:   # CPU des ganzen Programms (alle Threads), 100 = ein Kern voll
+            self._proc_cpu = (proc - self._cpu_mark[1]) / (wall - self._cpu_mark[0]) * 100.0
+            self._cpu_mark = (wall, proc)
         self._frames += 1
         self._fps_count += 1
         if t0 - self._fps_window >= 1.0:
@@ -833,6 +869,9 @@ class Engine:
             "fps_target": self._settings.fps,
             "tick_ms": round(self._tick_ms, 2),
             "tick_ms_max": round(self._tick_ms_max, 2),
+            "tick_cpu_ms": round(self._tick_cpu_ms, 2),
+            "late_ms": round(self._late_ms, 2),
+            "proc_cpu": round(self._proc_cpu),
             "frames": self._frames,
             "send_errors": self._sender.errors,
             "fading": self._fade_from is not None,

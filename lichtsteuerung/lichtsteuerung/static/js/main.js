@@ -91,6 +91,22 @@ function initHeader() {
     if (store.state && store.state.data_problem) localStorage.setItem("dataProblemSeen", store.state.data_problem);
     $("#dataProblem").hidden = true;
   });
+  // Ursache, wenn die Bildrate fällt: selbst zu viel gerechnet (CPU-Zeit pro Bild) oder ausgebremst (gewartet)
+  const fpsHint = (eng, slow) => {
+    const ms = (v) => (v ?? "–").toString().replace(".", ",");
+    let t = "Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll)."
+      + `\nPro Bild: ${ms(eng.tick_ms)} ms, davon selbst gerechnet ${ms(eng.tick_cpu_ms)} ms. Zu spät dran: ${ms(eng.late_ms)} ms.`
+      + (eng.proc_cpu !== undefined ? ` Programm-CPU: ${eng.proc_cpu} % (100 = ein Kern).` : "");
+    if (!slow) return t;
+    const budget = 1000 / Math.max(1, eng.fps_target);
+    if ((eng.tick_cpu_ms ?? 0) > budget * 0.7) {
+      t += "\nDas Programm rechnet zu viel für diesen Rechner: 3D-Vorschau aus, einfachere Effekte oder Bildrate senken (Geräte › Typen & Ausgabe).";
+    } else {
+      t += "\nDas Programm wird ausgebremst, es wartet mehr, als es rechnet. Meist belegt ein anderes Programm (oft der Browser) den Rechner: "
+        + "andere Programme und Tabs schließen, Energiesparmodus aus.";
+    }
+    return t;
+  };
   // Bildrate des Programms (nicht des Browsers). Bleibt sie einige Sekunden deutlich unter dem Soll: gelb mit Tipp
   let slowSince = null;
   const showFps = (eng) => {
@@ -101,9 +117,7 @@ function initHeader() {
     slowSince = eng.fps < eng.fps_target * 0.8 ? (slowSince ?? now) : null;
     const slow = slowSince !== null && now - slowSince > 3000;
     el.classList.toggle("slow", slow);
-    el.title = `Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll). Rechenzeit pro Bild: ${eng.tick_ms ?? "–"} ms`
-      + (slow ? "\nDer Rechner kommt nicht hinterher. Hilft: andere Programme schließen, 3D-Vorschau aus, "
-        + "Bildrate senken (Geräte › Typen & Ausgabe)." : "");
+    el.title = fpsHint(eng, slow);
   };
   on("live", (l) => {
     const eng = (l && l.engine) || {};
