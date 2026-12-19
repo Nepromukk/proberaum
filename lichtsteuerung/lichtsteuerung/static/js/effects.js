@@ -89,6 +89,13 @@ export async function initEffects() {
   on("effects-changed", refreshList);
   on("live", onLive);
   $("#fxLiveNow").addEventListener("click", (e) => {
+    const stop = e.target.closest("[data-fx-stop], [data-target-stop], [data-stop-all]");
+    if (stop) {
+      if (stop.dataset.fxStop) action("live.stop", { effect: stop.dataset.fxStop });
+      else if (stop.dataset.targetStop) action("live.stop", { target: stop.dataset.targetStop });
+      else action("live.stop", {});
+      return;
+    }
     const b = e.target.closest("[data-fx-open]");
     if (b) openEffect(b.dataset.fxOpen);
   });
@@ -166,6 +173,10 @@ export async function initEffects() {
     if (cur && cur.id) cur.preset ? openPreset(cur.id, cur.preset, true) : openEffect(cur.id, true);
   });
   $("#fxLive").addEventListener("click", goLive);
+  $("#fxStop").addEventListener("click", () => {
+    if (liveEdit) { liveEdit = false; $("#fxLiveEdit").checked = false; }
+    action("live.stop", { target });
+  });
   initPanes();
   initMenu();
   document.addEventListener("keydown", (e) => {
@@ -294,18 +305,25 @@ function liveTitle(id) {
   }).join(", ");
 }
 
-// Leiste über der Bibliothek: was gerade auf den Lampen ist, antippen öffnet den Effekt
+// Leiste über der Bibliothek: was gerade auf den Lampen ist, antippen öffnet den Effekt, ■ beendet ihn
 function renderLiveNow() {
   const box = $("#fxLiveNow");
+  const stopBtn = (attr, label) => `<button type="button" class="btn small icon fx-live-stop" ${attr}
+      title="${esc(label)}" aria-label="${esc(label)}">${icon("square")}</button>`;
   const rows = liveOrder().map(([id]) => {
     const x = list.find((e) => e.id === id);
-    return `<button type="button" class="fx-live-row" data-fx-open="${esc(id)}" title="Öffnen">
-      <span class="led ok" aria-hidden="true"></span><span class="fx-live-name">${esc(x ? x.name : id)}</span>
-      <span class="fx-live-target">${esc(liveTitle(id))}</span></button>`;
-  }).concat(liveInline.map((u) => `<div class="fx-live-row" title="Nicht gespeicherter Stand aus dem Editor">
+    const name = x ? x.name : id;
+    return `<div class="fx-live-item"><button type="button" class="fx-live-row" data-fx-open="${esc(id)}" title="Öffnen">
+      <span class="led ok" aria-hidden="true"></span><span class="fx-live-name">${esc(name)}</span>
+      <span class="fx-live-target">${esc(liveTitle(id))}</span></button>
+      ${stopBtn(`data-fx-stop="${esc(id)}"`, `${name} beenden`)}</div>`;
+  }).concat(liveInline.map((u) => `<div class="fx-live-item"><div class="fx-live-row" title="Nicht gespeicherter Stand aus dem Editor">
       <span class="led warn" aria-hidden="true"></span><span class="fx-live-name">${esc(u.name)}</span>
-      <span class="fx-live-target">${esc(targetLabel(u.target))} · ungespeichert</span></div>`));
-  box.innerHTML = `<div class="fx-live-head">Läuft gerade</div>` + (rows.length ? rows.join("") : `<p class="muted small fx-live-none">Nichts: alles schwarz.</p>`);
+      <span class="fx-live-target">${esc(targetLabel(u.target))} · ungespeichert</span></div>
+      ${stopBtn(`data-target-stop="${esc(u.target)}"`, `${u.name} beenden`)}</div>`));
+  box.innerHTML = `<div class="fx-live-head">Läuft gerade</div>` + (rows.length ? rows.join("")
+    + `<button type="button" class="btn small fx-live-all" data-stop-all title="Alle Effekte beenden: Szene, Pads, Playlist und Raumlicht aus, die Lampen blenden aus">${icon("square")}Alle stoppen</button>`
+    : `<p class="muted small fx-live-none">Nichts: alles schwarz.</p>`);
 }
 
 function setMark(holder, on, before, title) {
@@ -356,6 +374,7 @@ async function refreshList() {
   followFolder();
   renderList();
   renderPresetBar();
+  renderLiveNow();   // Namen statt IDs, falls „Läuft gerade“ vor der Bibliothek kam
   const errs = Object.entries(r.errors || {});
   $("#fxErrors").innerHTML = errs.length
     ? `<p class="error">Fehlerhafte Effekt-Dateien: ${errs.map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v)}`).join("<br>")}</p>` : "";

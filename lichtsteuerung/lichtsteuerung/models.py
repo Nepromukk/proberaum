@@ -341,6 +341,8 @@ class LiveSettings(_Model):
 
     # Effekt aus der Bibliothek, der läuft, solange „Strobo“ gedrückt ist
     strobe_effect: str = Field(default="strobo", min_length=1)
+    # Effekt aus der Bibliothek, den der Knopf „Raumlicht“ auf alle Geräte legt
+    room_effect: str = Field(default="raumlicht", min_length=1)
 
 
 # Einstellungen, die nur für einen Rechner gelten (Soundkarte, Port, Git-Verhalten).

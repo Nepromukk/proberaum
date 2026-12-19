@@ -55,7 +55,7 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
 }
 PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")   # kommen als Auslöser aus dem Bild
 FEEDBACK_ACTIONS = ("scene.activate", "blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
-                    "group.toggle", "pad.press")   # Pads, die mitleuchten
+                    "group.toggle", "pad.press", "room.toggle")   # Pads, die mitleuchten
 VELOCITY_ACTIONS = ("pad.press", "live.flash", "live.strobe")   # können die Anschlagstärke als Intensität nutzen
 RATE_EVENTS = ("beat", "bar")   # Signale mit Tempo-Option
 RATES = {0.25: "¼ (jedes 4.)", 0.5: "½ (jedes 2.)", 1.0: "1×", 2.0: "2× (doppelt)", 4.0: "4×"}
@@ -152,6 +152,8 @@ def functions(scenes: list[dict], groups: list[str], playlists: list[dict] | Non
     add("Live", "Flash (halten)", "live.flash", "hold")
     add("Live", "Strobo (halten)", "live.strobe", "hold")
     add("Live", "Einfrieren umschalten", "live.freeze_toggle", "pad")
+    add("Live", "Raumlicht an/aus", "room.toggle", "pad")
+    add("Live", "Alle Effekte stoppen", "live.stop", "pad")
     add("Live", "Master", "master.set", "fader")
     for i in range(1, 5):
         add("Fader", f"Fader {i}", "fader.set", "fader", {"index": i})
@@ -739,6 +741,8 @@ class Midi:
                 lit = b.params.get("group") not in off_groups
             elif b.action == "pad.press":
                 lit = b.params.get("slot") in (state.get("pads") or [])
+            elif b.action == "room.toggle":
+                lit = bool(state.get("room"))
             else:
                 continue
             key = (b.msg.channel, b.msg.number)

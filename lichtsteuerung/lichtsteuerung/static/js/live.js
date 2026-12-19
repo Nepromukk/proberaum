@@ -67,7 +67,7 @@ function activate(id) {
 
 // ---------- Effekt-Pads der Szene ----------
 
-let activePads = new Set();   // Plätze, die gerade laufen (Halten, Umschalten)
+let activePads = new Set();   // Plätze, die gerade laufen (Halten, Umschalten, Setzen)
 let effKey = "";
 const MODE_SHORT = { hold: "halten", toggle: "an/aus", set: "setzen" };
 
@@ -126,7 +126,7 @@ function initEffPads() {
         };
         for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, end, { once: true });
         activePads.add(slot);
-      } else if (b.dataset.pmode === "toggle") {
+      } else {   // Umschalten und Setzen: leuchtendes Pad nochmal = aus
         activePads.has(slot) ? activePads.delete(slot) : activePads.add(slot);
       }
       padsLocalAt = performance.now();
@@ -266,10 +266,25 @@ function onLiveFx(rt) {
   paintFx();
 }
 
+/** Effekt auf das Ziel setzen. Läuft er dort schon, beendet ihn derselbe Tipp (darunter läuft wieder, was vorher lief). */
 function pressFx(b) {
   const params = { effect: b.dataset.fx };
   if (b.dataset.preset) params.preset = b.dataset.preset;
-  action("live.effect", params);
+  action("live.effect_toggle", params);
+}
+
+/** Alles beenden: Szene, Pads, Playlist und Raumlicht aus, die Lampen blenden aus */
+function stopAll() {
+  action("live.stop", {});
+  activeScene = null;
+  activePads = new Set();
+  padsLocalAt = performance.now();
+  paintRoom(false);
+  roomLocalAt = performance.now();
+  renderScenes();
+  renderEffPads();
+  updatePads();
+  renderFaders(true);
 }
 
 function initFx() {
@@ -383,8 +398,9 @@ function renderPads() {
         ${i < 9 ? `<span class="key" aria-hidden="true">${i + 1}</span>` : ""}<span class="lbl">${esc(s.name)}</span>
       </button>`).join("")) + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
     $$("#padFn .pad.empty").forEach((el) => el.remove());
-    fnRows = Math.ceil(5 / padCols);
-    $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(fnRows * padCols - 5));
+    const fnCount = $$("#padFn .pad.fn").length;
+    fnRows = Math.ceil(fnCount / padCols);
+    $("#padFn").insertAdjacentHTML("beforeend", '<div class="pad empty" aria-hidden="true"></div>'.repeat(fnRows * padCols - fnCount));
     const groups = panel.groups || [];
     groupRows = Math.ceil(groups.length / padCols);
     const fill = '<div class="pad empty" aria-hidden="true"></div>'.repeat(groupRows * padCols - groups.length);
@@ -493,6 +509,7 @@ function initPads() {
   pressPad($("#padBlackout"), () => action("blackout.toggle"));
   pressPad($("#padFreeze"), () => action("live.freeze_toggle"));
   pressPad($("#padTap"), () => action("tempo.tap"));
+  pressPad($("#padStop"), stopAll);
   holds.pad = { f: holdButton($("#padFlash"), "live.flash"), s: holdButton($("#padStrobe"), "live.strobe") };
   new ResizeObserver(() => { if (mode === "pad") renderPads(); }).observe($("#padView"));
 }
@@ -651,6 +668,8 @@ function initButtons() {
   $("#liveBlackout").addEventListener("click", () => action("blackout.toggle"));
   $("#liveFreeze").addEventListener("click", () => action("live.freeze_toggle"));
   $("#liveTap").addEventListener("click", () => action("tempo.tap"));
+  $("#liveStop").addEventListener("click", stopAll);
+  $("#liveRoom").addEventListener("click", toggleRoom);
   $("#scenes").addEventListener("click", (e) => {
     const b = e.target.closest("[data-scene]");
     if (b) activate(b.dataset.scene);
@@ -704,6 +723,8 @@ function initKeys() {
     else if (k === "t") action("tempo.tap");
     else if (k === "b") action("blackout.toggle");
     else if (k === "e") action("live.freeze_toggle");
+    else if (k === "r") toggleRoom();
+    else if (k === "x") stopAll();
     else if (/^[1-9]$/.test(k) && panel.scenes[+k - 1]) activate(panel.scenes[+k - 1].id);
     else if (k === "n" && live && live.playlist) action("playlist.next");
     else if (k === "/" && !$("#fxBox").hidden) { e.preventDefault(); setTab("fx"); $("#fxFilter").focus(); }
@@ -731,6 +752,7 @@ function onLive(l) {
   }
   setToggle($("#liveBlackout"), !!rt.blackout, "Blackout an", "Blackout");
   setToggle($("#liveFreeze"), !!st.frozen, "Eingefroren", "Einfrieren");
+  if (performance.now() - roomLocalAt > 700) paintRoom(!!(l.room && l.room.on));
   for (const [el, on] of [[$("#padBlackout"), !!rt.blackout], [$("#padFreeze"), !!st.frozen]]) {
     el.classList.toggle("on", on);
     el.setAttribute("aria-pressed", String(on));
@@ -773,6 +795,20 @@ function onLive(l) {
   updateFaders();
 }
 let lastModified = false;
+
+// ---------- Raumlicht ----------
+
+let roomLocalAt = 0;   // eben selbst geschaltet: kurz keinen älteren Server-Stand drüberschreiben
+function paintRoom(on) {
+  const b = $("#liveRoom");
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+}
+function toggleRoom() {
+  paintRoom($("#liveRoom").getAttribute("aria-pressed") !== "true");
+  roomLocalAt = performance.now();
+  action("room.toggle");
+}
 const SECTION_SHORT = { silence: "Stille", normal: "Normal", breakdown: "Breakdown", quiet: "Ruhig", buildup: "Build-up", drop: "Drop" };
 
 function setToggle(el, on, onText, offText) {

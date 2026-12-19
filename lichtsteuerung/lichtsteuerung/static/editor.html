@@ -27,6 +27,9 @@
     <span class="app-version" id="appVersion"></span>
     <span class="dot" id="conn" title="Verbindung zum Server" role="img" aria-label="Verbindung zum Server"></span>
   </div>
+  <div class="top-center">
+    <button class="btn room-btn" id="roomBtn" aria-pressed="false" title="Angenehmes Raumlicht auf allen Lampen, weich überblendet. Nochmal klicken = zurück zu dem, was vorher lief. Welcher Effekt: System › Live-Knöpfe"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-ceiling"></use></svg><span class="lbl">Raumlicht</span></button>
+  </div>
   <nav class="tabs" aria-label="Bereiche">
     <button data-tab="raum"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg>Raum</button>
     <button data-tab="szenen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg>Szenen</button>
@@ -358,6 +361,7 @@
           <label class="fx-target">Ziel<select id="fxTarget"></select></label>
           <button class="btn small icon" data-groups="fxTarget" title="Geräte zu Gruppen zusammenfassen" aria-label="Gruppen bearbeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#group"></use></svg></button>
           <button class="btn primary fx-live" id="fxLive"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg>Live schalten</button>
+          <button class="btn fx-stop" id="fxStop" title="Nimmt, was auf dem gewählten Ziel läuft, wieder von den Lampen (auch „Live bearbeiten“ endet)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg>Stopp</button>
         </div>
         <label class="check small fx-live-edit"><input type="checkbox" id="fxLiveEdit"> Live bearbeiten (jede Änderung sofort auf die Lampen)</label>
         <div class="fx-test" id="fxTest" role="group" aria-label="Test ohne Musik">
@@ -1022,6 +1026,7 @@
       <section class="card sys-sec" id="sysLive" data-sys-keys="Strobo Blitz Halten Live-Ansicht">
         <div class="card-head"><h2>Live-Knöpfe</h2><span class="muted small">speichert sofort</span></div>
         <label class="sys-strobe">Strobo-Knopf spielt<select id="strobeEffect"></select><span class="hint">Läuft in der Live-Ansicht, solange „Strobo“ gedrückt ist, über allem.</span></label>
+        <label class="sys-strobe">Raumlicht-Knopf spielt<select id="roomEffect"></select><span class="hint">Knopf „Raumlicht“ oben: legt diesen Effekt weich auf alle Lampen, nochmal = zurück zu dem, was vorher lief. Anpassen wie jeden Effekt unter Effekte.</span></label>
       </section>
       <section class="card sys-sec" id="sysView" data-sys-keys="fps Vorschau 3D Bildrate">
         <div class="card-head"><h2>Anzeige</h2></div>

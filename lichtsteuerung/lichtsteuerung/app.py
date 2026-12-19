@@ -37,7 +37,8 @@ LIVE_ACTIONS = frozenset({
     "master.set", "blackout.set", "blackout.toggle", "scene.activate",
     "tempo.tap", "tempo.auto", "tempo.set", "fader.set",
     "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle", "live.hold_groups",
-    "group.set", "group.toggle", "live.effect",
+    "group.set", "group.toggle", "live.effect", "live.effect_toggle", "live.stop", "pad.press",
+    "room.set", "room.toggle",
     "playlist.start", "playlist.next", "playlist.prev", "playlist.goto", "playlist.stop",
     "playlist.restart_song", "playlist.skip_segment",
 })
