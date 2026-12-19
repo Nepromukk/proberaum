@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 19. Dezember 2026 – Effekte als Datei exportieren, auch vom Handy · v0.51.0
+
+### Bibliothek
+- **Einen Effekt exportieren:** Im Effekt-Editor lädt ⋯ › „Als Datei exportieren“ den gespeicherten Effekt als Datei herunter. Das klappt von jedem Gerät, das im Browser auf die Lichtsteuerung zugreift, also auch vom Handy oder einem anderen Rechner.
+- **Viele auf einmal:** Der neue Pfeil nach unten neben dem Suchfeld der Bibliothek lädt eine ZIP-Datei: die ganze Bibliothek, einen Ordner oder nur die Treffer der Suche. Die Ordner stecken als Unterordner im ZIP.
+- **Presets kommen mit:** In der Datei stehen auch die Presets des Effekts. Der Import liest sie wieder ein, auf einem anderen Rechner genauso. Passt ein Preset nicht zum Effekt, fehlt nur dieses, mit Hinweis.
+
 ## 19. Dezember 2026 – Weniger Last durch die Effekt-Vorschau · v0.50.1
 
 ### Leistung

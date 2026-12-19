@@ -8,6 +8,7 @@ Zwei Schritte mit denselben Dateien: check() liest alles und meldet je Eintrag A
 ob es den Namen schon gibt. apply() speichert. Bei gleichem Namen gilt die Wahl je Eintrag:
 "copy" (Standard, Name bekommt eine Nummer), "replace" (vorhandenen Eintrag ersetzen) oder "skip".
 Playlists und Szenen, die Effekte aus demselben Import nennen, zeigen danach auf deren neue IDs.
+Effekte aus dem Export (exporter.py) bringen ihre Presets unter "presets" mit, die kommen mit.
 """
 
 from __future__ import annotations
@@ -21,7 +22,11 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
+from pydantic import ValidationError
+
 from .bandprofiles import FORMAT as PROFILE_FORMAT
+from .effects.presets import Preset, PresetError
+from .effects.presets import apply as apply_preset
 from .effects.validate import EffectError, extract_json
 from .library import KEY_RE
 from .naming import slugify
@@ -49,6 +54,7 @@ class Item:
     warnings: list[str] = field(default_factory=list)
     error: str | None = None
     conflict: str | None = None   # ID des vorhandenen Eintrags mit gleichem Namen
+    presets: dict[str, Preset] = field(default_factory=dict)   # nur Effekte: Presets aus dem Export
 
 
 def _norm(name: str) -> str:
@@ -197,6 +203,37 @@ def _effect_refs(kind: str, data: dict) -> set[str]:
     return out
 
 
+def _read_presets(raw: Any, effect: Any) -> tuple[dict[str, Preset], list[str]]:
+    """Presets aus einer exportierten Effekt-Datei: {"<ID>": {"name", "changes"}}. Was nicht (mehr) zum
+    Effekt passt, fällt mit Hinweis weg, der Effekt kommt trotzdem."""
+    if raw is None:
+        return {}, []
+    if isinstance(raw, list):   # auch als Liste [{"id"?, "name", "changes"}]
+        raw = {str(p.get("id") or p.get("name") or ""): p for p in raw if isinstance(p, dict)}
+    if not isinstance(raw, dict):
+        return {}, ["presets: unlesbar, ohne Presets übernommen"]
+    out: dict[str, Preset] = {}
+    notes: list[str] = []
+    for pid, data in raw.items():
+        label = data.get("name") if isinstance(data, dict) and data.get("name") else pid
+        try:
+            preset = Preset.model_validate(data)
+        except ValidationError:
+            notes.append(f"Preset „{label}“ ist unlesbar und fehlt")
+            continue
+        try:
+            apply_preset(effect, preset.changes)
+        except PresetError as e:
+            notes.append(f"Preset „{label}“ passt nicht zum Effekt und fehlt ({e})")
+            continue
+        key = _key(pid) or slugify(preset.name) or "preset"
+        base, i = key, 2
+        while key in out:
+            key, i = f"{base}-{i}", i + 1
+        out[key] = preset
+    return out, notes
+
+
 def _remap(kind: str, data: dict, mapping: dict[str, str]) -> dict:
     """Effekt-Verweise einer Playlist oder Szene auf die IDs umschreiben, unter denen der Import sie gespeichert hat."""
     def fx(obj: Any) -> Any:
@@ -226,10 +263,13 @@ def _validate(core: Any, items: list[Item]) -> None:
             continue
         try:
             if it.kind == "effect":
-                effect, warnings = core.parse_effect(it.data, lenient=True)
+                data = dict(it.data)
+                raw_presets = data.pop("presets", None)
+                effect, warnings = core.parse_effect(data, lenient=True)
                 it.data = effect.model_dump(mode="json")
                 it.name = effect.name
-                it.warnings += warnings + core.unknown_sources(effect)
+                it.presets, notes = _read_presets(raw_presets, effect)
+                it.warnings += warnings + core.unknown_sources(effect) + notes
                 if it.key:
                     batch_keys.add(it.key)
             elif it.kind == "profile":
@@ -257,7 +297,8 @@ def _validate(core: Any, items: list[Item]) -> None:
 
 def _public(it: Item) -> dict[str, Any]:
     return {"n": it.n, "kind": it.kind, "kind_label": KINDS.get(it.kind or "", "Datei"), "name": it.name,
-            "file": it.file, "warnings": it.warnings, "error": it.error, "conflict": it.conflict}
+            "file": it.file, "warnings": it.warnings, "error": it.error, "conflict": it.conflict,
+            "presets": len(it.presets)}
 
 
 def check(core: Any, files: list[tuple[str, bytes]]) -> dict[str, Any]:
@@ -305,6 +346,8 @@ def apply(core: Any, files: list[tuple[str, bytes]], choices: dict[str, str]) ->
             try:
                 if kind == "effect":
                     key, _ = core.save_effect({**it.data, "name": name}, target)
+                    if it.presets:
+                        core.import_presets(key, it.presets)
                     if it.key:
                         mapping[it.key] = key
                     if not target:

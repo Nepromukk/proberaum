@@ -147,6 +147,12 @@ class PresetStore:
         self._write(effect_id, f"Preset {preset.name} für {effect_id} {'angelegt' if new else 'geändert'}")
         return key
 
+    def put_many(self, effect_id: str, presets: dict[str, Preset], message: str) -> None:
+        """Mehrere Presets auf einmal (Import): gleiche IDs werden ersetzt, ein Commit für alle."""
+        if presets:
+            self._cache.setdefault(effect_id, {}).update(presets)
+            self._write(effect_id, message)
+
     def delete(self, effect_id: str, preset_id: str) -> None:
         p = self.get(effect_id, preset_id)
         del self._cache[effect_id][preset_id]

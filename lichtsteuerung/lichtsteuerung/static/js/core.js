@@ -52,6 +52,28 @@ export async function api(method, url, body) {
   return data;
 }
 
+/** Datei vom Server herunterladen, geht auch vom Handy oder einem anderen Rechner aus.
+ *  Fehler (z. B. PIN nötig) kommen als Exception statt als kaputte Datei. Liefert den Dateinamen. */
+export async function download(url, fallbackName) {
+  const r = await fetch(url);
+  if (!r.ok) {
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && data.pin) emit("pin-required");
+    throw new Error(data.error || `HTTP ${r.status}`);
+  }
+  const m = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "");
+  const name = m ? m[1] : fallbackName;
+  const href = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 10000);
+  return name;
+}
+
 export async function loadState() {
   try {
     store.state = await api("GET", "/api/state");

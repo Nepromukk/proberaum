@@ -224,6 +224,7 @@
           <button class="btn small primary" id="fxNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button></div>
         <div class="fx-tools">
           <input id="fxSearch" type="search" placeholder="Suchen …" aria-label="Effekte suchen">
+          <button class="btn small icon" id="fxExportMany" title="Effekte als Datei herunterladen: alle, einen Ordner oder die Treffer der Suche (ZIP, mit Presets)" aria-label="Exportieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg></button>
           <select id="fxSort" aria-label="Sortierung" title="Ziehen zum Umsortieren geht bei „Eigene Reihenfolge“, solange nicht gesucht oder gefiltert wird">
             <option value="custom">Eigene Reihenfolge</option>
             <option value="name">Name A–Z</option>
@@ -265,6 +266,7 @@
                 <button type="button" role="menuitem" id="fxSaveNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Als neuen Effekt speichern</button>
                 <button type="button" role="menuitem" id="fxPresetSave" title="Aktuellen Stand als Variante dieses Effekts speichern, z. B. „ruhig“ oder „wild“"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Als Preset speichern …</button>
                 <button type="button" role="menuitem" id="fxDuplicate"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Duplizieren</button>
+                <button type="button" role="menuitem" id="fxExport" title="Gespeicherten Effekt mit seinen Presets als Datei herunterladen, z. B. zum Weitergeben oder für einen anderen Rechner"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Als Datei exportieren</button>
                 <button type="button" role="menuitem" class="danger" id="fxPresetDelete" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Preset löschen</button>
                 <button type="button" role="menuitem" class="danger" id="fxDelete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Effekt löschen</button>
               </div>

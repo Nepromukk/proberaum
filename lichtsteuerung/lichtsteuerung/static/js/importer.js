@@ -17,7 +17,7 @@ async function send(url, files, choices) {
   return data;
 }
 
-const label = (it) => it.kind ? `${it.kind_label} „${it.name}“` : it.file;
+const label = (it) => it.kind ? `${it.kind_label} „${it.name}“${it.presets ? ` mit ${plural(it.presets, "Preset", "Presets")}` : ""}` : it.file;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export async function importFiles(list) {

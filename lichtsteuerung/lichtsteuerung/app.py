@@ -19,6 +19,7 @@ from .access import LOCAL_ADDRS, PinError
 from .actions import ActionError
 from .audio.engine import AudioError
 from . import changelog
+from . import exporter
 from . import handy
 from . import hilfe
 from . import importer
@@ -171,6 +172,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.errorhandler(ConfigError)
     @app.errorhandler(ActionError)
     @app.errorhandler(AudioError)
+    @app.errorhandler(exporter.ExportError)
     def _bad_request(e):
         return jsonify(error=str(e)), 400
 
@@ -494,6 +496,21 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     def api_effect_delete(key: str):
         core.delete_effect(key)
         return "", 204
+
+    @app.get("/api/effects/<key>/export")
+    def api_effect_export(key: str):
+        """Ein Effekt mit seinen Presets als Datei, z. B. vom Handy aus herunterladen."""
+        return Response(exporter.effect_json(core, key), mimetype="application/json",
+                        headers={"Content-Disposition": f'attachment; filename="{key}.json"'})
+
+    @app.get("/api/effect-export")
+    def api_effects_export():
+        """Mehrere Effekte als ZIP: ?folder=<Ordner-ID> (sonst alle), ?ids=a,b,c (nur diese)."""
+        raw = request.args.get("ids")
+        ids = [x for x in raw.split(",") if x] if raw is not None else None
+        name, data = exporter.effects_zip(core, request.args.get("folder") or None, ids)
+        return Response(data, mimetype="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.post("/api/effects/import")
     def api_effect_import():
