@@ -2,10 +2,10 @@
   "name": "Bassfeuer",
   "description": "Klassisches Feuer, das sich auf jeden Bassschlag neu anfacht. Bei lauter Musik schlagen die Flammen höher.",
   "tags": [
-    "Rock",
+    "Rollen",
     "Feuer",
-    "Fackel",
-    "Bass"
+    "Warm",
+    "Rock"
   ],
   "layers": [
     {

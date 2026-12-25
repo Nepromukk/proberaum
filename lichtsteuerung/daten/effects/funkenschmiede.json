@@ -2,8 +2,10 @@
   "name": "Funkenschmiede",
   "description": "Tiefes Feuer, aus dem Funken hochfliegen. Bei Build-ups fliegen mehr.",
   "tags": [
+    "Aufbau",
     "Feuer",
-    "Build-up"
+    "Warm",
+    "Dungeon"
   ],
   "layers": [
     {

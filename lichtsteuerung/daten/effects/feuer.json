@@ -1,6 +1,12 @@
 {
   "name": "Feuer",
   "description": "Lebendiges Feuer nach WLED „Fire 2012“, ideal für die Fackeln.",
+  "tags": [
+    "Grundlicht",
+    "Feuer",
+    "Warm",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "fire",

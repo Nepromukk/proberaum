@@ -2,8 +2,10 @@
   "name": "Irrlichter",
   "description": "Grüne und türkise Lichtpunkte schwingen langsam durcheinander, wie Irrlichter im Moor.",
   "tags": [
-    "ruhig",
-    "grün"
+    "Grundlicht",
+    "Lauflicht",
+    "Bunt",
+    "Dungeon"
   ],
   "layers": [
     {

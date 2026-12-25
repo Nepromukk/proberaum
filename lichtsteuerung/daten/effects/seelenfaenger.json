@@ -1,9 +1,11 @@
 {
   "name": "Seelenfänger",
+  "description": "Dunkles Petrol mit Nebel in den Mitten. Kick und Drop lassen Türkis und Violett in drei pendelnden Punkten aufleuchten, ruhiger Strobo nur im Drop. Snare violett in der Mitte.",
   "tags": [
-    "magier",
-    "kampf",
-    "geist"
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Dungeon"
   ],
   "layers": [
     {

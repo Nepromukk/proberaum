@@ -2,10 +2,9 @@
   "name": "Schwerkraft-Pegel",
   "description": "Pegelbalken aus der Mitte, schnell hoch, langsam zurück. Violett nach Cyan, Spitzen weiß.",
   "tags": [
-    "Rock",
     "Pegel",
-    "violett",
-    "cyan"
+    "Blau-Violett",
+    "Rock"
   ],
   "layers": [
     {

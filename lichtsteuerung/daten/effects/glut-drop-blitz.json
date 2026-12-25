@@ -1,6 +1,12 @@
 {
   "name": "Glut mit Drop-Blitz",
   "description": "Glut als Grundstimmung. Bei jedem Drop ein weißer Blitz in der Mitte, der sich nach außen ausbreitet und dabei verglimmt.",
+  "tags": [
+    "Drop",
+    "Feuer",
+    "Rot",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "noise",

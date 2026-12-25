@@ -2,8 +2,10 @@
   "name": "Geisterpendel",
   "description": "Bleiche Lichtpunkte pendeln vor violettem Polarlicht, wie Geister im Gewölbe.",
   "tags": [
-    "ruhig",
-    "violett"
+    "Grundlicht",
+    "Lauflicht",
+    "Blau-Violett",
+    "Dungeon"
   ],
   "layers": [
     {

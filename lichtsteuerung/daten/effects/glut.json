@@ -1,6 +1,10 @@
 {
-  "name": "Raumlicht",
+  "name": "Raumlicht hell",
   "description": "Gleichmäßiges warmweißes Licht ohne Animation, als normale Raumbeleuchtung.",
+  "tags": [
+    "Grundlicht",
+    "Warm"
+  ],
   "brightness": 0.8,
   "layers": [
     {

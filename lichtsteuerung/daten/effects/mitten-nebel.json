@@ -2,11 +2,11 @@
   "name": "Mitten-Nebel",
   "description": "Fließender violett-cyanfarbener Nebel, der sich mit der Lautstärke aus der Mitte ausbreitet.",
   "tags": [
-    "Rock",
+    "Grundlicht",
+    "Nebel",
+    "Blau-Violett",
     "Rap",
-    "ruhig",
-    "violett",
-    "cyan"
+    "Rock"
   ],
   "layers": [
     {

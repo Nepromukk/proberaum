@@ -109,7 +109,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "dnb-aufbau-1",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -135,7 +135,7 @@
     },
     {
       "name": "Kapitel 2 – Wellen",
-      "effect": "nf-wellen-4",
+      "effect": "dnb-rollen",
       "target": "*",
       "transition": {
         "fade": 2.0,
@@ -290,7 +290,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 2.0,
@@ -375,7 +375,7 @@
     },
     {
       "name": "Nachbeben",
-      "effect": "nf-schimmer-3",
+      "effect": "nf-schimmer-5",
       "target": "*",
       "transition": {
         "fade": 2.0,
@@ -397,7 +397,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-meteor-2",
+          "effect": "nf-aufbau-meteor-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -445,7 +445,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-lauf-2",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -471,7 +471,7 @@
     },
     {
       "name": "Outro – Groove",
-      "effect": "dnb-intro-groove",
+      "effect": "nf-schimmer-5",
       "target": "*",
       "transition": {
         "fade": 4.0,

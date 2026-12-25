@@ -40,7 +40,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-strobo-4",
+          "effect": "dnb-drop-1-farbstrobo",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -104,7 +104,7 @@
     },
     {
       "name": "03 Wellen – Meteore",
-      "effect": "nf-wellen-4",
+      "effect": "dnb-rollen",
       "target": "group:röhren",
       "transition": {
         "fade": 2.0,
@@ -138,7 +138,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-streifen-5",
+          "effect": "dnb-drop-1-streifen",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -236,7 +236,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-strobo-4",
+          "effect": "dnb-drop-1-farbstrobo",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -251,7 +251,7 @@
     },
     {
       "name": "06 Wellen – Streifen",
-      "effect": "nf-wellen-4",
+      "effect": "dnb-rollen",
       "target": "group:röhren",
       "transition": {
         "fade": 2.0,
@@ -285,7 +285,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-streifen-5",
+          "effect": "dnb-drop-1-streifen",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -334,7 +334,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-strobo-4",
+          "effect": "dnb-drop-1-farbstrobo",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -349,7 +349,7 @@
     },
     {
       "name": "08 Peak – Rot",
-      "effect": "nf-wellen-4",
+      "effect": "dnb-rollen",
       "target": "group:röhren",
       "transition": {
         "fade": 2.0,
@@ -383,7 +383,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-rot-4",
+          "effect": "dnb-drop-2-rot",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -481,7 +481,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-streifen-5",
+          "effect": "dnb-drop-1-streifen",
           "blend": "add",
           "transition": {
             "fade": 0.0,

@@ -2,8 +2,10 @@
   "name": "Wächterauge",
   "description": "Ein rotes Auge gleitet über dunkler Glut hin und her, einmal pro Takt.",
   "tags": [
-    "rot",
-    "Takt"
+    "Rollen",
+    "Lauflicht",
+    "Rot",
+    "Dungeon"
   ],
   "layers": [
     {

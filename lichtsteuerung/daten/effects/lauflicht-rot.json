@@ -1,6 +1,10 @@
 {
   "name": "Lauflicht rot",
   "description": "Roter Komet mit Schweif auf Schwarz.",
+  "tags": [
+    "Lauflicht",
+    "Rot"
+  ],
   "layers": [
     {
       "generator": "chase",

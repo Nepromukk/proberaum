@@ -1,9 +1,12 @@
 {
   "name": "Pendelhieb",
+  "description": "Sehr dunkles Blau. Kick und Drop holen einen breiten blau-violetten Block, der im Takt pendelt, ruhiger Strobo nur im Drop. Die Snare setzt einen roten Ring aus der Mitte.",
   "tags": [
-    "magier",
-    "kampf",
-    "blau"
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Dungeon",
+    "DnB"
   ],
   "layers": [
     {

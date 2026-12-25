@@ -2,8 +2,10 @@
   "name": "Glutadern",
   "description": "Langsam fließende Glut in Adern, jede Röhre etwas anders. Der Bass lässt sie aufglühen, Regler A macht sie dichter.",
   "tags": [
-    "Formel",
-    "ruhig"
+    "Grundlicht",
+    "Feuer",
+    "Warm",
+    "Dungeon"
   ],
   "brightness": 0.6,
   "layers": [

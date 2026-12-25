@@ -2,13 +2,10 @@
   "name": "Rockballade Fackelschein",
   "description": "Ruhiger Hintergrund für Rock, Balladen und 80er. Grundstimmung wie ein Gewölbe im Fackelschein: kühles Stahlblau, darin warme Bernstein-Stellen. Auch ohne Musik gut sichtbar. Die Bassdrum lässt das Licht sanft anschwellen, Gitarre und Gesang tragen einen langsamen goldenen Kometen und Becken setzen vereinzelt Funken. Ein 16-Takt-LFO sorgt für Abwechslung über den Song. Kein Strobo.",
   "tags": [
-    "Rock",
-    "80er",
-    "ruhig",
-    "Hintergrund",
-    "bernstein",
-    "blau",
-    "warm"
+    "Grundlicht",
+    "Feuer",
+    "Warm",
+    "Rock"
   ],
   "brightness": 0.85,
   "layers": [

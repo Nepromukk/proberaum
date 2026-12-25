@@ -18,7 +18,7 @@
       "cues": {
         "buildup": {
           "action": "layer",
-          "effect": "dnb-aufbau-1",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -44,7 +44,7 @@
     },
     {
       "name": "Intro B + Build-up 1 (bis Drop)",
-      "effect": "dnb-intro-groove",
+      "effect": "nf-schimmer-5",
       "target": "group:röhren",
       "transition": {
         "fade": 4.0,
@@ -55,7 +55,7 @@
       "cues": {
         "buildup": {
           "action": "layer",
-          "effect": "dnb-aufbau-1",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -144,7 +144,7 @@
       "cues": {
         "buildup": {
           "action": "layer",
-          "effect": "dnb-aufbau-1",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -281,7 +281,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "dnb-aufbau-1",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -307,7 +307,7 @@
     },
     {
       "name": "Outro (32 Takte)",
-      "effect": "dnb-intro-groove",
+      "effect": "nf-schimmer-5",
       "target": "group:röhren",
       "transition": {
         "fade": 8.0,
@@ -318,7 +318,7 @@
       "cues": {
         "buildup": {
           "action": "layer",
-          "effect": "dnb-aufbau-1",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,

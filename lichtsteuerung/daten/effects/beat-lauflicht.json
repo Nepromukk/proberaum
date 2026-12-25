@@ -1,6 +1,11 @@
 {
   "name": "Beat-Lauflicht",
   "description": "Oranges Lauflicht, ein Durchlauf pro Takt, Kopf blitzt auf jedem Beat.",
+  "tags": [
+    "Rollen",
+    "Lauflicht",
+    "Warm"
+  ],
   "layers": [
     {
       "generator": "gradient",
