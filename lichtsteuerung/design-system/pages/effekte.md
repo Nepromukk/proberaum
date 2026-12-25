@@ -57,6 +57,12 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 - Unter dem Suchfeld: „Alle | Musik | Ohne“ (Segment), darunter der Haken „Nur passend zum Soundprofil“ mit den aktuellen Bändern in grau daneben (eine Zeile, wird abgeschnitten). Fingerhöhe 44 px auf Touch.
 - Passt = Effekt nutzt Bänder oder Rollen, und jedes seiner Bänder gibt es im eingestellten Profil. Die Liste vom Server liefert dafür `bands` und `roles` je Effekt.
 
+## Export und Import (v0.51.0)
+
+- Bibliothek: `download`-Knopf (`#fxExportMany`) rechts neben dem Suchfeld, über „Neuer Ordner“ (im Kopf neben Import und „Neu“ wäre „Neu“ in die zweite Zeile gerutscht). Export öffnet ein Fenster mit einer Auswahl „Was“: Treffer der Suche (nur bei aktivem Filter, dann vorgewählt), ganze Bibliothek, jeder Ordner mit Pfad und Anzahl. „Herunterladen“ lädt ein ZIP.
+- Einzelner Effekt: ⋯-Menü der Leiste, „Als Datei exportieren“ (`#fxExport`, `download`) unter „Duplizieren“, aus bei ungespeichertem neuem Effekt. Exportiert den gespeicherten Stand, bei Änderungen sagt die Meldung das.
+- Downloads laufen per `fetch` (Sitzungs-Cookie, geht mit PIN vom Handy), Fehler kommen als Meldung statt als Datei.
+
 ## Modulation am Regler
 
 - Modulierter Zahlen-Regler: Feldname in `--accent`, daneben Schild `.mod-tag` (Musik-Icon + Quellen, Mono 11 px, Rahmen `--accent`).

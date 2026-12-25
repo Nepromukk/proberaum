@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Richtung wechseln, Kick, umdrehen, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Richtung wechseln, Kick, umdrehen, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet, Export, Exportieren, Herunterladen, Datei, ZIP, Import, Weitergeben
 ---
 
 # Kurz
@@ -28,6 +28,8 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 
 ## Bibliothek
 Links stehen alle Effekte, in **Ordnern** beliebig tief. Am Punkt links ziehen sortiert um, auf einen Ordnerkopf ziehen legt hinein. Die Sortierung lässt sich auf Name oder zuletzt geändert umstellen. **Alle | Musik | Ohne** filtert nach musikreaktiven Effekten. Der Haken **Nur passend zum Soundprofil** blendet Effekte aus, deren Frequenzbänder es im eingestellten Profil nicht gibt. **Schlagwörter** aus dem Editor erscheinen über der Liste als Filter.
+
+**Exportieren** geht von jedem Gerät aus, auch vom Handy oder einem anderen Rechner im Browser. Einen Effekt lädt im Editor **⋯ › Als Datei exportieren** herunter (gespeicherter Stand mit allen Presets). Der Pfeil nach unten neben dem Suchfeld lädt mehrere als ZIP: die ganze Bibliothek, einen Ordner oder die Treffer der Suche. Der Pfeil nach oben im Kopf der Bibliothek (**Import**) liest solche Dateien wieder ein, hier oder auf einem anderen Rechner, Presets kommen mit.
 
 ## Einfach und Profi
 **Einfach** blendet Ebenen, Info und KI aus. Du wählst eine Vorlage und passt sie mit vier großen Reglern an. Gedacht für Gäste und Anfänger, der Browser merkt sich den Modus. **Profi** zeigt den vollen Editor.
