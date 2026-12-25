@@ -121,12 +121,26 @@ Danach startet `start-windows.bat` im Ordner `lichtsteuerung` das Programm per D
 
 ### Linux
 
+Am einfachsten mit dem Skript ganz oben (`install-unix.sh`). Vorher die Systempakete installieren:
+
 ```bash
-sudo apt install python3-venv python3-dev build-essential libportaudio2 git   # Debian/Ubuntu
+# Debian/Ubuntu
+sudo apt install python3-venv python3-dev build-essential libportaudio2 libasound2-dev pulseaudio-utils git
+# Arch/CachyOS
+sudo pacman -Syu --needed base-devel git python portaudio pipewire-jack pipewire-alsa alsa-lib libpulse
+```
+
+- **MIDI ab Python 3.13** (Arch, CachyOS): `python-rtmidi` gibt es dafür nicht fertig. Das Skript baut es selbst, dafür sind `base-devel` und `alsa-lib` in der Liste.
+- **Neues Python im System** (Arch, CachyOS, z. B. von 3.14 auf 3.15): Danach startet das Programm nicht mehr, bis das Skript einmal neu gelaufen ist. Es legt die Python-Umgebung dann neu an, die Daten bleiben.
+- **Firewall:** CachyOS bringt `ufw` mit. Damit Handy und Tablet den Editor erreichen: `sudo ufw allow 8080/tcp`
+
+Von Hand, ohne Skript:
+
+```bash
 git clone https://github.com/Nepromukk/proberaum.git
 cd proberaum/lichtsteuerung
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt aubio
+pip install -r requirements.txt aubio python-rtmidi
 ```
 
 ### macOS

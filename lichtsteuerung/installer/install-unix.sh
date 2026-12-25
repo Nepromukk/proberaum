@@ -8,7 +8,8 @@
 # Was passiert:
 #   1. Prüft Python 3.10+ (mit venv) und git. Fehlt etwas, sagt es, wie man es installiert, und hört auf.
 #   2. Lädt das Programm nach <ordner>/proberaum (git clone) bzw. holt den neuesten Stand (git pull).
-#   3. Legt eine eigene Python-Umgebung <ordner>/venv an und installiert die Pakete.
+#   3. Legt eine eigene Python-Umgebung <ordner>/venv an und installiert die Pakete. Hat das System
+#      inzwischen ein neueres Python (Arch, CachyOS), wird die Umgebung neu angelegt.
 #   4. Startskript <ordner>/lichtsteuerung-starten.sh, Eintrag im Startmenü (Linux) bzw. auf dem
 #      Schreibtisch (macOS), auf Wunsch Autostart (systemd bzw. LaunchAgent).
 # Deine Daten liegen in <ordner>/proberaum/lichtsteuerung/daten und bleiben bei jedem Update erhalten.
@@ -60,6 +61,13 @@ yesno() {  # yesno "Frage" j|n → 0 = ja
   case "$REPLY_VALUE" in j|J|ja|Ja|y|Y|yes) return 0 ;; *) return 1 ;; esac
 }
 
+# Installationsbefehl passend zur Distribution: pkg <Debian/Ubuntu> <Fedora> <Arch/CachyOS>
+pkg() {
+  if command -v pacman >/dev/null 2>&1; then echo "sudo pacman -S --needed $3"
+  elif command -v dnf >/dev/null 2>&1; then echo "sudo dnf install $2"
+  else echo "sudo apt install $1"; fi
+}
+
 echo "Lichtsteuerung installieren ($OSNAME)"
 
 # ---------- 1. Voraussetzungen ----------
@@ -75,17 +83,17 @@ if [ -z "$PY" ]; then
   if [ "$OSNAME" = macOS ]; then
     fail "Python 3.10 oder neuer fehlt. Installieren von https://www.python.org/downloads/macos/ (oder: brew install python@3.12), dann dieses Skript nochmal starten."
   else
-    fail "Python 3.10 oder neuer fehlt. Ubuntu/Debian: sudo apt install python3 python3-venv  · Fedora: sudo dnf install python3"
+    fail "Python 3.10 oder neuer fehlt. Installieren: $(pkg "python3 python3-venv" python3 python)"
   fi
 fi
 if ! "$PY" -c 'import venv, ensurepip' >/dev/null 2>&1; then
-  fail "Python-Modul venv fehlt. Ubuntu/Debian: sudo apt install python3-venv (bzw. python3.X-venv passend zu $("$PY" -V))"
+  fail "Python-Modul venv fehlt. Installieren: $(pkg python3-venv python3 python) (Ubuntu/Debian evtl. python3.X-venv passend zu $("$PY" -V))"
 fi
 if ! command -v git >/dev/null 2>&1; then
   if [ "$OSNAME" = macOS ]; then
     fail "git fehlt. Im Terminal: xcode-select --install (installiert git), dann dieses Skript nochmal starten."
   else
-    fail "git fehlt. Ubuntu/Debian: sudo apt install git  · Fedora: sudo dnf install git"
+    fail "git fehlt. Installieren: $(pkg git git git)"
   fi
 fi
 echo "Python: $("$PY" -V 2>&1) ($PY) · git: $(git --version | cut -d' ' -f3)"
@@ -110,6 +118,11 @@ fi
 
 # ---------- 3. Python-Umgebung ----------
 
+# Nach einem Python-Update des Systems (z. B. 3.14 → 3.15) findet die alte Umgebung ihre Pakete nicht mehr
+if [ -f "$VENV/pyvenv.cfg" ] && ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then
+  say "Die Python-Umgebung passt nicht mehr zum Python des Systems, lege sie neu an"
+  rm -rf "$VENV"
+fi
 if [ ! -x "$VENV/bin/python" ]; then
   say "Lege die Python-Umgebung an ($VENV)"
   "$PY" -m venv "$VENV"
@@ -126,14 +139,27 @@ if ! "$VPY" -c 'import aubio' >/dev/null 2>&1; then
   else
     echo "Hinweis: aubio (automatische Beat-Erkennung) ließ sich nicht installieren. Alles andere läuft."
     if [ "$OSNAME" = Linux ]; then
-      echo "  Nachrüsten: sudo apt install build-essential python3-dev, dann: $VPY -m pip install aubio"
+      echo "  Nachrüsten: $(pkg "build-essential python3-dev" "gcc python3-devel" base-devel), dann: $VPY -m pip install aubio"
     else
       echo "  Nachrüsten: xcode-select --install, dann: $VPY -m pip install aubio"
     fi
   fi
 fi
+# MIDI: Für Python 3.13+ gibt es python-rtmidi nicht fertig, requirements.txt lässt es dort aus. Selbst bauen.
+if ! "$VPY" -c 'import rtmidi' >/dev/null 2>&1; then
+  if "$VPY" -m pip install --disable-pip-version-check -q python-rtmidi >/dev/null 2>&1; then
+    echo "python-rtmidi (MIDI) installiert"
+  else
+    echo "Hinweis: python-rtmidi (MIDI-Controller) ließ sich nicht installieren. Alles andere läuft."
+    if [ "$OSNAME" = Linux ]; then
+      echo "  Nachrüsten: $(pkg "build-essential python3-dev libasound2-dev" "gcc-c++ python3-devel alsa-lib-devel" "base-devel alsa-lib"), dann: $VPY -m pip install python-rtmidi"
+    else
+      echo "  Nachrüsten: xcode-select --install, dann: $VPY -m pip install python-rtmidi"
+    fi
+  fi
+fi
 if [ "$OSNAME" = Linux ] && ! "$VPY" -c 'import sounddevice' >/dev/null 2>&1; then
-  echo "Hinweis: Für Audio fehlt PortAudio. Ubuntu/Debian: sudo apt install libportaudio2"
+  echo "Hinweis: Für Audio fehlt PortAudio. Installieren: $(pkg libportaudio2 portaudio portaudio)"
 fi
 
 # ---------- 4. Start, Verknüpfung, Autostart ----------
