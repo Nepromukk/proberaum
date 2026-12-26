@@ -533,7 +533,7 @@ class DataStore:
             return
         out = (r.stderr or r.stdout).lower()
         if any(x in out for x in ("rejected", "non-fast-forward", "fetch first")):
-            msg = ("Auf GitHub liegt ein neuerer Stand. Erst aktualisieren (update-windows.bat), "
+            msg = ("Auf GitHub liegt ein neuerer Stand. Erst aktualisieren (Update-Knopf im Editor), "
                    "danach wird beim nächsten Beenden hochgeladen.")
         elif any(x in out for x in ("authentication", "could not read username", "permission denied", "403")):
             msg = ("Anmeldung bei GitHub fehlt. Einmal im Repo-Ordner „git push“ ausführen und im Browser anmelden.")

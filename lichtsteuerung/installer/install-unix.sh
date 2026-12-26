@@ -4,6 +4,7 @@
 #   bash install-unix.sh                 fragt nach Ordner, Startmenü und Autostart
 #   bash install-unix.sh --yes           alles mit Standardwerten, ohne Fragen
 #   Optionen: --dir <ordner>  --autostart | --no-autostart  --no-shortcut  --branch <zweig>  --port <port>
+#   Für den Update-Knopf: --nur-pakete --venv <ordner> --requirements <datei> (nur Schritt 3)
 #
 # Was passiert:
 #   1. Prüft Python 3.10+ (mit venv) und git. Fehlt etwas, sagt es, wie man es installiert, und hört auf.
@@ -22,6 +23,9 @@ PORT="8080"
 YES=0
 AUTOSTART=""          # leer = fragen
 SHORTCUT=1
+ONLY_PACKAGES=0
+VENV=""
+REQUIREMENTS=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -32,7 +36,10 @@ while [ $# -gt 0 ]; do
     --autostart) AUTOSTART=1 ;;
     --no-autostart) AUTOSTART=0 ;;
     --no-shortcut) SHORTCUT=0 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    --nur-pakete) ONLY_PACKAGES=1 ;;
+    --venv) VENV="$2"; shift ;;
+    --requirements) REQUIREMENTS="$2"; shift ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $1 (Hilfe: --help)"; exit 2 ;;
   esac
   shift
@@ -68,7 +75,53 @@ pkg() {
   else echo "sudo apt install $1"; fi
 }
 
-echo "Lichtsteuerung installieren ($OSNAME)"
+python_env() {  # Schritt 3: Umgebung $VENV anlegen bzw. reparieren, Pakete aus $REQUIREMENTS installieren
+  # Nach einem Python-Update des Systems (z. B. 3.14 → 3.15) findet die alte Umgebung ihre Pakete nicht mehr
+  if [ -f "$VENV/pyvenv.cfg" ] && ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then
+    say "Die Python-Umgebung passt nicht mehr zum Python des Systems, lege sie neu an"
+    rm -rf "$VENV"
+  fi
+  if [ ! -x "$VENV/bin/python" ]; then
+    say "Lege die Python-Umgebung an ($VENV)"
+    "$PY" -m venv "$VENV"
+  fi
+  VPY="$VENV/bin/python"
+  say "Installiere die Pakete (dauert beim ersten Mal ein paar Minuten)"
+  "$VPY" -m pip install --disable-pip-version-check -q --upgrade pip
+  "$VPY" -m pip install --disable-pip-version-check -q -r "$REQUIREMENTS" \
+    || fail "Pakete ließen sich nicht installieren (Meldung oben)."
+  # Beat-Erkennung: aubio ist optional und muss evtl. gebaut werden. Klappt es nicht, läuft alles andere trotzdem.
+  if ! "$VPY" -c 'import aubio' >/dev/null 2>&1; then
+    if "$VPY" -m pip install --disable-pip-version-check -q aubio >/dev/null 2>&1; then
+      echo "aubio (Beat-Erkennung) installiert"
+    else
+      echo "Hinweis: aubio (automatische Beat-Erkennung) ließ sich nicht installieren. Alles andere läuft."
+      if [ "$OSNAME" = Linux ]; then
+        echo "  Nachrüsten: $(pkg "build-essential python3-dev" "gcc python3-devel" base-devel), dann: $VPY -m pip install aubio"
+      else
+        echo "  Nachrüsten: xcode-select --install, dann: $VPY -m pip install aubio"
+      fi
+    fi
+  fi
+  # MIDI: Für Python 3.13+ gibt es python-rtmidi nicht fertig, requirements.txt lässt es dort aus. Selbst bauen.
+  if ! "$VPY" -c 'import rtmidi' >/dev/null 2>&1; then
+    if "$VPY" -m pip install --disable-pip-version-check -q python-rtmidi >/dev/null 2>&1; then
+      echo "python-rtmidi (MIDI) installiert"
+    else
+      echo "Hinweis: python-rtmidi (MIDI-Controller) ließ sich nicht installieren. Alles andere läuft."
+      if [ "$OSNAME" = Linux ]; then
+        echo "  Nachrüsten: $(pkg "build-essential python3-dev libasound2-dev" "gcc-c++ python3-devel alsa-lib-devel" "base-devel alsa-lib"), dann: $VPY -m pip install python-rtmidi"
+      else
+        echo "  Nachrüsten: xcode-select --install, dann: $VPY -m pip install python-rtmidi"
+      fi
+    fi
+  fi
+  if [ "$OSNAME" = Linux ] && ! "$VPY" -c 'import sounddevice' >/dev/null 2>&1; then
+    echo "Hinweis: Für Audio fehlt PortAudio. Installieren: $(pkg libportaudio2 portaudio portaudio)"
+  fi
+}
+
+[ "$ONLY_PACKAGES" = 1 ] || echo "Lichtsteuerung installieren ($OSNAME)"
 
 # ---------- 1. Voraussetzungen ----------
 
@@ -98,6 +151,12 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 echo "Python: $("$PY" -V 2>&1) ($PY) · git: $(git --version | cut -d' ' -f3)"
 
+if [ "$ONLY_PACKAGES" = 1 ]; then
+  [ -n "$VENV" ] && [ -f "$REQUIREMENTS" ] || { echo "--nur-pakete braucht --venv und --requirements"; exit 2; }
+  python_env
+  exit 0
+fi
+
 ask "Installationsordner" "$DIR"
 DIR="${REPLY_VALUE/#\~/$HOME}"
 mkdir -p "$DIR"
@@ -105,12 +164,27 @@ DIR="$(cd "$DIR" && pwd)"
 REPO="$DIR/proberaum"
 APP="$REPO/lichtsteuerung"
 VENV="$DIR/venv"
+REQUIREMENTS="$APP/requirements.txt"
 
 # ---------- 2. Programm laden ----------
 
 if [ -d "$REPO/.git" ]; then
   say "Programm ist schon da, hole den neuesten Stand"
-  git -C "$REPO" pull --rebase --autostash || fail "git pull hat nicht geklappt (Meldung oben)."
+  # Eigene Daten zuerst committen. git braucht dafür Name und E-Mail, fehlen sie, gilt für dieses Repo ein Ersatz
+  git -C "$REPO" config user.email >/dev/null || git -C "$REPO" config user.email "lichtsteuerung@localhost"
+  git -C "$REPO" config user.name >/dev/null || git -C "$REPO" config user.name "Lichtsteuerung"
+  if ! git -C "$REPO" symbolic-ref -q HEAD >/dev/null; then
+    echo "Ein früheres Update ist hängen geblieben, stelle den Stand davor wieder her"
+    git -C "$REPO" rebase --abort || true
+  fi
+  git -C "$REPO" add -A -- lichtsteuerung/daten
+  git -C "$REPO" diff --cached --quiet -- lichtsteuerung/daten \
+    || git -C "$REPO" commit -q -m "Daten gesichert (vor dem Update)" -- lichtsteuerung/daten
+  # -X theirs: ändern GitHub und dieser Rechner dieselbe Stelle, gewinnt dieser Rechner
+  if ! git -C "$REPO" pull --rebase --autostash -X theirs; then
+    git -C "$REPO" rebase --abort >/dev/null 2>&1 || true
+    fail "git pull hat nicht geklappt (Meldung oben)."
+  fi
 else
   say "Lade das Programm nach $REPO"
   git clone --branch "$BRANCH" "$REPO_URL" "$REPO" || fail "git clone hat nicht geklappt (Internet?)."
@@ -118,49 +192,7 @@ fi
 
 # ---------- 3. Python-Umgebung ----------
 
-# Nach einem Python-Update des Systems (z. B. 3.14 → 3.15) findet die alte Umgebung ihre Pakete nicht mehr
-if [ -f "$VENV/pyvenv.cfg" ] && ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then
-  say "Die Python-Umgebung passt nicht mehr zum Python des Systems, lege sie neu an"
-  rm -rf "$VENV"
-fi
-if [ ! -x "$VENV/bin/python" ]; then
-  say "Lege die Python-Umgebung an ($VENV)"
-  "$PY" -m venv "$VENV"
-fi
-VPY="$VENV/bin/python"
-say "Installiere die Pakete (dauert beim ersten Mal ein paar Minuten)"
-"$VPY" -m pip install --disable-pip-version-check -q --upgrade pip
-"$VPY" -m pip install --disable-pip-version-check -q -r "$APP/requirements.txt" \
-  || fail "Pakete ließen sich nicht installieren (Meldung oben)."
-# Beat-Erkennung: aubio ist optional und muss evtl. gebaut werden. Klappt es nicht, läuft alles andere trotzdem.
-if ! "$VPY" -c 'import aubio' >/dev/null 2>&1; then
-  if "$VPY" -m pip install --disable-pip-version-check -q aubio >/dev/null 2>&1; then
-    echo "aubio (Beat-Erkennung) installiert"
-  else
-    echo "Hinweis: aubio (automatische Beat-Erkennung) ließ sich nicht installieren. Alles andere läuft."
-    if [ "$OSNAME" = Linux ]; then
-      echo "  Nachrüsten: $(pkg "build-essential python3-dev" "gcc python3-devel" base-devel), dann: $VPY -m pip install aubio"
-    else
-      echo "  Nachrüsten: xcode-select --install, dann: $VPY -m pip install aubio"
-    fi
-  fi
-fi
-# MIDI: Für Python 3.13+ gibt es python-rtmidi nicht fertig, requirements.txt lässt es dort aus. Selbst bauen.
-if ! "$VPY" -c 'import rtmidi' >/dev/null 2>&1; then
-  if "$VPY" -m pip install --disable-pip-version-check -q python-rtmidi >/dev/null 2>&1; then
-    echo "python-rtmidi (MIDI) installiert"
-  else
-    echo "Hinweis: python-rtmidi (MIDI-Controller) ließ sich nicht installieren. Alles andere läuft."
-    if [ "$OSNAME" = Linux ]; then
-      echo "  Nachrüsten: $(pkg "build-essential python3-dev libasound2-dev" "gcc-c++ python3-devel alsa-lib-devel" "base-devel alsa-lib"), dann: $VPY -m pip install python-rtmidi"
-    else
-      echo "  Nachrüsten: xcode-select --install, dann: $VPY -m pip install python-rtmidi"
-    fi
-  fi
-fi
-if [ "$OSNAME" = Linux ] && ! "$VPY" -c 'import sounddevice' >/dev/null 2>&1; then
-  echo "Hinweis: Für Audio fehlt PortAudio. Installieren: $(pkg libportaudio2 portaudio portaudio)"
-fi
+python_env
 
 # ---------- 4. Start, Verknüpfung, Autostart ----------
 
@@ -207,4 +239,4 @@ fi
 say "Fertig"
 echo "Starten: $START"
 echo "Editor:  http://localhost:$PORT/editor   · Handy: im Editor auf das Handy-Symbol"
-echo "Update:  dieses Skript nochmal ausführen (holt den neuesten Stand, Daten bleiben)."
+echo "Update:  im Editor oben rechts auf den Pfeil nach unten (oder dieses Skript nochmal ausführen, Daten bleiben)."

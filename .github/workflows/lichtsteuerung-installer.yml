@@ -1,5 +1,6 @@
 # Baut den Windows-Installer (Lichtsteuerung-Setup.exe) und probiert ihn auf einem echten Windows aus.
-# Dazu: Installer-Skript für Linux und macOS (install-unix.sh), auf Ubuntu und macOS ausprobiert.
+# Dazu: Installer-Skript für Linux und macOS (install-unix.sh) und Update-Knopf (update-unix.sh), auf Ubuntu und
+# macOS ausprobiert.
 # - Pull Request: bauen, still installieren, prüfen; die Setup-Datei hängt als Artefakt am Lauf.
 # - Neue Version auf main (__version__ geändert): zusätzlich GitHub-Release „vX.Y.Z“ mit der Setup-Datei.
 #   Fester Link auf die neueste: https://github.com/Nepromukk/proberaum/releases/latest/download/Lichtsteuerung-Setup.exe
@@ -11,6 +12,8 @@ on:
       - "lichtsteuerung/installer/**"
       - "lichtsteuerung/install-windows.bat"
       - "lichtsteuerung/start-windows.bat"
+      - "lichtsteuerung/update-unix.sh"
+      - "lichtsteuerung/lichtsteuerung/updater.py"
       - "lichtsteuerung/lichtsteuerung/service.py"
       - "lichtsteuerung/lichtsteuerung/gitpath.py"
       - ".github/workflows/lichtsteuerung-installer.yml"
@@ -172,6 +175,11 @@ jobs:
           echo "Programm startet nicht"; exit 1
       - name: Nochmal ausführen (Update)
         run: bash lichtsteuerung/installer/install-unix.sh --yes --no-autostart --dir "$RUNNER_TEMP/licht"
+      - name: Update-Knopf (echtes Programm, „GitHub“ ist ein Ordner daneben)
+        run: |
+          "$RUNNER_TEMP/licht/venv/bin/python" -m pip install -q pytest
+          cd lichtsteuerung
+          "$RUNNER_TEMP/licht/venv/bin/python" -m pytest -q tests/test_update_unix.py tests/test_update.py tests/test_install_unix.py
 
   release-unix:
     # Skript an das Release hängen, das der Windows-Job angelegt hat

@@ -18,7 +18,7 @@ Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sich
 5. Der Tab **System** sammelt, was das ganze Programm betrifft: Raum, Strobo-Knopf, Anzeige, Daten & GitHub, PIN und Version. Die Suche oben darin findet jede Einstellung im Programm und springt hin.
 
 ## Gut zu wissen
-- VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update`.
+- VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update` (Windows) bzw. `~/.local/share/lichtsteuerung/daten-vor-update` (Linux, macOS).
 - ABSTURZ: Wird das Fenster einfach geschlossen, holt das Programm die Sicherung beim nächsten Start nach.
 - NEU STARTEN: Kreispfeil neben dem Ein/Aus-Knopf. Sichert (ohne Hochladen) und startet frisch, im selben Fenster bzw. per Autostart.
 - NUR HIER: Soundkarte, Verstärkung, Licht-Vorlauf und Port stehen in `local-settings.json` (mit Sicherungskopie) und bleiben pro Rechner. Ist die Datei kaputt, startet das Programm trotzdem.
@@ -42,7 +42,9 @@ Der Knopf **Update** fragt GitHub nach einer neuen Version. Aktualisiert wird in
 1. **Update laden** holt den neuen Stand, während das Programm weiterläuft. Kommen neue Pakete dazu, installiert es sie gleich mit. Du kannst das Fenster schließen, es lädt trotzdem fertig.
 2. **Jetzt neu starten** sichert die Daten, committet sie, setzt den geladenen Stand ein und startet das Programm neu. Die Lampen fallen dabei für etwa 5 bis 10 Sekunden auf ihr Grundlicht, am besten also zwischen zwei Songs. Die Seite lädt sich danach selbst.
 
-Muss ein schon installiertes Paket erneuert werden, geht das erst, wenn das Programm aus ist. Dann sagt der Dialog vorher, dass die Pause diesmal länger dauert. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest. Per Doppelklick auf `update-windows.bat` geht das Update weiter in einem Rutsch.
+Muss ein schon installiertes Paket erneuert werden, geht das erst, wenn das Programm aus ist. Dann sagt der Dialog vorher, dass die Pause diesmal länger dauert. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest.
+
+Unter Windows zeigt ein eigenes Fenster den Fortschritt, und per Doppelklick auf `update-windows.bat` geht das Update weiter in einem Rutsch. Unter Linux und macOS läuft alles im selben Terminal bzw. im Autostart-Dienst. Klappt dort etwas nicht, startet die alte Version wieder, und der Grund steht samt Protokoll im Update-Dialog. Hat das System inzwischen ein neueres Python bekommen (Arch, CachyOS), richtet das Update die Python-Umgebung gleich neu ein, die Pause dauert dann ein paar Minuten.
 
 ## Mit Windows starten
 Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: laufende Effekte und Master.

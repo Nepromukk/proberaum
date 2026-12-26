@@ -1,7 +1,8 @@
-"""Update-Knopf: GitHub-Stand prüfen und update-windows.bat starten."""
+"""Update-Knopf: GitHub-Stand prüfen und das Update-Skript starten (echter Ablauf unter Linux: test_update_unix.py)."""
 import json
 import shutil
 import subprocess
+import sys
 import time
 
 import pytest
@@ -61,10 +62,8 @@ def test_check_without_upstream_or_repo(tmp_path, repos):
 
 def test_start_only_on_windows(repos):
     laptop, _ = repos
-    upd = Updater(laptop, windows=False)
-    assert "nur unter Windows" in upd.check(force=True)["hint"]
     with pytest.raises(RuntimeError, match="nur unter Windows"):
-        upd.start(8080)
+        Updater(laptop, windows=False).start(8080)
     (laptop / "update-windows.bat").unlink()
     with pytest.raises(RuntimeError, match="fehlt"):
         Updater(laptop, windows=True).start(8080)
@@ -169,10 +168,46 @@ def test_prepare_then_quick_restart(repos, launches):
     assert upd.prepare()["state"] == "restarting"          # zweimal drücken startet nichts doppelt
 
 
-def test_prepare_only_on_windows(repos):
-    laptop, _ = repos
-    with pytest.raises(RuntimeError, match="nur unter Windows"):
-        Updater(laptop, windows=False).prepare()
+def test_unix_hands_over_to_script(repos, launches, monkeypatch, tmp_path):
+    """Linux/macOS: Der Neustart startet nichts nebenher, sondern merkt vor, wodurch sich das Programm am Ende ersetzt."""
+    laptop, other = repos
+    upd = Updater(laptop, windows=False, log_dir=tmp_path / "logs")
+    res = upd.check(force=True)
+    assert res["can_run"] is False and "update-unix.sh" in res["hint"] and res["window"] is False
+    (laptop / "update-unix.sh").write_text("#!/usr/bin/env bash\n")
+    push_change(other)
+    upd.prepare()
+    assert wait_prepared(upd)["state"] == "ready" and upd.takeover is None
+    monkeypatch.setattr(sys, "argv", ["/x/__main__.py", "serve", "--port", "8081"])
+    monkeypatch.setattr(sys, "prefix", "/x/venv")
+    assert upd.restart(8081) == {"pip": False} and launches == []
+    cmd = upd.takeover
+    assert cmd[0].endswith("bash") and cmd[1] == str(laptop / "update-unix.sh")
+    assert cmd[cmd.index("--") + 1:] == ["serve", "--port", "8081"]          # startet wieder mit denselben Optionen
+    assert cmd[cmd.index("--venv") + 1] == "/x/venv" and "--pakete" not in cmd
+    assert cmd[cmd.index("--logs") + 1] == str(tmp_path / "logs")
+
+
+def test_unix_repairs_environment_after_system_python_update(repos):
+    laptop, other = repos
+    (laptop / "update-unix.sh").write_text("#!/usr/bin/env bash\n")
+    push_change(other)
+    upd = Updater(laptop, windows=False)
+    upd._env_fits = lambda: False
+    upd.prepare()
+    assert wait_prepared(upd)["pip_after_stop"] is True                      # der Dialog kündigt die längere Pause an
+    upd.restart(8080)
+    assert "--pakete" in upd.takeover
+
+
+def test_failed_update_is_reported_once(tmp_path):
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "update-fehler.txt").write_text("Grund.\n", encoding="utf-8")
+    (logs / "update.log").write_text("\n".join(f"Zeile {i}" for i in range(40)), encoding="utf-8")
+    p = Updater(tmp_path, log_dir=logs).prepared()
+    assert p["state"] == "error" and "Grund." in p["error"] and p["log"][-1] == "Zeile 39" and len(p["log"]) == 15
+    assert Updater(tmp_path, log_dir=logs).prepared() == {"state": "idle"}
 
 
 def test_prepare_error_shows_in_state(tmp_path):
@@ -275,6 +310,7 @@ def test_update_prepare_and_restart_api(tmp_path):
     stopped = []
     app.config["SHUTDOWN"] = lambda: stopped.append(1)
     assert c.post("/api/update/laden").json["state"] == "loading"
+    assert c.get("/api/update/stand").json == {"state": "ready"}
     r = c.post("/api/update/neustart").json
     assert r["ok"] is True and r["port"] == 8086 and r["pip"] is False and r["started"] > 0
     assert fake.port == 8086 and core.push_on_exit is False

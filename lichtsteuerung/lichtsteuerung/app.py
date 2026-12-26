@@ -140,7 +140,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
                       PERMANENT_SESSION_LIFETIME=timedelta(days=60))
     sock = Sock(app)
     hub = Hub(core)
-    app.config["UPDATER"] = Updater()   # Tests ersetzen ihn
+    app.config["UPDATER"] = Updater(log_dir=core.store.path / "logs")   # Tests ersetzen ihn
     access = core.access
 
     def authorized() -> bool:
@@ -811,6 +811,11 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         upd = app.config["UPDATER"]
         return jsonify({**upd.check(force=request.args.get("force") == "1"), "prepared": upd.prepared()})
 
+    @app.get("/api/update/stand")
+    def api_update_state():
+        """Nur wie weit „Update laden“ ist, ohne GitHub zu fragen. Nach dem Neustart: hat das Update geklappt?"""
+        return jsonify(app.config["UPDATER"].prepared())
+
     @app.post("/api/update/laden")
     def api_update_prepare():
         """Knopf „Update laden“: neuen Stand und Pakete im Hintergrund holen, das Licht läuft weiter."""
@@ -821,8 +826,8 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.post("/api/update/neustart")
     def api_update_restart():
-        """Knopf „Jetzt neu starten“ nach „Update laden“: update-windows.bat im schnellen Modus starten,
-        dann selbst beenden. Das Skript wartet darauf, setzt den geholten Stand ein und startet wieder."""
+        """Knopf „Jetzt neu starten“ nach „Update laden“: Update-Skript starten (Linux/macOS: für nach dem Beenden
+        vormerken), dann selbst beenden. Das Skript setzt den geholten Stand ein und startet wieder."""
         stop = app.config.get("SHUTDOWN")
         if stop is None:
             return jsonify(error="Neustart ist hier nicht verfügbar"), 503

@@ -10,6 +10,16 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 27. Dezember 2026 – Update-Knopf auch unter Linux und macOS · v0.56.0
+
+### Update
+- **Update-Knopf unter Linux und macOS:** Der Pfeil nach unten oben rechts aktualisiert jetzt auch dort, genau wie unter Windows: erst „Update laden“, das Licht läuft weiter, dann „Jetzt neu starten“. Das Programm startet im selben Terminal bzw. im Autostart-Dienst wieder. Beim ersten Mal muss `install-unix.sh` noch einmal laufen, danach reicht der Knopf.
+- **Klappt etwas nicht:** Unter Linux und macOS startet dann die alte Version wieder, und der Grund steht mit Protokoll direkt im Update-Dialog.
+- **Neues Python im System:** Hat Linux inzwischen ein neueres Python bekommen (zum Beispiel unter CachyOS), richtet das Update die Python-Umgebung gleich mit neu ein.
+
+### Installation
+- **`install-unix.sh` nochmal ausführen:** Das Skript sichert vorher deine Daten. Haben GitHub und dieser Rechner dieselbe Stelle geändert, gewinnt dieser Rechner, wie beim Update unter Windows.
+
 ## 26. Dezember 2026 – Effekte direkt per MIDI-Controller starten · v0.55.0
 
 ### MIDI

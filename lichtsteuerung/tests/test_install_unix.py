@@ -52,3 +52,9 @@ def test_launchd_plist_is_valid_and_restarts_after_crash(tmp_path):
     assert d["KeepAlive"] == {"SuccessfulExit": False}      # nach „Beenden“ bleibt es aus
     args = d["ProgramArguments"]
     assert args[1:4] == ["-m", "lichtsteuerung", "serve"] and str(data) in args and "8081" in args
+
+
+@pytest.mark.skipif(os.name == "nt" or not shutil.which("bash") or not shutil.which("git"), reason="braucht bash und git")
+def test_only_packages_needs_its_options_and_touches_nothing_else(tmp_path):
+    r = subprocess.run(["bash", str(SCRIPT), "--nur-pakete"], capture_output=True, text=True, env={**os.environ, "HOME": str(tmp_path)})
+    assert r.returncode == 2 and "--venv" in r.stdout and list(tmp_path.iterdir()) == []

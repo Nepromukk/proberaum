@@ -20,13 +20,15 @@ from lichtsteuerung.core import Core  # noqa: E402
 
 
 class FakeUpdater:
+    window = True      # Windows: eigenes Fenster mit dem Fortschritt
+
     def __init__(self):
         self.state = {"state": "idle"}
         self.restarts = []
 
     def check(self, force=False):
         return {"available": True, "behind": 2, "commits": ["Effekte: neue Ebene", "Playlists: Knopf"],
-                "error": None, "can_run": True, "hint": None, "current": "abc1234 2026-12-16", "checked": time.time()}
+                "error": None, "can_run": True, "hint": None, "window": self.window, "current": "abc1234 2026-12-16", "checked": time.time()}
 
     def prepared(self):
         return dict(self.state)
@@ -80,7 +82,7 @@ def test_load_then_restart(server, browser, monkeypatch):   # noqa: F811
         assert not go.is_visible()                       # während des Ladens nichts doppelt starten
         body.get_by_text("bereit zum Neustart").wait_for(timeout=8000)
         assert go.inner_text() == "Jetzt neu starten" and "neupaket" in body.inner_text()
-        assert "5 bis 10 Sekunden" in body.inner_text()
+        assert "5 bis 10 Sekunden" in body.inner_text() and "Fenster mit dem Fortschritt" in body.inner_text()
         go.click()
         page.locator("#updateOverlay").get_by_text("Neustart").first.wait_for()
         assert fake.restarts and not page.locator("#updateDialog").is_visible()
@@ -91,6 +93,40 @@ def test_load_then_restart(server, browser, monkeypatch):   # noqa: F811
             monkeypatch.setattr(version, "STARTED", version.STARTED + 100)
         page.wait_for_load_state("domcontentloaded")
         assert page.locator("#updateOverlay").count() == 0
+        assert not page.errors, page.errors
+    finally:
+        page.close()
+
+
+def test_without_window_a_failed_update_shows_up_in_the_page(server, browser, monkeypatch):   # noqa: F811
+    """Linux/macOS: kein Fenster auf dem Rechner. Klappt das Update nicht, sagt die Seite selbst, warum."""
+    url, fake, _ = server
+    fake.window = False
+    page = open_page(browser, url + "/editor", DESKTOP)
+    try:
+        page.click("#updateBtn")
+        body, go = page.locator("#updateBody"), page.locator("#updateGo")
+        body.get_by_text("2 Änderungen auf GitHub").wait_for()
+        go.click()
+        body.get_by_text("bereit zum Neustart").wait_for(timeout=8000)
+        assert "Fenster mit dem Fortschritt" not in body.inner_text()
+        go.click()
+        overlay = page.locator("#updateOverlay")
+        overlay.get_by_text("Neustart").first.wait_for()
+        assert "Lichtsteuerung aktualisieren" not in overlay.inner_text()
+        fake.state = {"state": "error", "error": "Es läuft weiter die alte Version.", "log": ["CONFLICT <b>x</b>"]}
+        monkeypatch.setattr(version, "STARTED", version.STARTED + 100)
+        overlay.get_by_text("Update nicht eingesetzt").wait_for(timeout=8000)
+        assert "alte Version" in overlay.inner_text()
+        overlay.locator("summary").click()
+        assert "CONFLICT <b>x</b>" in overlay.inner_text()
+        with page.expect_navigation(timeout=8000):
+            overlay.get_by_text("Seite neu laden").click()
+        page.wait_for_load_state("networkidle")
+        page.keyboard.press("Escape")                    # Neuigkeiten-Fenster
+        page.click("#updateBtn")                         # auch nach dem Neuladen steht der Grund noch im Dialog
+        body.get_by_text("alte Version").wait_for()
+        assert go.is_visible() and go.inner_text() == "Update laden"
         assert not page.errors, page.errors
     finally:
         page.close()
