@@ -52,7 +52,7 @@ def wait_for(cond, timeout=2.0):
 
 @pytest.fixture
 def rig(tmp_path):
-    state = {"scene": None, "blackout": False, "flash": False, "strobe": False, "frozen": False,
+    state = {"room": False, "blackout": False, "flash": False, "strobe": False, "frozen": False,
              "groups_off": [], "section": "normal"}
     ran = []
     be = FakeBackend()
@@ -80,7 +80,7 @@ def test_learn_pads_hold_and_fader(rig):
     m.connect("APC MINI 0", None)
     assert m.status()["feedback_port"] == "APC MINI 1"          # Rückmeldung an den passenden Ausgang
     m.set_config({"bindings": [
-        {"id": "s1", "action": "scene.activate", "params": {"scene": "glut"}},
+        {"id": "s1", "action": "playlist.start", "params": {"playlist": "abend"}},
         {"id": "fl", "action": "live.flash"},
         {"id": "ms", "action": "master.set"},
         {"id": "bo", "action": "blackout.toggle"},
@@ -99,7 +99,7 @@ def test_learn_pads_hold_and_fader(rig):
     press(be, 37, ch=2); release(be, 37, ch=2)
     cc(be, 7, 127)
     cc(be, 20, 127); cc(be, 20, 127); cc(be, 20, 0)               # CC-Taste: nur einmal beim Drücken
-    assert ran == [("scene.activate", {"scene": "glut"}), ("live.flash", {"on": True}), ("live.flash", {"on": False}),
+    assert ran == [("playlist.start", {"playlist": "abend"}), ("live.flash", {"on": True}), ("live.flash", {"on": False}),
                    ("master.set", {"value": 1.0}), ("blackout.toggle", {})]
     assert wait_for(lambda: (DataStore(m.store.path, use_git=False).read_json(M.FILE)["bindings"][3]["msg"] or {}).get("number") == 20)
 
@@ -115,26 +115,24 @@ def test_learning_same_pad_frees_the_old_binding(rig):
     assert m.status()["learned"]["freed"] == ["a"]
 
 
-def test_feedback_lights_active_scene_and_blackout(rig):
+def test_feedback_lights_room_light_and_blackout(rig):
     m, be, _, state = rig
     m.set_config({"bindings": [
-        {"id": "s1", "action": "scene.activate", "params": {"scene": "glut"}, "msg": {"type": "note", "channel": 1, "number": 36}},
-        {"id": "s2", "action": "scene.activate", "params": {"scene": "feuer"}, "msg": {"type": "note", "channel": 1, "number": 37}},
+        {"id": "rl", "action": "room.toggle", "msg": {"type": "note", "channel": 1, "number": 36}},
+        {"id": "gr", "action": "group.toggle", "params": {"group": "decke"}, "msg": {"type": "note", "channel": 1, "number": 37}},
         {"id": "bo", "action": "blackout.toggle", "msg": {"type": "note", "channel": 1, "number": 38}},
     ]})
     m.connect("APC MINI 0", None)
     fb = be.outs["APC MINI 1"]
     assert wait_for(lambda: len(fb.sent) >= 3)
-    state["scene"] = "glut"; state["blackout"] = True
-    assert wait_for(lambda: [0x90, 36, 127] in fb.sent and [0x90, 38, 127] in fb.sent)
-    state["scene"] = "feuer"
-    assert wait_for(lambda: [0x80, 36, 0] in fb.sent[-3:] and [0x90, 37, 127] in fb.sent[-3:])
+    state["room"] = True; state["blackout"] = True
+    assert wait_for(lambda: [0x90, 36, 127] in fb.sent and [0x90, 37, 127] in fb.sent and [0x90, 38, 127] in fb.sent)
+    state["room"] = False; state["groups_off"] = ["decke"]
+    assert wait_for(lambda: [0x80, 36, 0] in fb.sent[-3:] and [0x80, 37, 0] in fb.sent[-3:])
 
 
-def test_output_events_scenes_and_held_buttons(rig):
+def test_output_events_and_held_buttons(rig):
     m, be, _, state = rig
-    m.ensure_scene_notes(["glut", "feuer"])
-    assert m.config.out.scenes == {"glut": 60, "feuer": 61}
     m.connect(None, "Lichtsteuerung Loop")
     out = be.outs["Lichtsteuerung Loop"]
     time.sleep(0.05)
@@ -149,8 +147,6 @@ def test_output_events_scenes_and_held_buttons(rig):
     assert [0x80, 43, 0] not in out.sent                         # gehalten, solange Blackout an
     state["blackout"] = False
     assert wait_for(lambda: [0x80, 43, 0] in out.sent)
-    state["scene"] = "feuer"
-    assert wait_for(lambda: [0x90, 61, 127] in out.sent)
     # Abschaltbar und auf anderem Kanal
     cfg = m.config_dict()
     cfg["out"]["channel"] = 3
@@ -160,18 +156,27 @@ def test_output_events_scenes_and_held_buttons(rig):
     m.triggers(frozenset({"beat", "drop"}))
     assert wait_for(lambda: [0x92, 38, 127] in out.sent)
     assert not any(x[:2] == [0x92, 36] for x in out.sent)
-    m.send_test("scene:glut")
-    assert wait_for(lambda: [0x92, 60, 127] in out.sent)
+    m.send_test("silence")
+    assert wait_for(lambda: [0x92, 50, 127] in out.sent)
 
 
-def test_scene_notes_skip_used_and_follow_deletes(rig):
-    m, _, _, _ = rig
+def test_old_file_with_scenes_keeps_the_rest(tmp_path):
+    """midi.json von vor v0.54: Szenen-Noten und Zuordnungen auf Szenen und Effekt-Pads fallen weg, alles andere bleibt."""
+    store = DataStore(tmp_path / "d", use_git=False)
+    msg = {"type": "note", "channel": 1, "number": 36}
+    store.write_json(M.FILE, {"feedback_on": 5, "bindings": [
+        {"id": "s1", "action": "scene.activate", "params": {"scene": "party"}, "msg": msg},
+        {"id": "p1", "action": "pad.press", "params": {"slot": 1}, "velocity": True},
+        {"id": "bo", "action": "blackout.toggle", "msg": {**msg, "number": 38}}],
+        "out": {"channel": 3, "scenes_on": False, "scenes": {"party": 63}, "clock": True}}, "alt")
+    m = M.Midi(store, lambda a, p: None, lambda: {}, backend=FakeBackend())
     cfg = m.config_dict()
-    cfg["out"]["events"]["beat"]["note"] = 60
-    cfg["out"]["scenes"] = {"alt": 61}
+    assert [b["id"] for b in cfg["bindings"]] == ["bo"] and cfg["bindings"][0]["msg"]["number"] == 38
+    assert cfg["feedback_on"] == 5 and cfg["out"]["channel"] == 3 and cfg["out"]["clock"]
+    assert "scenes" not in cfg["out"] and "scenes_on" not in cfg["out"]
     m.set_config(cfg)
-    m.ensure_scene_notes(["neu", "noch"])
-    assert m.config.out.scenes == {"neu": 61, "noch": 62}       # 60 hat der Beat, „alt“ gibt es nicht mehr
+    assert "scenes" not in store.read_json(M.FILE)["out"]
+    assert not {"scene.activate", "pad.press"} & {f["action"] for f in M.functions([], [])}
 
 
 def test_midi_clock_follows_tempo(tmp_path):
@@ -215,7 +220,7 @@ def test_midi_api_without_packages(tmp_path):
     assert any(f["action"] == "live.flash" and f["kind"] == "hold" for f in info["functions"])
     assert [e["key"] for e in info["events"]][:3] == ["beat", "bar", "drop"]
     keys = [c["key"] for c in info["cc_sources"]]
-    assert "bass" in keys and keys[-1] == "buildup" and "pad.press" in info["velocity_actions"]
+    assert "bass" in keys and keys[-1] == "buildup" and info["velocity_actions"] == ["live.flash", "live.strobe"]
     assert client.put("/api/midi", json={"bindings": [{"id": "x", "action": "a", "msg": {"type": "note", "channel": 17, "number": 1}}]}).status_code == 400
     ok = client.put("/api/midi", json={"bindings": [{"id": "x", "action": "tempo.tap"}]})
     assert ok.status_code == 200 and (core.store.path / "midi.json").exists()
@@ -228,8 +233,7 @@ def test_velocity_controls_intensity(rig):
     m, be, ran, _ = rig
     m.connect("APC MINI 0", None)
     m.set_config({"bindings": [
-        {"id": "p1", "action": "pad.press", "params": {"slot": 1}, "velocity": True,
-         "msg": {"type": "note", "channel": 1, "number": 36}},
+        {"id": "fv", "action": "live.flash", "velocity": True, "msg": {"type": "note", "channel": 1, "number": 36}},
         {"id": "fl", "action": "live.flash", "msg": {"type": "note", "channel": 1, "number": 37}},   # ohne Anschlag
         {"id": "st", "action": "live.strobe", "velocity": True, "msg": {"type": "cc", "channel": 1, "number": 20}},
         {"id": "bo", "action": "blackout.toggle", "velocity": True, "msg": {"type": "note", "channel": 1, "number": 38}},
@@ -239,8 +243,8 @@ def test_velocity_controls_intensity(rig):
     cc(be, 20, 127)                                              # Regler-Taste: kein Anschlag, volle Stärke
     press(be, 38, vel=10)                                        # Blackout kennt keine Intensität
     press(be, 36, vel=1)
-    assert ran[0] == ("pad.press", {"slot": 1, "level": 0.504, "on": True})
-    assert ran[1] == ("pad.press", {"slot": 1, "on": False})
+    assert ran[0] == ("live.flash", {"level": 0.504, "on": True})
+    assert ran[1] == ("live.flash", {"on": False})
     assert ran[2] == ("live.flash", {"on": True})
     assert ran[3] == ("live.strobe", {"on": True})
     assert ran[4] == ("blackout.toggle", {})
@@ -250,18 +254,18 @@ def test_velocity_controls_intensity(rig):
 def test_feedback_values_per_binding(rig):
     m, be, _, state = rig
     m.set_config({"feedback_on": 5, "feedback_off": 1, "bindings": [
-        {"id": "s1", "action": "scene.activate", "params": {"scene": "glut"}, "msg": {"type": "note", "channel": 1, "number": 36}},
+        {"id": "rl", "action": "room.toggle", "msg": {"type": "note", "channel": 1, "number": 36}},
         {"id": "bo", "action": "blackout.toggle", "led": 3, "msg": {"type": "note", "channel": 1, "number": 38}},
     ]})
     m.connect("APC MINI 0", None)
     fb = be.outs["APC MINI 1"]
     assert wait_for(lambda: [0x90, 36, 1] in fb.sent and [0x90, 38, 1] in fb.sent)   # gedimmt = Note an mit „aus“-Wert
-    state["scene"] = "glut"; state["blackout"] = True
+    state["room"] = True; state["blackout"] = True
     assert wait_for(lambda: [0x90, 36, 5] in fb.sent and [0x90, 38, 3] in fb.sent)
     cfg = m.config_dict()
     cfg["feedback_off"] = 0
     m.set_config(cfg)
-    state["scene"] = None
+    state["room"] = False
     assert wait_for(lambda: [0x80, 36, 0] in fb.sent)
 
 

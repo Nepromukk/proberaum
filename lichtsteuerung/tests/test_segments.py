@@ -105,12 +105,10 @@ def test_segments_edit_delete_and_api_errors(setup):
     add_sims(client, sims[:2])
     split(client, "adegan-101", (0, 72), (72, 72))
     client.put("/api/devices/adegan-101.1", json={"name": "Links", "groups": ["x"]})
-    client.post("/api/scenes", json={"scene": {"name": "S", "entries": [{"target": "adegan-101.2", "effect": "glut"}]}})
     # .1 behalten (Bereich geändert), .2 löschen, neues dazu → .3
     r = client.put("/api/devices/adegan-101/segments", json={"segments": [
         {"id": "adegan-101.1", "name": "Links", "start": 0, "count": 100}, {"name": "Rest", "start": 100, "count": 44}]})
     assert r.status_code == 200 and r.json["segments"] == ["adegan-101.1", "adegan-101.3"]
-    assert any("adegan-101.2" in w for w in r.json["warnings"])
     devs = {d["id"]: d for d in client.get("/api/state").json["devices"]}
     assert devs["adegan-101.1"]["groups"] == ["x"] and devs["adegan-101.1"]["pixel_count"] == 100
     # Fehler: Überschneidung, zu lang, Segment eines Segments

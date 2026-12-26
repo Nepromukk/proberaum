@@ -35,14 +35,13 @@
   </div>
   <nav class="tabs" aria-label="Bereiche">
     <button data-tab="raum"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg>Raum</button>
-    <button data-tab="szenen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg>Szenen</button>
     <button data-tab="playlists"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#list"></use></svg>Playlists</button>
     <button data-tab="effekte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg>Effekte</button>
     <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
     <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
     <button data-tab="system"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>System</button>
-    <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Szenen, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
+    <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Effekte, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
     <button class="quit-btn news-btn wish-btn" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen" aria-label="Wunschliste"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span class="btn-count" id="wishCount" hidden></span></button>
     <button class="quit-btn news-btn wish-btn" id="updateBtn" title="Update: auf GitHub nach einer neuen Version schauen" aria-label="Update"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg><span class="btn-count" id="updateCount" hidden></span></button>
     <button class="quit-btn news-btn" id="handyBtn" title="Handy verbinden: QR-Code für die Live-Ansicht" aria-label="Handy verbinden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg></button>
@@ -115,53 +114,11 @@
     </div>
   </section>
 
-  <!-- ======================= Szenen ======================= -->
-  <section id="tab-szenen" class="tab" hidden>
-    <div class="scn-split">
-      <div class="card scn-lib">
-        <div class="card-head"><h2>Szenen</h2>
-          <label class="small">Überblendung <input type="number" id="sceneFadeOverride" min="0" max="60" step="0.1" placeholder="auto" class="bpm-input" title="leer = Überblendzeit der Szene"> s</label>
-        </div>
-        <p class="muted small scn-hint">Kachel antippen = Szene live schalten. Stift = bearbeiten (Vorschau im Raum, nicht live).</p>
-        <div id="sceneButtons" class="scene-buttons scn-tiles"></div>
-        <div class="row wrap scn-lib-tools">
-          <select id="sceneEditList" aria-label="Szene zum Bearbeiten"></select>
-          <button class="btn small" data-import title="Szenen, Effekte, Playlists oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
-          <button class="btn small" id="sceneCapture" title="Die aktuellen Zuweisungen als neue Szene übernehmen">Aus aktuellen Zuweisungen</button>
-          <button class="btn small primary" id="sceneNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
-        </div>
-      </div>
-      <div class="card scn-edit">
-        <div class="card-head scn-bar">
-          <h2 id="sceneEditTitle">Szene bearbeiten</h2>
-          <span class="badge warn" id="sceneDirty" hidden>geändert</span>
-          <div class="row wrap" id="sceneBarBtns"></div>
-        </div>
-        <div class="scn-work">
-          <div id="sceneEditor"><p class="muted scn-empty">Links eine Szene mit dem Stift öffnen, „Neu“ oder „Aus aktuellen Zuweisungen“.</p></div>
-          <aside class="scn-side">
-            <div class="row between scn-side-head">
-              <span class="muted small" id="scnRoomNote">Vorschau: live</span>
-              <div class="seg" role="group" aria-label="Ansicht">
-                <button class="btn small active" data-scnview="3d">3D</button>
-                <button class="btn small" data-scnview="top">Draufsicht</button>
-              </div>
-            </div>
-            <canvas id="scnRoom" class="room-canvas small"></canvas>
-            <p class="preview-off small muted">3D-Vorschau aus, spart Rechenzeit <button type="button" class="btn small" data-preview-on>Einschalten</button></p>
-            <h3 class="small muted">Effekt-Pads <span class="muted">(Live-Ansicht, MIDI 1–8)</span></h3>
-            <div id="scnPads" class="scn-pads"></div>
-          </aside>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- ======================= Playlists ======================= -->
   <section id="tab-playlists" class="tab" hidden>
     <div class="card">
       <div class="card-head"><h2>Playlists</h2><span class="muted small">Antippen startet von vorn</span></div>
-      <div id="plList" class="scene-buttons"></div>
+      <div id="plList" class="pl-tiles"></div>
       <div id="plPlayer" class="pl-player"></div>
     </div>
     <div class="card" id="songCard">
@@ -177,7 +134,7 @@
       <div class="card-head"><h2>Playlist bearbeiten</h2>
         <div class="row wrap">
           <select id="plEditList" aria-label="Playlist zum Bearbeiten"></select>
-          <button class="btn small" data-import title="Playlists, Effekte, Szenen oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
+          <button class="btn small" data-import title="Playlists, Effekte oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg>Import</button>
           <button class="btn small primary" id="plNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button>
         </div>
       </div>
@@ -223,7 +180,7 @@
       <aside class="card fx-list">
         <div class="card-head"><h2>Bibliothek</h2><span class="spacer"></span>
           <button class="btn small only-narrow" id="fxToggle">Liste ausblenden</button>
-          <button class="btn small icon" data-import title="Effekte, Playlists, Szenen oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)" aria-label="Importieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg></button>
+          <button class="btn small icon" data-import title="Effekte, Playlists oder Band-Profile aus Dateien importieren (auch mehrere, ZIP, oder Dateien ins Fenster ziehen)" aria-label="Importieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#upload"></use></svg></button>
           <button class="btn small primary" id="fxNew"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Neu</button></div>
         <div class="fx-tools">
           <input id="fxSearch" type="search" placeholder="Suchen …" aria-label="Effekte suchen">
@@ -726,7 +683,7 @@
               <label>3<input type="range" data-fader="3" min="0" max="1" step="0.01"></label>
               <label>4<input type="range" data-fader="4" min="0" max="1" step="0.01"></label>
             </div>
-            <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“), auch in der Live-Ansicht mit Namen pro Szene und per MIDI.</p>
+            <p class="muted small">Freie Modulationsquellen für Effekte (Quelle „Fader 1–4“), auch in der Live-Ansicht, solange ein laufender Effekt sie nutzt, und per MIDI.</p>
           </div>
         </div>
         <div class="card">
@@ -975,7 +932,7 @@
         <p class="muted small">Funktion wählen, „Zuordnen“ drücken, dann am Controller das Pad drücken oder den Regler bewegen. Pads lösen beim Drücken aus, Flash und Strobo laufen, solange das Pad gehalten wird.</p>
         <div class="row wrap midi-add"><select id="midiAddFn" aria-label="Funktion"></select><button class="btn small primary" id="midiAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Zuordnen</button></div>
         <div id="midiBindings" class="midi-table"></div>
-        <label class="check"><input type="checkbox" id="midiFeedback"> Pads leuchten mit (aktive Szene, Blackout, Gruppen …)</label>
+        <label class="check"><input type="checkbox" id="midiFeedback"> Pads leuchten mit (Blackout, Flash, Gruppen …)</label>
         <div class="row wrap midi-led" id="midiLedRow">
           <label class="midi-note" title="Wert, den der Controller für „an“ bekommt. Bei vielen Controllern wählt er die LED-Farbe (Liste im Handbuch).">LED an <input type="number" min="1" max="127" id="midiFbOn"></label>
           <label class="midi-note" title="Wert für „aus“. 0 = dunkel, manche Controller zeigen mit anderen Werten eine gedimmte Farbe.">LED aus <input type="number" min="0" max="127" id="midiFbOff"></label>
@@ -991,8 +948,6 @@
           <label class="check"><input type="checkbox" id="midiClock"> Tempo als MIDI Clock</label>
         </div>
         <div id="midiEvents" class="midi-table"></div>
-        <label class="check"><input type="checkbox" id="midiScenesOn"> Szenenwechsel senden (eine Note pro Szene)</label>
-        <div id="midiScenes" class="midi-table"></div>
         <h3 class="midi-sub">Pegel als Regler (CC)</h3>
         <p class="muted small">Bänder und Build-up laufend als Regler-Wert 0–127, z. B. für Bewegung oder Farbe in Visuals. „Senden“ schlägt einmal voll aus, zum Anlernen.</p>
         <div id="midiCc" class="midi-table"></div>
@@ -1056,7 +1011,7 @@
       </section>
       <section class="card sys-sec" id="sysPin" data-sys-keys="PIN Passwort Kennwort Zugang Sperre Abmelden">
         <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
-        <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Szenen schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
+        <p class="muted small">Mit PIN fragt der Editor auf anderen Geräten danach. Die Live-Ansicht bleibt frei, damit der DJ ohne PIN Effekte schalten kann. Am Rechner selbst geht es immer ohne PIN.</p>
         <form id="pinForm" class="row wrap">
         <label>Neue PIN <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="new-password" placeholder="4–12 Ziffern" class="bpm-input"></label>
         <button class="btn primary" type="submit">PIN setzen</button>
@@ -1121,7 +1076,7 @@
     <p class="muted small">Was fehlt oder stört, gleich hier eintragen. Die Liste liegt im Datenordner (<code>wuensche.md</code>) und kommt beim nächsten Beenden mit auf GitHub, so kann Claude sie lesen und abarbeiten.</p>
     <div class="wish-context">
       <label>Wozu?<select id="wishContext" aria-describedby="wishContextHint"></select></label>
-      <label id="wishFreeRow" hidden>Eigener Bezug<input id="wishContextFree" maxlength="80" placeholder="z. B. Farbwähler, Szenenwechsel" autocomplete="off"></label>
+      <label id="wishFreeRow" hidden>Eigener Bezug<input id="wishContextFree" maxlength="80" placeholder="z. B. Farbwähler, Überblendung" autocomplete="off"></label>
     </div>
     <p class="muted small" id="wishContextHint">Vorgewählt ist, wo du gerade bist. Nichts Passendes dabei: ganz unten „Anderes …“ wählen und selbst eintippen.</p>
     <div class="row wish-add">
@@ -1167,7 +1122,7 @@
 <dialog id="groupsDialog" aria-labelledby="groupsTitle">
   <form method="dialog" id="groupsForm">
     <h3 id="groupsTitle" tabindex="-1">Gruppen</h3>
-    <p class="muted small">Gerät antippen = in der Gruppe oder nicht. Ein Gerät darf in mehreren Gruppen sein. Gruppen sind Ziele für Effekte und Szenen und lassen sich in der Live-Ansicht an- und ausschalten.</p>
+    <p class="muted small">Gerät antippen = in der Gruppe oder nicht. Ein Gerät darf in mehreren Gruppen sein. Gruppen sind Ziele für Effekte und Playlists und lassen sich in der Live-Ansicht an- und ausschalten.</p>
     <div id="groupsList" class="group-list"></div>
     <div class="row wrap group-new">
       <label>Neue Gruppe <input id="groupNewName" maxlength="40" placeholder="z. B. decke"></label>

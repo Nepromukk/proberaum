@@ -444,7 +444,7 @@ function progHtml(d) {
   const psus = [["", "kein Netzteil"], ...st.psus.map((p) => [p.id, `${p.name || p.id} (${p.budget_a} A)`])];
   return `<div class="card">${head}
       <div class="grid-form">
-        <label>ID (Hostname)<input data-f="id" value="${esc(d.id)}" required spellcheck="false"><span class="hint">Segmente ziehen beim Umbenennen mit, Szenen mit der alten ID nicht</span></label>
+        <label>ID (Hostname)<input data-f="id" value="${esc(d.id)}" required spellcheck="false"><span class="hint">Segmente ziehen beim Umbenennen mit</span></label>
         <label>Anzeigename<input data-f="name" value="${esc(d.name)}" maxlength="60"></label>
         <label>IP-Adresse oder Hostname<input data-f="host" value="${esc(d.host)}" required spellcheck="false"></label>
         <label>Pixelanzahl<input data-f="pixel_count" type="number" min="1" value="${d.pixel_count}" required></label>

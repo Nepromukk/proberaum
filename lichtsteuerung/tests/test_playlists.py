@@ -145,8 +145,8 @@ def test_playlist_api_and_actions(setup):
     assert c.post("/api/action/playlist.next").status_code == 200
     core.engine.sync()
     assert core.engine.runtime_state()["assignments"]["*"]["effect"] == "feuer"
-    # Szene von Hand beendet die Playlist
-    c.post("/api/scenes/aus/activate", json={"fade": 0})
+    # Stopp beendet die Playlist
+    c.post("/api/action/live.stop", json={})
     assert core.live()["playlist"] is None
     assert c.post("/api/action/playlist.next").status_code == 400
     assert c.delete(f"/api/playlists/{pid}").status_code == 204

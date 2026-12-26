@@ -45,14 +45,13 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 | **Geräte** | Suche per mDNS (Multicast DNS) oder Subnetz-Scan. Eigene Geräte über das optionale Namensschema `adegan-<Ziffer><Nr>`, fremde/geliehene WLED-Geräte mit Werten aus WLED selbst. Status: erreichbar, empfängt, WLAN-Signal, Pixelanzahl |
 | **Ausgabe** | Render-Schleife im eigenen Thread, 60 Bilder/s plus Zusatzbilder genau auf Beats, Drops und Bass-Einsätzen. Gammakorrektur, Farbabgleich pro Gerät/Typ |
 | **Sicherheit** | Strombegrenzung pro Gerät (Standard 4 A) und pro Netzteil (80 %), proportional statt abgeschnitten. Helligkeitsgrenze pro Gerät/Typ (Floor nicht überstrahlen) |
-| **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 20 Ebenen-Arten: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln, Strobo (Tempo, Blitzdauer, Streifenbreite, Anzahl, Unschärfe), die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter und seit v0.17.0 Plasma, Scanner, Pulsringe (bei Beat, Takt, Drop oder nach Zeit), Pendel, Polarlicht, Tropfen, Glitch und Funkenflug. Dazu „Formel“: Farbe und Helligkeit pro Pixel als Rechenausdruck (Position, Zeit, Takt, Bänder, Fader, Zufall; nur Mathe, sicher geprüft, Hilfe im Editor). 33 Beispiel-Effekte, neue Beispiele kommen bei Updates automatisch dazu. Presets: Varianten eines Effekts (z. B. ruhig, wild), in Szenen pro Eintrag wählbar |
+| **Effekte** | Ebenen mit Mischmodi (überdecken, addieren, multiplizieren, maskieren). 20 Ebenen-Arten: Farbverlauf, Welle, Lauflicht, Rauschen, Funkeln, Strobo (Tempo, Blitzdauer, Streifenbreite, Anzahl, Unschärfe), die WLED-Nachbauten Feuer, Kerze, Theater, Meteor, Gewitter und seit v0.17.0 Plasma, Scanner, Pulsringe (bei Beat, Takt, Drop oder nach Zeit), Pendel, Polarlicht, Tropfen, Glitch und Funkenflug. Dazu „Formel“: Farbe und Helligkeit pro Pixel als Rechenausdruck (Position, Zeit, Takt, Bänder, Fader, Zufall; nur Mathe, sicher geprüft, Hilfe im Editor). 33 Beispiel-Effekte, neue Beispiele kommen bei Updates automatisch dazu. Presets: Varianten eines Effekts (z. B. ruhig, wild), live und in Playlists wählbar |
 | **Modulation** | Jeder Zahlen-Parameter koppelbar an Bass/Mitten/Höhen/Gesamtpegel, Beat, Taktanfang, Drop, Build-up, LFO (Low Frequency Oscillator, Schwingung), Zufall, Fader 1–4, mit Anstieg/Abklingen. Takt-Sync für Bewegungen |
 | **Audio** | Live-Eingang (Windows: WASAPI, optional exklusiv oder ASIO) oder Ausgang mithören (was auf den Lautsprechern läuft), Dateien abspielen mit Zeitleiste, Spulen, Schleife, „Nächster Drop“. Aufnahme als FLAC. eigene Tempo-Erkennung (aubio optional für die Phase), Taktuhr mit Tap-Tempo, Breakdown/Build-up/Drop-Erkennung |
 | **Raum** | Geräte an Wand, Decke oder Boden montieren oder frei positionieren, Draufsicht, Wandansicht, 3D-Ansicht, Formen Linie/Punkt/Fläche/Zylinder |
-| **Szenen** | Effekte auf Geräte/Gruppen, Aktivieren mit Überblendung, „Aus aktuellen Zuweisungen“, Fadernamen für die Live-Ansicht |
-| **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Szenen, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
+| **Gruppen** | Geräte per Antippen zu Gruppen zusammenfassen (z. B. decke, fackeln), Ziel für Effekte und Playlists, in der Live-Ansicht an/aus und als Ziel für Flash/Strobo |
 | **Segmente** | LEDs an einem WLED-Gerät in Teile aufteilen (z. B. ein Streifen über zwei Wände), jedes Teil wie ein eigenes Gerät: eigene Lage, Gruppen, Effekte. Bereiche auch aus WLED übernehmbar |
-| **Live** | Eigene Seite `/live` für den Abend: Szenen als große Kacheln oder als Pads wie an einem MIDI-Controller, jeder Effekt der Bibliothek direkt antippbar, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader der Szene. Als App installierbar. Optional PIN für den Editor |
+| **Live** | Eigene Seite `/live` für den Abend: jeder Effekt der Bibliothek direkt antippbar, als Liste oder als Pads wie an einem MIDI-Controller, Playlists, Master, Blackout, Einfrieren, Flash und Strobo zum Halten, Tap, Fader. Als App installierbar. Optional PIN für den Editor |
 | **Playlists** | Effekte nacheinander abspielen, nach Genre sortiert. Pro Eintrag Regeln für Breakdown, Build-up und Drop: auf einen anderen Effekt wechseln oder eine Ebene draufsetzen. Abschnitte aus der Audio-Erkennung oder nach Takten laut Song-Aufbau. Weiter per Knopf, nach Takten, am Song-Ende oder beim nächsten Drop/Breakdown/Build-up |
 | **KI** | Prompt kopieren → beliebige KI → Antwort einfügen. Die Antwort wird tolerant geprüft (Werte begrenzt, Farben repariert) und landet zuerst in der Vorschau. Oder direkt: Claude Desktop legt Effekte und Playlists selbst im Programm an ([KI über Claude Desktop](#ki-über-claude-desktop)) |
 | **Betrieb** | Geräte-Einrichtung auf Knopfdruck mit Vorschau, Ausfall-Grundlicht als Boot-Preset, Start mit dem Rechner (Windows ohne Adminrechte, Linux systemd, macOS LaunchAgent), Installer für Windows, Linux und macOS |
@@ -260,7 +259,6 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | Tab | Wofür |
 |---|---|
 | **Raum** | Raumansicht so groß wie der Bildschirm. Oben die Leiste: Draufsicht, Wand, 3D, „Positionen speichern“ und der Knopf ganz rechts, der die Werkzeuge (Position, Effekt zuweisen, „Gruppen …“) ein- und ausblendet. Gerät antippen öffnet die Werkzeuge wieder |
-| **Szenen** | Kachel antippen = Überblendung dorthin. Stift auf der Kachel öffnet den Editor daneben: rechts zeigt der Raum die Szene schon vor dem Speichern (nicht live), darunter die 8 Effekt-Pads (freien Platz antippen = Pad anlegen). Szenen bauen, „Aus aktuellen Zuweisungen“ übernehmen |
 | **Effekte** | Bibliothek und Editor: Ebenen, Mischmodi, Modulation, Takt-Sync, Presets. Änderungen erscheinen zuerst in der Vorschau, „Live schalten“ bringt sie auf die Lampen, „Live bearbeiten“ macht jede Änderung sofort sichtbar. Unten: Mit KI bauen |
 | **Audio** | Profil oben, darunter die Live-Leiste als Reiter im Signalweg: Eingang (Quelle, Live-Eingang oder Datei), Bänder (Pegel automatisch oder fest in dBFS, Einmessen, Spektrum), Treffer (Kick, Snare), Tempo mit Tap (Taste **T** geht überall), Abschnitte (Breakdown/Build-up/Drop), Dateien mit Zeitleiste, Aufnahme und Fader 1–4 |
 | **Geräte** | Links die Liste: eine Zeile pro Gerät (Segmente eingerückt) mit Status, Strom und Live-Bild, Hinweise direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Darunter **Für alle Geräte**: Netz & Suche (mDNS, Scan, von Hand, Latenz), WLED-Einrichtung (Soll-Werte, Stand je Gerät), Strom & Netzteile, Farbabgleich, Typen & Ausgabe (Gerätetypen, Namensschema, Bildrate, Gamma). Rechts das gewählte Gerät mit den Reitern Status, Programm (alle Werte des Programms, speichert beim Verlassen eines Felds), Segmente und WLED (Soll-Werte und ganze WLED-Konfiguration) |
@@ -279,7 +277,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 - **Nur passend zum Soundprofil** (Haken unter „Alle | Musik | Ohne“): zeigt nur Effekte, die Frequenzbänder oder Rollen (Synth, Vocal, Hi-Hats) nutzen und deren Bänder es im eingestellten Soundprofil gibt. Effekte mit einem Band, das im Profil fehlt (z. B. „sub“ beim Hip-Hop-Profil), fallen raus, weil sie darauf nicht reagieren würden. Neben dem Haken stehen die aktuellen Bänder
 - **Schlagwörter** (im Editor, mit Komma getrennt, z. B. „Drop, ruhig, rot“): erscheinen über der Liste als Filter. Mehrere angetippt = Effekte mit allen davon. Die Suche findet sie auch
 - Neue Effekte landen im Ordner des gerade offenen Effekts, Kopien direkt hinter dem Original
-- Die Auswahlfelder (Raum, Szenen, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
+- Die Auswahlfelder (Raum, Playlists, Strobo-Effekt) zeigen die Effekte in der eigenen Reihenfolge, gruppiert nach Ordner
 - Gespeichert in `daten/effect-folders.json`, kommt also per Git mit auf den anderen Rechner. Fehlt dort ein Effekt im Baum, steht er unten auf oberster Ebene
 
 **Einfacher Modus:** Der Umschalter „Einfach | Profi“ ganz links oben auf der Effektseite blendet Ebenen, Info und KI aus. Dann Vorlage links in der Bibliothek wählen und mit vier großen Reglern anpassen: Farben (Farbkreis drehen), Tempo, Helligkeit, Musik-Reaktion. „Variieren“ würfelt neue Werte in sinnvollen Grenzen, „Zurück zur Vorlage“ setzt zurück, „Als neuen Effekt speichern“ legt eine Variante an. Gedacht für Gäste und Anfänger; Profi bleibt unverändert, der Browser merkt sich den Modus.
@@ -329,21 +327,21 @@ In der **Wandansicht** (Wand oben auswählen) zieht man Geräte auf der Wand her
 
 **Abschnitte bei DnB:** Reiter „Abschnitte“ → Modell: „Klassisch“ (Normal, Breakdown, Build-up, Drop) oder „DnB“. Im DnB-Modell läuft immer einer von vier Abschnitten, es gibt kein Normal: Drop (Bass da), Breakdown (Bass fehlt die Mindestdauer lang, Drums laufen), ruhige Phase (zusätzlich keine Kick und Snare für die eingestellte Dauer, Standard 1 Takt; zurück erst bei mindestens zwei Schlägen) und Build-up (Build-up-Bänder steigen gegenüber dem Breakdown-Anfang, im Modus Fest zusätzlich über der Schwelle, und mindestens 1 Kick pro Takt; ohne Kick zurück auf Breakdown bzw. ruhige Phase). Bass zurück = Drop, das hat immer Vorrang. Das Profil Neurofunk/DnB stellt das DnB-Modell mit 1 Beat und 1 Takt ein. Playlists haben eine Regel „Ruhige Phase“, MIDI sendet Note 49 bei ihrem Beginn.
 
-**Längen in Beats und Takten:** Überblendzeit der Szenen, Anstieg und Abklingen von Modulationen sowie „Ruhige Stelle mindestens“ und „Drop-Phase“ haben eine Auswahl Sekunden / Beats / Takte. Beats und Takte richten sich nach dem aktuellen Tempo der Taktuhr. Takt-Sync von Ebenen, LFO und Zufall geht von ½ Schlag bis 16 Takte.
+**Längen in Beats und Takten:** Überblendzeit in Playlists, Anstieg und Abklingen von Modulationen sowie „Ruhige Stelle mindestens“ und „Drop-Phase“ haben eine Auswahl Sekunden / Beats / Takte. Beats und Takte richten sich nach dem aktuellen Tempo der Taktuhr. Takt-Sync von Ebenen, LFO und Zufall geht von ½ Schlag bis 16 Takte.
 
 **BPM stimmt nicht:** Das Tempo erkennt das Programm selbst aus den Einsätzen von Kick, Snare und Hi-Hats der letzten 8 Sekunden, nach 4 bis 6 Sekunden Musik steht es. Bei „Tempo“ steht die Sicherheit (Musik mit Beat meist 0,6–1,8, zählt ab „Tempo: Mindest-Sicherheit“, Standard 0,4). Liegt das Tempo außerhalb von „BPM min/max“, wird halbes oder doppeltes Tempo gewählt: Bereich anpassen oder passendes Band-Profil laden. Zum Nachvollziehen im Tab Audio ca. 60 s aufnehmen und die Datei per Download-Knopf als ZIP holen: Es enthält ein Tempo-Protokoll. Notfalls Tap-Tempo.
 
 **Eigene und fremde Geräte:** Hostnamen nach Namensschema (`adegan-101`) bekommen Typ und Standardwerte automatisch. Fremde WLED-Geräte bekommen Name, Pixelanzahl, Matrix-Größe und Stromgrenze aus WLED und laufen „ohne Typ“. Gerätetypen sind frei definierbar (Geräte → Typen & Ausgabe, z. B. `pflanze` mit `digit: 5`).
 
-**Effekt-Presets:** Im Tab Effekte einen Effekt öffnen, Regler verstellen, **Als Preset speichern …** und einen Namen geben, z. B. „wild“. Gespeichert wird nur, was anders ist als im Effekt. Änderst du später den Effekt selbst, ändern sich alle Presets mit, außer bei den Werten, die sie selbst festlegen. Über das Feld **Preset** oben im Editor öffnest du ein Preset zum Bearbeiten, „Speichern“ ändert dann nur das Preset. Ebenen hinzufügen, entfernen oder ihre Art ändern geht nur im Effekt selbst. Passt ein Preset danach nicht mehr (z. B. weil seine Ebene fehlt), steht „passt nicht mehr“ daneben, und Szenen zeigen dort den Effekt ohne Preset. In Szenen gibt es pro Eintrag neben dem Effekt ein Feld für das Preset. Die Presets liegen in `daten/presets/<Effekt>.json`.
+**Effekt-Presets:** Im Tab Effekte einen Effekt öffnen, Regler verstellen, **Als Preset speichern …** und einen Namen geben, z. B. „wild“. Gespeichert wird nur, was anders ist als im Effekt. Änderst du später den Effekt selbst, ändern sich alle Presets mit, außer bei den Werten, die sie selbst festlegen. Über das Feld **Preset** oben im Editor öffnest du ein Preset zum Bearbeiten, „Speichern“ ändert dann nur das Preset. Ebenen hinzufügen, entfernen oder ihre Art ändern geht nur im Effekt selbst. Passt ein Preset danach nicht mehr (z. B. weil seine Ebene fehlt), steht „passt nicht mehr“ daneben, und es läuft dort der Effekt ohne Preset. In Playlists gibt es neben dem Effekt ein Feld für das Preset, in der Live-Ansicht stehen Presets als kleine Knöpfe unter dem Effekt. Die Presets liegen in `daten/presets/<Effekt>.json`.
 
-**Segmente:** Im Tab Geräte das Gerät wählen, dann Reiter **Segmente**. Dort Bereiche anlegen („von LED“, „bis LED“, gezählt ab 1 wie in WLED) oder mit **Aus WLED übernehmen** die Segmente lesen, die in der WLED-Oberfläche des Geräts eingestellt sind. Jedes Segment bekommt die ID `<Gerät>.<Nr>`, z. B. `adegan-101.1`, und taucht danach überall wie ein eigenes Gerät auf: Raumansicht, Gruppen, Ziele für Effekte und Szenen, Blinken. Ein neues Segment liegt im Raum genau dort, wo seine LEDs am Gerät waren.
+**Segmente:** Im Tab Geräte das Gerät wählen, dann Reiter **Segmente**. Dort Bereiche anlegen („von LED“, „bis LED“, gezählt ab 1 wie in WLED) oder mit **Aus WLED übernehmen** die Segmente lesen, die in der WLED-Oberfläche des Geräts eingestellt sind. Jedes Segment bekommt die ID `<Gerät>.<Nr>`, z. B. `adegan-101.1`, und taucht danach überall wie ein eigenes Gerät auf: Raumansicht, Gruppen, Ziele für Effekte und Playlists, Blinken. Ein neues Segment liegt im Raum genau dort, wo seine LEDs am Gerät waren.
 
 | Was | Wo es hingehört |
 |---|---|
 | IP, Ports, Netzteil, Stromgrenze, WLED-Einrichtung, Status | beim Gerät. Die Stromgrenze gilt für alle Segmente zusammen |
 | Lage im Raum, Name, Typ, Gruppen, Helligkeitsgrenze, Effekt | beim Segment. Gruppen, Helligkeitsgrenze und Farbabgleich des Geräts gelten mit, solange das Segment keine eigenen hat |
-| Effekt auf dem Gerät | gilt für alle seine Segmente, bestehende Szenen laufen also weiter. Ein Effekt auf einem Segment geht vor |
+| Effekt auf dem Gerät | gilt für alle seine Segmente, bestehende Playlists laufen also weiter. Ein Effekt auf einem Segment geht vor |
 | LEDs ohne Segment | bleiben dunkel |
 
 Gesendet wird weiter ein Bild pro WLED-Gerät, die Segmente werden vorher zusammengesetzt. Das kostet keine Latenz. Segmente, die in WLED eingestellt sind, spielen für die Ausgabe keine Rolle, das Programm schickt immer den ganzen Streifen. Gerät löschen löscht seine Segmente mit, alle Segmente entfernen hebt die Aufteilung auf.
@@ -376,43 +374,39 @@ Tab **Playlists**. Eine Playlist ist eine Liste von Einträgen, die nacheinander
 
 **Playlist mit KI bauen:** Karte unten im Tab Playlists. Musikrichtung, Anzahl Einträge und Stimmung wählen, optional einen Wunsch dazu, „Prompt kopieren“ und in einen beliebigen KI-Chat einfügen. Der Prompt enthält das Playlist-Format, eure Effekte samt Presets, die Bänder, Geräte und Gruppen. Die KI darf auch neue Effekte vorschlagen. Unter „Effekte im Prompt“ hakst du ab, welche Effekte mitgehen (Alle, Keine, Nur musikreaktive oder einzeln, gemerkt pro Browser). Die KI nimmt dann nur diese oder schlägt neue vor. Antwort einfügen, „Prüfen“: Unbekannte Effekte, Presets oder Bänder werden weggelassen und als Hinweis gezeigt, die Vorschau zeigt jeden Eintrag mit seinen Regeln. Erst „Übernehmen“ speichert: neue Effekte landen im Ordner „KI · <Name>“, dann die Playlist. „Im Editor öffnen“ holt den Vorschlag ohne Speichern in den Editor (ohne neue Effekte).
 
-Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automatik aus, das Licht bleibt so, wie es gerade ist. Eine Szene von Hand beendet die Playlist. „Nach dem letzten Eintrag von vorn“ macht eine Schleife daraus. Playlists liegen als JSON in `daten/playlists/` und wandern über Git mit. Live entscheidet nur das Programm nach diesen Regeln, ohne KI und ohne Internet.
+Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automatik aus, das Licht bleibt so, wie es gerade ist. „Stopp“ und „Raumlicht“ beenden die Playlist. „Nach dem letzten Eintrag von vorn“ macht eine Schleife daraus. Playlists liegen als JSON in `daten/playlists/` und wandern über Git mit. Live entscheidet nur das Programm nach diesen Regeln, ohne KI und ohne Internet.
 
 ## Live-Ansicht
 
 `http://<IP des Rechners>:8080/live`, oder oben rechts im Editor auf **Live**. Gedacht für den DJ am Pult: dunkel, große Knöpfe, Bedienung unten in Daumenreichweite. Auf dem Tablet quer stehen die Knöpfe rechts.
 
-**Aufbau:** Unten fünf Reiter: Szenen (mit Effekt-Pads der Szene), Effekte, Playlist (nur wenn es welche gibt), Pads und Mehr (Fader, Gruppen, Ziel, Handy). Darüber immer die Not-Leiste mit Master, Blackout, Einfrieren, Flash und Strobo, am Handy in einer Zeile, am Handy quer als schmale Spalte rechts. Oben die Statuszeile: Tempo, Abschnitt der Audio-Erkennung, laufender Playlist-Teil und eine Verbindungs-LED (grün = verbunden, rot = keine Verbindung). Unter Mehr → Handy: Vibrieren bei Tipp (Android) an/aus. Der Bildschirm bleibt an, solange die Seite offen ist.
+**Aufbau:** Unten vier Reiter: Effekte, Playlist (nur wenn es welche gibt), Pads und Mehr (Fader, Gruppen, Ziel, Handy). Darüber immer die Not-Leiste mit Master, Blackout, Einfrieren, Flash und Strobo, am Handy in einer Zeile, am Handy quer als schmale Spalte rechts. Oben die Statuszeile: Tempo, Abschnitt der Audio-Erkennung, laufender Playlist-Teil und eine Verbindungs-LED (grün = verbunden, rot = keine Verbindung). Unter Mehr → Handy: Vibrieren bei Tipp (Android) an/aus. Der Bildschirm bleibt an, solange die Seite offen ist.
 
 **Handy verbinden:** Im Editor oben das Handy-Symbol: QR-Code mit der fertigen Adresse (die IP des Rechners, der Port, `/live`), darunter die Geräte, die in den letzten 15 Minuten verbunden waren. **Firewall prüfen** fragt unter Windows nur lesend ab, ob das Netzprofil „Privat“ ist und eine Regel Python eingehend erlaubt (Block-Regeln gewinnen), und nennt, welcher Haken fehlt (auch „Alle eingehenden Verbindungen blocken“). **Firewall reparieren …** erledigt das auf Wunsch: Nach der Windows-Adminabfrage schaltet es Block-Regeln für die Python der App ab, legt eigene Regeln (Gruppe „Lichtsteuerung“, Programm + TCP-Port) neu an, erlaubt eingehende Regeln wieder und stellt öffentliche Netze auf „Privat“ (abwählbar). Danach wird automatisch neu geprüft.
 
 | Knopf | Was passiert |
 |---|---|
-| Szene | Überblendung dorthin, wie im Editor. Hebt Einfrieren auf |
 | Master | Gesamthelligkeit |
 | Blackout | alles aus, nochmal drücken = wieder an |
 | Einfrieren | hält das aktuelle Bild an. Master, Blackout, Flash und Strobo wirken weiter |
 | Flash (halten) | alles weiß, solange der Finger drauf ist |
-| Effekt-Pads | Effekte der laufenden Szene zum direkten Auslösen (bis zu 8, eingerichtet unter Szenen → bearbeiten → „Effekt-Pads“). Sie treffen die Gruppen, die unter „Ziel“ gewählt sind, nichts gewählt = alle Geräte. **Halten**: läuft, solange der Finger drauf ist. **Umschalten**: an bis zum nächsten Tippen. **Setzen**: bleibt, bis ein anderes Pad oder eine Szene kommt. Danach läuft wieder, was die Szene dort vorgesehen hat. Master, Blackout und ausgeschaltete Gruppen gelten wie für die Szene |
 | Gruppen an/aus | Gruppe dunkel schalten bzw. wieder an, z. B. Fackeln aus. Ist ein Gerät in mehreren Gruppen, gewinnt „aus“ |
 | Playlist | Nur wenn es Playlists gibt. Antippen startet eine Playlist von vorn. Läuft eine, stehen darüber der aktuelle Eintrag, der nächste und große Knöpfe Zurück, Weiter (Taste **N**) und Anhalten |
-| Effekte | Die ganze Effekt-Bibliothek, nach Ordnern, mit Suchfeld (Taste **/**). Antippen = der Effekt läuft auf dem Ziel (Gruppen unter „Ziel“, nichts gewählt = alle Geräte) und bleibt, bis du etwas anderes antippst oder eine Szene kommt. Presets stehen als kleine Knöpfe unter dem Effekt. Laufende Effekte haben einen grünen Rand und eine grüne LED. Ohne Ziel ersetzt der Effekt alles, was vorher lief, auch ohne Szene |
-| Ziel für Flash, Strobo und Effekt-Pads | Gruppen antippen, auf die Flash, Strobo und Effekt-Pads wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
+| Effekte | Die ganze Effekt-Bibliothek, nach Ordnern, mit Suchfeld (Taste **/**). Antippen = der Effekt läuft auf dem Ziel (Gruppen unter „Ziel“, nichts gewählt = alle Geräte) und bleibt, bis du etwas anderes antippst oder eine Playlist startest. Den laufenden Effekt nochmal antippen beendet ihn, darunter läuft wieder, was vorher lief. Presets stehen als kleine Knöpfe unter dem Effekt. Laufende Effekte haben einen grünen Rand und eine grüne LED. Ohne Ziel ersetzt der Effekt alles, was vorher lief |
+| Ziel für Flash, Strobo und Effekte | Gruppen antippen, auf die Flash, Strobo und Effekte wirken sollen, z. B. nur die Decke. Nichts gewählt = alle |
 | Strobo (halten) | Strobo über allem, solange der Finger drauf ist. Welcher Strobo: Tab System → Live-Knöpfe |
 | Tap | Tempo antippen, der erste Tap legt die Eins fest |
-| Fader | erscheinen, wenn ein Effekt der Szene „Fader 1–4“ nutzt oder die Szene dem Fader einen Namen gibt (Szenen → bearbeiten → „Fader in der Live-Ansicht“) |
+| Fader | erscheinen unter „Mehr“, solange ein laufender Effekt „Fader 1–4“ nutzt |
 
 Flash und Strobo gehen auch über Blackout und Master hinweg (gewollt: Blackout, dann Flash auf den Drop). Die Helligkeitsgrenze der Geräte und die Strombegrenzung gelten immer. Mehrere Finger gleichzeitig gehen. Reißt das WLAN beim Halten ab, schaltet das Programm Flash bzw. Strobo nach gut einer Sekunde selbst aus.
 
-Am Rechner mit Tastatur: **1–9** Szene, **T** Tap, **B** Blackout, **E** Einfrieren, **F** und **S** gedrückt halten für Flash und Strobo.
+Am Rechner mit Tastatur: **T** Tap, **B** Blackout, **E** Einfrieren, **F** und **S** gedrückt halten für Flash und Strobo.
 
-**Pad-Ansicht:** Oben rechts von „Live“ auf „Pad“ umschalten. Dann sieht alles aus wie ein MIDI-Controller: Szenen als leuchtende Pads (aktive Szene voll beleuchtet), darunter eine Reihe mit Blackout, Freeze (Einfrieren), Flash, Strobo und Tap, ganz unten der Master. Pads lösen schon beim Antippen aus, nicht erst beim Loslassen. Das Tap-Pad blinkt im Takt, die Eins weiß. Handy hochkant: 5 Pads pro Reihe, sonst 8. Die Pads werden so groß, dass alles ohne Scrollen passt. Die gewählte Ansicht merkt sich jedes Gerät, `/live#pad` öffnet direkt die Pads. Fader der Szene gibt es nur in der Live-Ansicht. Die Effekt-Pads der Szene stehen als eigene Reihe unter den Szenen. Über den Pads schaltet „Szenen | Effekte“ um: Mit „Effekte“ zeigen die oberen Pads die ganze Bibliothek, laufende Effekte leuchten grün. Auch das merkt sich jedes Gerät.
-
-Per MIDI-Controller: Im Tab MIDI die Funktionen „Effekt-Pad 1“ bis „Effekt-Pad 8“ einmal auf Controller-Pads lernen. Was darauf liegt, wechselt mit der Szene.
+**Pad-Ansicht:** Reiter **Pads** unten. Dann sieht alles aus wie ein MIDI-Controller: oben die ganze Effekt-Bibliothek als Pads („Alle Effekte“ oder nur „Musik“), laufende Effekte leuchten grün, darunter Gruppen und eine Reihe mit Blackout, Freeze (Einfrieren), Flash, Strobo, Tap und Stopp, ganz unten der Master. Pads lösen schon beim Antippen aus, nicht erst beim Loslassen. Passt die Bibliothek nicht auf den Bildschirm, wird sie scrollbar: Effekte lösen per Finger dann beim Loslassen aus, die Funktionsreihe bleibt unten stehen. Das Tap-Pad blinkt im Takt, die Eins weiß. Handy hochkant: 3 Pads pro Reihe, quer 6, sonst 8. Den gewählten Reiter merkt sich jedes Gerät, `/live#pad` öffnet direkt die Pads. Fader gibt es nur unter „Mehr“.
 
 Als eigene App installieren wie unten bei Handy und Tablet, dann heißt sie „Licht Live“ und startet direkt in der Live-Ansicht.
 
-**Gruppen anlegen:** Im Editor neben „Ziel“ (Tab Raum, Effekte, Szenen) auf **Gruppen …**. Dort Gruppen anlegen, umbenennen, löschen und Geräte per Antippen zuordnen. Ein Gerät darf in mehreren Gruppen sein. Beim Umbenennen ziehen Szenen und laufende Zuweisungen mit. Ist eine Gruppe in der Live-Ansicht aus, zeigt der Tab Raum das an, mit Knopf „Alle an“. Flash und Strobo gehen auch über ausgeschaltete Gruppen hinweg, wie über Blackout.
+**Gruppen anlegen:** Im Editor neben „Ziel“ (Tab Raum, Effekte) auf **Gruppen …**. Dort Gruppen anlegen, umbenennen, löschen und Geräte per Antippen zuordnen. Ein Gerät darf in mehreren Gruppen sein. Beim Umbenennen ziehen laufende Zuweisungen mit, in Playlists das Ziel danach neu wählen. Ist eine Gruppe in der Live-Ansicht aus, zeigt der Tab Raum das an, mit Knopf „Alle an“. Flash und Strobo gehen auch über ausgeschaltete Gruppen hinweg, wie über Blackout.
 
 **PIN für den Editor:** Tab System → Zugang. Mit PIN fragt der Editor auf anderen Geräten danach, die Live-Ansicht bleibt frei. Am Rechner selbst geht es immer ohne PIN, so kann man sich nicht aussperren. Wer die Startadresse ohne `/editor` öffnet, landet ohne PIN in der Live-Ansicht. Die PIN ist gegen neugierige Gäste gedacht, nicht als echte Sicherheit: Die Verbindung im WLAN ist unverschlüsselt. Sie liegt gehasht in `daten/secret.json`, die Datei ist nicht in Git.
 
@@ -454,11 +448,11 @@ python -m lichtsteuerung service uninstall
 - **Linux:** systemd-Benutzerdienst mit Neustart bei Absturz. Damit er schon vor der Anmeldung läuft: einmalig `sudo loginctl enable-linger <benutzer>`
 - **macOS:** LaunchAgent (`~/Library/LaunchAgents/de.lichtsteuerung.plist`), startet bei der Anmeldung und nach einem Absturz neu. Nach „Beenden“ im Editor bleibt es bis zur nächsten Anmeldung aus
 
-Beim Start kommt der letzte Zustand zurück (Szene, Zuweisungen, Master, Live-Eingang falls in Audio → Eingang aktiviert). Log: `daten/logs/lichtsteuerung.log`.
+Beim Start kommt der letzte Zustand zurück (laufende Effekte, Master, Live-Eingang falls in Audio → Eingang aktiviert). Log: `daten/logs/lichtsteuerung.log`.
 
 ## Datenordner und Git
 
-Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `midi.json` (MIDI-Zuordnungen), `wuensche.md` (Wunschliste), `scenes/`.
+Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `midi.json` (MIDI-Zuordnungen), `wuensche.md` (Wunschliste), `playlists/`. Ein Ordner `scenes/` stammt von vor v0.54.0 und wird nicht mehr gelesen.
 
 - Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar im Tab System unter Daten & GitHub
 - **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
@@ -483,15 +477,15 @@ Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, bei
 
 **Controller steuert die Lichtsteuerung** (jeder Controller mit Pads oder Reglern)
 1. Controller anstecken, „Neu suchen“, unter „Controller (Eingang)“ auswählen
-2. Funktion wählen (Szene, Blackout, Flash/Strobo halten, Einfrieren, Master, Fader 1–4, Gruppe an/aus, Tap, Wiedergabe …), „Zuordnen“, dann am Controller das Pad drücken oder den Regler bewegen
+2. Funktion wählen (Blackout, Raumlicht, Flash/Strobo halten, Einfrieren, Master, Fader 1–4, Gruppe an/aus, Tap, Wiedergabe …), „Zuordnen“, dann am Controller das Pad drücken oder den Regler bewegen
 3. Pads lösen beim Drücken aus. Flash und Strobo laufen, solange das Pad gehalten wird. Regler (CC, Control Change) setzen Master und Fader. Eine Taste, die schon belegt war, wird dort gelöst
-4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (Standard 127 = an, 0 = aus), für aktive Szene, aktive Effekt-Pads, Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller. Bei vielen wählt der Wert die LED-Farbe (Tabelle im Handbuch des Controllers): „LED an“ und „LED aus“ gelten für alle Pads, bei jeder Zuordnung lässt sich unter „LED-Farbe“ ein eigener Wert für „an“ setzen. Ein „aus“-Wert über 0 lässt dunkle Pads gedimmt leuchten
-5. „Anschlagstärke steuert die Intensität“ (bei Effekt-Pads, Flash und Strobo): Leicht angeschlagen leuchtet es schwächer, voll angeschlagen voll. Der Anschlag beim Drücken gilt, solange das Pad läuft; ganz leicht bleibt bei 10 %, damit man etwas sieht
+4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (Standard 127 = an, 0 = aus), für Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller. Bei vielen wählt der Wert die LED-Farbe (Tabelle im Handbuch des Controllers): „LED an“ und „LED aus“ gelten für alle Pads, bei jeder Zuordnung lässt sich unter „LED-Farbe“ ein eigener Wert für „an“ setzen. Ein „aus“-Wert über 0 lässt dunkle Pads gedimmt leuchten
+5. „Anschlagstärke steuert die Intensität“ (bei Flash und Strobo): Leicht angeschlagen leuchtet es schwächer, voll angeschlagen voll. Der Anschlag beim Drücken gilt, solange das Pad läuft; ganz leicht bleibt bei 10 %, damit man etwas sieht
 
 **Lichtsteuerung steuert andere Programme** (z. B. Milkwave, MDropDX12, NestDrop, Resolume)
 - Pro Signal lässt sich wählen, wann es läuft: immer, nur im Drop, nur im Build-up, nur im Breakdown oder nur außerhalb davon. Zum Beispiel die Beat-Note auf jeden Beat, aber nur im Drop
 - Beat und Takt-Eins mit Tempo-Wahl: ¼, ½ (nur jedes 4./2. Signal, ½ auf 1 und 3), 1×, 2× oder 4× (zusätzliche Signale gleichmäßig dazwischen, Abstand aus dem erkannten Tempo)
-- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, ruhige Phase (49), Stille (50, sobald die Erkennung „Stille“ meldet), Musik-Einsatz nach Stille (51), jede Kick und Snare, Einsätze von Hi-Hats und Vocal, Flash/Strobo/Blackout/Einfrieren (solange an) und Szenenwechsel (jede Szene hat ihre Note ab 60), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
+- Gesendet werden Noten für Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, ruhige Phase (49), Stille (50, sobald die Erkennung „Stille“ meldet), Musik-Einsatz nach Stille (51), jede Kick und Snare, Einsätze von Hi-Hats und Vocal, Flash/Strobo/Blackout/Einfrieren (solange an), dazu optional das Tempo als MIDI Clock. Alles einzeln abschaltbar, Noten und Kanal änderbar
 - **Pegel als Regler (CC):** Jedes Band (Sub, Bass …), der Gesamtpegel, die Rollen Synth/Vocal/Hi-Hats und die Build-up-Spannung lassen sich laufend als Regler-Wert 0–127 senden, z. B. damit Visuals mit dem Bass atmen. Einschalten vergibt die nächste freie Regler-Nummer ab 20, änderbar. Gesendet wird nur, wenn sich der Wert ändert (höchstens gut 60 Mal pro Sekunde), mit demselben Vorlauf wie das Licht
 - Ereignisse kommen um den Licht-Vorlauf früher, genau wie beim Licht
 - Im Zielprogramm MIDI-Learn starten und hier „Senden“ drücken, so lernt es jedes Signal einzeln
@@ -521,7 +515,7 @@ Klappt das Eintragen nicht (z. B. Claude Desktop aus dem Microsoft Store), zeigt
 
 **Was Claude darf:** Effekte, Presets, Playlists, Band-Profile und Song-Logs lesen (auch einen Song analysieren), das Effekt- und Playlist-Format nachschlagen, Effekte prüfen, Effekte und Playlists neu anlegen und ändern. Neue Effekte aus Playlists landen im Ordner „KI · <Name>“, Playlists bekommen den Ersteller „KI“.
 
-**Was Claude nicht darf:** löschen, etwas live schalten oder eine Playlist starten, Geräte, Szenen oder Einstellungen ändern. Dafür gibt es schlicht keine Werkzeuge. Live entscheidet weiter nur das Programm, gestartet wird von dir.
+**Was Claude nicht darf:** löschen, etwas live schalten oder eine Playlist starten, Geräte oder Einstellungen ändern. Dafür gibt es schlicht keine Werkzeuge. Live entscheidet weiter nur das Programm, gestartet wird von dir.
 
 **Technik:** Claude Desktop startet `python -m lichtsteuerung mcp --port 8080` selbst (Model Context Protocol über stdin/stdout). Dieser kleine Server ruft die laufende Lichtsteuerung über `http://127.0.0.1:<port>` auf, also nur auf demselben Rechner und ohne PIN. Er braucht keine zusätzlichen Pakete. Läuft die Lichtsteuerung nicht, sagt Claude das, statt Fehler zu werfen.
 
@@ -550,11 +544,10 @@ lichtsteuerung/
     __main__.py     Start, Kommandozeile (serve, discover, service, schema-doc, mcp, claude-einrichten)
     app.py          Web-Backend: REST-API, WebSocket, Oberfläche, PIN-Prüfung
     access.py       PIN für den Editor
-    core.py         gemeinsamer Kern: Konfiguration, Prüfung, Aktionen, Szenen, Einrichtung
+    core.py         gemeinsamer Kern: Konfiguration, Prüfung, Aktionen, Einrichtung
     engine.py       Render-Schleife (eigener Thread)
     effects/        Effekt-Format, Generatoren, Modulation, Prüfung, KI-Prompt, Beispiele
     audio/          Analyse, Taktuhr, Quellen, Vorab-Analyse
-    scenes.py       Szenen
     segments.py     Segmente: Teile eines WLED-Geräts als eigene Geräte
     wled_setup.py   Geräte-Einrichtung
     service.py      Start mit dem Rechner

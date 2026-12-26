@@ -38,7 +38,7 @@ Abstände in 4/8-px-Schritten). Das frühere Dungeon-Thema (Glut-Orange, Inter, 
 | Quelle Fader | `#9aa1ac` | `--src-fader` | 6,8:1 |
 
 Regeln: Farben nur über Variablen. Zustand nie nur über Farbe zeigen (zusätzlich Text, Symbol oder Rahmen).
-Farbe hat Bedeutung: Blau = Auswahl und Hauptaktion, Rot = Gefahr, Grün = läuft, Bernstein = geändert. Effekt- und Szenenfarben sind Daten und bleiben, wie sie sind.
+Farbe hat Bedeutung: Blau = Auswahl und Hauptaktion, Rot = Gefahr, Grün = läuft, Bernstein = geändert. Effekt- und Playlist-Farben sind Daten und bleiben, wie sie sind.
 
 ## Schrift
 
@@ -81,7 +81,7 @@ Farbe hat Bedeutung: Blau = Auswahl und Hauptaktion, Rot = Gefahr, Grün = läuf
 
 - Emoji oder Unicode-Zeichen als Bedienelement (✕ ⟲ ▶ ♪ …)
 - Gedämpfter Text unter 4,5:1, Grau auf Grau
-- Feste Hexwerte in JS oder HTML (Ausnahme: Farben von Szenen und Effekten, die sind Daten)
+- Feste Hexwerte in JS oder HTML (Ausnahme: Farben von Playlists und Effekten, die sind Daten)
 - Hover als einzige Bedienung, Schriften oder Symbole aus dem Internet laden
 
 ## Prüfliste vor der Abgabe

@@ -21,7 +21,7 @@ Eine Playlist ist eine Folge von Einträgen; jeder hat einen Grund-Effekt und Re
 - VARIANTEN: „+ Variante“ setzt bis zu 8 Effekte an eine Stelle. Pro Durchlauf läuft ein anderer, der Reihe nach oder per Zufall.
 - ÜBERGANG: „Band“ neben der Überblendzeit: Ein Pegel treibt das Tempo des Übergangs oder der Übergang wartet, bis ein Band einsetzt.
 - SONG: „Song analysieren“ erkennt BPM und Aufbau einer Datei und übernimmt ihn auf Wunsch in die Playlist.
-- SZENE: Eine Szene von Hand beendet die laufende Playlist.
+- ENDE: **Stopp** und **Raumlicht** beenden die laufende Playlist.
 
 # Ausführlich
 

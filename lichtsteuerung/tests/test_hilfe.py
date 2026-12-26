@@ -39,7 +39,7 @@ Text.
 def test_pages_follow_the_short_layout():
     """Kurz (ADHS): ein Satz zuerst, genau 5 Schritte, 3–5 Fakten mit Schlüssel. Ausführlich: mehrere Abschnitte."""
     pages = hilfe.load()
-    assert len(pages) >= 9
+    assert len(pages) >= 8
     for p in pages:
         s = p["short"]
         assert s["key"], p["id"]

@@ -163,7 +163,6 @@ class Engine:
         self._fade_len = 0.0
         self._fade_drive: str | None = None   # Pegel-Quelle, die das Tempo der Überblendung treibt
         self._draft: tuple[str, CompiledEffect] | None = None
-        self._draft_map: dict[str, Assignment] | None = None   # Entwurf einer ganzen Szene (Ziel → Effekt)
         self._identify: dict[str, float] = {}
         # Live-Knöpfe: Flash/Strobo bis zu dieser Zeit (monotonic), Freeze hält das letzte Effektbild
         self._flash_until = 0.0
@@ -236,7 +235,7 @@ class Engine:
 
     def set_assignments(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float = 0.0,
                         drive: str | None = None) -> None:
-        """Alle Zuweisungen auf einmal ersetzen (Szene), optional mit Überblendung.
+        """Alle Zuweisungen auf einmal ersetzen (z. B. Playlist, Raumlicht), optional mit Überblendung.
         drive: Pegel-Quelle (Band, Rolle oder volume), die das Tempo der Überblendung treibt."""
         self._cmds.put(("assign_all", (assignments, fade_s, drive)))
 
@@ -258,11 +257,6 @@ class Engine:
         """Vorschau ohne Musik: einen Impuls (beat, bar, drop, kick_hit, snare_hit) auslösen und/oder
         einen Abschnitt festhalten (set_section=True, section=None hebt ihn auf). Nur für Entwürfe."""
         self._cmds.put(("test", (pulse, section, set_section)))
-
-    def set_draft_map(self, effects: dict[str, Effect] | None) -> None:
-        """Entwurf einer ganzen Szene für die Vorschau: Ziel → Effekt (Gerät schlägt Gruppe schlägt alle).
-        Geräte ohne passendes Ziel bleiben in der Vorschau dunkel, wie beim Aktivieren der Szene."""
-        self._cmds.put(("draft_map", effects))
 
     def identify(self, device_id: str, seconds: float = 5.0) -> None:
         self._cmds.put(("identify", (device_id, float(seconds))))
@@ -531,16 +525,6 @@ class Engine:
                 else:
                     prev = self._draft[1] if self._draft else None
                     self._draft = (target or "*", CompiledEffect(effect, prev))
-                    self._draft_map = None
-                self._draft_pulled, self._draft_at = True, -1e9
-            elif cmd == "draft_map":
-                if arg is None:
-                    self._draft_map = None
-                else:
-                    old_map = self._draft_map or {}
-                    self._draft_map = {t: Assignment({}, CompiledEffect(e, old_map[t].compiled if t in old_map else None), None)
-                                       for t, e in arg.items()}
-                    self._draft = None
                 self._draft_pulled, self._draft_at = True, -1e9
             elif cmd == "inspect":
                 self._inspect = arg
@@ -682,8 +666,6 @@ class Engine:
         drafts: dict[int, CompiledEffect] = {}
         if self._draft:
             drafts[id(self._draft[1])] = self._draft[1]
-        if self._draft_map:
-            drafts.update({id(a.compiled): a.compiled for a in self._draft_map.values()})
         if strobe is not None:
             compiled[id(strobe.compiled)] = strobe.compiled
         for c in compiled.values():
@@ -714,7 +696,7 @@ class Engine:
             self._freeze_frames = {k: v.copy() for k, v in frames.items()}
 
         # Entwurf (Editor): wie live, aber ohne Master/Blackout und ohne Senden
-        has_draft = self._draft is not None or self._draft_map is not None
+        has_draft = self._draft is not None
         draft_due = not has_draft or (
             self._draft_pulled and now - self._draft_at >= 0.9 / max(1, self._settings.preview_fps))
         if has_draft and draft_due:
@@ -761,9 +743,6 @@ class Engine:
                 draft_frames[d.id] = f * device_max_brightness(d, self._settings)
             if draft_info is not None and capture is not None and len(capture) == len(c.gens):
                 draft_info["dl"] = device_layers(insp, capture, c.brightness)
-        elif self._draft_map is not None and draft_due:
-            draft_frames = {d.id: self._render_device(self._lookup(self._draft_map, d), d) * device_max_brightness(d, self._settings)
-                            for d in devices}
 
         for d in devices:
             scale = self._master * device_max_brightness(d, self._settings)
@@ -877,7 +856,7 @@ class Engine:
                      "strobe": self._strobe is not None and time.monotonic() < self._strobe_until,
                      "frozen": self._frozen, "groups_off": sorted(self._groups_off),
                      "hold_groups": sorted(self._hold_groups)},
-            "draft": self._draft[0] if self._draft else ("scene" if self._draft_map is not None else None),
+            "draft": self._draft[0] if self._draft else None,
             "runtime": {
                 "master": self._master,
                 "blackout": self._blackout,

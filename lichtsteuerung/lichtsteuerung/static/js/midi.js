@@ -17,7 +17,6 @@ export function initMidi() {
     load();
     poll = setInterval(pollStatus, 500);
   });
-  on("ws:scenes", () => { stale = true; if (active) load(); });
   on("ws:playlists", () => { stale = true; if (active) load(); });
   on("state", () => { stale = true; if (active) load(); });
 
@@ -29,7 +28,6 @@ export function initMidi() {
   $("#midiChannel").innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
   $("#midiChannel").addEventListener("change", (e) => saveConfig((c) => { c.out.channel = parseInt(e.target.value, 10); }));
   $("#midiClock").addEventListener("change", (e) => saveConfig((c) => { c.out.clock = e.target.checked; }));
-  $("#midiScenesOn").addEventListener("change", (e) => saveConfig((c) => { c.out.scenes_on = e.target.checked; }));
   for (const [sel, key, min] of [["#midiFbOn", "feedback_on", 1], ["#midiFbOff", "feedback_off", 0]]) {
     $(sel).addEventListener("change", (e) => {
       const v = clamp(e.target.value, min, info.config[key]);
@@ -86,7 +84,7 @@ export function initMidi() {
       saveConfig((c) => { c.bindings = c.bindings.filter((b) => b.id !== del.dataset.del); });
     }
   });
-  for (const box of ["#midiEvents", "#midiScenes", "#midiCc"]) {
+  for (const box of ["#midiEvents", "#midiCc"]) {
     $(box).addEventListener("click", async (e) => {
       const b = e.target.closest("[data-send]");
       if (!b) return;
@@ -99,10 +97,7 @@ export function initMidi() {
       if (el.dataset.note !== undefined) {
         const v = Math.max(0, Math.min(127, parseInt(el.value, 10) || 0));
         el.value = v;
-        saveConfig((c) => {
-          if (el.dataset.note.startsWith("scene:")) c.out.scenes[el.dataset.note.slice(6)] = v;
-          else c.out.events[el.dataset.note].note = v;
-        }, true);
+        saveConfig((c) => { c.out.events[el.dataset.note].note = v; }, true);
       } else if (el.dataset.evon !== undefined) {
         saveConfig((c) => { c.out.events[el.dataset.evon].on = el.checked; });
       } else if (el.dataset.evwhen !== undefined) {
@@ -167,7 +162,6 @@ function render() {
   $("#midiFbOff").value = info.config.feedback_off;
   $("#midiChannel").value = String(info.config.out.channel);
   $("#midiClock").checked = info.config.out.clock;
-  $("#midiScenesOn").checked = info.config.out.scenes_on;
   renderAddSelect();
   renderBindings();
   renderPic();
@@ -271,7 +265,6 @@ const fnKey = (action, params) => action + JSON.stringify(Object.keys(params || 
 function fnLabel(b) {
   const f = info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
   if (f) return f.label;
-  if (b.action === "scene.activate") return `Szene „${b.params.scene}“ (gibt es nicht mehr)`;
   if (b.action === "group.toggle") return `Gruppe „${b.params.group}“ (gibt es nicht mehr)`;
   return b.action;
 }
@@ -324,12 +317,6 @@ function renderOut() {
         (info.rates || []).map((r) => `<option value="${r.value}" ${Number(ev[e.key].rate ?? 1) === r.value ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : `<span class="midi-rate-none"></span>`}
       ${sendBtn(e.key)}
     </div>`).join("");
-  const sc = info.config.out.scenes;
-  $("#midiScenes").innerHTML = info.scenes.length ? info.scenes.map((s) => `<div class="midi-row">
-      <span class="midi-fn">Szene „${esc(s.name)}“</span>
-      <label class="midi-note">Note <input type="number" min="0" max="127" data-note="scene:${esc(s.id)}" value="${sc[s.id] ?? ""}"></label>
-      ${sendBtn("scene:" + s.id)}
-    </div>`).join("") : `<p class="muted small">Noch keine Szenen.</p>`;
   const cc = info.config.out.cc;
   $("#midiCc").innerHTML = info.cc_sources.map((s) => {
     const c = cc[s.key];

@@ -1,11 +1,11 @@
 """MIDI (Musical Instrument Digital Interface): Controller-Eingang mit MIDI-Learn und Ausgang an andere Programme.
 
 Eingang: Jede Zuordnung verbindet eine Note oder einen Regler (CC, Control Change) mit einer zentralen Aktion
-(Szene, Blackout, Flash halten, Master, Fader …). Pads lösen beim Drücken aus, Halten-Aktionen enden beim
-Loslassen. Auf Wunsch steuert die Anschlagstärke die Intensität (Effekt-Pads, Flash, Strobo). Optional leuchten
+(Blackout, Flash halten, Master, Fader, Playlist …). Pads lösen beim Drücken aus, Halten-Aktionen enden beim
+Loslassen. Auf Wunsch steuert die Anschlagstärke die Intensität (Flash, Strobo). Optional leuchten
 die Pads des Controllers mit (LED-Rückmeldung: dieselbe Note zurück, Wert für an/aus einstellbar = LED-Farbe).
 
-Ausgang: Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Kick/Snare-Treffer, Einsätze, Szenenwechsel und die
+Ausgang: Beat, Takt-Eins, Drop, Build-up, ruhige Stelle, Kick/Snare-Treffer, Einsätze und die
 Live-Knöpfe als Noten, die Bandpegel als Regler (CC), dazu optional MIDI Clock (24 Takte pro Viertel). Unter Linux und macOS als eigenes Gerät „Lichtsteuerung“,
 unter Windows über einen Loopback-Anschluss (Windows MIDI Services oder loopMIDI).
 
@@ -32,7 +32,6 @@ FILE = "midi.json"
 VIRTUAL = "@virtual"          # Ausgang: eigenes Gerät anlegen (nur Linux/macOS)
 VIRTUAL_NAME = "Lichtsteuerung"
 PULSE_S = 0.06               # so lange klingt eine Ereignis-Note, bevor das Note-Off kommt
-SCENE_NOTE_START = 60
 
 # Ereignisse des Ausgangs: Schlüssel → (Anzeige, Standard-Note, gehalten?)
 OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
@@ -54,9 +53,10 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
     "music_on": ("Musik setzt nach Stille ein", 51, False),
 }
 PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")   # kommen als Auslöser aus dem Bild
-FEEDBACK_ACTIONS = ("scene.activate", "blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
-                    "group.toggle", "pad.press", "room.toggle")   # Pads, die mitleuchten
-VELOCITY_ACTIONS = ("pad.press", "live.flash", "live.strobe")   # können die Anschlagstärke als Intensität nutzen
+FEEDBACK_ACTIONS = ("blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
+                    "group.toggle", "room.toggle")   # Pads, die mitleuchten
+VELOCITY_ACTIONS = ("live.flash", "live.strobe")   # können die Anschlagstärke als Intensität nutzen
+REMOVED_ACTIONS = ("scene.activate", "pad.press")   # bis v0.53: Szenen und ihre Effekt-Pads
 RATE_EVENTS = ("beat", "bar")   # Signale mit Tempo-Option
 RATES = {0.25: "¼ (jedes 4.)", 0.5: "½ (jedes 2.)", 1.0: "1×", 2.0: "2× (doppelt)", 4.0: "4×"}
 CC_START = 20                 # erste Regler-Nummer, die beim Einschalten einer Pegel-Quelle vorgeschlagen wird
@@ -80,7 +80,7 @@ class Binding(_M):
     action: str
     params: dict[str, Any] = Field(default_factory=dict)
     msg: MidiMsg | None = None
-    velocity: bool = False           # Anschlagstärke des Pads als Intensität (nur Effekt-Pads, Flash, Strobo)
+    velocity: bool = False           # Anschlagstärke des Pads als Intensität (nur Flash, Strobo)
     led: int | None = Field(default=None, ge=1, le=127)   # eigene LED-Farbe/-Helligkeit für „an“ (sonst global)
 
 
@@ -117,8 +117,6 @@ def _default_events() -> dict[str, OutEvent]:
 class OutConfig(_M):
     channel: int = Field(default=1, ge=1, le=16)
     events: dict[str, OutEvent] = Field(default_factory=_default_events)
-    scenes_on: bool = True
-    scenes: dict[str, int] = Field(default_factory=dict)   # Szenen-ID → Note
     clock: bool = False
     cc: dict[str, CcOut] = Field(default_factory=dict)   # Pegel-Quelle (Band-ID, Rolle, volume, buildup) → Regler
 
@@ -131,23 +129,32 @@ class MidiConfig(_M):
     out: OutConfig = Field(default_factory=OutConfig)
 
 
+def without_scenes(raw: Any) -> Any:
+    """midi.json von vor v0.54: Noten und Zuordnungen für Szenen weglassen, alles andere bleibt."""
+    if not isinstance(raw, dict):
+        return raw
+    raw = dict(raw)
+    if isinstance(raw.get("out"), dict):
+        raw["out"] = {k: v for k, v in raw["out"].items() if k not in ("scenes_on", "scenes")}
+    if isinstance(raw.get("bindings"), list):
+        raw["bindings"] = [b for b in raw["bindings"]
+                           if not (isinstance(b, dict) and b.get("action") in REMOVED_ACTIONS)]
+    return raw
+
+
 def new_id() -> str:
     return secrets.token_hex(4)
 
 
 # ---------- Was sich per MIDI steuern lässt ----------
 
-def functions(scenes: list[dict], groups: list[str], playlists: list[dict] | None = None) -> list[dict[str, Any]]:
+def functions(groups: list[str], playlists: list[dict] | None = None) -> list[dict[str, Any]]:
     """Wählbare Funktionen für Zuordnungen: Aktion, Parameter, Anzeige, Art (pad/hold/fader)."""
     out: list[dict[str, Any]] = []
 
     def add(group: str, label: str, action: str, kind: str, params: dict | None = None) -> None:
         out.append({"group": group, "label": label, "action": action, "kind": kind, "params": params or {}})
 
-    for s in scenes:
-        add("Szenen", f"Szene „{s['name']}“", "scene.activate", "pad", {"scene": s["id"]})
-    for i in range(1, 9):
-        add("Effekt-Pads der aktiven Szene", f"Effekt-Pad {i}", "pad.press", "hold", {"slot": i})
     add("Live", "Blackout umschalten", "blackout.toggle", "pad")
     add("Live", "Flash (halten)", "live.flash", "hold")
     add("Live", "Strobo (halten)", "live.strobe", "hold")
@@ -172,7 +179,7 @@ def functions(scenes: list[dict], groups: list[str], playlists: list[dict] | Non
 
 
 def kind_of(action: str) -> str:
-    if action in ("live.flash", "live.strobe", "pad.press"):
+    if action in ("live.flash", "live.strobe"):
         return "hold"
     if action in ("master.set", "fader.set"):
         return "fader"
@@ -266,7 +273,7 @@ class Midi:
                  backend_error: str | None = None, levels_fn: Callable[[], dict[str, float]] | None = None) -> None:
         self.store = store
         self.run_action = run_action
-        self.state_fn = state_fn            # {"scene", "blackout", "flash", "strobe", "frozen", "groups_off", "section"}
+        self.state_fn = state_fn            # {"room", "blackout", "flash", "strobe", "frozen", "groups_off", "section"}
         self.tempo_fn = tempo_fn            # () → (bpm, Position in Beats inkl. Licht-Vorlauf)
         self.levels_fn = levels_fn          # () → {Quelle: 0..1} für die Pegel als Regler (CC)
         self.backend, self.backend_error = (backend, backend_error) if backend or backend_error else default_backend()
@@ -310,7 +317,7 @@ class Midi:
             log.warning("%s unlesbar, MIDI ohne Zuordnungen: %s", FILE, e)
             return MidiConfig()
         try:
-            cfg = MidiConfig.model_validate(raw)
+            cfg = MidiConfig.model_validate(without_scenes(raw))
         except ValidationError as e:
             log.warning("%s ungültig, MIDI ohne Zuordnungen: %s", FILE, e)
             return MidiConfig()
@@ -336,30 +343,6 @@ class Midi:
             self.store.write_json(FILE, cfg.model_dump(mode="json"), message)
         self._wake.set()
         return self.config_dict()
-
-    def ensure_scene_notes(self, scene_ids: list[str]) -> bool:
-        """Jede Szene bekommt eine feste Note (nächste freie ab 60). True, wenn sich etwas geändert hat."""
-        with self._lock:
-            notes = self.config.out.scenes
-            changed = False
-            for sid in [s for s in notes if s not in scene_ids]:
-                del notes[sid]
-                changed = True
-            used = set(notes.values()) | {e.note for e in self.config.out.events.values()}
-            nxt = SCENE_NOTE_START
-            for sid in scene_ids:
-                if sid in notes:
-                    continue
-                while nxt in used and nxt < 127:
-                    nxt += 1
-                notes[sid] = nxt
-                used.add(nxt)
-                changed = True
-            if changed:
-                data = self.config.model_dump(mode="json")
-        if changed:
-            self.store.write_json(FILE, data, "MIDI-Noten für Szenen vergeben")
-        return changed
 
     # ---------- Anschlüsse ----------
 
@@ -566,11 +549,7 @@ class Midi:
                 self._send([0xB0 | (self.config.out.channel - 1), c.number, 127])
                 self._cc_sent.pop(c.number, None)
                 return
-            if what.startswith("scene:"):
-                note = self.config.out.scenes.get(what[6:])
-                if note is None:
-                    raise KeyError(what)
-            elif what in self.config.out.events:
+            if what in self.config.out.events:
                 note = self.config.out.events[what].note
             else:
                 raise KeyError(what)
@@ -660,11 +639,6 @@ class Midi:
                     on, before = bool(state.get(name)), bool(last.get(name))
                     if name in last and on != before and ev[name].on:
                         self._note(ev[name].note, on)
-                scene = state.get("scene")
-                if "scene" in last and scene != last.get("scene") and scene and self.config.out.scenes_on:
-                    note = self.config.out.scenes.get(scene)
-                    if note is not None:
-                        self._pulse(note)
                 self._last_state = dict(state)
                 self._send_levels(now)
             else:
@@ -727,9 +701,7 @@ class Midi:
         for b in self.config.bindings:
             if not b.msg or b.msg.type != "note":
                 continue
-            if b.action == "scene.activate":
-                lit = state.get("scene") == b.params.get("scene")
-            elif b.action == "blackout.toggle":
+            if b.action == "blackout.toggle":
                 lit = bool(state.get("blackout"))
             elif b.action == "live.freeze_toggle":
                 lit = bool(state.get("frozen"))
@@ -739,8 +711,6 @@ class Midi:
                 lit = bool(state.get("strobe"))
             elif b.action == "group.toggle":
                 lit = b.params.get("group") not in off_groups
-            elif b.action == "pad.press":
-                lit = b.params.get("slot") in (state.get("pads") or [])
             elif b.action == "room.toggle":
                 lit = bool(state.get("room"))
             else:

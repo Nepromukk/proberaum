@@ -10,6 +10,20 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 26. Dezember 2026 – Szenen sind raus · v0.54.0
+
+### Aufgeräumt
+- **Keine Szenen mehr:** Der Tab Szenen im Editor und der Reiter Szenen in der Live-Ansicht sind weg, samt den Effekt-Pads, die zu einer Szene gehörten. Licht schaltest du direkt über Effekte und Playlists. Raumlicht, Stopp und Blackout gehen wie bisher.
+- **Deine Daten bleiben:** Die alten Szenen-Dateien liegen weiter im Ordner `daten/scenes`, das Programm liest sie nur nicht mehr. Beim Import einer alten Szene steht das als Hinweis dabei.
+
+### Live-Ansicht
+- **Startet mit den Effekten:** Unten sind es jetzt vier Reiter: Effekte, Playlist, Pads und Mehr. Die Pads zeigen alle Effekte oder nur die musikreaktiven.
+- **Pads mit vielen Effekten:** Passt die Bibliothek nicht auf den Bildschirm, lässt sie sich scrollen, ohne dabei etwas auszulösen. Blackout, Freeze, Flash, Strobo, Tap und Stopp bleiben unten stehen.
+- **Fader passend zum Effekt:** Unter „Mehr“ erscheinen die Fader jetzt, sobald irgendein laufender Effekt sie nutzt, auch aus einer Playlist. Die Tasten 1–9 sind frei.
+
+### MIDI
+- **Ohne Szenen:** Zuordnungen auf Szenen und Effekt-Pads und die Noten beim Szenenwechsel fallen weg. Alle anderen Zuordnungen bleiben.
+
 ## 26. Dezember 2026 – Ordner auch in der Live-Ansicht auf- und zuklappen · v0.53.0
 
 ### Live-Ansicht

@@ -24,7 +24,6 @@ from .effects import docs as effect_docs
 from .effects import folders as fx_folders
 from .effects.library import EffectLibrary, EffectNotFound, faders_used
 from .effects.model import MOD_SOURCE_LABELS, Effect, compact
-from .timing import to_seconds
 from .effects.presets import Preset, PresetError, PresetNotFound, PresetStore
 from .effects.presets import apply as apply_preset
 from .effects.presets import diff as preset_diff
@@ -41,7 +40,6 @@ from . import playlist_prompt
 from .bandprofiles import BandProfiles, merged as merge_band_profile
 from .monitor import DeviceMonitor
 from .naming import parse_with_settings
-from .scenes import Scene, SceneEntry, SceneLibrary
 
 log = logging.getLogger(__name__)
 
@@ -56,12 +54,6 @@ def _level(value: Any) -> float:
     except (TypeError, ValueError):
         return 1.0
 
-
-def _scaled(effect: Effect, level: float) -> Effect:
-    """Effekt mit gedämpfter Gesamthelligkeit (leicht angeschlagenes Pad). Voll = unverändert."""
-    if level >= 1.0:
-        return effect
-    return effect.model_copy(update={"brightness": round(effect.brightness * level, 4)})
 
 class ConfigError(Exception):
     """Ungültige Eingabe. Die Meldung ist für Menschen gedacht."""
@@ -99,14 +91,11 @@ class Core:
 
         self.effects = EffectLibrary(self.store)
         self.presets = PresetStore(self.store)
-        self.scenes = SceneLibrary(self.store)
         self.playlists = PlaylistLibrary(self.store)
         self.monitor = DeviceMonitor(self.settings.status_interval_s)
         self.monitor.set_devices(segments.controllers(self.devices))
         runtime = self.store.load_runtime()
-        self.active_scene: str | None = runtime.get("scene")
         self.calibration: dict[str, Any] | None = None   # Farbabgleich läuft: Testfarbe + gesicherte Zuweisungen
-        self.scene_modified: bool = bool(runtime.get("scene_modified", False))
         self.audio = AudioEngine(self.settings.audio, self.store.path / "recordings")
         self.engine = Engine(self.settings, self.devices, self.psus, resolve=self.monitor.addr,
                              runtime=runtime, assignments=self._restore_assignments(runtime),
@@ -121,10 +110,10 @@ class Core:
                                   levels_fn=self._midi_levels)
         self.wishes = Wishes(self.store)
         self.band_profiles = BandProfiles(self.store)
-        # Was über der Szene liegt (Effekt-Pads und Effekte aus der Live-Ansicht), damit Beenden zurückholt, was darunter lief:
-        # Pad-Platz (int) bzw. "fx:<Effekt>:<Preset>" → {"spec": Spec, "prev": {Ziel: Spec|None}}
-        self._pads: dict[int | str, dict[str, Any]] = {}
-        self._pad_lock = threading.RLock()
+        # Effekte aus der Live-Ansicht, damit Beenden zurückholt, was darunter lief:
+        # "fx:<Effekt>:<Preset>" → {"spec": Spec, "prev": {Ziel: Spec|None}}
+        self._overlays: dict[str, dict[str, Any]] = {}
+        self._overlay_lock = threading.RLock()
         self._room: dict[str, Any] | None = None   # Raumlicht an: Stand davor, den das Ausschalten zurückholt
 
         self._runtime_dirty = threading.Event()
@@ -143,7 +132,6 @@ class Core:
         self.engine.start()
         self._saver.start()
         self._player_thread.start()
-        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
         self.midi.start()
         self.midi.connect(self.settings.midi.input, self.settings.midi.output)
         if self.settings.audio.source == "live":
@@ -178,8 +166,7 @@ class Core:
         snap = self.engine.snapshot()
         live, rt = snap.get("live") or {}, snap.get("runtime") or {}
         a = self.audio.analyzer
-        return {"scene": self.active_scene, "pads": self.active_pads(), "room": self.room_on(),
-                "blackout": bool(rt.get("blackout")), "flash": bool(live.get("flash")),
+        return {"room": self.room_on(), "blackout": bool(rt.get("blackout")), "flash": bool(live.get("flash")),
                 "strobe": bool(live.get("strobe")), "frozen": bool(live.get("frozen")),
                 "groups_off": list(rt.get("groups_off") or []),
                 "section": a.snapshot().section if a is not None else "silence"}
@@ -202,16 +189,14 @@ class Core:
         return au.tracker.bpm, au.tracker.position(au.audio_now() + au.lookahead)
 
     def midi_info(self) -> dict[str, Any]:
-        scenes = self.scenes.list()
         return {"config": self.midi.config_dict(), "status": self.midi.status(), "ports": self.midi.ports(),
-                "functions": midi_mod.functions(scenes, self.groups(), self.playlists.list()),
+                "functions": midi_mod.functions(self.groups(), self.playlists.list()),
                 "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
                 "conditions": midi_mod.SECTION_CONDITIONS,
                 "rates": [{"value": v, "label": lbl} for v, lbl in midi_mod.RATES.items()],
                 "rate_events": list(midi_mod.RATE_EVENTS),
                 "cc_sources": self._midi_cc_sources(), "velocity_actions": list(midi_mod.VELOCITY_ACTIONS),
                 "feedback_actions": list(midi_mod.FEEDBACK_ACTIONS), "cc_start": midi_mod.CC_START,
-                "scenes": [{"id": s["id"], "name": s["name"]} for s in scenes],
                 "settings": self.settings.midi.model_dump(mode="json")}
 
     def set_midi_config(self, data: Any) -> dict[str, Any]:
@@ -221,7 +206,6 @@ class Core:
             raise ConfigError(f"MIDI: {_validation_message(e)}") from e
         except ValueError as e:
             raise ConfigError(str(e)) from e
-        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
         return cfg
 
     def sync_data(self) -> dict[str, Any]:
@@ -262,12 +246,10 @@ class Core:
     def _after_action(self, name: str, params: dict[str, Any]) -> None:
         if name.startswith("live."):   # Flash, Strobo, Freeze: nur für den Moment, nichts zu speichern
             return
-        if name in ("effect.assign", "effect.unassign") and self.active_scene:
-            self.scene_modified = True
         self._runtime_changed()
 
     def runtime_data(self) -> dict[str, Any]:
-        return {**self.engine.runtime_state(), "scene": self.active_scene, "scene_modified": self.scene_modified}
+        return self.engine.runtime_state()
 
     def _save_runtime_loop(self) -> None:
         # Fader-Bewegungen erzeugen viele Änderungen: höchstens alle 2 s speichern
@@ -418,16 +400,10 @@ class Core:
                     new.extend(segs)
             self._check_segments(new)
             self.devices = new
-            gone = sorted(set(old) - {s.id for s in segs})
             msg = (f"{ctrl_id} nicht mehr aufgeteilt" if not segs
                    else f"{ctrl_id} in {len(segs)} Segmente aufgeteilt" if not old else f"Segmente von {ctrl_id} geändert")
             self._apply(msg, "devices")
-        warnings = []
-        for s in self.scenes.list():
-            used = sorted({e["target"] for e in s["entries"]} & set(gone))
-            if used:
-                warnings.append(f"Szene „{s['name']}“ nutzt noch {', '.join(used)}")
-        return {"segments": [s.id for s in segs], "warnings": warnings}
+        return {"segments": [s.id for s in segs]}
 
     def _default_place(self, ctrl: Device, seg: Device) -> Geometry:
         g = segments.default_geometry(ctrl, seg.start, seg.pixel_count, self.settings)
@@ -447,9 +423,9 @@ class Core:
     def groups(self) -> list[str]:
         return sorted({g for d in self.devices for g in d.groups}, key=str.lower)
 
-    def set_groups(self, groups: dict[str, list[str]], renames: dict[str, str] | None = None) -> list[str]:
+    def set_groups(self, groups: dict[str, list[str]], renames: dict[str, str] | None = None) -> None:
         """Alle Gruppen auf einmal setzen: {Name: [Geräte-IDs]}. Fehlende Gruppen werden gelöscht.
-        renames {alt: neu} zieht Szenen und laufende Zuweisungen mit. Liefert Hinweise."""
+        renames {alt: neu} zieht laufende Zuweisungen mit."""
         if not isinstance(groups, dict):
             raise ConfigError("groups: Objekt {Name: [Geräte]} erwartet")
         renames = renames or {}
@@ -478,19 +454,6 @@ class Core:
             self.engine.rename_group(old, new)
         for old in before - set(clean) - set(renamed):
             self.engine.rename_group(old, None)
-        # Szenen mitziehen (umbenannt) bzw. warnen (gelöscht)
-        warnings = []
-        for s in self.scenes.list():
-            targets = [e["target"] for e in s["entries"]]
-            if any(t[6:] in renamed for t in targets if t.startswith("group:")):
-                scene = self.scenes.get(s["id"])
-                entries = [e.model_copy(update={"target": f"group:{renamed[e.target[6:]]}"})
-                           if e.target.startswith("group:") and e.target[6:] in renamed else e for e in scene.entries]
-                self.save_scene(scene.model_copy(update={"entries": entries}).model_dump(mode="json"), s["id"])
-            gone = sorted({t[6:] for t in targets if t.startswith("group:")} - set(clean) - set(renamed))
-            for g in gone:
-                warnings.append(f"Gruppe „{g}“ gibt es nicht mehr, Szene „{s['name']}“ nutzt sie noch")
-        return warnings
 
     # ---------- Einrichtung (nur auf Knopfdruck) ----------
 
@@ -859,24 +822,18 @@ class Core:
         self.engine.update_effect(effect_id, self._variants(effect_id))
         self._notify("effects")
 
-    def delete_preset(self, effect_id: str, preset_id: str) -> list[str]:
+    def delete_preset(self, effect_id: str, preset_id: str) -> None:
         if not self.presets.exists(effect_id, preset_id):
             raise NotFound(f"Preset '{preset_id}' für Effekt '{effect_id}' gibt es nicht")
-        name = self.presets.get(effect_id, preset_id).name
         with self._lock:
             self.presets.delete(effect_id, preset_id)
         self.engine.update_effect(effect_id, self._variants(effect_id))
         self._notify("effects")
-        return [f"Szene „{s['name']}“ nutzt das Preset „{name}“ noch, sie zeigt dort jetzt den Effekt ohne Preset"
-                for s in self.scenes.list()
-                if any(e["effect"] == effect_id and e.get("preset") == preset_id for e in s["entries"])]
 
     def assign_inline(self, target: str, data: dict[str, Any]) -> Effect:
         self._check_target(target)
         effect, _ = self.parse_effect(data, lenient=False)
         self.engine.assign(target, {"inline": compact(effect)}, effect)
-        if self.active_scene:
-            self.scene_modified = True
         self._runtime_changed()
         return effect
 
@@ -976,29 +933,6 @@ class Core:
             raise ConfigError(f"Unbekannter Abschnitt „{section}“")
         self.engine.test_signal(pulse, section, set_section)
 
-    def preview_scene(self, data: dict[str, Any] | None) -> list[str]:
-        """Entwurf einer Szene im Raum zeigen (Szenen-Editor), ohne sie zu speichern oder live zu schalten."""
-        if data is None:
-            self.engine.set_draft_map(None)
-            return []
-        entries = data.get("entries") if isinstance(data, dict) else None
-        if not isinstance(entries, list):
-            raise ConfigError("Szene ohne Zuweisungen")
-        effects: dict[str, Effect] = {}
-        warnings: list[str] = []
-        for e in entries[:64]:
-            if not isinstance(e, dict) or not isinstance(e.get("effect"), str):
-                continue
-            target = str(e.get("target") or "*")
-            try:
-                effects[target] = self.effect_variant(e["effect"], e.get("preset") or None)
-            except EffectNotFound:
-                warnings.append(f"Effekt '{e['effect']}' für {target} fehlt")
-            except (ConfigError, NotFound) as err:
-                warnings.append(f"{target}: {err}")
-        self.engine.set_draft_map(effects)
-        return warnings
-
     def effect_prompt(self, wish: str, current: dict[str, Any] | None) -> str:
         cur = self.parse_effect(current, lenient=True)[0] if current else None
         examples = [self.effects.get(k) for k in ("glut-drop-blitz", "kristallfunkeln", "beat-lauflicht")
@@ -1035,35 +969,6 @@ class Core:
                 pass
         self.engine.set_assignments(restored, 0.5)
 
-    # ---------- Szenen ----------
-
-    def activate_scene(self, scene_id: str, fade_s: float | None = None) -> list[str]:
-        """Szene aktivieren, mit Überblendung. Liefert Hinweise (z. B. fehlende Effekte)."""
-        scene = self.scenes.get(scene_id)
-        self.player.stop()   # Szene von Hand: die Playlist würde sie sonst gleich wieder überschreiben
-        assignments: dict[str, tuple[dict, Effect]] = {}
-        warnings: list[str] = []
-        for e in scene.entries:
-            try:
-                base = self.effects.get(e.effect)
-            except EffectNotFound:
-                warnings.append(f"Effekt '{e.effect}' für {e.target} fehlt")
-                continue
-            try:
-                spec = {"effect": e.effect, **({"preset": e.preset} if e.preset else {})}
-                assignments[e.target] = (spec, self.effect_variant(e.effect, e.preset))
-            except (ConfigError, NotFound) as err:
-                warnings.append(f"{e.target}: {err}, läuft ohne Preset")
-                assignments[e.target] = ({"effect": e.effect}, base)
-        fade = to_seconds(scene.fade_s, scene.fade_unit, self.audio.tracker.bpm) if fade_s is None else max(0.0, float(fade_s))
-        self.engine.set_assignments(assignments, fade)
-        self.engine.set_freeze(False)   # sonst bliebe die neue Szene unsichtbar
-        with self._pad_lock:
-            self._pads.clear()          # Pads gehören zur alten Szene, ihre Zuweisungen ersetzt die neue
-        self.active_scene, self.scene_modified = scene_id, False
-        self._runtime_changed()
-        return warnings
-
     # ---------- Playlists ----------
 
     def _effect_label(self, effect_id: str) -> str:
@@ -1085,9 +990,8 @@ class Core:
     def _playlist_apply(self, assignments: dict[str, tuple[dict, Effect]], fade_s: float, drive: str | None = None) -> None:
         self.engine.set_assignments(assignments, fade_s, drive)
         self.engine.set_freeze(False)
-        with self._pad_lock:
-            self._pads.clear()
-        self.active_scene, self.scene_modified = None, False
+        with self._overlay_lock:
+            self._overlays.clear()
         self._runtime_changed()
 
     def _playlist_loop(self) -> None:
@@ -1241,55 +1145,31 @@ class Core:
                 raise ConfigError(str(e)) from None
         self._notify("runtime")
 
-    # ---------- Effekt-Pads der Szene ----------
+    # ---------- Effekte aus der Live-Ansicht ----------
 
-    def _pad_units(self) -> list[str]:
-        """Geräte (bzw. Segmente), die ein Effekt-Pad trifft: die in der Live-Ansicht gewählten Gruppen, sonst alle.
-        Pro Gerät zugewiesen, damit nichts Spezielleres aus der Szene (Gruppe, Gerät) darüber gewinnt."""
+    def _target_units(self) -> list[str]:
+        """Geräte (bzw. Segmente), die ein Tipp trifft: die in der Live-Ansicht gewählten Gruppen, sonst alle.
+        Pro Gerät zugewiesen, damit nichts Spezielleres (Gruppe, Gerät) darüber gewinnt."""
         chosen = set((self.engine.snapshot().get("live") or {}).get("hold_groups") or [])
         units = segments.build(self.devices, self.settings).units
         return [u.id for u in units if not chosen or chosen & set(u.groups)]
 
-    def press_pad(self, slot: int, on: bool = True, level: float = 1.0) -> None:
-        if not self.active_scene:
-            raise ConfigError("Keine Szene aktiv, Effekt-Pads gehören zur Szene")
-        scene = self.scenes.get(self.active_scene)
-        if not 1 <= slot <= len(scene.pads) or scene.pads[slot - 1] is None:
-            raise ConfigError(f"Effekt-Pad {slot} ist in „{scene.name}“ nicht belegt")
-        pad = scene.pads[slot - 1]
-        with self._pad_lock:
-            active = slot in self._pads
-            if pad.mode == "hold":
-                if on and not active:
-                    self._pad_on(slot, pad, level)
-                elif not on and active:
-                    self._overlay_release(slot)
-            elif on:   # Umschalten und Setzen: nochmal tippen beendet das Pad, darunter läuft wieder, was vorher lief
-                if active:
-                    self._overlay_release(slot)
-                else:
-                    self._pad_on(slot, pad, level)
-                    if pad.mode == "set":   # Setzen bleibt, bis ein anderes Pad, eine Szene oder Stopp kommt
-                        self.scene_modified = True
-        self._runtime_changed()
-
     def press_effect(self, effect_id: str, preset: str | None = None, toggle: bool = False) -> list[str]:
         """Live-Ansicht: Effekt aus der Bibliothek direkt auf das Ziel (gewählte Gruppen, sonst alle) setzen.
-        Wirkt wie ein Effekt-Pad „Setzen“, braucht aber keine Szene. Liefert die getroffenen Einheiten.
+        Er bleibt, bis etwas anderes kommt oder er beendet wird. Liefert die getroffenen Einheiten.
         toggle: läuft genau dieser Effekt schon auf dem Ziel, wird er dort beendet (nochmal antippen = aus)."""
         effect = self.effect_variant(effect_id, preset or None)   # wirft, bevor etwas umgeschaltet ist
         spec = {"effect": effect_id, **({"preset": preset} if preset else {})}
         key = f"fx:{effect_id}:{preset or ''}"
-        with self._pad_lock:
-            units = self._pad_units()
+        with self._overlay_lock:
+            units = self._target_units()
             if not units:
                 raise ConfigError("Keine Geräte im gewählten Ziel")
             everything = not (self.engine.snapshot().get("live") or {}).get("hold_groups")
             if toggle:
-                info = self._pads.get(key)
+                info = self._overlays.get(key)
                 if info and set(units) & set(info["prev"]):
                     self._overlay_release(key, units)
-                    self._mark_modified()
                     self._runtime_changed()
                     return []
                 if everything and self._runs(effect_id, preset or None):
@@ -1297,13 +1177,8 @@ class Core:
                     self._runtime_changed()
                     return []
             self._overlay_on(key, spec, effect, units, take_all=everything)
-            self._mark_modified()
         self._runtime_changed()
         return units
-
-    def _mark_modified(self) -> None:
-        if self.active_scene:
-            self.scene_modified = True
 
     def _runs(self, effect_id: str, preset: str | None) -> bool:
         """Läuft dieser Effekt (genau diese Variante, None = ohne Preset) gerade irgendwo?"""
@@ -1315,24 +1190,24 @@ class Core:
     def _is_unit(target: str) -> bool:
         return target != "*" and not target.startswith("group:")
 
-    def _pad_release_units(self, units: list[str], take_all: bool = False) -> dict[str, Any]:
-        """Aktive Pads auf diesen Einheiten ablösen. Liefert deren Ausgangszustand, der weiter gilt.
-        take_all: das Neue deckt alle Geräte ab, also auch „*“ und Gruppen übernehmen, die ein Pad beiseitegelegt hat."""
+    def _release_units(self, units: list[str], take_all: bool = False) -> dict[str, Any]:
+        """Laufende Live-Effekte auf diesen Einheiten ablösen. Liefert deren Ausgangszustand, der weiter gilt.
+        take_all: das Neue deckt alle Geräte ab, also auch „*“ und Gruppen übernehmen, die ein Effekt beiseitegelegt hat."""
         prev: dict[str, Any] = {}
-        for s, info in list(self._pads.items()):
+        for s, info in list(self._overlays.items()):
             for u in [u for u in info["prev"] if u in units or take_all]:
                 prev[u] = info["prev"].pop(u)
             if not info["prev"]:
-                del self._pads[s]
+                del self._overlays[s]
         return prev
 
-    def _overlay_on(self, key: int | str, spec: dict[str, Any], effect: Effect, units: list[str],
+    def _overlay_on(self, key: str, spec: dict[str, Any], effect: Effect, units: list[str],
                     take_all: bool = False) -> None:
         """Effekt pro Einheit über das Bisherige legen und merken, was darunter lag.
         take_all: trifft alle Geräte, Zuweisungen auf „*“ und Gruppen sind dann verdeckt und kommen beiseite."""
         self.engine.sync()
         current = self.engine.runtime_state().get("assignments") or {}
-        prev = self._pad_release_units(units, take_all)
+        prev = self._release_units(units, take_all)
         for u in units:
             prev.setdefault(u, current.get(u))   # None = vorher nichts direkt auf diesem Gerät
             self.engine.assign(u, spec, effect)
@@ -1341,18 +1216,12 @@ class Core:
                 if target not in units:
                     prev.setdefault(target, old)
                     self.engine.unassign(target)
-        same = self._pads.get(key)   # derselbe Effekt läuft schon auf anderen Geräten: deren Ausgangszustand behalten
+        same = self._overlays.get(key)   # derselbe Effekt läuft schon auf anderen Geräten: deren Ausgangszustand behalten
         if same:
             for t, old in same["prev"].items():
                 prev.setdefault(t, old)
         if units:
-            self._pads[key] = {"spec": spec, "prev": prev}
-
-    def _pad_on(self, slot: int, pad, level: float = 1.0) -> None:
-        units = self._pad_units()
-        effect = _scaled(self.effect_variant(pad.effect, pad.preset), level)   # wirft, bevor etwas umgeschaltet ist
-        spec = {"effect": pad.effect, **({"preset": pad.preset} if pad.preset else {})}
-        self._overlay_on(slot, spec, effect, units)
+            self._overlays[key] = {"spec": spec, "prev": prev}
 
     def _restore(self, target: str, spec: dict[str, Any] | None) -> None:
         if spec is None:
@@ -1363,10 +1232,10 @@ class Core:
         except (ConfigError, NotFound, EffectNotFound, EffectError):
             self.engine.unassign(target)
 
-    def _overlay_release(self, key: int | str, units: list[str] | None = None) -> None:
-        """Pad oder Live-Effekt beenden (units: nur auf diesen Einheiten): darunter läuft wieder, was vorher lief.
+    def _overlay_release(self, key: str, units: list[str] | None = None) -> None:
+        """Live-Effekt beenden (units: nur auf diesen Einheiten): darunter läuft wieder, was vorher lief.
         „*“ und Gruppen kommen sofort zurück, Einheiten, auf denen es weiterläuft, gewinnen ohnehin darüber."""
-        info = self._pads.get(key)
+        info = self._overlays.get(key)
         if not info:
             return
         for t in [t for t in info["prev"] if not self._is_unit(t) or units is None or t in units]:
@@ -1374,23 +1243,23 @@ class Core:
         if not any(self._is_unit(t) for t in info["prev"]):
             for t in list(info["prev"]):
                 self._restore(t, info["prev"].pop(t))
-            del self._pads[key]
+            del self._overlays[key]
 
     def _stop_matching(self, effect_id: str | None, preset: str | None = None, target: str | None = None) -> None:
         """Effekt (preset None = jede Variante, "" = ohne Preset) bzw. alles auf einem Ziel beenden.
-        Pads und Live-Effekte holen dabei zurück, was darunter lief. Kommt danach nicht wieder."""
+        Live-Effekte holen dabei zurück, was darunter lief. Kommt danach nicht wieder."""
         def hit(t: str, spec: Any) -> bool:
             if target is not None:
                 return t == target
             return (isinstance(spec, dict) and spec.get("effect") == effect_id
                     and (preset is None or (spec.get("preset") or "") == preset))
 
-        for key, info in list(self._pads.items()):   # Beiseitegelegtes, das dazu passt, nicht zurückholen
+        for key, info in list(self._overlays.items()):   # Beiseitegelegtes, das dazu passt, nicht zurückholen
             for t, spec in info["prev"].items():
                 if hit(t, spec):
                     info["prev"][t] = None
         if target is None:
-            for key, info in list(self._pads.items()):
+            for key, info in list(self._overlays.items()):
                 if hit("", info.get("spec")):
                     self._overlay_release(key)
         self.engine.sync()
@@ -1399,21 +1268,19 @@ class Core:
                 self.engine.unassign(t)
 
     def stop_effects(self, effect_id: str | None = None, preset: str | None = None, target: str | None = None) -> None:
-        """Laufende Effekte beenden. Ohne Angabe alles: Lampen blenden kurz aus, Pads, Playlist und Raumlicht enden.
+        """Laufende Effekte beenden. Ohne Angabe alles: Lampen blenden kurz aus, Playlist und Raumlicht enden.
         effect_id: nur dieser Effekt (preset None = jede Variante, "" = ohne Preset). target: was auf diesem Ziel liegt."""
-        with self._pad_lock:
+        with self._overlay_lock:
             if effect_id is None and target is None:
                 self.player.stop()
-                self._pads.clear()
+                self._overlays.clear()
                 self._room = None
                 self.engine.set_assignments({}, STOP_FADE_S)
                 self.engine.set_freeze(False)
-                self.active_scene, self.scene_modified = None, False
             else:
                 if effect_id is not None and not self.effects.exists(effect_id) and target is None:
                     raise ConfigError(f"Effekt '{effect_id}' gibt es nicht")
                 self._stop_matching(effect_id, preset, target)
-                self._mark_modified()
         self._runtime_changed()
 
     # ---------- Raumlicht ----------
@@ -1434,21 +1301,19 @@ class Core:
 
     def set_room_light(self, on: bool) -> None:
         """Angenehmes Raumlicht über alles legen (an) oder zurück zu dem, was davor lief (aus). Weich überblendet."""
-        with self._pad_lock:
+        with self._overlay_lock:
             self.engine.sync()
             if on == self.room_on():
                 return
             if on:
                 key, effect = self._room_effect()
                 self._room = {"assignments": dict(self.engine.runtime_state().get("assignments") or {}),
-                              "pads": copy.deepcopy(self._pads), "scene": self.active_scene,
-                              "modified": self.scene_modified}
+                              "overlays": copy.deepcopy(self._overlays)}
                 self.player.stop()   # sonst schaltet die Playlist gleich den nächsten Effekt drüber
-                self._pads.clear()
+                self._overlays.clear()
                 self.engine.set_assignments({"*": ({"effect": key}, effect)}, ROOM_FADE_S)
                 self.engine.set_blackout(False)
                 self.engine.set_freeze(False)
-                self.active_scene, self.scene_modified = None, False
             else:
                 before, self._room = self._room, None
                 if before is None:   # z. B. nach einem Neustart: dann einfach aus
@@ -1461,60 +1326,8 @@ class Core:
                         except (ConfigError, EffectError, EffectNotFound, NotFound):
                             pass
                     self.engine.set_assignments(restored, ROOM_FADE_S)
-                    self._pads = before["pads"]
-                    self.active_scene, self.scene_modified = before["scene"], before["modified"]
-                    if self.active_scene and not self.scenes.exists(self.active_scene):
-                        self.active_scene, self.scene_modified = None, False
+                    self._overlays = before["overlays"]
         self._runtime_changed()
-
-    def active_pads(self) -> list[int]:
-        with self._pad_lock:
-            return sorted(k for k in self._pads if isinstance(k, int))
-
-    def _parse_scene(self, data: Any) -> Scene:
-        try:
-            return Scene.model_validate(data)
-        except ValidationError as e:
-            raise ConfigError(_validation_message(e)) from e
-
-    def save_scene(self, data: dict[str, Any], scene_id: str | None = None) -> tuple[str, Scene]:
-        scene = self._parse_scene(data)
-        used = [*scene.entries, *[p for p in scene.pads if p]]
-        missing = sorted({e.effect for e in used if not self.effects.exists(e.effect)})
-        if missing:
-            raise ConfigError(f"Effekt {', '.join(missing)} gibt es nicht")
-        bad = [f"{e.preset} ({e.effect})" for e in used if e.preset and not self.presets.exists(e.effect, e.preset)]
-        if bad:
-            raise ConfigError(f"Preset {', '.join(bad)} gibt es nicht")
-        if scene_id is not None:
-            self.scenes.get(scene_id)
-        with self._lock:
-            key = self.scenes.save(scene, scene_id)
-        if key == self.active_scene:  # aktive Szene geändert: gleich übernehmen
-            self.activate_scene(key, fade_s=0.5)
-        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
-        self._notify("scenes")
-        return key, scene
-
-    def delete_scene(self, scene_id: str) -> None:
-        with self._lock:
-            self.scenes.delete(scene_id)
-        if self.active_scene == scene_id:
-            self.active_scene = None
-        self.midi.ensure_scene_notes([s["id"] for s in self.scenes.list()])
-        self._notify("scenes")
-
-    def capture_scene(self) -> tuple[dict[str, Any], list[str]]:
-        """Aktuelle Zuweisungen als Szenen-Entwurf. Ungespeicherte Editor-Stände lassen sich nicht übernehmen."""
-        entries, warnings = [], []
-        self.engine.sync()
-        for target, spec in (self.engine.runtime_state().get("assignments") or {}).items():
-            if isinstance(spec.get("effect"), str):
-                entries.append(SceneEntry(target=target, effect=spec["effect"], preset=spec.get("preset"))
-                               .model_dump(exclude_none=True))
-            else:
-                warnings.append(f"{target}: ungespeicherter Effekt aus dem Editor, erst in der Bibliothek speichern")
-        return {"name": "Neue Szene", "fade_s": 2.0, "entries": entries}, warnings
 
     # ---------- Raum ----------
 
@@ -1576,7 +1389,6 @@ class Core:
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
                 "effects": self.effect_list(),
                 "effect_folders": fx_folders.dump(self.effect_folders()),
-                "scenes": self.scenes.list(),
                 "playlists": self.playlists.list(),
                 "effect_errors": self.effects.errors,
                 "actions": self.actions.catalog(),
@@ -1589,39 +1401,26 @@ class Core:
             }
 
     def live_panel(self) -> dict[str, Any]:
-        """Was die Live-Ansicht zum Aufbauen braucht: Szenen mit Farbe und Fadern, sonst nichts Internes."""
-        used: dict[str, list[int]] = {e["id"]: e["faders"] for e in self.effects.list()}
-
-        def faders(entry: dict[str, Any]) -> list[int]:
-            if entry.get("preset"):   # ein Preset kann Fader-Modulationen ändern
-                try:
-                    return faders_used(self.effect_variant(entry["effect"], entry["preset"]))
-                except (ConfigError, NotFound, EffectNotFound):
-                    pass
-            return used.get(entry["effect"], [])
-        scenes = []
-        names = {e["id"]: e["name"] for e in self.effects.list()}
-        for s in self.scenes.list():
-            idx = sorted({i for e in s["entries"] for i in faders(e)}
-                         | {i + 1 for i, name in enumerate(s["faders"]) if name})
-            pads = [None if p is None else {"slot": i + 1, "mode": p["mode"],
-                                            "label": p.get("name") or names.get(p["effect"], p["effect"])}
-                    for i, p in enumerate(s.get("pads") or [])]
-            scenes.append({"id": s["id"], "name": s["name"], "description": s["description"], "color": s["color"],
-                           "faders": [{"index": i, "name": (s["faders"][i - 1] if i <= len(s["faders"]) else "")
-                                       or f"Fader {i}"} for i in idx], "pads": pads})
+        """Was die Live-Ansicht zum Aufbauen braucht, sonst nichts Internes."""
         playlists = [{"id": p["id"], "name": p["name"], "color": p["color"], "count": len(p["entries"]),
                       "genre": p["genre"], "genre_label": GENRES[p["genre"]][0],
                       "entries": [e.get("name") or self._effect_label(e["effect"]) for e in p["entries"]]}
                      for p in self.playlists.list()]
-        return {"scenes": scenes, "groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect,
+        return {"groups": self.groups(), "strobe_effect": self.settings.live.strobe_effect,
                 "playlists": playlists,
                 "effects": self._live_effects()}
 
     def _live_effects(self) -> list[dict[str, Any]]:
-        """Bibliothek für die Live-Ansicht: in der Reihenfolge der Ordner, mit Ordnerpfad und Presets."""
+        """Bibliothek für die Live-Ansicht: in der Reihenfolge der Ordner, mit Ordnerpfad, Presets und
+        den Fadern, die der Effekt (bzw. das Preset, das Modulationen ändern kann) nutzt."""
         info = {e["id"]: e for e in self.effects.list()}
         out: list[dict[str, Any]] = []
+
+        def preset_faders(effect_id: str, preset_id: str) -> list[int]:
+            try:
+                return faders_used(self.effect_variant(effect_id, preset_id))
+            except (ConfigError, NotFound, EffectNotFound):   # passt nicht mehr: es läuft der Effekt ohne Preset
+                return info[effect_id]["faders"]
 
         def walk(items: list, path: list[str]) -> None:
             for it in items:
@@ -1629,9 +1428,10 @@ class Core:
                     e = info.get(it)
                     if e is None:
                         continue
-                    presets = [{"id": pid, "name": p.name} for pid, p in self.presets.of(it).items()]
+                    presets = [{"id": pid, "name": p.name, "faders": preset_faders(it, pid)}
+                               for pid, p in self.presets.of(it).items()]
                     out.append({"id": it, "name": e["name"], "folder": " › ".join(path), "tags": e["tags"],
-                                "audio": e["audio"], "presets": presets})
+                                "audio": e["audio"], "faders": e["faders"], "presets": presets})
                 else:
                     walk(it.items, [*path, it.name])
 
@@ -1650,7 +1450,6 @@ class Core:
 
     def live(self) -> dict[str, Any]:
         return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status(),
-                "scene": {"active": self.active_scene, "modified": self.scene_modified, "pads": self.active_pads()},
                 "room": {"on": self.room_on(), "effect": self.settings.live.room_effect},
                 "playlist": self.player.status(),
                 "calibration": None if self.calibration is None else
@@ -1693,17 +1492,6 @@ class Core:
 
         au = self.audio
 
-        @reg.register("scene.activate", "Szene aktivieren", "button", {
-            "scene": {"type": "str"}, "fade": {"type": "float", "default": None, "min": 0, "max": 60}})
-        def _scene(scene: str, fade):
-            self.activate_scene(scene, fade)
-
-        @reg.register("pad.press", "Effekt-Pad der Szene", "button", {
-            "slot": {"type": "int", "min": 1, "max": 8}, "on": {"type": "bool", "default": True},
-            "level": {"type": "float", "default": 1.0, "min": 0.0, "max": 1.0}})
-        def _pad(slot: int, on: bool, level: float):
-            self.press_pad(int(slot), bool(on), _level(level))
-
         @reg.register("live.effect", "Effekt aus der Bibliothek setzen (auf Ziel)", "button", {
             "effect": {"type": "str"}, "preset": {"type": "str", "default": None}})
         def _live_effect(effect: str, preset):
@@ -1727,7 +1515,7 @@ class Core:
 
         @reg.register("room.toggle", "Raumlicht umschalten", "button")
         def _room_toggle():
-            with self._pad_lock:
+            with self._overlay_lock:
                 eng.sync()
                 self.set_room_light(not self.room_on())
 

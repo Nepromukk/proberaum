@@ -1,5 +1,6 @@
 """Ende-zu-Ende gegen den Simulator: Server-Kern → DDP → simuliertes WLED."""
 
+import json
 import socket
 import time
 
@@ -200,21 +201,6 @@ def test_draft_is_previewed_but_never_sent(setup):
     assert core.engine.draft_preview() is None
 
 
-def test_scene_draft_is_previewed_per_target(setup):
-    core, client, sims = setup
-    add_sims(client, sims[:2])
-    client.post("/api/action/effect.assign", json={"effect": "aus"})
-    scene = {"entries": [{"target": "adegan-101", "effect": "glut"}, {"target": "x", "effect": "gibtsnicht"}]}
-    r = client.post("/api/scenes/preview", json={"scene": scene})
-    assert r.status_code == 200 and "gibtsnicht" in r.json["warnings"][0]
-    assert wait_for(lambda: max((core.engine.draft_preview() or {}).get("adegan-101", b"\0")) > 0)
-    assert max(core.engine.draft_preview()["adegan-102"]) == 0   # kein Ziel in der Szene: dunkel
-    time.sleep(0.2)
-    assert max(sims[0].frame) == 0   # Entwurf geht nie an die Geräte
-    client.post("/api/scenes/preview", json={"scene": None})
-    assert wait_for(lambda: core.engine.draft_preview() is None)
-
-
 def test_saving_library_effect_updates_live(setup):
     core, client, sims = setup
     add_sims(client, sims[:1])
@@ -336,41 +322,32 @@ def test_wled_setup_reports_missing_keys_and_realtime_off(setup):
     assert client.get("/api/devices/gibtsnicht/setup").status_code == 404
 
 
-def test_scenes_activate_crossfade_capture(setup):
-    core, client, sims = setup
-    add_sims(client, sims[:2])
-    names = [s["id"] for s in client.get("/api/scenes").json["scenes"]]
-    assert {"grundlicht", "aus", "party", "dungeon"} <= set(names)
-    r = client.post("/api/scenes", json={"scene": {"name": "Rot/Blau", "fade_s": 0.6, "entries": [
-        {"target": "*", "effect": "test-verlauf"}, {"target": "adegan-102", "effect": "aus"}]}})
-    assert r.status_code == 201
-    key = r.json["id"]
-    assert client.post(f"/api/scenes/{key}/activate", json={}).json["warnings"] == []
-    assert wait_for(lambda: core.engine.snapshot().get("fading"), timeout=1)   # überblendet
-    assert wait_for(lambda: sims[1].frames > 0 and max(sims[1].frame) == 0 and sims[0].frame[0] > 200)
-    assert client.get("/api/scenes").json["active"] == key
-    client.post("/api/action/effect.assign", json={"target": "adegan-102", "effect": "glut"})
-    assert wait_for(lambda: client.get("/api/scenes").json["modified"])
-    cap = client.post("/api/scenes/capture", json={}).json
-    assert {"target": "adegan-102", "effect": "glut"} in cap["scene"]["entries"]
-    r = client.post("/api/scenes", json={"scene": {"name": "X", "entries": [{"target": "*", "effect": "fehlt"}]}})
-    assert r.status_code == 400
-    assert client.post("/api/action/scene.activate", json={"scene": "aus", "fade": 0}).status_code == 200
+def test_scenes_are_gone_and_old_data_does_no_harm(tmp_path):
+    """Datenordner von vor v0.54 mit Szenen, letztem Zustand und MIDI-Zuordnungen: startet normal, Dateien bleiben."""
+    d = tmp_path / "daten"
+    (d / "scenes").mkdir(parents=True)
+    scene = d / "scenes" / "party.json"
+    scene.write_text('{"version": 1, "name": "Party", "entries": [{"target": "*", "effect": "glut"}]}', encoding="utf-8")
+    (d / "runtime.json").write_text(json.dumps({"master": 0.5, "scene": "party", "scene_modified": True,
+                                                "assignments": {"*": {"effect": "feuer"}}}), encoding="utf-8")
+    core = Core(d, use_git=False)
+    app, _hub = create_app(core)
+    client = app.test_client()
+    core.start()
+    try:
+        assert wait_for(lambda: core.engine.runtime_state().get("assignments") == {"*": {"effect": "feuer"}})   # letztes Licht kommt zurück
+        assert "scene" not in core.runtime_data() and "scene" not in core.live()
+        assert client.get("/api/scenes").status_code == 404
+        assert client.post("/api/action/scene.activate", json={"scene": "party"}).status_code in (400, 404)
+        assert "scenes" not in client.get("/api/state").json and "scenes" not in client.get("/api/live/panel").json
+    finally:
+        core.stop()
+    assert scene.exists() and "scene" not in json.loads((d / "runtime.json").read_text(encoding="utf-8"))
 
 
-def test_scene_fade_in_bars_and_band_usage(setup):
-    """Überblendung in Takten wird mit dem aktuellen Tempo umgerechnet; Band-Nutzung für die Lösch-Warnung."""
+def test_band_usage_and_unknown_source_hint(setup):
+    """Band-Nutzung für die Lösch-Warnung."""
     core, client, sims = setup
-    r = client.post("/api/scenes", json={"scene": {"name": "Takt", "fade_s": 2, "fade_unit": "bars",
-                                                   "entries": [{"target": "*", "effect": "aus"}]}})
-    key = r.json["id"]
-    seen = []
-    orig = core.engine.set_assignments
-    core.engine.set_assignments = lambda a, fade_s=0.0: (seen.append(fade_s), orig(a, fade_s))
-    core.audio.tracker.set_bpm(120, 0, manual=True)
-    client.post(f"/api/scenes/{key}/activate", json={})
-    assert seen[-1] == pytest.approx(4.0)   # 2 Takte bei 120 BPM
-    assert client.get("/api/scenes").json["scenes"][0]["fade_unit"] in ("s", "bars")
     usage = client.get("/api/audio/band-usage").json
     assert "bass" in usage and usage["bass"]
     # Effekt mit unbekannter Quelle: Hinweis statt Fehler

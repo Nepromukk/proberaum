@@ -1,5 +1,5 @@
 // Mehrfach-Import: mehrere Dateien (JSON, Text mit JSON, ZIP) auswählen oder ins Fenster ziehen.
-// Der Server erkennt die Art (Effekt, Playlist, Szene, Band-Profil). Erst prüfen, bei gleichem Namen
+// Der Server erkennt die Art (Effekt, Playlist, Band-Profil). Erst prüfen, bei gleichem Namen
 // fragen (Kopie mit Nummer, ersetzen, überspringen), dann speichern und eine Übersicht zeigen.
 import { $, $$, emit, openForm, toast } from "./core.js";
 

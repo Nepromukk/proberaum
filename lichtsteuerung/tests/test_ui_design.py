@@ -42,7 +42,7 @@ PIXEL_TOL = 40            # so viel darf ein Farbkanal abweichen, ohne zu zähle
 
 DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 390, "height": 844}
-TABS = ["effekte", "playlists", "szenen", "raum", "geraete", "audio", "midi", "system"]
+TABS = ["effekte", "playlists", "raum", "geraete", "audio", "midi", "system"]
 # Teile, deren Inhalt sich von selbst ändert
 MASK = ["canvas", ".sig-val", ".sig-bar", ".fx-play-state", "#appVersion", "[data-net-addr]", ".version", "#bpmHead", "#beatDot", "#fps", "#cpuLoad", ".toast", "#clock", "#lvl-db", "#dbVal"]
 STILL_CSS = """*, *::before, *::after { animation: none !important; transition: none !important;

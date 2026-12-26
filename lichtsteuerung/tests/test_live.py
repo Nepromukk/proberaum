@@ -1,4 +1,4 @@
-"""Live-Ansicht: Halten-Knöpfe, Freeze, Fadernamen, PIN für den Editor."""
+"""Live-Ansicht: Halten-Knöpfe, Freeze, Effekte, Stopp, Raumlicht, PIN für den Editor."""
 
 import json
 import subprocess
@@ -67,7 +67,7 @@ def test_strobe_uses_configured_effect_and_flashes(setup):
     assert s["live"]["strobe_effect"] == "strobo"
 
 
-def test_freeze_holds_picture_until_scene_change(setup):
+def test_freeze_holds_picture_until_stop(setup):
     core, client, sims = setup
     add_sims(client, sims[:1])
     client.post("/api/live", json={"effect": CHASE})
@@ -81,26 +81,21 @@ def test_freeze_holds_picture_until_scene_change(setup):
     client.post("/api/action/master.set", json={"value": 0.0})
     assert wait_for(lambda: max(sims[0].frame) == 0, timeout=1)   # Master wirkt trotzdem
     client.post("/api/action/master.set", json={"value": 1.0})
-    client.post("/api/action/scene.activate", json={"scene": "aus", "fade": 0})
+    client.post("/api/action/live.stop", json={})
     assert wait_for(lambda: not core.engine.snapshot()["live"]["frozen"], timeout=1)
 
 
-def test_live_panel_fader_names(setup):
+def test_live_panel_tells_which_faders_an_effect_uses(setup):
     core, client, sims = setup
-    fx = {"name": "Fader-Rot", "layers": [{"generator": "gradient", "colors": ["#ff0000"],
-                                            "mods": [{"param": "opacity", "source": "fader2"}]}]}
-    r = client.post("/api/effects", json={"effect": fx})
+    layer = {"generator": "gradient", "colors": ["#ff0000"]}
+    fx = {"name": "Fader-Rot", "layers": [{**layer, "mods": [{"param": "opacity", "source": "fader2"}]}]}
+    key = client.post("/api/effects", json={"effect": fx}).json["id"]
+    other = {"name": "Fader-Rot", "layers": [{**layer, "mods": [{"param": "opacity", "source": "fader4"}]}]}
+    r = client.post(f"/api/effects/{key}/presets", json={"name": "Vier", "effect": other})
     assert r.status_code == 201, r.json
-    key = r.json["id"]
-    r = client.post("/api/scenes", json={"scene": {"name": "Mit Fadern", "faders": ["", "Intensität", "", "Nebel"],
-                                                   "entries": [{"target": "*", "effect": key}]}})
-    assert r.status_code == 201, r.json
-    scene = next(s for s in client.get("/api/live/panel").json["scenes"] if s["id"] == r.json["id"])
-    # Fader 2 vom Effekt genutzt und benannt, Fader 4 nur benannt
-    assert scene["faders"] == [{"index": 2, "name": "Intensität"}, {"index": 4, "name": "Nebel"}]
-    assert r.json["scene"]["faders"] == ["", "Intensität", "", "Nebel"]
-    bad = client.post("/api/scenes", json={"scene": {"name": "X", "faders": ["x" * 30]}})
-    assert bad.status_code == 400
+    effects = {e["id"]: e for e in client.get("/api/live/panel").json["effects"]}
+    assert effects[key]["faders"] == [2] and effects[key]["presets"][0]["faders"] == [4]
+    assert effects["aus"]["faders"] == []
 
 
 def test_pin_protects_editor_but_not_live(setup):
@@ -148,65 +143,11 @@ def test_pin_stays_out_of_git(tmp_path):
         assert "!! secret.json" in out
 
 
-# ---------- Effekt-Pads der Szene ----------
+# ---------- Effekte antippen, Stopp, Raumlicht ----------
 
 def _assigned(core):
     core.engine.sync()
     return {k: v["effect"] for k, v in (core.engine.runtime_state().get("assignments") or {}).items()}
-
-
-def test_scene_effect_pads_hold_toggle_set_on_chosen_groups(setup):
-    core, client, sims = setup
-    add_sims(client, sims)
-    a, b, c = (s.name for s in sims)
-    assert client.put("/api/groups", json={"groups": {"links": [a], "rechts": [b, c]}}).status_code == 200
-    r = client.post("/api/scenes", json={"scene": {"name": "Pads", "entries": [{"target": "*", "effect": "glut"}],
-                                                   "pads": [{"effect": "test-weiss", "mode": "hold"},
-                                                            {"effect": "regenbogen", "mode": "toggle"},
-                                                            None,
-                                                            {"effect": "feuer", "mode": "set", "name": "Feuer!"}]}})
-    assert r.status_code == 201
-    sid = r.json["id"]
-    client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})
-    panel = next(s for s in client.get("/api/live/panel").json["scenes"] if s["id"] == sid)
-    assert [p and p["label"] for p in panel["pads"]] == ["Test: Weiß 30 %", "Regenbogen", None, "Feuer!"]
-
-    # Halten, nichts gewählt = alle Geräte, Loslassen = zurück zur Szene
-    client.post("/api/action/pad.press", json={"slot": 1})
-    assert _assigned(core) == {"*": "glut", a: "test-weiss", b: "test-weiss", c: "test-weiss"}
-    assert core.live()["scene"]["pads"] == [1]
-    client.post("/api/action/pad.press", json={"slot": 1, "on": False})
-    assert _assigned(core) == {"*": "glut"} and core.live()["scene"]["pads"] == []
-
-    # Umschalten nur auf Gruppe „rechts“
-    client.post("/api/action/live.hold_groups", json={"groups": ["rechts"]})
-    assert wait_for(lambda: core.engine.snapshot()["live"]["hold_groups"] == ["rechts"])
-    client.post("/api/action/pad.press", json={"slot": 2})
-    client.post("/api/action/pad.press", json={"slot": 2, "on": False})     # Loslassen ändert nichts
-    assert _assigned(core) == {"*": "glut", b: "regenbogen", c: "regenbogen"}
-    # Halten-Pad auf denselben Geräten löst ab, danach geht es zur Szene zurück, nicht zum Regenbogen
-    client.post("/api/action/pad.press", json={"slot": 1})
-    client.post("/api/action/pad.press", json={"slot": 1, "on": False})
-    assert _assigned(core) == {"*": "glut"}
-    assert not core.scene_modified
-
-    # Setzen bleibt und markiert die Szene als geändert
-    client.post("/api/action/live.hold_groups", json={"groups": ["links"]})
-    assert wait_for(lambda: core.engine.snapshot()["live"]["hold_groups"] == ["links"])
-    client.post("/api/action/pad.press", json={"slot": 4})
-    assert _assigned(core) == {"*": "glut", a: "feuer"} and core.scene_modified
-
-    assert client.post("/api/action/pad.press", json={"slot": 3}).status_code == 400   # leerer Platz
-    client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})                    # Szene neu = Pads weg
-    assert _assigned(core) == {"*": "glut"}
-
-
-def test_scene_pads_need_existing_effects(setup):
-    core, client, sims = setup
-    r = client.post("/api/scenes", json={"scene": {"name": "X", "pads": [{"effect": "gibtsnicht"}]}})
-    assert r.status_code == 400 and "gibtsnicht" in r.json["error"]
-    r = client.post("/api/scenes", json={"scene": {"name": "X", "pads": [{"effect": "glut"}] * 9}})
-    assert r.status_code == 400
 
 
 def test_live_effect_from_library_on_target(setup):
@@ -216,8 +157,7 @@ def test_live_effect_from_library_on_target(setup):
     assert client.put("/api/groups", json={"groups": {"links": [a], "rechts": [b, c]}}).status_code == 200
     fx = client.get("/api/live/panel").json["effects"]
     assert "feuer" in [e["id"] for e in fx] and all({"id", "name", "folder", "presets"} <= set(e) for e in fx)
-    # Ohne Szene, nichts gewählt = alle Geräte
-    assert core.active_scene is None
+    # Nichts gewählt = alle Geräte
     assert client.post("/api/action/live.effect", json={"effect": "feuer"}).status_code == 200
     assert _assigned(core) == {a: "feuer", b: "feuer", c: "feuer"}   # „*“ ist verdeckt und fällt weg
     # Nur auf die gewählte Gruppe, mit Preset-Feld (leer = ohne)
@@ -230,8 +170,8 @@ def test_live_effect_from_library_on_target(setup):
     assert _assigned(core)[b] == "regenbogen"
 
 
-def test_velocity_level_dims_flash_and_pads(setup):
-    """Anschlagstärke (MIDI): Flash und Effekt-Pads leuchten entsprechend schwächer."""
+def test_velocity_level_dims_flash(setup):
+    """Anschlagstärke (MIDI): Flash leuchtet entsprechend schwächer."""
     core, client, sims = setup
     add_sims(client, sims[:1])
     client.post("/api/action/live.flash", json={"on": True})
@@ -243,27 +183,13 @@ def test_velocity_level_dims_flash_and_pads(setup):
     assert wait_for(lambda: 0 < sims[0].frame[0] and abs(sims[0].frame[0] - full / 2) <= 3, timeout=1)
     client.post("/api/action/live.flash", json={"on": False})
 
-    r = client.post("/api/scenes", json={"scene": {"name": "Anschlag", "entries": [{"target": "*", "effect": "aus"}],
-                                                   "pads": [{"effect": "test-weiss", "mode": "hold"}]}})
-    client.post(f"/api/scenes/{r.json['id']}/activate", json={"fade": 0})
-    client.post("/api/action/pad.press", json={"slot": 1})
-    assert wait_for(lambda: sims[0].frame[0] > 10, timeout=1)
-    time.sleep(0.2)
-    pad_full = sims[0].frame[0]
-    client.post("/api/action/pad.press", json={"slot": 1, "on": False})
-    client.post("/api/action/pad.press", json={"slot": 1, "level": 0.5})
-    # Effekt-Helligkeit halb (die Gamma-Korrektur macht daraus deutlich weniger als die Hälfte der Ausgabewerte)
-    assert wait_for(lambda: 0 < sims[0].frame[0] < pad_full * 0.6, timeout=1)
 
-
-def _scene_with_pads(client, sims):
+def _base_light(client, sims):
+    """Gruppen links/rechts, auf allem läuft „glut“."""
     a, b, c = (s.name for s in sims)
     assert client.put("/api/groups", json={"groups": {"links": [a], "rechts": [b, c]}}).status_code == 200
-    r = client.post("/api/scenes", json={"scene": {"name": "Stopp", "entries": [{"target": "*", "effect": "glut"}],
-                                                   "pads": [{"effect": "regenbogen", "mode": "toggle"},
-                                                            {"effect": "feuer", "mode": "set"}]}})
-    client.post(f"/api/scenes/{r.json['id']}/activate", json={"fade": 0})
-    return r.json["id"], a, b, c
+    client.post("/api/action/effect.assign", json={"target": "*", "effect": "glut"})
+    return a, b, c
 
 
 def _target(core, client, groups):
@@ -271,21 +197,16 @@ def _target(core, client, groups):
     assert wait_for(lambda: core.engine.snapshot()["live"]["hold_groups"] == groups)
 
 
-def test_tapping_running_pad_or_effect_again_stops_it(setup):
-    """Nochmal antippen beendet: Pad „Setzen“ und Effekte aus der Live-Ansicht, darunter läuft wieder die Szene."""
+def test_tapping_running_effect_again_stops_it(setup):
+    """Nochmal antippen beendet den Effekt, darunter läuft wieder, was vorher lief."""
     core, client, sims = setup
     add_sims(client, sims)
-    sid, a, b, c = _scene_with_pads(client, sims)
-    client.post("/api/action/pad.press", json={"slot": 2})
-    assert _assigned(core) == {"*": "glut", a: "feuer", b: "feuer", c: "feuer"} and core.live()["scene"]["pads"] == [2]
-    client.post("/api/action/pad.press", json={"slot": 2})
-    assert _assigned(core) == {"*": "glut"} and core.live()["scene"]["pads"] == []
-
-    # Effekt auf alle: „*“ der Szene kommt beiseite und beim Beenden zurück
+    a, b, c = _base_light(client, sims)
+    # Effekt auf alle: „*“ kommt beiseite und beim Beenden zurück
     client.post("/api/action/live.effect_toggle", json={"effect": "feuer"})
     assert _assigned(core) == {a: "feuer", b: "feuer", c: "feuer"}
     client.post("/api/action/live.effect_toggle", json={"effect": "feuer"})
-    assert _assigned(core) == {"*": "glut"} and core.active_scene == sid
+    assert _assigned(core) == {"*": "glut"}
 
     # Nur auf „rechts“, dann auf „links“ dazu: antippen mit neuem Ziel setzt, nicht beenden
     _target(core, client, ["rechts"])
@@ -296,15 +217,15 @@ def test_tapping_running_pad_or_effect_again_stops_it(setup):
     client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})   # links wieder aus
     assert _assigned(core) == {"*": "glut", b: "regenbogen", c: "regenbogen"}
     _target(core, client, ["rechts"])
-    client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})   # rechts auch: zurück zur Szene
+    client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})   # rechts auch: alles zurück
     assert _assigned(core) == {"*": "glut"}
     _target(core, client, ["rechts"])
     client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})
 
-    # Alles gewählt, Effekt läuft (hier aus der Szene): antippen beendet ihn überall
+    # Alles gewählt, Effekt läuft (hier von woanders gestartet): antippen beendet ihn überall
     _target(core, client, [])
     client.post("/api/action/live.effect_toggle", json={"effect": "glut"})
-    assert _assigned(core) == {b: "regenbogen", c: "regenbogen"} and core.scene_modified
+    assert _assigned(core) == {b: "regenbogen", c: "regenbogen"}
     # live.effect bleibt Setzen (MIDI, KI): zweimal ändert nichts
     client.post("/api/action/live.effect", json={"effect": "feuer"})
     client.post("/api/action/live.effect", json={"effect": "feuer"})
@@ -314,15 +235,15 @@ def test_tapping_running_pad_or_effect_again_stops_it(setup):
 def test_stop_one_effect_target_or_everything(setup):
     core, client, sims = setup
     add_sims(client, sims)
-    sid, a, b, c = _scene_with_pads(client, sims)
+    a, b, c = _base_light(client, sims)
     _target(core, client, ["rechts"])
-    client.post("/api/action/pad.press", json={"slot": 1})
+    client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})
     assert _assigned(core) == {"*": "glut", b: "regenbogen", c: "regenbogen"}
-    # Effekt beenden, der unter dem Pad liegt: kommt nach dem Pad nicht wieder
+    # Effekt beenden, der darunter liegt: kommt danach nicht wieder
     client.post("/api/action/live.stop", json={"effect": "glut"})
-    assert _assigned(core) == {b: "regenbogen", c: "regenbogen"} and core.scene_modified
-    client.post("/api/action/pad.press", json={"slot": 1})
-    assert _assigned(core) == {} and core.live()["scene"]["pads"] == []
+    assert _assigned(core) == {b: "regenbogen", c: "regenbogen"}
+    client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})
+    assert _assigned(core) == {}
     assert client.post("/api/action/live.stop", json={"effect": "gibtsnicht"}).status_code == 400
 
     # Ziel leeren (Editor: „Stopp“ neben „Live schalten“), auch ungespeicherte Effekte
@@ -331,36 +252,34 @@ def test_stop_one_effect_target_or_everything(setup):
     client.post("/api/action/live.stop", json={"target": "group:links"})
     assert _assigned(core) == {"*": "feuer"}
 
-    # Alles: Szene, Pads und Playlist enden, Lampen blenden aus
-    client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})
-    client.post("/api/action/pad.press", json={"slot": 2})
+    # Alles: Effekte und Playlist enden, Lampen blenden aus
+    client.post("/api/action/live.effect", json={"effect": "regenbogen"})
     client.post("/api/action/live.freeze", json={"on": True})
     client.post("/api/action/live.stop", json={})
-    assert _assigned(core) == {} and core.active_scene is None and core.live()["scene"]["pads"] == []
+    assert _assigned(core) == {} and core._overlays == {}
     assert wait_for(lambda: not core.engine.snapshot()["live"]["frozen"])
     assert wait_for(lambda: max(sims[0].frame) == 0, timeout=3)
 
 
 def test_room_light_button_and_back(setup):
-    """Raumlicht legt den eingestellten Effekt weich auf alles, aus holt Szene und Pads zurück."""
+    """Raumlicht legt den eingestellten Effekt weich auf alles, aus holt zurück, was vorher lief."""
     core, client, sims = setup
     add_sims(client, sims)
-    sid, a, b, c = _scene_with_pads(client, sims)
+    a, b, c = _base_light(client, sims)
     assert "raumlicht" in [e["id"] for e in client.get("/api/live/panel").json["effects"]]
-    client.post("/api/action/pad.press", json={"slot": 1})
+    _target(core, client, ["rechts"])
+    client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})
     client.post("/api/action/blackout.set", json={"on": True})
     client.post("/api/action/room.toggle", json={})
     assert _assigned(core) == {"*": "raumlicht"} and core.live()["room"] == {"on": True, "effect": "raumlicht"}
-    assert core.active_scene is None and core.live()["scene"]["pads"] == []
     assert wait_for(lambda: not core.engine.runtime_state().get("blackout"))
     assert wait_for(lambda: max(sims[0].frame) > 0, timeout=4)
     client.post("/api/action/room.set", json={"on": True})   # schon an: bleibt
     assert _assigned(core) == {"*": "raumlicht"}
 
     client.post("/api/action/room.toggle", json={})
-    assert _assigned(core) == {"*": "glut", a: "regenbogen", b: "regenbogen", c: "regenbogen"}
-    assert core.active_scene == sid and core.live()["scene"]["pads"] == [1] and not core.live()["room"]["on"]
-    client.post("/api/action/pad.press", json={"slot": 1})   # das Pad holt danach wie gewohnt die Szene zurück
+    assert _assigned(core) == {"*": "glut", b: "regenbogen", c: "regenbogen"} and not core.live()["room"]["on"]
+    client.post("/api/action/live.effect_toggle", json={"effect": "regenbogen"})   # nochmal antippen geht danach wie gewohnt
     assert _assigned(core) == {"*": "glut"}
 
     # Anderer Effekt eingestellt; ohne gemerkten Stand (z. B. nach Neustart) geht aus einfach aus

@@ -60,24 +60,18 @@ def test_group_off_and_hold_targets(setup):
     client.put("/api/pin", json={"pin": None})
 
 
-def test_rename_follows_scenes_and_assignments(setup):
+def test_rename_follows_assignments(setup):
     core, client, sims = setup
     add_sims(client, sims)
     client.put("/api/groups", json={"groups": {"decke": ["adegan-101"], "boden": ["adegan-102"]}})
-    r = client.post("/api/scenes", json={"scene": {"name": "Deckenrot", "entries": [
-        {"target": "*", "effect": "aus"}, {"target": "group:decke", "effect": "test-verlauf"},
-        {"target": "group:boden", "effect": "glut"}]}})
-    key = r.json["id"]
-    client.post(f"/api/scenes/{key}/activate", json={"fade": 0})
+    for target, effect in (("*", "aus"), ("group:decke", "test-verlauf"), ("group:boden", "glut")):
+        client.post("/api/action/effect.assign", json={"target": target, "effect": effect})
     client.post("/api/action/group.set", json={"group": "decke", "on": False})
     assert wait_for(lambda: "group:decke" in core.engine.runtime_state().get("assignments", {}), timeout=1)
     r = client.put("/api/groups", json={"groups": {"oben": ["adegan-101"]}, "renames": {"decke": "oben"}})
-    assert r.status_code == 200
-    # boden gelöscht, Szene nutzt sie noch: Hinweis
-    assert any("boden" in w and "Deckenrot" in w for w in r.json["warnings"])
-    scene = next(s for s in client.get("/api/scenes").json["scenes"] if s["id"] == key)
-    assert {"target": "group:oben", "effect": "test-verlauf"} in scene["entries"]
-    assert wait_for(lambda: "group:oben" in core.engine.runtime_state().get("assignments", {}), timeout=1)
+    assert r.status_code == 200 and r.json["groups"] == ["oben"]
+    assert wait_for(lambda: core.engine.runtime_state().get("assignments", {}).get("group:oben") == {"effect": "test-verlauf"}, timeout=1)
+    assert "group:decke" not in core.engine.runtime_state()["assignments"]
     assert wait_for(lambda: core.engine.snapshot()["live"]["groups_off"] == ["oben"], timeout=1)
 
 

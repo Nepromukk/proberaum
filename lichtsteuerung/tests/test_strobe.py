@@ -107,4 +107,3 @@ def test_new_builtins_reach_existing_data_once(tmp_path):
     assert not EffectLibrary(store).exists("strobo")             # und neue kommen auch nur einmal
     offered = json.loads((store.path / "beispiele.json").read_text(encoding="utf-8"))
     assert set(offered["effects"]) == {p.stem for p in BUILTIN.glob("*.json")}
-    assert "scenes" not in offered or "party" in offered["scenes"]

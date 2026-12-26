@@ -1,4 +1,4 @@
-"""Effekt-Presets: nur die Abweichungen speichern, in Szenen pro Eintrag auswählen."""
+"""Effekt-Presets: nur die Abweichungen speichern, pro Ziel auswählen."""
 
 import pytest
 
@@ -51,7 +51,7 @@ def red(sim):
     return sim.frame[0] > 0 and sim.frame[2] == 0
 
 
-def test_presets_in_scenes_end_to_end(setup):
+def test_presets_end_to_end(setup):
     core, client, sims = setup
     add_sims(client, sims[:2])
     key = client.post("/api/effects", json={"effect": BASE}).json["id"]
@@ -64,15 +64,10 @@ def test_presets_in_scenes_end_to_end(setup):
     assert client.post(f"/api/effects/{key}/presets", json={"name": "Gleich", "effect": BASE}).status_code == 400  # keine Abweichung
     fx = next(e for e in client.get("/api/effects").json["effects"] if e["id"] == key)
     assert fx["presets"] == [{"id": pid, "name": "Blau", "error": None}]
-    # Szene: 101 mit Preset, 102 ohne
-    scene = {"name": "Presets", "fade_s": 0, "entries": [
-        {"target": "adegan-101", "effect": key, "preset": pid}, {"target": "adegan-102", "effect": key}]}
-    assert client.post("/api/scenes", json={"scene": {**scene, "entries": [
-        {"target": "*", "effect": key, "preset": "gibt-es-nicht"}]}}).status_code == 400
-    sid = client.post("/api/scenes", json={"scene": scene}).json["id"]
-    saved = next(s for s in client.get("/api/scenes").json["scenes"] if s["id"] == sid)
-    assert saved["entries"] == scene["entries"]
-    client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})
+    # 101 mit Preset, 102 ohne
+    assert client.post("/api/action/effect.assign", json={"target": "*", "effect": key, "preset": "gibt-es-nicht"}).status_code in (400, 404)
+    client.post("/api/action/effect.assign", json={"target": "adegan-101", "effect": key, "preset": pid})
+    client.post("/api/action/effect.assign", json={"target": "adegan-102", "effect": key})
     assert wait_for(lambda: blue(sims[0]) and red(sims[1]))
     # Effekt ändern (Gradient grün): 102 wird grün, 101 bleibt blau (Preset legt die Farbe fest)
     r = client.put(f"/api/effects/{key}", json={"effect": with_layer(0, colors=["#00ff00"])})
@@ -82,24 +77,15 @@ def test_presets_in_scenes_end_to_end(setup):
     r = client.put(f"/api/effects/{key}/presets/{pid}", json={"effect": {**with_layer(0, colors=["#00ff00"]), "speed": 3}})
     assert r.status_code == 200 and r.json["changes"] == {"speed": 3.0} and r.json["name"] == "Blau"
     assert wait_for(lambda: sims[0].frame[1] > 0 and sims[0].frame[2] == 0)
-    # Aktuelle Zuweisungen übernehmen: Preset bleibt dabei
-    client.post("/api/action/effect.assign", json={"target": "adegan-102", "effect": key, "preset": pid})
-    entries = client.post("/api/scenes/capture").json["scene"]["entries"]
-    assert {"target": "adegan-102", "effect": key, "preset": pid} in entries
     # Konflikt: Effekt verliert die Ebene, auf die sich ein Preset bezieht
     client.put(f"/api/effects/{key}/presets/{pid}", json={"effect": with_layer(1, opacity=0.7)})
     r = client.put(f"/api/effects/{key}", json={"effect": {**BASE, "layers": BASE["layers"][:1]}})
     assert any("passt nicht mehr" in w for w in r.json["warnings"])
     assert next(e for e in client.get("/api/effects").json["effects"] if e["id"] == key)["presets"][0]["error"]
-    r = client.post(f"/api/scenes/{sid}/activate", json={"fade": 0})
-    assert any("ohne Preset" in w for w in r.json["warnings"])
-    # Preset löschen: Szene, die es nutzt, wird genannt
-    r = client.delete(f"/api/effects/{key}/presets/{pid}")
-    assert r.status_code == 200 and any("Presets" in w for w in r.json["warnings"])
+    assert client.delete(f"/api/effects/{key}/presets/{pid}").status_code == 204
     assert client.get(f"/api/effects/{key}/presets/{pid}").status_code == 404
     # Effekt löschen nimmt die Presets mit
     client.post(f"/api/effects/{key}/presets", json={"name": "Hell", "effect": {**BASE, "layers": BASE["layers"][:1], "brightness": 0.5}})
     assert (core.store.path / "presets" / f"{key}.json").exists()
-    client.delete(f"/api/scenes/{sid}")
     client.delete(f"/api/effects/{key}")
     assert not (core.store.path / "presets" / f"{key}.json").exists()
