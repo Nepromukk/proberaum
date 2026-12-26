@@ -290,7 +290,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.get("/api/version")
     def api_version():
-        return jsonify(app_version.info())
+        return jsonify({**app_version.info(), "address": handy.address(_real_port())})
 
     @app.get("/api/changelog")
     def api_changelog():

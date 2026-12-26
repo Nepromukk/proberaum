@@ -21,8 +21,11 @@
 <header class="live-top">
   <div class="brand">
     <span class="brand-mark" aria-hidden="true"></span>
-    <h1>Live</h1>
-    <span class="app-version" id="appVersion"></span>
+    <div class="brand-name">
+      <h1>Live</h1>
+      <span class="app-version" id="appVersion"></span>
+      <span class="app-addr" data-net-addr></span>
+    </div>
   </div>
   <div class="tempo" aria-label="Tempo">
     <span class="bpm-num" id="bpm">–</span><span class="bpm-unit">BPM</span>
@@ -110,6 +113,7 @@
     </div>
   </section>
   <p class="live-keys muted small" data-tab="mo">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>R</b> Raumlicht · <b>X</b> Stopp · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+  <p class="net-foot" data-net-addr="Im Netz: "></p>
 </main>
 
 <!-- Pad-Ansicht: Raster wie ein MIDI-Controller. Pads lösen beim Drücken aus, nicht erst beim Loslassen -->

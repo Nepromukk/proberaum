@@ -383,8 +383,8 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .assign-row { display: flex; gap: var(--s2); align-items: center; justify-content: space-between; background: var(--card-2); border-radius: var(--radius-sm); padding: 6px 8px 6px 10px; font-size: 14px; }
 .assign-row span { color: var(--muted); }
 
-/* Effektseite (design-system/pages/effekte.md): Bibliothek | Editor | Vorschau. Bibliothek, Leiste und Vorschau
-   bleiben beim Scrollen stehen, nur die Ebenen laufen durch. --topbar-h setzt main.js. */
+/* Effektseite (design-system/pages/effekte.md): Bibliothek | Editor | Vorschau. Bibliothek, Ebenen-Stapel und Vorschau
+   bleiben beim Scrollen stehen, der Editor samt Leiste läuft durch. --topbar-h setzt main.js. */
 .fx-layout { --fx-top: calc(var(--topbar-h, 64px) + var(--s3)); display: grid; gap: var(--s4); align-items: start;
   grid-template-columns: 250px minmax(0, 1fr) clamp(280px, 26vw, 400px); }
 .fx-list { position: sticky; top: var(--fx-top); max-height: calc(100vh - var(--fx-top) - var(--s3)); overflow: auto; }
@@ -453,14 +453,17 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
 .fx-folder-head .fx-live-mark + .fx-count { margin-left: 6px; }
 #fxLiveBadge { gap: 6px; letter-spacing: .1em; font-weight: 600; }
 .fx-main { gap: var(--s3); }
-/* Schatten nach oben in Hintergrundfarbe: deckt den Spalt zur Kopfzeile ab, damit nichts durchscheint */
-.fx-bar { position: sticky; top: var(--fx-top); z-index: 5; display: grid; gap: var(--s2);
-  box-shadow: 0 calc(-1 * var(--s3) - 1px) 0 var(--bg), 0 6px 14px rgb(0 0 0 / .45); }
+/* Leiste scrollt mit weg. z-index: ihr ⋯-Menü liegt über den Ebenen, aber unter der Kopfzeile */
+.fx-bar { position: relative; z-index: 5; display: grid; gap: var(--s2); }
 .fx-bar.is-dirty { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .fx-bar-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .fx-bar-top h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-bar-top .badge { margin-left: 0; flex: none; }
 .fx-bar-top .btn { flex: none; }
+/* Leiste aus dem Bild und etwas geändert (is-away setzt effects.js): „Speichern“ schwebt unten rechts über der Editor-Spalte */
+.fx-bar.is-away.is-dirty .fx-save { position: fixed; bottom: var(--s4); box-shadow: var(--shadow);
+  right: calc(max(18px, (100% - 1400px) / 2 + 18px) + clamp(280px, 26vw, 400px) + 2 * var(--s4)); }
+.fx-main { padding-bottom: 56px; }   /* Platz für diesen Knopf, sonst liegt er ganz unten auf „Modulation“ */
 .fx-quick { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: var(--s3); align-items: end; }
 .fx-quick-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .fx-quick .field .range input[type=range] { min-width: 60px; }
@@ -473,8 +476,9 @@ button.fx-live-row:hover { background: var(--card-2); border-color: var(--line);
 .fx-pane[data-pane="layers"] { container-type: inline-size; justify-items: stretch; }
 /* Ebenen: Stapel links, Inspektor rechts (schmal: untereinander) */
 .layer-split { display: grid; grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); gap: var(--s3); align-items: start; }
-@container (max-width: 640px) { .layer-split { grid-template-columns: minmax(0, 1fr); } .layer-stack { position: static; } }
-.layer-stack { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); display: grid; position: sticky; top: calc(var(--fx-top, 0px) + 4px); }
+@container (max-width: 640px) { .layer-split { grid-template-columns: minmax(0, 1fr); } .layer-split .layer-stack { position: static; max-height: none; } }
+.layer-stack { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); display: grid;
+  position: sticky; top: var(--fx-top, 0px); max-height: calc(100vh - var(--fx-top, 0px) - var(--s3)); overflow: auto; }
 .layer-stack-head { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line);
   font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
 .layer-stack-list { display: grid; }
@@ -770,8 +774,9 @@ body.fx-connecting #tab-effekte .modable:hover::after { background: color-mix(in
   .fx-side .fx-pixels, .fx-side .fx-play { order: 3; }
   .fx-main { order: 6; }
   .fx-live { flex: 1 1 auto; }
-  .fx-bar { position: static; box-shadow: none; }
-  .fx-bar .fx-save { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+  .fx-bar { position: static; }
+  .fx-main { padding-bottom: 0; }
+  .fx-bar .fx-save, .fx-bar.is-away.is-dirty .fx-save { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
     min-height: 52px; padding: 0 22px; font-size: 16px; box-shadow: var(--shadow); }
   .fx-bar:not(.is-dirty) .fx-save { display: none; }
 }
@@ -1166,8 +1171,14 @@ dialog { max-height: 92dvh; overflow: auto; }
 .band-roles label.check { padding-bottom: 0; }
 .band-roles { align-self: end; padding-bottom: 6px; }
 
-/* Versionsnummer neben dem Titel */
-.app-version { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+/* Versionsnummer neben dem Titel, Netzwerk-Adresse in einer zweiten Zeile darunter (nebeneinander bräche die Kopfzeile
+   früher um). Am Handy steht die Adresse ganz unten (.net-foot) */
+.brand-name { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; column-gap: 10px; }
+.brand-name .app-addr { grid-column: 1 / -1; }
+.app-version, .app-addr, .net-foot { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+.app-addr, .net-foot { user-select: text; -webkit-user-select: text; }
+.net-foot { display: none; margin: 0; }
+@media (max-width: 640px) { .topbar .app-addr { display: none; } .net-foot { display: block; } }
 .news-version { margin-left: auto; font-size: 11px; color: var(--muted); }
 
 /* ---------- Szenen (Konzept Schritt 3): Kacheln links, Editor daneben, Raum + Pads rechts ---------- */

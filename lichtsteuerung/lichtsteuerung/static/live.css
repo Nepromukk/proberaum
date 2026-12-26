@@ -371,5 +371,5 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
   .live-scene { min-height: 72px; }
 }
 
-/* Versionsnummer neben dem Titel */
-.app-version { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+/* Handy quer: Kopf ohne Titel, die Netzwerk-Adresse steht wie hochkant ganz unten */
+@media (max-height: 520px) and (orientation: landscape) { .net-foot { display: block; } }

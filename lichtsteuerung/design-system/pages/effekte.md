@@ -7,11 +7,13 @@ Schritt 1 aus dem UI/UX-Konzept („jede Seite für ihre Aufgabe“). Farben, Sc
 
 Drei Spalten: **Bibliothek** (250 px) | **Editor** | **Vorschau** (280–400 px, 26 % der Breite).
 
-- Bibliothek, Leiste und Vorschau bleiben beim Scrollen stehen (`position: sticky` unter der Kopfzeile).
-  Nur der Editor-Inhalt läuft durch. Die Höhe der Kopfzeile misst `main.js` (`--topbar-h`).
-- Die Leiste deckt mit einem Schatten in Hintergrundfarbe den Spalt zur Kopfzeile ab, damit beim Scrollen nichts durchscheint.
+- Bibliothek, Ebenen-Stapel und Vorschau bleiben beim Scrollen stehen (`position: sticky` unter der Kopfzeile).
+  Der Editor samt Leiste läuft durch. Die Höhe der Kopfzeile misst `main.js` (`--topbar-h`).
 
-## Leiste oben (fest)
+## Leiste oben (scrollt mit, seit v0.52.0)
+
+- Die Leiste bleibt nicht stehen, damit beim Bearbeiten mehr Höhe für die Ebenen da ist. Sind ihre Knöpfe aus dem Bild (`.is-away`)
+  und ist etwas geändert, schwebt **Speichern** unten rechts in der Editor-Spalte.
 
 - Name, `LIVE` (grün, läuft gerade), `geändert` (Bernstein `--warn`, plus Rahmen in Bernstein), Rückgängig/Wiederholen (Icon-Knöpfe `rotate-ccw`/`rotate-cw`, Strg+Z, Strg+Y), Verwerfen, Speichern (Strg+S).
 - Rückgängig: Schnappschüsse von Effekt und Ordner, Änderungen innerhalb von 700 ms = ein Schritt, max. 100, neu bei jedem geöffneten Effekt. In Textfeldern greift das Browser-Rückgängig.
@@ -51,6 +53,12 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
   Löschen, Felder, Formel-Hilfe, Modulation).
 - Umsortieren: am Griff ziehen (Maus und Finger) oder Pfeile im Inspektor. Tastatur: Pfeil hoch/runter im Stapel.
 - Schmal (Container unter 640 px): Stapel über dem Inspektor.
+
+## Ordner in der Bibliothek
+
+- Beim Laden der Seite sind alle Ordner zu. Aufgeklapptes gilt bis zum Neuladen und wird nicht gespeichert.
+- Suche und Schlagwörter öffnen Ordner mit Treffern. „Musik | Ohne“ und „Nur passend zum Soundprofil“ merkt sich der Browser, sie öffnen deshalb nichts.
+- Wird ein Effekt neu gespeichert oder verschoben, klappt sein Ordner auf.
 
 ## Filter in der Bibliothek
 

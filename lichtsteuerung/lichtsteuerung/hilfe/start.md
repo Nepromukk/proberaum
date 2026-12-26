@@ -48,4 +48,4 @@ Danach eine erste [[szenen|Szene]] bauen und antippen. Für den Abend reicht dan
 - **Ein/Aus** beendet das Programm und sichert vorher die Daten.
 
 ## Auf Tablet und Handy
-Im selben WLAN die Adresse mit der IP des Rechners öffnen. Über „Zum Home-Bildschirm“ (iPhone, Safari → Teilen) oder „App installieren“ (Android, Chrome → Menü) wird daraus eine eigene App im Vollbild. Die Oberfläche passt sich der Bildschirmgröße an. Den Bildschirm von selbst anlassen dürfen Browser nur über HTTPS, deshalb am Tablet am Pult die automatische Sperre in den Geräteeinstellungen abschalten.
+Im selben WLAN die Adresse öffnen, die im Editor oben links unter der Versionsnummer steht (z. B. `192.168.1.103:8080`), am Handy ganz unten auf der Seite. Über „Zum Home-Bildschirm“ (iPhone, Safari → Teilen) oder „App installieren“ (Android, Chrome → Menü) wird daraus eine eigene App im Vollbild. Die Oberfläche passt sich der Bildschirmgröße an. Den Bildschirm von selbst anlassen dürfen Browser nur über HTTPS, deshalb am Tablet am Pult die automatische Sperre in den Geräteeinstellungen abschalten.
