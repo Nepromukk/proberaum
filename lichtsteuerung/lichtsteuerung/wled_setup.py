@@ -23,6 +23,7 @@ FX_IDS = {"solid": 0, "breathe": 2, "off": 0}   # WLED-Effektnummern („off“ 
 FX_LABELS = {"solid": "einfarbig", "breathe": "atmen", "off": "dunkel"}
 HOLD_HINT_S = 8.0   # darunter springt beim Neustart des Programms das Grundlicht an
 PRESET_NAME = "Lichtsteuerung Ausfall"
+SAVE_WAIT_S = 5.0   # so lange darf WLED zum Schreiben des Presets brauchen
 
 
 @dataclass
@@ -67,10 +68,46 @@ def fallback_state(settings: Settings) -> dict:
     s = settings.setup
     if s.fallback_effect == "off":
         # Bewusst an mit Schwarz statt „aus“: so zeigt WLED Realtime-Daten sicher wieder an
-        return {"on": True, "bri": 1, "seg": [{"id": 0, "fx": 0, "col": [[0, 0, 0], [0, 0, 0], [0, 0, 0]]}]}
+        return {"on": True, "bri": 1, "seg": [{"id": 0, "on": True, "bri": 255, "frz": False,
+                                                 "fx": 0, "col": [[0, 0, 0], [0, 0, 0], [0, 0, 0]]}]}
     return {"on": True, "bri": max(1, round(255 * s.fallback_brightness)),
-            "seg": [{"id": 0, "fx": FX_IDS[s.fallback_effect], "sx": 60, "ix": 128,
+            "seg": [{"id": 0, "on": True, "bri": 255, "frz": False,
+                     "fx": FX_IDS[s.fallback_effect], "sx": 60, "ix": 128,
                      "col": [_rgb(s.fallback_color), [0, 0, 0], [0, 0, 0]]}]}
+
+
+def _seg0(state: dict) -> dict:
+    seg = state.get("seg")
+    return seg[0] if isinstance(seg, list) and seg and isinstance(seg[0], dict) else {}
+
+
+def _color(state: dict) -> list | None:
+    """Erste Farbe des ersten Segments als RGB (bei RGBW ohne den Weißkanal)."""
+    col = _seg0(state).get("col")
+    return col[0][:3] if isinstance(col, list) and col and isinstance(col[0], list) else None
+
+
+def _shows(state: dict, want: dict) -> bool:
+    """Leuchtet dieser WLED-Zustand (oder dieses Preset) wie das Ausfall-Grundlicht?"""
+    seg = _seg0(state)
+    return (state.get("on", True) is True and seg.get("on", True) is True and seg.get("bri", 255) == 255
+            and state.get("bri") == want["bri"] and seg.get("fx") == want["seg"][0]["fx"]
+            and _color(state) == want["seg"][0]["col"][0])
+
+
+def _describe(state: dict) -> str:
+    seg, rgb = _seg0(state), _color(state)
+    if state.get("on") is False or seg.get("on") is False:
+        return "aus"
+    if seg.get("fx") == 0 and rgb == [0, 0, 0]:
+        return FX_LABELS["off"]
+    label = {FX_IDS[k]: FX_LABELS[k] for k in ("solid", "breathe")}.get(seg.get("fx"), "anderer Effekt")
+    parts = [label]
+    if rgb and len(rgb) == 3:
+        parts.append("#" + "".join(f"{c:02x}" for c in rgb))
+    if isinstance(state.get("bri"), int):
+        parts.append(f"{round(state['bri'] / 2.55)} %")
+    return ", ".join(parts)
 
 
 def fallback_current_ma(device: Device, settings: Settings) -> float:
@@ -131,6 +168,10 @@ def plan(device: Device, settings: Settings) -> dict:
         presets = wled.get_presets(host, port)
     except wled.WledError:
         presets = {}
+    try:
+        state = wled.get_json(host, "/json/state", port, timeout=3.0)
+    except wled.WledError:
+        state = {}
     items: list[PlanItem] = []
     for key, label, target_fn, hint in CFG_ITEMS:
         target = target_fn(settings)
@@ -142,17 +183,20 @@ def plan(device: Device, settings: Settings) -> dict:
     pid = str(settings.setup.fallback_preset)
     want = fallback_state(settings)
     have = presets.get(pid) or {}
-    have_seg = (have.get("seg") or [{}])[0] if isinstance(have.get("seg"), list) else {}
-    same = (have.get("n") == PRESET_NAME and have.get("bri") == want["bri"]
-            and have_seg.get("fx") == want["seg"][0]["fx"]
-            and (have_seg.get("col") or [None])[0] == want["seg"][0]["col"][0])
+    saved = have.get("n") == PRESET_NAME and _shows(have, want)
+    # Nach dem Realtime-Timeout zeigt WLED seinen eigenen Zustand, das Preset lädt es nur beim Einschalten.
+    # Ist WLED z. B. in der App ausgeschaltet, bleibt es beim Ausfall also dunkel, obwohl das Preset stimmt.
+    active = not state or _shows(state, want)
+    current = f"{have.get('n') or 'ohne Namen'} ({_describe(have)})" if have else None
+    if saved and not active:
+        current = f"gespeichert, WLED steht aber gerade auf: {_describe(state)}"
     other = bool(have) and have.get("n") not in (None, PRESET_NAME)
     items.append(PlanItem(
         "preset", f"Ausfall-Grundlicht als Preset {pid} speichern",
-        have.get("n") or None, f"{PRESET_NAME} (dunkel)" if settings.setup.fallback_effect == "off" else
+        current, f"{PRESET_NAME} (dunkel)" if settings.setup.fallback_effect == "off" else
         f"{PRESET_NAME} ({FX_LABELS[settings.setup.fallback_effect]}, "
         f"{settings.setup.fallback_color}, {round(settings.setup.fallback_brightness * 100)} %)",
-        "ok" if same else "change",
+        "ok" if saved and active else "change",
         f"Achtung: überschreibt das vorhandene Preset „{have.get('n')}“" if other else ""))
 
     warnings = latency_warnings(cfg, info)
@@ -170,6 +214,47 @@ def plan(device: Device, settings: Settings) -> dict:
                         f"{limit / 1000:.1f} A. Dabei begrenzt nur WLED selbst: dunkler einstellen.")
     return {"device": device.id, "wled_version": info.get("ver"), "items": [asdict(i) for i in items],
             "warnings": warnings, "fallback_ma": round(fb_ma)}
+
+
+def _save_fallback(host: str, port: int, settings: Settings) -> None:
+    """Ausfall-Grundlicht einstellen und als Preset speichern, auch während das Programm sendet.
+
+    WLED schreibt Presets erst in seiner Hauptschleife, und den Teil überspringt es, solange
+    Realtime-Daten kommen. „lor“ (live override) lässt WLED die Daten kurz ignorieren: So lange zeigt
+    das Gerät das Grundlicht, danach geht es mit dem Bild vom Programm weiter.
+    """
+    want = fallback_state(settings)
+    pid = settings.setup.fallback_preset
+    try:
+        # Erst eine andere, dunkle Helligkeit: WLED übernimmt sie nur bei einer Änderung. Sonst bliebe die
+        # volle Realtime-Helligkeit stehen und das Grundlicht würde kurz mit 100 % aufblitzen.
+        wled.post_json(host, "/json/state", {"lor": 1, "on": True, "bri": 2 if want["bri"] == 1 else 1, "tt": 1}, port)
+        wled.post_json(host, "/json/state", {**want, "tt": 1}, port)   # tt: nur dieses Mal 0,1 s Übergang
+        time.sleep(0.2)
+        wled.post_json(host, "/json/state", {"psave": pid, "n": PRESET_NAME, "ib": True, "sb": True}, port)
+        end = time.monotonic() + SAVE_WAIT_S
+        while time.monotonic() < end:
+            time.sleep(0.4)
+            try:
+                have = wled.get_presets(host, port).get(str(pid)) or {}
+            except wled.WledError:
+                continue   # Datei wird gerade geschrieben
+            if have.get("n") == PRESET_NAME and _shows(have, want):
+                break
+    finally:
+        _resume_live(host, port)
+
+
+def _resume_live(host: str, port: int) -> None:
+    for left in (2, 1, 0):
+        try:
+            wled.post_json(host, "/json/state", {"lor": 0}, port)
+            return
+        except wled.WledError as e:
+            if not left:
+                raise wled.WledError(f"Das Gerät nimmt gerade keine Bilder vom Programm an ({e}). "
+                                     "Bitte neu starten.") from e
+            time.sleep(0.5)
 
 
 def apply(device: Device, settings: Settings, keys: list[str], reboot: bool | None = None) -> dict:
@@ -190,20 +275,18 @@ def apply(device: Device, settings: Settings, keys: list[str], reboot: bool | No
             errors.append(f"Konfiguration: {e}")
     if "preset" in todo:
         try:
-            # Grundlicht als aktuellen Zustand setzen (das zeigt WLED nach dem Realtime-Timeout)
-            wled.post_json(host, "/json/state", fallback_state(settings), port)
-            time.sleep(0.2)
-            wled.post_json(host, "/json/state", {"psave": settings.setup.fallback_preset, "n": PRESET_NAME,
-                                                 "ib": True, "sb": True}, port)
+            _save_fallback(host, port, settings)
             done.append("preset")
         except wled.WledError as e:
             errors.append(f"Preset: {e}")
     time.sleep(0.3)
     after = plan(device, settings)
-    still = [i["label"] for i in after["items"] if i["key"] in done and i["status"] != "ok"]
+    still = {i["key"]: i["label"] for i in after["items"] if i["key"] in done and i["status"] != "ok"}
     if still:
-        errors.append("Nach dem Schreiben noch nicht wie gewünscht: " + "; ".join(still)
-                      + ". Eventuell ist ein Neustart des Geräts nötig.")
+        # Ein Neustart würde ein Preset verwerfen, das WLED noch nicht geschrieben hat
+        errors.append("Nach dem Schreiben noch nicht wie gewünscht: " + "; ".join(still.values())
+                      + (". Oben „Ausgabe“ ausschalten, ein paar Sekunden warten und erneut prüfen."
+                         if "preset" in still else ". Eventuell ist ein Neustart des Geräts nötig."))
     if reboot is None:
         reboot = any(k in REBOOT_KEYS for k in done)
     rebooted = False
