@@ -82,3 +82,28 @@ def test_restart_exit_code_or_self_exec(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["/x/__main__.py", "serve", "--port", "8081"])
     m._restart(argparse.Namespace(log_file=None))
     assert calls == [(sys.executable, [sys.executable, "-m", "lichtsteuerung", "serve", "--port", "8081"])]
+
+
+def test_server_starts_without_asking_for_the_host_name(monkeypatch):
+    """Die Frage nach dem vollen Rechnernamen dauert unter macOS und ohne DNS lange, das Licht bliebe so lange aus."""
+    import socket
+    import threading
+    import urllib.request
+
+    from flask import Flask
+
+    from lichtsteuerung.__main__ import _make_server
+
+    def ask(*_):
+        raise AssertionError("fragt nach dem Rechnernamen")
+    monkeypatch.setattr(socket, "getfqdn", ask)
+    app = Flask("probe")
+    app.add_url_rule("/", view_func=lambda: "da")
+    server = _make_server("127.0.0.1", 0, app)
+    assert server.multithread and server.port > 0
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        assert opener.open(f"http://127.0.0.1:{server.port}/", timeout=5).read() == b"da"
+    finally:
+        server.shutdown()

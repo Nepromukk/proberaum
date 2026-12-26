@@ -22,9 +22,24 @@ def _data_dir(arg: str | None) -> Path:
     return Path(arg or os.environ.get("LICHT_DATA") or DEFAULT_DATA)
 
 
-def cmd_serve(args) -> int:
-    from werkzeug.serving import make_server
+def _make_server(host: str, port: int, app):
+    """Webserver, ohne beim Start nach dem vollen Rechnernamen im Netz zu fragen (socket.getfqdn in HTTPServer).
 
+    Den Namen braucht hier niemand, die Antwort kann aber dauern: unter macOS über eine Minute, sonst vor allem
+    ohne erreichbaren DNS-Server. So lange bliebe das Licht nach jedem Neustart aus."""
+    from socketserver import TCPServer
+
+    from werkzeug.serving import ThreadedWSGIServer
+
+    class Server(ThreadedWSGIServer):
+        def server_bind(self) -> None:
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = str(self.server_address[0]), self.server_address[1]
+
+    return Server(host, port, app)
+
+
+def cmd_serve(args) -> int:
     from .wintime import precise_timing
     precise_timing()
 
@@ -41,7 +56,7 @@ def cmd_serve(args) -> int:
     host = args.host or core.settings.web.host
     port = args.port or core.settings.web.port
     app, hub = create_app(core)
-    server = make_server(host, port, app, threaded=True)
+    server = _make_server(host, port, app)
     app.config["SHUTDOWN"] = lambda: threading.Thread(target=server.shutdown, daemon=True).start()
     app.config["PORT"] = port
 

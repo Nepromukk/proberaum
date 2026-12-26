@@ -10,6 +10,11 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 27. Dezember 2026 – Startet ohne Warten auf das Netz · v0.56.1
+
+### Start
+- **Kein Warten mehr beim Starten:** Das Programm fragte beim Start nach dem Namen des Rechners im Netz, obwohl es ihn nicht braucht. Unter macOS konnte das über eine Minute dauern. Die Frage ist weg.
+
 ## 27. Dezember 2026 – Update-Knopf auch unter Linux und macOS · v0.56.0
 
 ### Update

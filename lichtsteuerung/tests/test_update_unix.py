@@ -25,8 +25,7 @@ EFFECT = "lichtsteuerung/daten/effects/test.json"
 
 
 class Laptop:
-    """Rechner mit dem Programm: Klon, Git ohne Name und E-Mail, laufender Server. HOME bleibt das echte:
-    Mit einem fremden, leeren kam das Programm unter macOS nicht hoch."""
+    """Rechner mit dem Programm: Klon, Git ohne Name und E-Mail, laufender Server."""
 
     def __init__(self, tmp: Path):
         self.tmp, self.repo, self.origin = tmp, tmp / "laptop", tmp / "origin.git"
