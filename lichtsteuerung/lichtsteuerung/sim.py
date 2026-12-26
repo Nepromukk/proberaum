@@ -59,6 +59,8 @@ class SimDevice:
         }
         self.state = {"on": True, "bri": 128, "seg": [{"id": 0, "fx": 0, "col": [[255, 160, 0], [0, 0, 0], [0, 0, 0]]}]}
         self.presets: dict[str, dict] = {"0": {}}
+        self.lor = 0                               # live override: Realtime-Daten ignorieren
+        self._to_save: tuple[str, str] | None = None   # Preset, das noch geschrieben werden muss
         self.frame = bytes(pixels * 3)
         self._buf = bytearray(pixels * 3)
         self.frames = 0
@@ -68,6 +70,7 @@ class SimDevice:
         self.fps = 0.0
         self.last_frame = 0.0
         self.last_ip = ""
+        self._was_live = False
         self.started = time.monotonic()
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -82,10 +85,20 @@ class SimDevice:
 
     def shown(self) -> bytes:
         """Was die LEDs gerade zeigen würden."""
-        if self.live:
+        if self.live and not self.lor:
             with self._lock:
                 return self.frame
         return bytes(FALLBACK_RGB) * self.pixels
+
+    def _loop(self) -> None:
+        """Hauptschleife wie in WLED: Presets schreibt sie nur, wenn gerade keine Realtime-Daten gelten."""
+        live = self.live
+        if self._was_live and not live and self.lor == 1:
+            self.lor = 0
+        self._was_live = live
+        if self._to_save and (not live or self.lor):
+            (pid, name), self._to_save = self._to_save, None
+            self.presets[pid] = {**self.state, "n": name}
 
     def estimate_ma(self) -> float:
         data = self.shown()
@@ -114,7 +127,7 @@ class SimDevice:
         self._udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._udp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._udp.bind((self.bind, self.ddp_port))
-        self._udp.settimeout(0.5)
+        self._udp.settimeout(0.2)
         threading.Thread(target=self._udp_loop, daemon=True, name=f"sim-udp-{self.name}").start()
 
         dev = self
@@ -131,7 +144,7 @@ class SimDevice:
             def do_GET(self):
                 routes = {
                     "/json/info": dev.info,
-                    "/json/state": lambda: {**dev.state, "live": dev.live},
+                    "/json/state": lambda: {**dev.state, "live": dev.live, "lor": dev.lor},
                     "/json/cfg": lambda: dev.cfg,
                     "/presets.json": lambda: dev.presets,
                     "/json": lambda: {"state": dev.state, "info": dev.info()},
@@ -152,10 +165,12 @@ class SimDevice:
                 if path in ("/json/state", "/json"):
                     if data.get("rb") and "psave" not in data:
                         dev.reboots += 1   # echter Neustart wäre ein paar Sekunden weg, das sparen wir uns
+                    dev.lor = data.get("lor", dev.lor)
                     if "psave" in data:
-                        dev.presets[str(data["psave"])] = {**dev.state, "n": data.get("n", "")}
+                        dev._to_save = (str(data["psave"]), data.get("n", ""))
                     else:
-                        dev.state = _merge(dev.state, {k: v for k, v in data.items() if k not in ("v", "rb")})
+                        dev.state = _merge(dev.state, {k: v for k, v in data.items()
+                                                       if k not in ("v", "rb", "lor", "tt")})
                     return self._send(200, {"success": True})
                 self._send(404, {"error": 404})
 
@@ -175,6 +190,7 @@ class SimDevice:
 
     def _udp_loop(self) -> None:
         while not self._stop.is_set():
+            self._loop()
             try:
                 pkt, (ip, _) = self._udp.recvfrom(2048)
             except socket.timeout:

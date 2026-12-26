@@ -38,7 +38,7 @@ Oben stehen Name, Adresse, **In WLED öffnen**, **Blinken**, **Neu starten** (st
 
 ## Für alle Geräte
 - **Netz & Suche**: Suchen (mDNS), Netz scannen, Geräte von Hand hinzufügen und **Latenz messen**. Die gemessene Latenz steht danach auch im Status jedes Geräts.
-- **WLED-Einrichtung**: die Soll-Werte für alle Geräte (Realtime-Timeout, Ausfall-Licht, Farbe, Helligkeit, Preset-Platz) und eine Tabelle mit dem Stand auf jedem Gerät. **Anwenden** richtet ein Gerät ein, **Alle eigenen einrichten** alle eigenen. Fremde Geräte gehen nur einzeln. Feste IP bleibt Handarbeit am Router.
+- **WLED-Einrichtung**: die Soll-Werte für alle Geräte (Realtime-Timeout, Ausfall-Licht, Farbe, Helligkeit, Preset-Platz) und eine Tabelle mit dem Stand auf jedem Gerät. **Anwenden** richtet ein Gerät ein, **Alle eigenen einrichten** alle eigenen. Wird das Ausfall-Licht geschrieben, zeigt das Gerät es dabei ein bis zwei Sekunden. Fremde Geräte gehen nur einzeln. Feste IP bleibt Handarbeit am Router.
 - **Strom & Netzteile**: Netzteile mit Live-Last, welches Gerät an welchem hängt, und die Strom-Grundwerte.
 - **Farbabgleich**: alle Geräte zeigen dieselbe Testfarbe, pro Gerät die Kanäle absenken, bis alle gleich aussehen.
 - **Typen & Ausgabe**: Gerätetypen mit Standardwerten, Namensschema, Bildrate, Gamma und Statusabfrage.

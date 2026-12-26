@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 26. Dezember 2026 – Ausfall-Grundlicht speichert auch im laufenden Betrieb · v0.51.1
+
+### Geräte
+- **Speichern klappt wieder:** Das Ausfall-Grundlicht ließ sich nicht ändern, solange das Programm Bilder an die Lampen schickt, denn WLED speichert dann nicht. „Anwenden“ hält die Bilder jetzt für dieses Gerät kurz an. Es zeigt dabei ein bis zwei Sekunden das Grundlicht und macht danach normal weiter.
+- **Mehr zu sehen:** Unter „auf dem Gerät“ stehen jetzt auch Farbe und Helligkeit des gespeicherten Grundlichts, nicht nur der Name.
+- **Ausgeschaltetes WLED fällt auf:** Ist ein Gerät in WLED selbst ausgeschaltet oder steht es auf etwas anderem, käme beim Ausfall nicht das Grundlicht. Das steht jetzt in der Tabelle, „Anwenden“ behebt es.
+
 ## 19. Dezember 2026 – Effekte als Datei exportieren, auch vom Handy · v0.51.0
 
 ### Bibliothek

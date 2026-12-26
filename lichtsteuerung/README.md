@@ -175,7 +175,7 @@ Im Tab **Geräte** unter **Für alle Geräte → WLED-Einrichtung** stehen die S
 | Realtime: Gamma in WLED aus (`if.live.no-gc`) | Gamma macht das Programm, sonst doppelt |
 | Realtime-Timeout (`if.live.timeout`, Standard 10 s) | so lange hält WLED das letzte Bild (Neustart, Update des Programms), danach Ausfall-Grundlicht |
 | WLAN-Schlafmodus aus (`wifi.sleep`) | **wichtig für die Latenz**, sonst oft 100 ms und mehr, unregelmäßig. Beim D1 Mini (ESP8266) ist er ab Werk **an**. Wirkt erst nach einem Neustart, das Gerät startet deshalb danach von selbst neu |
-| Ausfall-Grundlicht als Preset 250 + Boot-Preset (`def.ps`) | fällt der Rechner aus, wird der Raum nicht dunkel |
+| Ausfall-Grundlicht als Preset 250 + Boot-Preset (`def.ps`) | fällt der Rechner aus, wird der Raum nicht dunkel. WLED speichert Presets nicht, solange es Bilder empfängt, deshalb ignoriert das Gerät sie beim Schreiben ein bis zwei Sekunden (`lor`) und zeigt das Grundlicht |
 
 Gibt es einen Schlüssel in der WLED-Version des Geräts nicht, wird er nicht geraten, sondern als „von Hand prüfen“ angezeigt (mit dem Weg in der WLED-Oberfläche).
 
