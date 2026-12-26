@@ -1,6 +1,6 @@
 // Tab „MIDI“: Anschlüsse, Zuordnungen per MIDI-Learn, Signale an andere Programme.
 
-import { $, api, debounce, esc, icon, on, toast } from "./core.js";
+import { $, api, debounce, esc, fxLabel, icon, on, toast } from "./core.js";
 
 let info = null;          // GET /api/midi
 let active = false;
@@ -18,6 +18,7 @@ export function initMidi() {
     poll = setInterval(pollStatus, 500);
   });
   on("ws:playlists", () => { stale = true; if (active) load(); });
+  on("effects-changed", () => { stale = true; if (active) load(); });
   on("state", () => { stale = true; if (active) load(); });
 
   $("#midiRefresh").addEventListener("click", load);
@@ -183,7 +184,7 @@ function renderPic() {
   const faders = list.filter((b) => b.msg && b.msg.type === "cc").sort((a, b) => a.msg.channel - b.msg.channel || a.msg.number - b.msg.number);
   const open = list.filter((b) => !b.msg);
   const tile = (b) => `<button type="button" class="midi-pad ${learning === b.id ? "learning" : ""}" data-pic="${esc(b.id)}" data-k="${msgKey(b.msg)}"
-      title="${esc(fnLabel(b))}: ${esc(describe(b.msg))}. Antippen = neu lernen"><span class="mono">${b.msg.number}</span><b>${esc(fnLabel(b))}</b></button>`;
+      title="${esc(fnLabel(b))}: ${esc(describe(b.msg))}. Antippen = neu lernen"><span class="mono">${b.msg.number}</span><b>${esc(fnOf(b)?.name || fnLabel(b))}</b></button>`;
   const fader = (b) => {
     const v = ccVal.get(msgKey(b.msg));
     return `<button type="button" class="midi-fader ${learning === b.id ? "learning" : ""}" data-pic="${esc(b.id)}" data-k="${msgKey(b.msg)}"
@@ -262,20 +263,26 @@ async function connect() {
 
 const fnKey = (action, params) => action + JSON.stringify(Object.keys(params || {}).sort().map((k) => [k, params[k]]));
 
+const fnOf = (b) => info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
+
 function fnLabel(b) {
-  const f = info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
+  const f = fnOf(b);
   if (f) return f.label;
   if (b.action === "group.toggle") return `Gruppe „${b.params.group}“ (gibt es nicht mehr)`;
+  if (b.action === "live.effect_toggle") return `Effekt „${b.params.effect}“ (gibt es nicht mehr)`;
   return b.action;
 }
 
 function renderAddSelect() {
+  const was = $("#midiAddFn").selectedOptions[0]?.dataset.fn;   // Auswahl behalten: mehrere Effekte nacheinander zuordnen
   const groups = new Map();
   info.functions.forEach((f, i) => {
     if (!groups.has(f.group)) groups.set(f.group, []);
-    groups.get(f.group).push(`<option value="${i}">${esc(f.label)}</option>`);
+    groups.get(f.group).push(`<option value="${i}" data-fn="${esc(fnKey(f.action, f.params))}">${esc(f.name ? fxLabel(f) : f.label)}</option>`);
   });
   $("#midiAddFn").innerHTML = [...groups].map(([g, opts]) => `<optgroup label="${esc(g)}">${opts.join("")}</optgroup>`).join("");
+  const same = was && [...$("#midiAddFn").options].find((o) => o.dataset.fn === was);
+  if (same) same.selected = true;
 }
 
 function renderBindings() {
@@ -283,7 +290,7 @@ function renderBindings() {
   const learning = info.status.learning;
   const hint = { pad: "Pad", hold: "Pad, halten", fader: "Regler" };
   $("#midiBindings").innerHTML = list.length ? list.map((b) => {
-    const f = info.functions.find((x) => fnKey(x.action, x.params) === fnKey(b.action, b.params));
+    const f = fnOf(b);
     const kind = f ? f.kind : "pad";
     const wait = learning === b.id;
     const isNote = !b.msg || b.msg.type === "note";

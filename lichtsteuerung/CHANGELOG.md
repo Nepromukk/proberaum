@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 26. Dezember 2026 – Effekte direkt per MIDI-Controller starten · v0.55.0
+
+### MIDI
+- **Effekt auf eine Taste legen:** In der Funktionsliste stehen unter „Effekte“ jetzt alle Effekte der Bibliothek, sortiert nach deinen Ordnern. Einmal drücken startet den Effekt, nochmal drücken beendet ihn, genau wie in der Live-Ansicht. Sind dort Gruppen als Ziel gewählt, gilt das auch für den Controller.
+- **Taste leuchtet mit:** Solange der Effekt läuft, leuchtet sein Pad am Controller, auch wenn er am Handy oder aus einer Playlist gestartet wurde.
+- **Mehrere nacheinander:** Die Liste merkt sich nach dem Zuordnen, wo du warst.
+
 ## 26. Dezember 2026 – Szenen sind raus · v0.54.0
 
 ### Aufgeräumt

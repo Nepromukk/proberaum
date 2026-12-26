@@ -477,9 +477,9 @@ Tab **MIDI** (MIDI = Musical Instrument Digital Interface). Zwei Richtungen, bei
 
 **Controller steuert die Lichtsteuerung** (jeder Controller mit Pads oder Reglern)
 1. Controller anstecken, „Neu suchen“, unter „Controller (Eingang)“ auswählen
-2. Funktion wählen (Blackout, Raumlicht, Flash/Strobo halten, Einfrieren, Master, Fader 1–4, Gruppe an/aus, Tap, Wiedergabe …), „Zuordnen“, dann am Controller das Pad drücken oder den Regler bewegen
-3. Pads lösen beim Drücken aus. Flash und Strobo laufen, solange das Pad gehalten wird. Regler (CC, Control Change) setzen Master und Fader. Eine Taste, die schon belegt war, wird dort gelöst
-4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (Standard 127 = an, 0 = aus), für Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller. Bei vielen wählt der Wert die LED-Farbe (Tabelle im Handbuch des Controllers): „LED an“ und „LED aus“ gelten für alle Pads, bei jeder Zuordnung lässt sich unter „LED-Farbe“ ein eigener Wert für „an“ setzen. Ein „aus“-Wert über 0 lässt dunkle Pads gedimmt leuchten
+2. Funktion wählen (einzelner Effekt, Blackout, Raumlicht, Flash/Strobo halten, Einfrieren, Master, Fader 1–4, Gruppe an/aus, Tap, Wiedergabe …), „Zuordnen“, dann am Controller das Pad drücken oder den Regler bewegen
+3. Pads lösen beim Drücken aus. Ein Effekt-Pad startet den Effekt auf dem Ziel der Live-Ansicht (gewählte Gruppen, sonst alle) und beendet ihn beim nächsten Drücken. Flash und Strobo laufen, solange das Pad gehalten wird. Regler (CC, Control Change) setzen Master und Fader. Eine Taste, die schon belegt war, wird dort gelöst
+4. „Pads leuchten mit“: Das Programm schickt dem Controller die Note zurück (Standard 127 = an, 0 = aus), für laufende Effekte, Blackout, Einfrieren, Flash, Strobo und Gruppen. Das verstehen die meisten Pad-Controller. Bei vielen wählt der Wert die LED-Farbe (Tabelle im Handbuch des Controllers): „LED an“ und „LED aus“ gelten für alle Pads, bei jeder Zuordnung lässt sich unter „LED-Farbe“ ein eigener Wert für „an“ setzen. Ein „aus“-Wert über 0 lässt dunkle Pads gedimmt leuchten
 5. „Anschlagstärke steuert die Intensität“ (bei Flash und Strobo): Leicht angeschlagen leuchtet es schwächer, voll angeschlagen voll. Der Anschlag beim Drücken gilt, solange das Pad läuft; ganz leicht bleibt bei 10 %, damit man etwas sieht
 
 **Lichtsteuerung steuert andere Programme** (z. B. Milkwave, MDropDX12, NestDrop, Resolume)

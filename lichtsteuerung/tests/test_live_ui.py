@@ -66,3 +66,24 @@ def test_old_bookmark_of_scenes_tab_opens_effects(server, browser):   # noqa: F8
         assert page.errors == []
     finally:
         page.close()
+
+
+def test_midi_tab_binds_effects_one_after_another(server, browser):   # noqa: F811
+    _send("PUT", server + "/api/midi", {})
+    page = open_page(browser, server + "/editor", DESKTOP)
+    try:
+        page.click('[data-tab="midi"]')
+        page.wait_for_function("document.querySelectorAll('#midiAddFn option').length > 20")
+        assert any(x.startswith("Effekte") for x in page.eval_on_selector_all("#midiAddFn optgroup", "l => l.map((g) => g.label)"))
+        for name in ("nebel", "glut"):
+            page.select_option("#midiAddFn", page.locator(f'#midiAddFn option[data-fn*=\'"{name}"\']').first.get_attribute("value"))
+            page.click("#midiAdd")
+            page.wait_for_selector(f"#midiBindings .midi-fn:has-text('Effekt „{name.capitalize()}“')")
+        page.evaluate("document.querySelector('#midiRefresh').click()")   # lädt die Liste neu
+        page.wait_for_timeout(400)
+        assert page.eval_on_selector("#midiAddFn", "s => s.selectedOptions[0].dataset.fn").count('"glut"') == 1
+        assert _send("GET", server + "/api/midi", None)["config"]["bindings"][0]["params"] == {"effect": "nebel"}
+        assert page.errors == []
+    finally:
+        page.close()
+        _send("PUT", server + "/api/midi", {})

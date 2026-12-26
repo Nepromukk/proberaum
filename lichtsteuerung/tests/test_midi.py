@@ -131,6 +131,45 @@ def test_feedback_lights_room_light_and_blackout(rig):
     assert wait_for(lambda: [0x80, 36, 0] in fb.sent[-3:] and [0x80, 37, 0] in fb.sent[-3:])
 
 
+def test_effect_pad_toggles_and_lights_while_running(tmp_path):
+    """Taste mit Effekt: einmal drücken startet, nochmal beendet. Das Pad leuchtet, solange er läuft, egal wer ihn startet."""
+    from lichtsteuerung.core import Core
+    core = Core(tmp_path / "d", use_git=False)
+    be = FakeBackend()
+    core.midi.backend, core.midi.backend_error = be, None
+    core.add_device({"id": "t1", "host": "127.0.0.1", "pixel_count": 20})
+    nebel = core.effects.get("nebel").model_dump(mode="json")
+    core.save_preset("nebel", {"name": "Sanft", "effect": {**nebel, "brightness": 0.3}})
+    fns = {f["label"]: f for f in core.midi_info()["functions"] if f["action"] == "live.effect_toggle"}
+    assert fns["Effekt „Nebel“"]["params"] == {"effect": "nebel"} and fns["Effekt „Nebel“"]["name"] == "Nebel"
+    assert fns["Effekt „Nebel · Sanft“"]["params"]["preset"]
+    core.start()
+    try:
+        core.midi.connect("APC MINI 0", None)
+        msg = {"type": "note", "channel": 1}
+        core.set_midi_config({"bindings": [
+            {"id": "a", **{k: fns["Effekt „Nebel“"][k] for k in ("action", "params")}, "msg": {**msg, "number": 36}},
+            {"id": "b", **{k: fns["Effekt „Nebel · Sanft“"][k] for k in ("action", "params")}, "msg": {**msg, "number": 37}},
+            {"id": "c", "action": "live.effect_toggle", "params": {"effect": "geloescht"}, "msg": {**msg, "number": 38}}]})
+        fb = be.outs["APC MINI 1"]
+
+        def running():
+            core.engine.sync()
+            return core.engine.runtime_state()["assignments"].get("t1")
+
+        press(be, 36); release(be, 36)
+        assert running() == {"effect": "nebel"}                  # Loslassen beendet nichts
+        assert wait_for(lambda: [0x90, 36, 127] in fb.sent) and [0x90, 37, 127] not in fb.sent
+        press(be, 38)                                             # gelöschter Effekt: nichts passiert
+        assert running() == {"effect": "nebel"}
+        press(be, 36)
+        assert running() is None and wait_for(lambda: fb.sent[-1] == [0x80, 36, 0])
+        core.press_effect("nebel", fns["Effekt „Nebel · Sanft“"]["params"]["preset"])   # vom Handy gestartet
+        assert wait_for(lambda: [0x90, 37, 127] in fb.sent)
+    finally:
+        core.stop()
+
+
 def test_output_events_and_held_buttons(rig):
     m, be, _, state = rig
     m.connect(None, "Lichtsteuerung Loop")
