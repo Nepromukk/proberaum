@@ -206,6 +206,11 @@ let fxLiveKey = "";
 let fxAudio = "all";          // all | audio | calm, gemerkt pro Gerät
 try { fxAudio = JSON.parse(localStorage.getItem("licht.fxAudio")) || "all"; } catch { /* egal */ }
 const audioMatch = (e, f) => f === "all" || !!e.audio === (f === "audio");
+// Auf- und zugeklappte Ordner (Pfad → offen?). Beim Öffnen der Seite sind alle zu. Die Suche klappt Ordner mit
+// Treffern auf, was man dabei zuklappt, gilt nur für diese Suche
+const folderOpen = new Map();
+let searchOpen = new Map();
+let searchFor = "";
 
 function renderFx() {
   const fx = (panel.effects || []).filter((e) => audioMatch(e, fxAudio));
@@ -214,6 +219,7 @@ function renderFx() {
   for (const b of $$("#fxAudio [data-audio]")) b.setAttribute("aria-pressed", String(b.dataset.audio === fxAudio));
   if (key === fxKey) return paintFx();
   fxKey = key;
+  if (q !== searchFor) { searchFor = q; searchOpen = new Map(); }
   $("#fxBox").hidden = !(panel.effects || []).length;
   $("#fxEmpty").hidden = !$("#fxBox").hidden;
   const hits = q ? fx.filter((e) => [e.name, e.folder, ...(e.tags || []), ...e.presets.map((p) => p.name)]
@@ -231,8 +237,13 @@ function renderFx() {
         `<button data-fx="${esc(e.id)}" data-preset="${esc(p.id)}" aria-pressed="false" title="${esc(e.name)} · ${esc(p.name)}">${esc(p.name)}</button>`).join("")}</div>` : ""}
     </div>`;
   $("#liveFx").innerHTML = hits.length
-    ? [...folders].map(([f, list]) => `<div class="live-fx-folder">${f ? `<h3>${esc(f)}</h3>` : ""}
-        <div class="live-fx-grid">${list.map(tile).join("")}</div></div>`).join("")
+    ? [...folders].map(([f, list]) => {
+      const open = !f || (q ? searchOpen.get(f) ?? true : folderOpen.get(f) ?? false);   // ohne Ordner: immer zu sehen
+      return `<div class="live-fx-folder ${open ? "open" : ""}">${f ? `<h3><button class="live-fx-head" data-folder="${esc(f)}" aria-expanded="${open}">
+          ${icon("chevron-right", "caret")}${icon("folder")}<span class="name">${esc(f)}</span>
+          <span class="run" hidden><span class="led ok" aria-hidden="true"></span>läuft</span><span class="count">${list.length}</span></button></h3>` : ""}
+        <div class="live-fx-grid">${list.map(tile).join("")}</div></div>`;
+    }).join("")
     : `<p class="live-fx-empty">Kein Effekt gefunden.</p>`;
   paintFx();
 }
@@ -250,6 +261,13 @@ function paintFx() {
     t.classList.toggle("on", on);
     $(".led", t).classList.toggle("ok", on);
   }
+  for (const h of $$(".live-fx-head")) $(".run", h).hidden = !$(".live-fx-tile.on", h.closest(".live-fx-folder"));
+}
+
+function toggleFolder(head) {
+  const open = head.closest(".live-fx-folder").classList.toggle("open");
+  head.setAttribute("aria-expanded", String(open));
+  (searchFor ? searchOpen : folderOpen).set(head.dataset.folder, open);
 }
 
 function onLiveFx(rt) {
@@ -288,7 +306,12 @@ function stopAll() {
 }
 
 function initFx() {
-  $("#liveFx").addEventListener("click", (e) => { const b = e.target.closest("[data-fx]"); if (b) pressFx(b); });
+  $("#liveFx").addEventListener("click", (e) => {
+    const head = e.target.closest("[data-folder]");
+    if (head) return toggleFolder(head);
+    const b = e.target.closest("[data-fx]");
+    if (b) pressFx(b);
+  });
   $("#fxFilter").addEventListener("input", renderFx);
   $("#fxAudio").addEventListener("click", (e) => {
     const b = e.target.closest("[data-audio]");
@@ -300,7 +323,7 @@ function initFx() {
   $("#fxFilter").addEventListener("keydown", (e) => {
     e.stopPropagation();   // Tastenkürzel (1–9, B, F …) nicht beim Tippen auslösen
     if (e.key === "Escape") { e.target.value = ""; renderFx(); e.target.blur(); }
-    if (e.key === "Enter") { const b = $("#liveFx [data-fx]"); if (b) pressFx(b); }
+    if (e.key === "Enter") { const b = $$("#liveFx [data-fx]").find((x) => x.offsetParent); if (b) pressFx(b); }   // nichts aus zugeklappten Ordnern
   });
   $("#fxFilter").addEventListener("keyup", (e) => e.stopPropagation());
 }
