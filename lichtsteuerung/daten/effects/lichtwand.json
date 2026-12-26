@@ -1,0 +1,94 @@
+{
+  "name": "Lichtwand",
+  "description": "Dunkles Rot. Jeder Bassschlag lässt zufällige ganze Röhren weiß aufleuchten, die Snare antwortet blau.",
+  "tags": [
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.1,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.8,
+          "attack": 0.02,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#300000"
+      ]
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.7,
+          "attack": 0.03
+        }
+      ],
+      "colors": [
+        "#4a0fa0",
+        "#000000"
+      ],
+      "speed": 0.1
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#ffffff"
+      ],
+      "color": "0",
+      "bright": "step(0.5, fract(sin(round(sec*bpm/60 - beat)*12.99 + dev*7)*43758.5))",
+      "speed": 0.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.12
+        }
+      ],
+      "colors": [
+        "#1c50ff"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#c0d8ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.75, 1, x) * high * 0.6",
+      "speed": 0.0
+    }
+  ]
+}

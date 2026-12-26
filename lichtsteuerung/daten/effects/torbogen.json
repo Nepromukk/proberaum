@@ -1,0 +1,119 @@
+{
+  "name": "Torbogen",
+  "description": "Dunkles Violett. Der Bass öffnet einen roten Block in der Mitte, die Mitten zeichnen einen violetten Bogen darum, die Snare leuchtet blau an den Enden.",
+  "tags": [
+    "Drop",
+    "Streifen",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.45,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.3,
+          "attack": 0.5,
+          "release": 2.0
+        }
+      ],
+      "colors": [
+        "#10002a",
+        "#05000e"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.1,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.8,
+          "attack": 0.03
+        }
+      ],
+      "colors": [
+        "#4010a0"
+      ],
+      "color": "0",
+      "bright": "smooth(0.25, 0.4, x) * smooth(0.85, 0.7, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "direction": "center_out",
+      "colors": [
+        "#e01000"
+      ],
+      "color": "0",
+      "bright": "smooth(0.1 + bass*0.25, bass*0.25 - 0.05, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.9,
+          "attack": 0.0,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#2040ff",
+        "#80a0ff"
+      ],
+      "color": "high",
+      "bright": "smooth(0.75, 0.9, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "chase",
+      "blend": "add",
+      "opacity": 0.0,
+      "sync": "1",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sec_drop",
+          "amount": 0.8,
+          "attack": 0.3,
+          "release": 1.0
+        }
+      ],
+      "length": 0.5,
+      "tail": 0.8,
+      "speed": 1.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 0.8,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#ff0000",
+        "#6000ff"
+      ]
+    }
+  ]
+}

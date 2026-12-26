@@ -1,0 +1,95 @@
+{
+  "name": "Halbzeit",
+  "description": "Dunkles Violett. Der Bass beleuchtet abwechselnd die untere und die obere Hälfte in Blau, die Snare setzt einen schmalen weißen Streifen in die Mitte.",
+  "tags": [
+    "Drop",
+    "Streifen",
+    "Blau-Violett",
+    "DnB"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.15,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.7,
+          "attack": 0.02,
+          "release": 0.35
+        }
+      ],
+      "colors": [
+        "#20005a"
+      ]
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.4,
+          "attack": 0.03
+        }
+      ],
+      "colors": [
+        "#6020c0"
+      ]
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.18
+        }
+      ],
+      "colors": [
+        "#1c50ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.55, 0.45, x) if round(sec*bpm/60 - beat) % 2 == 0 else smooth(0.45, 0.55, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.12
+        }
+      ],
+      "colors": [
+        "#ffffff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.12, 0.05, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#c0d8ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.75, 1, x) * high * 0.6",
+      "speed": 0.0
+    }
+  ]
+}

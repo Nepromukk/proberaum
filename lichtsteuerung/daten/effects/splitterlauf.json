@@ -1,0 +1,123 @@
+{
+  "name": "Splitterlauf",
+  "description": "Violettes Glimmen im Takt. Kick/Drop: rot-blaue Glitch-Splitter in drei Lauflichtern. Mitten: Cyan-Pegelbalken aus der Mitte.",
+  "tags": [
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.6,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "lfo",
+          "amount": 0.4,
+          "sync": "1"
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#1c0070",
+        "#4a0fa0",
+        "#10004a"
+      ],
+      "speed": 0.04,
+      "wrap": true
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "direction": "center_out",
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.25
+        }
+      ],
+      "colors": [
+        "#00e0ff",
+        "#ffffff"
+      ],
+      "color": "x",
+      "bright": "step(x, mid) * (1 - x*0.5)",
+      "speed": 0.0
+    },
+    {
+      "generator": "glitch",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#ff0000",
+        "#0020ff",
+        "#ffffff"
+      ],
+      "density": 0.7,
+      "blocks": 24,
+      "jitter": 0.9,
+      "speed": 20.0
+    },
+    {
+      "generator": "chase",
+      "blend": "mask",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "color": "#ffffff",
+      "count": 3,
+      "length": 0.12,
+      "tail": 0.3,
+      "speed": 0.8
+    }
+  ]
+}

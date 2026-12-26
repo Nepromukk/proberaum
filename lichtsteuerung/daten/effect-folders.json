@@ -15,7 +15,9 @@
         "pendelhieb",
         "dnb-drop-2-flut",
         "nf-drop-flut-4",
-        "gewitter"
+        "gewitter",
+        "fackelgang",
+        "splitterlauf"
       ]
     },
     {
@@ -25,7 +27,10 @@
         "scanner-strobo",
         "peak-streifen-rot",
         "spannungsbogen",
-        "sog"
+        "sog",
+        "jahes-schatz",
+        "torbogen",
+        "halbzeit"
       ]
     },
     {
@@ -40,7 +45,8 @@
         "nf-aufbau-lauf-4",
         "nf-aufbau-meteor-4",
         "nf-aufbau-theater-4",
-        "blaulauf-mit-drop-rot-und-lila-mitten-2"
+        "blaulauf-mit-drop-rot-und-lila-mitten-2",
+        "spiegelhalle"
       ]
     },
     {
@@ -65,7 +71,9 @@
         "oldschool-rap-session",
         "rock-live-show",
         "nebel",
-        "kerkertropfen"
+        "kerkertropfen",
+        "tiefsee",
+        "arkanes-duell"
       ]
     },
     {
@@ -125,6 +133,8 @@
         "splitter-strobo",
         "zentrum-strobo",
         "nf-drop-blinder",
+        "blinder",
+        "lichtwand",
         "neuro-glitch",
         "nf-aufbau-riser",
         "nf-aufbau-sog",
