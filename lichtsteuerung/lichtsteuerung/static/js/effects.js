@@ -22,10 +22,12 @@ let sortMode = loadPref("fx.sort", "custom");
 let audioFilter = loadPref("fx.audio", "all");   // all | audio (reagiert auf Musik) | calm (reagiert nicht)
 let profileOnly = !!loadPref("fx.profile", false);   // nur Effekte, die Bänder/Rollen des eingestellten Soundprofils nutzen
 let bandSig = "";
-const closedFolders = new Set(loadPref("fx.closed", []));
-// Bei Suche/Filter stehen Ordner mit Treffern offen. Einklappen geht trotzdem, gilt aber nur für diesen Filter
-const filterClosed = new Set();
-let filterSig = "";
+// Beim Öffnen der Seite sind alle Ordner zu. Was man aufklappt, bleibt offen, bis die Seite neu geladen wird
+const openFolders = new Set();
+// Bei Suche und Schlagwörtern stehen Ordner mit Treffern offen. Einklappen geht trotzdem, gilt aber nur für diese Suche
+const searchClosed = new Set();
+let searchSig = "";
+let searchingNow = false;
 let filteringNow = false;
 let shownMatch = () => true;   // Filter der Liste (Suche, Schlagwörter, Musik, Soundprofil), für „Exportieren“
 
@@ -103,7 +105,7 @@ export async function initEffects() {
   on("preview", () => pushDraft());
   on("tab", (name) => {
     active = name === "effekte";
-    if (active) { room.resize(); pushDraft(); } else api("POST", "/api/draft", { effect: null }).catch(() => {});
+    if (active) { room.resize(); pushDraft(); markBarAway(); } else api("POST", "/api/draft", { effect: null }).catch(() => {});
     if (!active) showTestSection("");   // ohne Entwurf vergisst das Programm den Test-Abschnitt
   });
   initTestButtons();
@@ -182,6 +184,8 @@ export async function initEffects() {
   });
   initPanes();
   initMenu();
+  window.addEventListener("scroll", markBarAway, { passive: true });
+  window.addEventListener("resize", markBarAway);
   document.addEventListener("keydown", (e) => {
     if (!active || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
     e.preventDefault();
@@ -441,8 +445,11 @@ function renderList() {
     && (audioFilter === "all" || !!x.audio === (audioFilter === "audio"))
     && (!profileOnly || fitsProfile(x, have));
   const filtering = !!q || want.length > 0 || audioFilter !== "all" || profileOnly;
-  const sig = filtering ? JSON.stringify([q, want, audioFilter, profileOnly, [...have]]) : "";
-  if (sig !== filterSig) { filterSig = sig; filterClosed.clear(); }
+  // „Musik“ und „passend zum Soundprofil“ merkt sich der Browser: Sie klappen nichts auf, sonst wäre beim Öffnen alles offen
+  const searching = !!q || want.length > 0;
+  const sig = searching ? JSON.stringify([q, want]) : "";
+  if (sig !== searchSig) { searchSig = sig; searchClosed.clear(); }
+  searchingNow = searching;
   filteringNow = filtering;
   shownMatch = match;
   for (const b of $$("#fxAudioFilter [data-audio]")) {
@@ -474,7 +481,7 @@ function renderList() {
     }
     const n = count(it.items);
     if (filtering && !n) return "";
-    const open = filtering ? !filterClosed.has(it.id) : !closedFolders.has(it.id);
+    const open = searching ? !searchClosed.has(it.id) : openFolders.has(it.id);
     const inner = open ? render(it.items) : "";
     return `<div class="fx-folder ${open ? "open" : ""}">
       <div class="fx-folder-head" data-key="f:${esc(it.id)}" data-toggle="${esc(it.id)}" data-label="${esc(it.name)}" role="button" tabindex="0" aria-expanded="${open}">
@@ -491,15 +498,14 @@ function renderList() {
 }
 
 function toggleFolder(id) {
-  // Mit aktivem Filter (z. B. „Musik“, gemerkt im Browser) waren Ordner bisher immer offen
-  if (filteringNow) {
-    if (filterClosed.has(id)) filterClosed.delete(id); else filterClosed.add(id);
-    renderList();
-    return;
-  }
-  if (closedFolders.has(id)) closedFolders.delete(id); else closedFolders.add(id);
-  savePref("fx.closed", [...closedFolders]);
+  const set = searchingNow ? searchClosed : openFolders;
+  if (set.has(id)) set.delete(id); else set.add(id);
   renderList();
+}
+
+/** Ordner samt allen darüber aufklappen, damit etwas gerade Angelegtes oder Verschobenes zu sehen ist */
+function revealFolder(id) {
+  for (const f of folderList(folders.items)) if (f.id === id || folderList(f.node.items).some((x) => x.id === id)) openFolders.add(f.id);
 }
 
 async function saveFolders(tree) {
@@ -529,7 +535,7 @@ function newFolder() {
     const tree = structuredClone(folders);
     const target = itemsOf(tree, v.parent) || tree.items;
     target.push({ id: newFolderId(), name, items: [] });
-    closedFolders.delete(v.parent);
+    revealFolder(v.parent);
     await saveFolders(tree);
   }, { okLabel: "Anlegen" });
 }
@@ -764,6 +770,11 @@ function redo() {
   restore(redoStack.pop());
 }
 
+/** Knöpfe der Leiste unter die Kopfzeile gescrollt: „Speichern“ schwebt dann unten (style.css, .is-away) */
+function markBarAway() {
+  $("#fxBar").classList.toggle("is-away", $(".fx-bar-top").getBoundingClientRect().bottom <= $(".topbar").getBoundingClientRect().bottom);
+}
+
 function renderUndo() {
   $("#fxUndo").disabled = !undoStack.length;
   $("#fxRedo").disabled = !redoStack.length;
@@ -810,6 +821,7 @@ async function save(asNew) {
     const r = cur.id && !asNew
       ? await api("PUT", `/api/effects/${encodeURIComponent(cur.id)}`, { effect: cur.effect, ...(moved ? { folder: cur.folder || "" } : {}) })
       : await api("POST", "/api/effects", { effect: cur.effect, folder: cur.folder || "", after: cur.after || (asNew && cur.id) || null });
+    if (moved || !cur.id || asNew) revealFolder(cur.folder);
     await refreshList();
     setCurrent(r.id, r.effect, false);
     if (r.warnings && r.warnings.length) toast(r.warnings.join(" · "), true);

@@ -10,6 +10,16 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 26. Dezember 2026 – Mehr Platz beim Bearbeiten, Adresse im Blick, Ordner zu · v0.52.0
+
+### Effekte
+- **Kopf scrollt mit weg:** Der Kasten mit Einfach/Profi, Effektname, Preset, Helligkeit und Tempo bleibt beim Scrollen nicht mehr stehen. Der Platz gehört dann den Ebenen. Ist etwas geändert, schwebt „Speichern“ unten in der Editor-Spalte, bis der Kopf wieder zu sehen ist.
+- **Stapel ganz zu sehen:** Die Liste der Ebenen links bleibt weiter stehen und wird nicht mehr vom Kopf verdeckt. Passt sie nicht auf den Bildschirm, lässt sie sich für sich scrollen.
+- **Ordner sind erst einmal zu:** In der Bibliothek sind beim Öffnen alle Ordner zugeklappt, auch die von KI-Playlists. Was du aufklappst, bleibt offen, bis die Seite neu geladen wird. Die Suche und die Schlagwörter öffnen Ordner mit Treffern weiterhin von selbst.
+
+### Überall
+- **Adresse im Netz:** Unter der Versionsnummer steht jetzt, unter welcher Adresse die Lichtsteuerung im WLAN zu erreichen ist, im Editor und in der Live-Ansicht. Am Handy steht sie ganz unten auf der Seite. Wechselt der Rechner das Netz, zieht die Anzeige nach spätestens einer halben Minute nach.
+
 ## 26. Dezember 2026 – Ausfall-Grundlicht speichert auch im laufenden Betrieb · v0.51.1
 
 ### Geräte

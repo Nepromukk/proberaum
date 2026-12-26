@@ -28,7 +28,7 @@ export function emit(name, data) {
 
 export const store = { state: null, live: null, frames: {}, dframes: null };
 
-/** Versionsnummer in die Kopfleiste (#appVersion), Stand im Tooltip */
+/** Versionsnummer in die Kopfleiste (#appVersion), Stand im Tooltip. Dazu die Adresse im Netz. */
 export async function showVersion() {
   const el = document.getElementById("appVersion");
   if (!el) return;
@@ -36,7 +36,24 @@ export async function showVersion() {
     const v = await api("GET", "/api/version");
     el.textContent = v.label;
     el.title = `Version ${v.version}${v.commit ? ` · Stand ${v.commit} vom ${v.date}` : ""}`;
-  } catch { /* ohne Anzeige weiter */ }
+    showAddress(v.address);
+    // WLAN kommt manchmal erst nach dem Programmstart oder wechselt: Adresse aktuell halten
+    setInterval(async () => {
+      if (!document.hidden) try { showAddress((await api("GET", "/api/version")).address); } catch { /* alte Anzeige lassen */ }
+    }, 30000);
+  } catch { showAddress(null); }
+}
+
+/** Adresse im Netz in alle [data-net-addr] schreiben, der Attributwert steht davor */
+function showAddress(address) {
+  // Ohne Antwort (z. B. Live-Ansicht vor der PIN): Auf einem anderen Gerät ist die Adresse der Seite schon die richtige
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const addr = address || (local ? "" : location.host);
+  for (const el of document.querySelectorAll("[data-net-addr]")) {
+    el.textContent = addr ? el.dataset.netAddr + addr : "kein Netz";
+    el.title = addr ? `Adresse im Netz: http://${addr} auf dem Handy oder einem anderen Rechner im selben WLAN öffnen`
+      : "Dieser Rechner hat gerade keine Netzwerk-Adresse";
+  }
 }
 
 export async function api(method, url, body) {

@@ -40,9 +40,15 @@ def seen(now: float | None = None) -> list[dict[str, Any]]:
             if now - t <= SEEN_S]
 
 
-def live_url(port: int, ip: str | None = None) -> str | None:
+def address(port: int, ip: str | None = None) -> str | None:
+    """Adresse der Oberfläche im Netz („192.168.1.103:8080“), None ohne Netz."""
     ip = ip if ip is not None else local_ip()
-    return f"http://{ip}:{port}/live" if ip else None
+    return f"{ip}:{port}" if ip else None
+
+
+def live_url(port: int, ip: str | None = None) -> str | None:
+    addr = address(port, ip)
+    return f"http://{addr}/live" if addr else None
 
 
 # ---------- Windows-Firewall ----------

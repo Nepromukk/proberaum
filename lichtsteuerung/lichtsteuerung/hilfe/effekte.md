@@ -27,7 +27,7 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 # Ausführlich
 
 ## Bibliothek
-Links stehen alle Effekte, in **Ordnern** beliebig tief. Am Punkt links ziehen sortiert um, auf einen Ordnerkopf ziehen legt hinein. Die Sortierung lässt sich auf Name oder zuletzt geändert umstellen. **Alle | Musik | Ohne** filtert nach musikreaktiven Effekten. Der Haken **Nur passend zum Soundprofil** blendet Effekte aus, deren Frequenzbänder es im eingestellten Profil nicht gibt. **Schlagwörter** aus dem Editor erscheinen über der Liste als Filter.
+Links stehen alle Effekte, in **Ordnern** beliebig tief. Beim Öffnen der Seite sind alle Ordner zugeklappt, Suche und Schlagwörter öffnen die mit Treffern. Am Punkt links ziehen sortiert um, auf einen Ordnerkopf ziehen legt hinein. Die Sortierung lässt sich auf Name oder zuletzt geändert umstellen. **Alle | Musik | Ohne** filtert nach musikreaktiven Effekten. Der Haken **Nur passend zum Soundprofil** blendet Effekte aus, deren Frequenzbänder es im eingestellten Profil nicht gibt. **Schlagwörter** aus dem Editor erscheinen über der Liste als Filter.
 
 **Exportieren** geht von jedem Gerät aus, auch vom Handy oder einem anderen Rechner im Browser. Einen Effekt lädt im Editor **⋯ › Als Datei exportieren** herunter (gespeicherter Stand mit allen Presets). Der Pfeil nach unten neben dem Suchfeld lädt mehrere als ZIP: die ganze Bibliothek, einen Ordner oder die Treffer der Suche. Der Pfeil nach oben im Kopf der Bibliothek (**Import**) liest solche Dateien wieder ein, hier oder auf einem anderen Rechner, Presets kommen mit.
 
