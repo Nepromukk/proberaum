@@ -12,13 +12,12 @@ const NONE = "";
 // Bereiche und ihre Teile, in der Reihenfolge der Oberfläche. Schlüssel = data-tab bzw. eigener Name.
 const AREAS = [
   ["raum", "Raum", ["Raumansicht", "Effekt zuweisen", "Position"]],
-  ["szenen", "Szenen", ["Szenen-Knöpfe", "Szene bearbeiten", "Effekt-Pads"]],
   ["effekte", "Effekte", ["Bibliothek", "Vorschau", "Presets", "Ebenen", "Farben", "Modulation", "Mit KI bauen"]],
   ["audio", "Audio", ["Profil", "Eingang", "Bänder", "Pegel einmessen", "Treffer", "Tempo", "Abschnitte", "Dateien & Aufnahme", "Fader"]],
   ["midi", "MIDI", ["Anschlüsse", "Steuern per Controller", "An andere Programme senden"]],
   ["geraete", "Geräte", ["Geräteliste", "Status", "Programm", "Segmente", "WLED", "Netz & Suche", "WLED-Einrichtung", "Strom & Netzteile", "Farbabgleich", "Typen & Ausgabe", "Gruppen"]],
   ["system", "System", ["Suche", "Raummaße & Wände", "Strobo-Knopf", "Anzeige", "Daten & GitHub", "Zugang (PIN)", "Programm"]],
-  ["live", "Live-Ansicht", ["Szenen", "Effekt-Pads", "Flash & Strobo", "Gruppen", "Pad-Ansicht"]],
+  ["live", "Live-Ansicht", ["Effekte", "Playlist", "Flash & Strobo", "Gruppen", "Pad-Ansicht"]],
   ["kopf", "Kopfleiste", ["Tap & Tempo", "Ausgabe", "Master", "Blackout"]],
   ["sonst", "Programm", ["Start & Update", "Beenden & Sichern", "Neuigkeiten", "Wunschliste", "Handy & Tablet", "Design & Bedienung"]],
 ];
@@ -28,7 +27,7 @@ function currentTab() {
   return b ? b.dataset.tab : "";
 }
 
-// Was gerade offen ist: Bereich und, wenn erkennbar, das bearbeitete Ding (Effekt, Szene).
+// Was gerade offen ist: Bereich und, wenn erkennbar, der bearbeitete Effekt.
 function here() {
   const tab = currentTab();
   const area = AREAS.find(([k]) => k === tab);
@@ -37,10 +36,6 @@ function here() {
   if (tab === "effekte") {
     const t = ($("#fxTitle")?.textContent || "").trim();
     if (t && t !== "Effekt") item = `Effekt „${t.replace(/\s*•$/, "")}“`;
-  } else if (tab === "szenen") {
-    const sel = $("#sceneEditList");
-    const t = sel && sel.selectedIndex >= 0 ? (sel.options[sel.selectedIndex].textContent || "").trim() : "";
-    if (t) item = `Szene „${t}“`;
   }
   return { area, item };
 }

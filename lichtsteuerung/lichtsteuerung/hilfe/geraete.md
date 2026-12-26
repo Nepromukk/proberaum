@@ -32,7 +32,7 @@ Links steht eine Zeile pro Gerät mit Status-Punkt, Strom gegen Grenze und Live-
 Oben stehen Name, Adresse, **In WLED öffnen**, **Blinken**, **Neu starten** (startet WLED auf dem Gerät neu, z. B. wenn es hängt; die Lampen sind ein paar Sekunden dunkel, bei einem Segment startet das ganze Gerät), der Haken **aktiv** und Entfernen. Darunter vier Reiter:
 
 - **Status**: Strom, WLAN, LEDs und Latenz, das Live-Bild, Hinweise mit Knopf zum Beheben, Netzteil, Gruppen, Lage im Raum und Typ.
-- **Programm**: alles, was das Programm über das Gerät weiß: ID, Anzeigename, IP, Pixelanzahl, Typ, Netzteil, Stromgrenze, Helligkeitsgrenze, Gruppen und der Farbabgleich dieses Geräts. Gespeichert wird beim Verlassen eines Felds. Beim Umbenennen der ID ziehen Segmente mit, Szenen mit der alten ID nicht.
+- **Programm**: alles, was das Programm über das Gerät weiß: ID, Anzeigename, IP, Pixelanzahl, Typ, Netzteil, Stromgrenze, Helligkeitsgrenze, Gruppen und der Farbabgleich dieses Geräts. Gespeichert wird beim Verlassen eines Felds. Beim Umbenennen der ID ziehen Segmente mit.
 - **Segmente**: siehe unten.
 - **WLED**: oben die Soll-Werte des Programms mit „auf dem Gerät“ und „Soll“, darunter die ganze WLED-Konfiguration.
 
@@ -64,4 +64,4 @@ Oben wählst du Draufsicht, Wand oder 3D. Der Knopf ganz rechts blendet die Werk
 In der Wandansicht ändert das Mausrad den Winkel, ein Ring markiert Pixel 1. Die Wände heißen im Uhrzeigersinn Wand 1 (oben) bis Wand 4 (links). Raummaße und eigene Wandnamen stehen im Tab **System** unter **Raum**.
 
 ## Gruppen
-Ein Gerät darf in mehreren Gruppen sein. Gruppen sind Ziele für Szenen, Effekte und Playlists, und in der Live-Ansicht lassen sie sich an- und ausschalten. Beim Umbenennen ziehen Szenen mit.
+Ein Gerät darf in mehreren Gruppen sein. Gruppen sind Ziele für Effekte und Playlists, und in der Live-Ansicht lassen sie sich an- und ausschalten. Beim Umbenennen zieht mit, was gerade läuft.

@@ -75,7 +75,7 @@ def test_name_conflicts_copy_replace_skip(env):
     core.save_effect(fx("Klinge"))
     files = [("a.json", fx("Pendel", "#000080")), ("b.json", fx("monolith ", "#000080")),
              ("c.json", fx("Klinge", "#000080")),
-             ("szene.json", {"name": "Szene X", "entries": [{"target": "*", "effect": "c"}]})]
+             ("liste.json", {"name": "Liste X", "loop": True, "entries": [{"effect": "c"}]})]
     items = {i["name"].strip(): i for i in upload(c, "/api/import/check", files)["items"]}
     assert items["Pendel"]["conflict"] == "pendel" and items["monolith"]["conflict"] == "monolith"
     choices = {str(items["monolith"]["n"]): "replace", str(items["Klinge"]["n"]): "skip"}
@@ -85,9 +85,23 @@ def test_name_conflicts_copy_replace_skip(env):
     assert res["monolith"]["status"] == "replaced" and res["monolith"]["id"] == "monolith"
     assert core.effects.get("monolith").layers[0].colors[0] == "#000080"
     assert res["Klinge"]["status"] == "skipped" and core.effects.get("klinge").layers[0].colors[0] == "#400080"
-    # Übersprungener Effekt: die Szene nimmt den vorhandenen gleichnamigen
-    assert res["Szene X"]["status"] == "new"
-    assert core.scenes.get(res["Szene X"]["id"]).entries[0].effect == "klinge"
+    # Übersprungener Effekt: die Playlist nimmt den vorhandenen gleichnamigen
+    assert res["Liste X"]["status"] == "new"
+    assert core.playlists.get(res["Liste X"]["id"]).entries[0].effect == "klinge"
+
+
+def test_old_scene_files_are_named_and_skipped(env):
+    """Sicherung von vor v0.54: Szenen gibt es nicht mehr, der Rest der Dateien kommt trotzdem."""
+    core, c = env
+    scene = {"version": 1, "name": "Party", "fade_s": 1.0, "color": "#ff7a30", "faders": [],
+             "entries": [{"target": "*", "effect": "glut"}]}
+    files = [("party.json", scene), ("alles.json", {"effects": [fx("Aus Sicherung")], "scenes": [scene]})]
+    items = upload(c, "/api/import/check", files)["items"]
+    assert [bool(i["error"]) for i in items] == [True, False, True]
+    assert "„Party“ ist eine Szene" in items[0]["error"] and items[0]["kind"] is None
+    results = upload(c, "/api/import", files)["results"]
+    assert sorted(r["status"] for r in results) == ["failed", "failed", "new"]
+    assert core.effects.exists("aus-sicherung")
 
 
 def test_missing_effect_is_reported_and_rest_is_imported(env):

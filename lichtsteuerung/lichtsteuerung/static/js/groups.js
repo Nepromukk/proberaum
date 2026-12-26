@@ -8,9 +8,9 @@ let returnTo = null;     // Ziel-Auswahl, aus der geöffnet wurde
 
 const devLabel = (d) => (d.name ? `${d.id} · ${d.name}` : d.id) + ((d.segments || []).length ? " (alle Segmente)" : "");
 
-/** In welchen Szenen wird die Gruppe genutzt? */
+/** In welchen Playlists wird die Gruppe genutzt? */
 function usedIn(name) {
-  return (store.state.scenes || []).filter((s) => s.entries.some((e) => e.target === `group:${name}`)).map((s) => s.name);
+  return (store.state.playlists || []).filter((p) => p.entries.some((e) => e.target === `group:${name}`)).map((p) => p.name);
 }
 
 function open(selectId) {
@@ -40,7 +40,7 @@ function render() {
           return `<button type="button" class="chip ${on ? "on" : ""}" data-g="${i}" data-dev="${esc(d.id)}" aria-pressed="${on}">${on ? icon("check") : ""}${esc(devLabel(d))}</button>`;
         }).join("") || '<span class="muted small">Noch keine Geräte.</span>'}
       </div>
-      ${used.length ? `<p class="muted small">Genutzt in: ${used.map(esc).join(", ")}${g.orig !== g.name ? " (wird mit umbenannt)" : ""}</p>` : ""}
+      ${used.length ? `<p class="muted small">Genutzt in: ${used.map(esc).join(", ")}${g.orig !== g.name ? " (dort danach neu wählen)" : ""}</p>` : ""}
     </div>`;
   }).join("") : '<p class="muted">Noch keine Gruppen. Unten eine anlegen, z. B. „decke“ oder „fackeln“.</p>';
 }
@@ -73,9 +73,9 @@ async function save(ev) {
   const added = model.filter((g) => !g.orig && g.members.size).map((g) => g.name.trim());
   $("#groupsOk").disabled = true;
   try {
-    const r = await api("PUT", "/api/groups", { groups, renames });
+    await api("PUT", "/api/groups", { groups, renames });
     $("#groupsDialog").close();
-    toast(r.warnings.length ? r.warnings.join(" · ") : "Gruppen gespeichert", r.warnings.length > 0);
+    toast("Gruppen gespeichert");
     await loadState();
     // Neu angelegte Gruppe gleich als Ziel nehmen
     const sel = returnTo && document.getElementById(returnTo);
@@ -111,7 +111,7 @@ export function initGroups() {
     if (del) {
       const g = model[+del.dataset.del];
       const used = g.orig ? usedIn(g.orig) : [];
-      if (used.length && !confirm(`Gruppe „${g.name}“ wird in ${used.join(", ")} genutzt. Trotzdem löschen? Die Szene wirkt dann dort nicht mehr.`)) return;
+      if (used.length && !confirm(`Gruppe „${g.name}“ wird in ${used.join(", ")} genutzt. Trotzdem löschen? Die Einträge dort wirken dann nicht mehr.`)) return;
       model.splice(+del.dataset.del, 1);
       render();
     }

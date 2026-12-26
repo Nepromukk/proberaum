@@ -1,4 +1,4 @@
-"""Bibliothek: eine JSON-Datei pro Eintrag in einem Unterordner des Datenordners (effects/, scenes/ …).
+"""Bibliothek: eine JSON-Datei pro Eintrag in einem Unterordner des Datenordners (effects/, playlists/ …).
 
 Beim ersten Start werden mitgelieferte Beispiele hineinkopiert. Danach gehören sie dir:
 ändern, löschen, umbenennen, alles normal versioniert. Gelöschte Beispiele kommen nicht wieder.

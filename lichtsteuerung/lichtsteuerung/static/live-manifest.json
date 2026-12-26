@@ -2,7 +2,7 @@
   "id": "/live",
   "name": "Licht Live",
   "short_name": "Licht Live",
-  "description": "Szenen, Master, Flash und Strobo für den Abend",
+  "description": "Effekte, Master, Flash und Strobo für den Abend",
   "start_url": "/live",
   "scope": "/",
   "display": "standalone",

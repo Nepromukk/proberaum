@@ -71,14 +71,6 @@
     </div>
     <div class="chips live-chips" id="plStart"></div>
   </section>
-  <section data-tab="sc" aria-labelledby="scenesTitle">
-    <h2 class="live-h" id="scenesTitle">Szenen <span class="muted small" id="sceneState"></span></h2>
-    <div class="live-scenes" id="scenes"></div>
-  </section>
-  <section id="effPadBox" data-tab="sc" aria-labelledby="effPadTitle" hidden>
-    <h2 class="live-h" id="effPadTitle">Effekt-Pads <span class="muted small">auf „Ziel“ unten, nichts gewählt = alle · leuchtendes Pad nochmal = aus</span></h2>
-    <div class="live-effpads" id="effPads"></div>
-  </section>
   <section id="fxBox" data-tab="fx" aria-labelledby="fxTitle" hidden>
     <h2 class="live-h" id="fxTitle">Effekte <span class="muted small">antippen = läuft auf „Ziel“ unten, nichts gewählt = alle · nochmal = aus</span></h2>
     <div class="live-fx-tools">
@@ -98,7 +90,7 @@
   <section id="groupBox" data-tab="mo" aria-labelledby="groupsTitle" hidden>
     <h2 class="live-h" id="groupsTitle">Gruppen an/aus</h2>
     <div class="chips live-chips" id="liveGroups"></div>
-    <h2 class="live-h live-h2">Ziel für Flash, Strobo und Effekt-Pads <span class="muted small">nichts gewählt = alle</span></h2>
+    <h2 class="live-h live-h2">Ziel für Flash, Strobo und Effekte <span class="muted small">nichts gewählt = alle</span></h2>
     <div class="chips live-chips" id="liveHold"></div>
   </section>
   <section id="fxEmpty" data-tab="fx" hidden><p class="live-empty">Noch keine Effekte. Im Editor unter Effekte anlegen.</p></section>
@@ -112,7 +104,7 @@
       <a class="chip" href="/editor">Editor öffnen</a>
     </div>
   </section>
-  <p class="live-keys muted small" data-tab="mo">Tastatur: <b>1–9</b> Szene · <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>R</b> Raumlicht · <b>X</b> Stopp · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
+  <p class="live-keys muted small" data-tab="mo">Tastatur: <b>N</b> Playlist weiter · <b>/</b> Effekt suchen · <b>T</b> Tap · <b>B</b> Blackout · <b>E</b> Einfrieren · <b>R</b> Raumlicht · <b>X</b> Stopp · <b>F</b> Flash und <b>S</b> Strobo gedrückt halten</p>
   <p class="net-foot" data-net-addr="Im Netz: "></p>
 </main>
 
@@ -120,15 +112,10 @@
 <section class="pad-view" id="padView" data-tab="pd" aria-label="Pads" hidden>
   <div class="pad-wrap">
     <div class="seg pad-bank" id="padBank" role="group" aria-label="Obere Pads zeigen">
-      <button class="btn small" data-bank="scenes" aria-pressed="true">Szenen</button>
-      <button class="btn small" data-bank="effects" aria-pressed="false">Effekte</button>
+      <button class="btn small" data-bank="effects" aria-pressed="true">Alle Effekte</button>
       <button class="btn small" data-bank="audio" aria-pressed="false" title="Nur Effekte, die auf Musik oder Takt reagieren"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg>Musik</button>
     </div>
-    <div class="pad-grid" id="padScenes" aria-label="Szenen"></div>
-    <div class="pad-effects" id="padEffBox" hidden>
-      <div class="pad-cap">Effekte der Szene <span id="padEffScene"></span></div>
-      <div class="pad-grid" id="padEffects" aria-label="Effekt-Pads der Szene"></div>
-    </div>
+    <div class="pad-grid" id="padFx" aria-label="Effekte"></div>
     <div class="pad-groups" id="padGroupBox" hidden>
       <div class="pad-cap">Gruppen an/aus</div>
       <div class="pad-grid" id="padGroups" aria-label="Gruppen an/aus"></div>
@@ -137,11 +124,11 @@
     </div>
     <div class="pad-grid pad-fn" id="padFn" aria-label="Funktionen">
       <button class="pad fn blackout" id="padBlackout" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span class="lbl">Blackout</span></button>
-      <button class="pad fn freeze" id="padFreeze" aria-pressed="false" title="Einfrieren: aktuelles Bild anhalten. Szenenwechsel hebt es auf"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#snowflake"></use></svg><span class="lbl">Freeze</span></button>
+      <button class="pad fn freeze" id="padFreeze" aria-pressed="false" title="Einfrieren: aktuelles Bild anhalten, nochmal = weiter"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#snowflake"></use></svg><span class="lbl">Freeze</span></button>
       <button class="pad fn flash" id="padFlash" aria-pressed="false" title="Gedrückt halten: alles weiß"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg><span class="lbl">Flash</span></button>
       <button class="pad fn strobe" id="padStrobe" aria-pressed="false" title="Gedrückt halten: Strobo über allem"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span class="lbl">Strobo</span></button>
       <button class="pad fn tap" id="padTap" title="Im Takt tippen, der erste Tap legt die Eins fest"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg><span class="lbl">Tap</span></button>
-      <button class="pad fn stop" id="padStop" title="Alle Effekte beenden: Szene, Pads und Playlist aus, die Lampen blenden aus"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg><span class="lbl">Stopp</span></button>
+      <button class="pad fn stop" id="padStop" title="Alle Effekte beenden: auch Playlist und Raumlicht aus, die Lampen blenden aus"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg><span class="lbl">Stopp</span></button>
     </div>
   </div>
 </section>
@@ -156,20 +143,19 @@
   <div class="live-buttons">
     <button class="live-btn blackout" id="liveBlackout" aria-pressed="false">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span>Blackout</span></button>
-    <button class="live-btn freeze" id="liveFreeze" aria-pressed="false" title="Aktuelles Bild anhalten. Szenenwechsel hebt es auf">
+    <button class="live-btn freeze" id="liveFreeze" aria-pressed="false" title="Aktuelles Bild anhalten, nochmal = weiter (Taste E)">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#snowflake"></use></svg><span>Einfrieren</span></button>
     <button class="live-btn hold flash" id="liveFlash" aria-pressed="false" title="Gedrückt halten: alles weiß">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg><span>Flash</span></button>
     <button class="live-btn hold strobe" id="liveStrobe" aria-pressed="false" title="Gedrückt halten: Strobo über allem">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span>Strobo</span></button>
-    <button class="live-btn stop" id="liveStop" title="Alle Effekte beenden: Szene, Pads, Playlist und Raumlicht aus, die Lampen blenden aus (Taste X)">
+    <button class="live-btn stop" id="liveStop" title="Alle Effekte beenden: auch Playlist und Raumlicht aus, die Lampen blenden aus (Taste X)">
       <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg><span>Stopp</span></button>
   </div>
 </footer>
 
 <nav class="live-tabs" id="liveTabs" role="tablist" aria-label="Bereiche">
-  <button role="tab" data-tab-btn="sc" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#layout-grid"></use></svg><span>Szenen</span></button>
-  <button role="tab" data-tab-btn="fx" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg><span>Effekte</span></button>
+  <button role="tab" data-tab-btn="fx" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg><span>Effekte</span></button>
   <button role="tab" data-tab-btn="pl" aria-selected="false" hidden><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#list"></use></svg><span>Playlist</span></button>
   <button role="tab" data-tab-btn="pd" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-dot"></use></svg><span>Pads</span></button>
   <button role="tab" data-tab-btn="mo" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg><span>Mehr</span></button>

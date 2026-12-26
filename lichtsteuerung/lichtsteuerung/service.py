@@ -6,7 +6,7 @@ macOS:   LaunchAgent (~/Library/LaunchAgents/de.lichtsteuerung.plist), startet b
 Windows: Skript im Autostart-Ordner des Benutzers, startet das Programm unsichtbar (pythonw)
          und nach einem Absturz neu. Beenden über `service uninstall` oder eine Stopp-Datei.
 
-Beim Start wird der letzte Zustand (Szene, Zuweisungen, Master) aus runtime.json übernommen.
+Beim Start wird der letzte Zustand (Zuweisungen, Master) aus runtime.json übernommen.
 """
 
 from __future__ import annotations

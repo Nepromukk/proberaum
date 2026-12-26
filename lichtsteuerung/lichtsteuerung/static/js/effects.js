@@ -329,7 +329,7 @@ function renderLiveNow() {
       <span class="fx-live-target">${esc(targetLabel(u.target))} · ungespeichert</span></div>
       ${stopBtn(`data-target-stop="${esc(u.target)}"`, `${u.name} beenden`)}</div>`));
   box.innerHTML = `<div class="fx-live-head">Läuft gerade</div>` + (rows.length ? rows.join("")
-    + `<button type="button" class="btn small fx-live-all" data-stop-all title="Alle Effekte beenden: Szene, Pads, Playlist und Raumlicht aus, die Lampen blenden aus">${icon("square")}Alle stoppen</button>`
+    + `<button type="button" class="btn small fx-live-all" data-stop-all title="Alle Effekte beenden: auch Playlist und Raumlicht aus, die Lampen blenden aus">${icon("square")}Alle stoppen</button>`
     : `<p class="muted small fx-live-none">Nichts: alles schwarz.</p>`);
 }
 
@@ -669,7 +669,7 @@ function renderPresetBar() {
   hint.classList.toggle("editing", !!p);
   hint.textContent = p
     ? `Du bearbeitest das Preset „${p.name}“. „Speichern“ merkt sich nur, was hier anders ist als im Effekt. Ebenen hinzufügen, entfernen oder ihre Art ändern geht nur im Effekt selbst.`
-    : cur.id ? "Presets sind Varianten dieses Effekts, z. B. ruhig und wild. In Szenen wählst du sie pro Eintrag aus." : "";
+    : cur.id ? "Presets sind Varianten dieses Effekts, z. B. ruhig und wild. In Playlists und in der Live-Ansicht wählst du sie direkt aus." : "";
 }
 
 function savePreset() {
@@ -691,11 +691,11 @@ async function deletePreset() {
   const p = presetsOf(cur.id).find((x) => x.id === cur.preset);
   if (!confirm(`Preset „${p ? p.name : cur.preset}“ löschen?`)) return;
   try {
-    const r = await api("DELETE", `/api/effects/${encodeURIComponent(cur.id)}/presets/${encodeURIComponent(cur.preset)}`);
+    await api("DELETE", `/api/effects/${encodeURIComponent(cur.id)}/presets/${encodeURIComponent(cur.preset)}`);
     savedJson = JSON.stringify(cur.effect);
     await refreshList();
     await openEffect(cur.id, true);
-    toast(r.warnings.length ? r.warnings.join(" · ") : "Preset gelöscht", r.warnings.length > 0);
+    toast("Preset gelöscht");
   } catch (e) { toast(e.message, true); }
 }
 

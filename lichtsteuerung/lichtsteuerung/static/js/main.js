@@ -10,7 +10,6 @@ import { initGroups } from "./groups.js";
 import { initSegments } from "./segments.js";
 import { RoomView } from "./room.js";
 import { WALLS, onWall, wallFrame } from "./mount.js";
-import { initScenes } from "./scenes.js";
 import { initPlaylists } from "./playlists.js";
 import { initSetup } from "./setup.js";
 import { initSettings } from "./settings.js";
@@ -31,6 +30,7 @@ let roomLocalAt = 0;   // Raumlicht eben selbst geschaltet: kurz keinen älteren
 function showTab(name) {
   // Früherer Tab „Einstellungen“ (Lesezeichen): jetzt der Tab System
   if (name === "einstellungen") name = "system";
+  if (name === "szenen") name = "effekte";   // gab es bis v0.53
   const tabs = $$("[data-tab]").map((b) => b.dataset.tab);
   if (!tabs.includes(name)) name = tabs[0];
   for (const t of tabs) $(`#tab-${t}`).hidden = t !== name;
@@ -530,7 +530,6 @@ initSettings();
 initColorPicker();
 initAudio();
 initCalibrate();
-initScenes();
 initPlaylists();
 initMidi();
 initSetup();

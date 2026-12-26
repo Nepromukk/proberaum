@@ -9,7 +9,7 @@
 | 1 – Pipeline | ✅ umgesetzt |
 | 2 – Effekt-Engine | ✅ umgesetzt |
 | 3 – Audio | ✅ umgesetzt |
-| 4 – Szenen & Betrieb | ✅ umgesetzt |
+| 4 – Szenen & Betrieb | ✅ umgesetzt, Szenen samt Effekt-Pads in v0.54.0 wieder entfernt (nicht genutzt). Was unten zu Szenen steht, ist überholt |
 | 5 – Live & App | ✅ umgesetzt: Live-Ansicht `/live` als eigene App mit Pad-Ansicht, Gruppen an/aus, PIN für den Editor, neues Design |
 
 Alles getestet gegen den WLED-Simulator (174 automatische Tests, inkl. Ende-zu-Ende). Erste Tests mit echten Röhren laufen, dabei war eine leichte Verzögerung über WLAN sichtbar (Laptop noch im WLAN), siehe „Latenz über WLAN“. Für den ersten Praxistest reichen 10 Minuten: Programm starten, Röhren suchen, „Alle eigenen einrichten“, einen Effekt zuweisen.

@@ -12,7 +12,7 @@ let wasSplit = false;
 let dirty = false;
 
 function usedIn(id) {
-  return (store.state.scenes || []).filter((s) => s.entries.some((e) => e.target === id)).map((s) => s.name);
+  return (store.state.playlists || []).filter((p) => p.entries.some((e) => e.target === id)).map((p) => p.name);
 }
 
 export function openSegments(ctrlId) {
@@ -125,13 +125,11 @@ async function save(ev) {
   if (!rows.length && wasSplit && !confirm(`Aufteilung von ${ctrl.id} aufheben? Die Segmente werden gelöscht.`)) return;
   $("#segOk").disabled = true;
   try {
-    const r = await api("PUT", `/api/devices/${encodeURIComponent(ctrl.id)}/segments`, {
+    await api("PUT", `/api/devices/${encodeURIComponent(ctrl.id)}/segments`, {
       segments: rows.map((x) => ({ id: x.id || undefined, name: x.name.trim(), start: x.from - 1, count: x.to - x.from + 1 })),
     });
     setDirty(false);
-    toast(r.warnings.length ? r.warnings.join(" · ")
-      : rows.length ? `${ctrl.id}: ${rows.length} Segment${rows.length === 1 ? "" : "e"} gespeichert` : `${ctrl.id} nicht mehr aufgeteilt`,
-      r.warnings.length > 0);
+    toast(rows.length ? `${ctrl.id}: ${rows.length} Segment${rows.length === 1 ? "" : "e"} gespeichert` : `${ctrl.id} nicht mehr aufgeteilt`);
     await loadState();
     openSegments(ctrl.id);   // neue Segmente haben jetzt ihre IDs
   } catch (e) {

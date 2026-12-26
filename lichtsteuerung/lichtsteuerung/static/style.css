@@ -325,7 +325,7 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .midi-row .midi-when-none { width: 150px; }
 .midi-row select.midi-when { width: 150px; min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
 .midi-row select.midi-rate { width: 120px; min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
-#midiEvents .midi-row, #midiScenes .midi-row, #midiCc .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+#midiEvents .midi-row, #midiCc .midi-row { grid-template-columns: minmax(0, 1fr) auto auto; }
 #midiEvents .midi-row { grid-template-columns: minmax(0, 1fr) auto auto auto auto; }
 .midi-row .midi-rate-none { width: 120px; }
 .midi-opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); font-size: 13px; }
@@ -377,8 +377,7 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .preview-off { display: none; margin: 0; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .no-preview .preview-off { display: flex; }
 .no-preview #fxRoom, .no-preview .fx-pixels, .no-preview .fx-play, .no-preview #fxTest,
-.no-preview .fx-side-head .seg, .no-preview [data-fxbig], .no-preview .fx-side-note,
-.no-preview #scnRoom, .no-preview .scn-side-head { display: none !important; }
+.no-preview .fx-side-head .seg, .no-preview [data-fxbig], .no-preview .fx-side-note { display: none !important; }
 .assign-list { display: grid; gap: 6px; margin-top: var(--s3); }
 .assign-row { display: flex; gap: var(--s2); align-items: center; justify-content: space-between; background: var(--card-2); border-radius: var(--radius-sm); padding: 6px 8px 6px 10px; font-size: 14px; }
 .assign-row span { color: var(--muted); }
@@ -622,7 +621,7 @@ details.menu[open] > summary { background: var(--card-3); color: var(--text); }
 body.fx-big-open { overflow: hidden; }
 /* Mehrfach-Import: Dateien ins Fenster ziehen */
 body.drop-import::after {
-  content: "Loslassen zum Importieren (Effekte, Playlists, Szenen, Band-Profile, ZIP)";
+  content: "Loslassen zum Importieren (Effekte, Playlists, Band-Profile, ZIP)";
   position: fixed; inset: var(--s3); z-index: 1000; pointer-events: none;
   display: flex; align-items: center; justify-content: center; text-align: center; padding: var(--s3);
   border: 3px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--card-2) 85%, transparent);
@@ -855,7 +854,7 @@ body.fx-connecting #tab-effekte .modable:hover::after { background: color-mix(in
 label.upload { cursor: pointer; }
 .rec-dot { color: var(--danger); }
 
-/* ---------- Szenen, Einrichtung, Farbabgleich ---------- */
+/* ---------- Playlists, Einrichtung, Farbabgleich ---------- */
 /* Playlists */
 .pl-player { margin-top: var(--s4); display: grid; gap: var(--s2); }
 .pl-list-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2) var(--s3); }
@@ -957,22 +956,15 @@ label.upload { cursor: pointer; }
   .pl-entry-main { grid-template-columns: minmax(0, 1fr); }
   .pl-cue .pl-vars { padding-left: 0; }
 }
-.scene-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s3); }
-.scene-btn { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); min-height: 92px; padding: 14px;
+.pl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s3); }
+.pl-tile { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); min-height: 92px; padding: 14px;
   border-radius: var(--radius); border: 1px solid var(--line); border-left: 6px solid var(--c); background: var(--card-2); color: var(--text);
   font: inherit; cursor: pointer; text-align: left; transition: background-color var(--t), border-color var(--t), box-shadow var(--t); }
-.scene-btn:hover { border-color: var(--c); background: var(--card-3); }
-.scene-btn.active { background: color-mix(in srgb, var(--c) 22%, var(--card-2)); border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
-.scene-btn .check-mark { position: absolute; top: 10px; right: 10px; color: var(--text); }
-.scene-name { font-size: 17px; font-weight: 700; }
-.scene-sub { font-size: 12px; color: var(--muted); }
-.entries { display: grid; gap: var(--s2); margin: var(--s3) 0; }
-.entry-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, .8fr) auto; gap: var(--s2); align-items: center; }
-.entry-row.pad-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, .8fr) auto minmax(0, .8fr) auto; }
-.pad-slot { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 700;
-  background: color-mix(in srgb, #e0a040 22%, var(--card-2)); color: #f0c070; }
-.scene-pads { display: grid; gap: var(--s2); margin-top: var(--s3); }
-.fader-names { margin-top: var(--s3); }
+.pl-tile:hover { border-color: var(--c); background: var(--card-3); }
+.pl-tile.active { background: color-mix(in srgb, var(--c) 22%, var(--card-2)); border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
+.pl-tile .check-mark { position: absolute; top: 10px; right: 10px; color: var(--text); }
+.pl-tile-name { font-size: 17px; font-weight: 700; }
+.pl-tile-sub { font-size: 12px; color: var(--muted); }
 .cal-list { display: grid; gap: 6px; margin-top: 10px; }
 .cal-row { display: grid; grid-template-columns: minmax(120px, 1fr) repeat(3, minmax(120px, 1.2fr)) auto; gap: 10px; align-items: center; background: var(--card-2); border-radius: var(--radius-sm); padding: 6px 10px; }
 .cal-ch { display: flex; align-items: center; gap: 6px; font-weight: 700; }
@@ -1113,13 +1105,7 @@ dialog { max-height: 92dvh; overflow: auto; }
   .mod-row .field { flex: 1 1 100%; }
   .faders { grid-template-columns: repeat(2, 1fr); }
   .bpm-big { font-size: 38px; }
-  .scene-buttons { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .entry-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .entry-row.pad-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .entry-row.pad-row > input { grid-column: 1 / -1; }
-  .entry-row > .arrow { display: none; }
-  .entry-row select[data-effect], .entry-row select[data-preset] { grid-column: 1; }
-  .entry-row > .btn { grid-row: 1 / span 3; grid-column: 2; }
+  .pl-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .cal-row { grid-template-columns: minmax(0, 1fr) auto; }
   .cal-row .cal-ch { grid-column: 1 / -1; }
   .file-name { max-width: 55%; }
@@ -1180,43 +1166,6 @@ dialog { max-height: 92dvh; overflow: auto; }
 .net-foot { display: none; margin: 0; }
 @media (max-width: 640px) { .topbar .app-addr { display: none; } .net-foot { display: block; } }
 .news-version { margin-left: auto; font-size: 11px; color: var(--muted); }
-
-/* ---------- Szenen (Konzept Schritt 3): Kacheln links, Editor daneben, Raum + Pads rechts ---------- */
-.scn-split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--s3); align-items: start; }
-.scn-split > .card { margin: 0; }
-.scn-lib { position: sticky; top: calc(var(--topbar-h, 96px) + var(--s2)); max-height: calc(100vh - var(--topbar-h, 96px) - var(--s3)); overflow: auto; }
-.scn-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s2); }
-.scn-tile { position: relative; display: grid; }
-.scn-tile .scene-btn { min-height: 84px; padding-right: 40px; }
-.scn-tile.editing .scene-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
-.scn-edit-btn { position: absolute; top: 6px; right: 6px; min-width: 32px; min-height: 32px; }
-.scn-hint { margin: 0 0 var(--s2); }
-.scn-lib-tools { margin-top: var(--s3); }
-.scn-lib-tools select { flex: 1 1 100%; }
-.scn-edit.dirty { border-color: var(--warn); }
-.scn-bar { position: sticky; top: var(--topbar-h, 96px); z-index: 5; background: var(--card); gap: var(--s2); }
-.scn-bar h2 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scn-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 36%); gap: var(--s3); align-items: start; }
-.scn-side { position: sticky; top: calc(var(--topbar-h, 96px) + 56px); display: grid; gap: var(--s2); }
-.scn-side .room-canvas.small { height: clamp(200px, 34vh, 380px); }
-.scn-side-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
-.scn-side h3 { margin: var(--s2) 0 0; }
-.scn-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.scn-pad { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 4px;
-  background: var(--card-2); border: 1px dashed var(--line); color: var(--muted); cursor: pointer; font: inherit; text-align: center; }
-.scn-pad span { position: absolute; top: 3px; left: 5px; font-size: 10px; }
-.scn-pad.on { border-style: solid; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--text); }
-.scn-pad b { font-size: 12px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.scn-pad small { font-size: 10px; color: var(--muted); }
-.scn-pad:hover { border-color: var(--accent); }
-.scn-empty { padding: var(--s4) 0; }
-.pad-row.flash { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color .6s; }
-@media (max-width: 1180px) { .scn-work { grid-template-columns: minmax(0, 1fr); } .scn-side { position: static; order: -1; } }
-@media (max-width: 1000px) {
-  .scn-split { grid-template-columns: minmax(0, 1fr); }
-  .scn-lib { position: static; max-height: none; }
-  .scn-bar { top: var(--topbar-h, 96px); }
-}
 
 /* ---------- Farbauswahl (wie WLED/LedFx) ---------- */
 .cp-pop { position: fixed; z-index: 1000; width: 300px; display: grid; gap: 10px; padding: 12px; background: var(--card-2); border: 1px solid var(--line);

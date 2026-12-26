@@ -36,10 +36,10 @@ STATIC = Path(__file__).parent / "static"
 
 # Ohne PIN erlaubt: alles, was die Live-Ansicht braucht
 LIVE_ACTIONS = frozenset({
-    "master.set", "blackout.set", "blackout.toggle", "scene.activate",
+    "master.set", "blackout.set", "blackout.toggle",
     "tempo.tap", "tempo.auto", "tempo.set", "fader.set",
     "live.flash", "live.strobe", "live.freeze", "live.freeze_toggle", "live.hold_groups",
-    "group.set", "group.toggle", "live.effect", "live.effect_toggle", "live.stop", "pad.press",
+    "group.set", "group.toggle", "live.effect", "live.effect_toggle", "live.stop",
     "room.set", "room.toggle",
     "playlist.start", "playlist.next", "playlist.prev", "playlist.goto", "playlist.stop",
     "playlist.restart_song", "playlist.skip_segment",
@@ -98,7 +98,7 @@ class Hub:
             self.send(ws, msg)
 
     def _on_change(self, what: str) -> None:
-        if what in ("config", "effects", "scenes", "playlists"):
+        if what in ("config", "effects", "playlists"):
             self.broadcast({"t": what})
 
     def _run(self) -> None:
@@ -490,7 +490,8 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.delete("/api/effects/<key>/presets/<pid>")
     def api_preset_delete(key: str, pid: str):
-        return jsonify(warnings=core.delete_preset(key, pid))
+        core.delete_preset(key, pid)
+        return "", 204
 
     @app.delete("/api/effects/<key>")
     def api_effect_delete(key: str):
@@ -567,47 +568,11 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         core.preview_test(body())
         return jsonify(ok=True)
 
-    @app.post("/api/scenes/preview")
-    def api_scene_preview():
-        return jsonify(warnings=core.preview_scene(body().get("scene")))
-
     @app.post("/api/live")
     def api_live_inline():
         data = body()
         effect = core.assign_inline(str(data.get("target", "*")), data.get("effect"))
         return jsonify(effect=effect.model_dump(mode="json"))
-
-    # ---------- Szenen ----------
-
-    @app.get("/api/scenes")
-    def api_scenes():
-        return jsonify(scenes=core.scenes.list(), errors=core.scenes.errors,
-                       active=core.active_scene, modified=core.scene_modified)
-
-    @app.post("/api/scenes")
-    def api_scene_create():
-        key, scene = core.save_scene(body().get("scene"))
-        return jsonify(id=key, scene=scene.model_dump(mode="json")), 201
-
-    @app.put("/api/scenes/<key>")
-    def api_scene_save(key: str):
-        key, scene = core.save_scene(body().get("scene"), key)
-        return jsonify(id=key, scene=scene.model_dump(mode="json"))
-
-    @app.delete("/api/scenes/<key>")
-    def api_scene_delete(key: str):
-        core.delete_scene(key)
-        return "", 204
-
-    @app.post("/api/scenes/<key>/activate")
-    def api_scene_activate(key: str):
-        data = request.get_json(silent=True) or {}
-        return jsonify(warnings=core.activate_scene(key, data.get("fade")))
-
-    @app.post("/api/scenes/capture")
-    def api_scene_capture():
-        scene, warnings = core.capture_scene()
-        return jsonify(scene=scene, warnings=warnings)
 
     # ---------- Playlists ----------
 
@@ -661,7 +626,8 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.put("/api/groups")
     def api_groups():
         data = body()
-        return jsonify(warnings=core.set_groups(data.get("groups"), data.get("renames")), groups=core.groups())
+        core.set_groups(data.get("groups"), data.get("renames"))
+        return jsonify(groups=core.groups())
 
     @app.put("/api/geometry")
     def api_geometry():

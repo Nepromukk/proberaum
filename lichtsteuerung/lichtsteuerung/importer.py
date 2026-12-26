@@ -1,4 +1,4 @@
-"""Mehrere Dateien auf einmal einlesen: Effekte, Playlists, Szenen und Band-Profile.
+"""Mehrere Dateien auf einmal einlesen: Effekte, Playlists und Band-Profile.
 
 Angenommen werden JSON-Dateien (ein Eintrag, eine Liste von Einträgen oder eine Sammlung wie
 {"effects": [...], "playlists": [...]}), Text mit JSON darin (z. B. eine KI-Antwort) und ZIP-Archive
@@ -7,7 +7,7 @@ mit solchen Dateien. Die Art erkennt das Programm am Inhalt, nicht am Dateinamen
 Zwei Schritte mit denselben Dateien: check() liest alles und meldet je Eintrag Art, Name, Hinweise und
 ob es den Namen schon gibt. apply() speichert. Bei gleichem Namen gilt die Wahl je Eintrag:
 "copy" (Standard, Name bekommt eine Nummer), "replace" (vorhandenen Eintrag ersetzen) oder "skip".
-Playlists und Szenen, die Effekte aus demselben Import nennen, zeigen danach auf deren neue IDs.
+Playlists, die Effekte aus demselben Import nennen, zeigen danach auf deren neue IDs.
 Effekte aus dem Export (exporter.py) bringen ihre Presets unter "presets" mit, die kommen mit.
 """
 
@@ -31,16 +31,15 @@ from .effects.validate import EffectError, extract_json
 from .library import KEY_RE
 from .naming import slugify
 from .playlists import parse as parse_playlist
-from .scenes import Scene
 
-KINDS = {"effect": "Effekt", "scene": "Szene", "playlist": "Playlist", "profile": "Band-Profil"}
+KINDS = {"effect": "Effekt", "playlist": "Playlist", "profile": "Band-Profil"}
 SUFFIXES = (".json", ".txt", ".md")
 PLAYLIST_KEYS = ("loop", "genre", "detection", "structure", "origin", "song")
 BUNDLE_KEYS = ("effects", "scenes", "playlists", "playlist", "profiles", "band_profiles")
 MAX_FILES = 300
 MAX_ITEMS = 300
 MAX_BYTES = 20 * 1024 * 1024   # alle Dateien zusammen, entpackt
-NAME_MAX = {"effect": 60, "scene": 60, "playlist": 60, "profile": 40}
+NAME_MAX = {"effect": 60, "playlist": 60, "profile": 40}
 
 
 @dataclass
@@ -49,7 +48,7 @@ class Item:
     kind: str | None          # None = nicht erkannt oder unlesbar (dann steht error)
     data: Any
     file: str
-    key: str | None = None    # ID, unter der Playlists/Szenen aus demselben Import diesen Effekt nennen
+    key: str | None = None    # ID, unter der Playlists aus demselben Import diesen Effekt nennen
     name: str = ""
     warnings: list[str] = field(default_factory=list)
     error: str | None = None
@@ -79,13 +78,8 @@ def _kind(data: dict) -> str | None:
         if any(k in data for k in PLAYLIST_KEYS) or any(
                 isinstance(e, dict) and any(k in e for k in ("transition", "cues", "variants")) for e in data["entries"]):
             return "playlist"
-        if any(k in data for k in ("fade_s", "faders", "pads")):
-            return "scene"
-        try:   # nicht eindeutig: was sich als Szene lesen lässt, ist eine
-            Scene.model_validate(data)
-            return "scene"
-        except ValueError:
-            return "playlist"
+        # "scene": Szenen-Datei von vor v0.54, wird nur noch erkannt
+        return "scene" if any(k in data for k in ("fade_s", "faders", "pads")) else "playlist"
     if isinstance(data.get("bands"), list):   # nacktes audio-Objekt aus settings.json
         return "profile"
     return None
@@ -104,18 +98,20 @@ def _classify(data: Any, file: str, stem: str | None, out: list[Item], depth: in
             _classify(x, file, None, out, depth + 1)
         return
     if not isinstance(data, dict):
-        return fail("Weder Effekt noch Playlist, Szene oder Band-Profil")
+        return fail("Weder Effekt noch Playlist oder Band-Profil")
     if isinstance(data.get("effect"), dict) and "layers" not in data:   # {"key": …, "effect": {…}} aus KI-Antworten
         return _classify(data["effect"], file, _key(data.get("key")) or stem, out, depth + 1)
     kind = _kind(data)
     if kind is None:
         found = [k for k in BUNDLE_KEYS if isinstance(data.get(k), (list, dict))]
         if not found:
-            return fail("Weder Effekt noch Playlist, Szene oder Band-Profil")
+            return fail("Weder Effekt noch Playlist oder Band-Profil")
         for k in found:
             v = data[k]
             _classify(v if isinstance(v, list) else [v], file, None, out, depth + 1)
         return
+    if kind == "scene":
+        return fail(f"„{data.get('name') or stem or 'Ohne Namen'}“ ist eine Szene, die gibt es seit v0.54.0 nicht mehr")
     key = _key(data.get("id")) or stem
     if kind == "effect" and not key:
         key = _key(data.get("name"))
@@ -179,15 +175,12 @@ def read_files(files: list[tuple[str, bytes]]) -> list[Item]:
 def _existing(core: Any) -> dict[str, dict[str, str]]:
     """Je Art: normierter Name → ID der vorhandenen Einträge."""
     out = {kind: {_norm(getattr(m, "name", k)): k for k, m in lib.items().items()}
-           for kind, lib in (("effect", core.effects), ("scene", core.scenes), ("playlist", core.playlists))}
+           for kind, lib in (("effect", core.effects), ("playlist", core.playlists))}
     out["profile"] = {_norm(p["name"]): p["id"] for p in core.band_profiles.list() if not p.get("builtin")}
     return out
 
 
-def _effect_refs(kind: str, data: dict) -> set[str]:
-    if kind == "scene":
-        used = [*(data.get("entries") or []), *[p for p in (data.get("pads") or []) if p]]
-        return {e["effect"] for e in used if isinstance(e, dict) and isinstance(e.get("effect"), str)}
+def _effect_refs(data: dict) -> set[str]:
     out: set[str] = set()
 
     def walk(obj: Any) -> None:
@@ -234,8 +227,8 @@ def _read_presets(raw: Any, effect: Any) -> tuple[dict[str, Preset], list[str]]:
     return out, notes
 
 
-def _remap(kind: str, data: dict, mapping: dict[str, str]) -> dict:
-    """Effekt-Verweise einer Playlist oder Szene auf die IDs umschreiben, unter denen der Import sie gespeichert hat."""
+def _remap(data: dict, mapping: dict[str, str]) -> dict:
+    """Effekt-Verweise einer Playlist auf die IDs umschreiben, unter denen der Import sie gespeichert hat."""
     def fx(obj: Any) -> Any:
         if not isinstance(obj, dict):
             return obj
@@ -247,10 +240,7 @@ def _remap(kind: str, data: dict, mapping: dict[str, str]) -> dict:
         if isinstance(obj.get("cues"), dict):
             out["cues"] = {s: fx(c) for s, c in obj["cues"].items()}
         return out
-    data = {**data, "entries": [fx(e) for e in data.get("entries") or []]}
-    if kind == "scene" and isinstance(data.get("pads"), list):
-        data["pads"] = [fx(p) for p in data["pads"]]
-    return data
+    return {**data, "entries": [fx(e) for e in data.get("entries") or []]}
 
 
 def _validate(core: Any, items: list[Item]) -> None:
@@ -276,11 +266,8 @@ def _validate(core: Any, items: list[Item]) -> None:
                 it.name, _, _, notes = core.band_profiles.read_import(it.data, core.settings.audio)
                 it.warnings += notes
             else:
-                if it.kind == "scene":
-                    it.name = core._parse_scene(it.data).name
-                else:
-                    it.name = parse_playlist(it.data).name
-                missing = sorted(r for r in _effect_refs(it.kind, it.data)
+                it.name = parse_playlist(it.data).name
+                missing = sorted(r for r in _effect_refs(it.data)
                                  if r not in batch_keys and not core.effects.exists(r))
                 if missing:
                     raise ValueError(f"Effekt {', '.join(f'„{m}“' for m in missing)} fehlt "
@@ -355,10 +342,8 @@ def apply(core: Any, files: list[tuple[str, bytes]], choices: dict[str, str]) ->
                 elif kind == "profile":
                     key, notes = core.band_profiles.import_data({**it.data, "name": name}, core.settings.audio,
                                                                 replace=target)
-                elif kind == "scene":
-                    key, _ = core.save_scene({**_remap(kind, it.data, mapping), "name": name}, target)
                 else:
-                    key, _ = core.save_playlist({**_remap(kind, it.data, mapping), "name": name}, target)
+                    key, _ = core.save_playlist({**_remap(it.data, mapping), "name": name}, target)
             except Exception as e:   # z. B. Preset oder Band fehlt: dieser Eintrag fehlt, der Rest geht weiter
                 res["error"] = str(e) or "Speichern ging nicht"
                 continue

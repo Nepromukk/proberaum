@@ -1,14 +1,13 @@
-// Live-Ansicht: Szenen, Master, Blackout, Einfrieren, Flash/Strobo zum Halten, Tap und Fader der Szene.
+// Live-Ansicht: Effekte, Playlists, Master, Blackout, Einfrieren, Flash/Strobo zum Halten, Tap und Fader.
 // Zwei Darstellungen: "Live" (Kacheln, Knopfleiste) und "Pad" (Raster wie ein MIDI-Controller).
 // Läuft ohne PIN, nutzt nur die Live-Aktionen.
 
 import { $, $$, action, api, connect, esc, icon, keepAwake, on, showVersion, toast } from "./core.js";
 import { initHelp } from "./help.js";
 
-let panel = { scenes: [] };
+let panel = {};
 let live = null;          // letzter Live-Status
 let liveAt = 0;           // Empfangszeit (performance.now)
-let activeScene = null;
 let faderKey = "";        // welche Fader gerade aufgebaut sind
 
 // ---------- Daten ----------
@@ -16,14 +15,12 @@ let faderKey = "";        // welche Fader gerade aufgebaut sind
 async function loadPanel() {
   try {
     panel = await api("GET", "/api/live/panel");
-    renderScenes();
     renderGroups();
-    renderEffPads();
     renderFx();
     renderPlaylists();
     renderPads();
     renderFaders(true);
-  } catch (e) { toast("Szenen nicht geladen: " + e.message, true); }
+  } catch (e) { toast("Live-Ansicht nicht geladen: " + e.message, true); }
   try {
     const pin = await api("GET", "/api/pin");
     const locked = pin.set && !pin.ok;
@@ -31,119 +28,6 @@ async function loadPanel() {
     $("#editorLink").title = locked ? "Editor (mit PIN)" : "Editor";
   } catch { /* egal */ }
 }
-
-// ---------- Szenen ----------
-
-function renderScenes() {
-  const box = $("#scenes");
-  if (!panel.scenes.length) {
-    box.innerHTML = `<p class="live-empty">Noch keine Szenen. Im Editor unter „Szenen“ anlegen.</p>`;
-    return;
-  }
-  const modified = live && live.scene && live.scene.modified;
-  box.innerHTML = panel.scenes.map((s, i) => {
-    const on = s.id === activeScene;
-    return `<button class="live-scene ${on ? "active" : ""}" data-scene="${esc(s.id)}" style="--c:${esc(s.color)}"
-      aria-pressed="${on}" title="${esc(s.description)}">
-      ${i < 9 ? `<span class="key" aria-hidden="true">${i + 1}</span>` : ""}
-      ${on ? icon("check", "check-mark") : ""}
-      <span class="name">${esc(s.name)}</span>
-      ${on && modified ? '<span class="changed">im Editor geändert</span>' : ""}
-    </button>`;
-  }).join("");
-  const cur = panel.scenes.find((s) => s.id === activeScene);
-  $("#sceneState").textContent = cur ? `· ${cur.name}` : "";
-}
-
-function activate(id) {
-  action("scene.activate", { scene: id });
-  activeScene = id;          // sofort zeigen, der Status bestätigt
-  activePads = new Set();
-  renderScenes();
-  renderEffPads();
-  updatePads();
-  renderFaders(true);
-}
-
-// ---------- Effekt-Pads der Szene ----------
-
-let activePads = new Set();   // Plätze, die gerade laufen (Halten, Umschalten, Setzen)
-let effKey = "";
-const MODE_SHORT = { hold: "halten", toggle: "an/aus", set: "setzen" };
-
-function scenePads() {
-  const s = panel.scenes.find((x) => x.id === activeScene);
-  return s && s.pads ? s.pads : [];
-}
-
-function renderEffPads() {
-  const pads = scenePads();
-  const key = activeScene + "|" + JSON.stringify(pads) + "|" + padCols;
-  if (key === effKey) return paintEffPads();
-  effKey = key;
-  const btn = (p, i, cls) => p
-    ? `<button class="${cls}" data-eff="${p.slot}" data-pmode="${p.mode}" aria-pressed="false" title="${esc(p.label)} · ${MODE_SHORT[p.mode]}">
-        <span class="lbl">${esc(p.label)}</span><span class="mode">${MODE_SHORT[p.mode]}</span></button>`
-    : `<div class="${cls} empty" aria-hidden="true"></div>`;
-  $("#effPadBox").hidden = !pads.some(Boolean);
-  $("#effPads").innerHTML = pads.map((p, i) => btn(p, i, "live-effpad")).join("");
-  const rows = pads.length ? Math.ceil(pads.length / padCols) : 0;
-  $("#padEffBox").hidden = !pads.some(Boolean);
-  const cur = panel.scenes.find((x) => x.id === activeScene);
-  $("#padEffScene").textContent = cur ? `· ${cur.name}` : "";
-  $("#padEffects").innerHTML = pads.map((p, i) => btn(p, i, "pad eff")).join("")
-    + '<div class="pad empty" aria-hidden="true"></div>'.repeat(Math.max(0, rows * padCols - pads.length));
-  effRows = pads.some(Boolean) ? rows : 0;
-  paintEffPads();
-  fitPads();
-}
-
-function paintEffPads() {
-  for (const el of $$("[data-eff]")) {
-    const on = activePads.has(+el.dataset.eff) || !!el._held;
-    el.classList.toggle("on", on);
-    el.setAttribute("aria-pressed", String(on));
-  }
-}
-
-function initEffPads() {
-  for (const box of [$("#effPads"), $("#padEffects")]) {
-    box.addEventListener("pointerdown", (e) => {
-      const b = e.target.closest("[data-eff]");
-      if (!b) return;
-      e.preventDefault();
-      if (b.classList.contains("pad")) hit(b);
-      const slot = +b.dataset.eff;
-      if (b.dataset.pmode === "hold") {
-        try { b.setPointerCapture(e.pointerId); } catch { /* synthetische Zeiger */ }
-        b._held = true;
-        const end = () => {
-          if (!b._held) return;
-          b._held = false;
-          activePads.delete(slot);
-          paintEffPads();
-          action("pad.press", { slot, on: false });
-        };
-        for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, end, { once: true });
-        activePads.add(slot);
-      } else {   // Umschalten und Setzen: leuchtendes Pad nochmal = aus
-        activePads.has(slot) ? activePads.delete(slot) : activePads.add(slot);
-      }
-      padsLocalAt = performance.now();
-      paintEffPads();
-      action("pad.press", { slot, on: true });
-    });
-    box.addEventListener("click", (e) => {       // Tastatur: Enter/Leertaste wie Tippen
-      const b = e.target.closest("[data-eff]");
-      if (!b || e.detail !== 0) return;
-      action("pad.press", { slot: +b.dataset.eff, on: true });
-      if (b.dataset.pmode === "hold") setTimeout(() => action("pad.press", { slot: +b.dataset.eff, on: false }), 300);
-    });
-    box.addEventListener("contextmenu", (e) => e.preventDefault());
-  }
-}
-let padsLocalAt = 0;
-let effRows = 0;
 
 // ---------- Playlist ----------
 
@@ -155,7 +39,7 @@ function renderPlaylists() {
   const plTab = $('[data-tab-btn="pl"]');
   if (plTab.hidden !== !pls.length) {
     plTab.hidden = !pls.length;
-    if (!pls.length && tab === "pl") setTab("sc");
+    if (!pls.length && tab === "pl") setTab("fx");
   }
   const pl = live && live.playlist;
   const seg = pl && pl.segment;
@@ -282,6 +166,7 @@ function onLiveFx(rt) {
   fxLiveKey = key;
   liveFx = map;
   paintFx();
+  renderFaders();
 }
 
 /** Effekt auf das Ziel setzen. Läuft er dort schon, beendet ihn derselbe Tipp (darunter läuft wieder, was vorher lief). */
@@ -291,18 +176,11 @@ function pressFx(b) {
   action("live.effect_toggle", params);
 }
 
-/** Alles beenden: Szene, Pads, Playlist und Raumlicht aus, die Lampen blenden aus */
+/** Alles beenden: Effekte, Playlist und Raumlicht aus, die Lampen blenden aus */
 function stopAll() {
   action("live.stop", {});
-  activeScene = null;
-  activePads = new Set();
-  padsLocalAt = performance.now();
   paintRoom(false);
   roomLocalAt = performance.now();
-  renderScenes();
-  renderEffPads();
-  updatePads();
-  renderFaders(true);
 }
 
 function initFx() {
@@ -321,7 +199,7 @@ function initFx() {
     renderFx();
   });
   $("#fxFilter").addEventListener("keydown", (e) => {
-    e.stopPropagation();   // Tastenkürzel (1–9, B, F …) nicht beim Tippen auslösen
+    e.stopPropagation();   // Tastenkürzel (B, F, T …) nicht beim Tippen auslösen
     if (e.key === "Escape") { e.target.value = ""; renderFx(); e.target.blur(); }
     if (e.key === "Enter") { const b = $$("#liveFx [data-fx]").find((x) => x.offsetParent); if (b) pressFx(b); }   // nichts aus zugeklappten Ordnern
   });
@@ -336,9 +214,8 @@ let padCols = 8;
 let padRows = 2;
 let fnRows = 1;               // Funktions-Pads (Blackout … Tap) brauchen bei 3 Spalten 2 Reihen
 let groupRows = 0;
-let bank = "scenes";          // obere Pads: Szenen oder Effekte aus der Bibliothek
-try { const v = localStorage.getItem("licht.padBank"); if (v === "effects" || v === "audio") bank = v; } catch { /* egal */ }
-const isFxBank = () => bank === "effects" || bank === "audio";   // audio = nur musikreaktive Effekte
+let bank = "effects";         // obere Pads: alle Effekte der Bibliothek oder nur musikreaktive ("audio")
+try { if (localStorage.getItem("licht.padBank") === "audio") bank = "audio"; } catch { /* egal */ }
 
 // ---------- Gruppen: an/aus und Ziel für Flash/Strobo ----------
 
@@ -389,37 +266,22 @@ function toggleHold(g) {
   action("live.hold_groups", { groups: [...holdGroups] });
 }
 
-/** Textfarbe auf einem leuchtenden Pad: dunkel oder weiß, je nachdem was mehr Kontrast hat */
-function onColor(hex) {
-  const n = parseInt(String(hex).slice(1), 16);
-  const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-  return (L + 0.05) / 0.0547 >= 1.05 / (L + 0.05) ? "#120e0a" : "#fff";   // 0.0547 = Leuchtdichte von #120e0a + 0.05
-}
-
 function renderPads() {
   const view = $("#padView");
   if (view.hidden) return;
   // Handy hochkant 3 (große Pads, Daumen), Handy quer 6, sonst 8 wie ein APC Mini
   padCols = view.clientWidth < 600 ? 3 : view.clientHeight < 500 ? 6 : 8;
   const fx = (panel.effects || []).filter((e) => bank !== "audio" || e.audio);
-  const n = isFxBank() ? fx.length : panel.scenes.length;
-  padRows = Math.max(padCols < 5 ? 1 : 2, Math.ceil(n / padCols));
-  const key = padCols + "|" + bank + "|" + panel.scenes.map((s) => s.id + s.name + s.color).join()
-    + "|" + fx.map((e) => e.id + e.name).join() + "|" + (panel.groups || []).join("|");
+  padRows = Math.max(padCols < 5 ? 1 : 2, Math.ceil(fx.length / padCols));
+  const key = padCols + "|" + bank + "|" + fx.map((e) => e.id + e.name).join() + "|" + (panel.groups || []).join("|");
   if (key !== padKey) {
     padKey = key;
-    const free = padRows * padCols - n;
+    const free = padRows * padCols - fx.length;
     for (const b of $$("[data-bank]")) b.setAttribute("aria-pressed", String(b.dataset.bank === bank));
-    $("#padScenes").setAttribute("aria-label", bank === "audio" ? "Musikreaktive Effekte" : bank === "effects" ? "Effekte" : "Szenen");
-    $("#padScenes").innerHTML = (isFxBank()
-      ? fx.map((e) => `<button class="pad fx" data-fx="${esc(e.id)}" aria-pressed="false"
+    $("#padFx").setAttribute("aria-label", bank === "audio" ? "Musikreaktive Effekte" : "Effekte");
+    $("#padFx").innerHTML = fx.map((e) => `<button class="pad fx" data-fx="${esc(e.id)}" aria-pressed="false"
           title="${esc(e.folder ? `${e.folder} › ${e.name}` : e.name)}"><span class="lbl">${esc(e.name)}</span></button>`).join("")
-      : panel.scenes.map((s, i) => `
-      <button class="pad scene" data-scene="${esc(s.id)}" style="--c:${esc(s.color)};--on:${onColor(s.color)}"
-        aria-pressed="false" title="${esc(s.description || s.name)}">
-        ${i < 9 ? `<span class="key" aria-hidden="true">${i + 1}</span>` : ""}<span class="lbl">${esc(s.name)}</span>
-      </button>`).join("")) + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
+      + '<div class="pad empty" aria-hidden="true"></div>'.repeat(free);
     $$("#padFn .pad.empty").forEach((el) => el.remove());
     const fnCount = $$("#padFn .pad.fn").length;
     fnRows = Math.ceil(fnCount / padCols);
@@ -433,14 +295,12 @@ function renderPads() {
     groupsKey = "";   // Live-Ansicht ggf. auch neu
     renderGroups();
   }
-  effKey = "";
-  renderEffPads();
-  updatePads();
   paintFx();
   fitPads();
 }
 
-/** Pads so groß wie möglich, ohne dass man scrollen muss (Pads lösen beim Drücken aus, Wischen würde stören) */
+/** Pads so groß wie möglich, ohne dass man scrollen muss. Passt die Bibliothek nicht (Klasse „scrolls“): Größe nach
+ *  der Breite, Gruppen oben, Funktions-Pads bleiben unten stehen, und Finger lösen Effekte erst beim Loslassen aus. */
 function fitPads() {
   const view = $("#padView");
   if (view.hidden) return;
@@ -459,29 +319,19 @@ function fitPads() {
     fixed += section + caps + gap * 3 + 2 * gap * (groupRows - 1);
     rows += 2 * groupRows;
   }
-  if (effRows) {
-    fixed += section + $("#padEffBox .pad-cap").offsetHeight + gap + gap * (effRows - 1);
-    rows += effRows;
-  }
   const byH = (H - fixed) / rows;
+  const scrolls = byH < 56;
+  view.classList.toggle("scrolls", scrolls);
   // Quadratisch, solange es passt. Ist nach oben Platz (Handy hochkant), dürfen Pads höher werden: größere Ziele
   const max = padCols < 5 ? 190 : 150;   // Handy hochkant: drei große Pads nebeneinander
-  const w = Math.floor(Math.max(56, Math.min(byW, byH, max)));
-  const h = Math.floor(Math.max(56, Math.min(byH, w * 1.35, max)));
+  const w = Math.floor(Math.max(56, scrolls ? Math.min(byW, padCols < 5 ? 130 : 110) : Math.min(byW, byH, max)));
+  const h = Math.floor(scrolls ? Math.max(56, Math.min(w * 0.7, 76)) : Math.max(56, Math.min(byH, w * 1.35, max)));
   view.style.setProperty("--pad", Math.min(w, h) + "px");
   view.style.setProperty("--pad-w", w + "px");
   view.style.setProperty("--pad-h", h + "px");
   view.style.setProperty("--cols", padCols);
   view.style.setProperty("--pad-gap", gap + "px");
   view.style.setProperty("--pad-section", section + "px");
-}
-
-function updatePads() {
-  for (const el of $$("#padScenes [data-scene]")) {
-    const on = el.dataset.scene === activeScene;
-    el.classList.toggle("on", on);
-    el.setAttribute("aria-pressed", String(on));
-  }
 }
 
 /** Kurzes Aufblitzen beim Anschlag */
@@ -499,20 +349,23 @@ function pressPad(el, fn) {
 }
 
 function initPads() {
-  const grid = $("#padScenes");
-  const runPad = (b) => { hit(b); if (b.dataset.fx) pressFx(b); else activate(b.dataset.scene); };
+  const grid = $("#padFx");
+  const runPad = (b) => { hit(b); pressFx(b); };
+  let ran = false;   // hat schon das Drücken ausgelöst? Dann zählt der Klick danach nicht nochmal
   grid.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("[data-scene], [data-fx]");
-    if (!b) return;
+    ran = false;
+    const b = e.target.closest("[data-fx]");
+    if (!b || (e.pointerType === "touch" && $("#padView").classList.contains("scrolls"))) return;   // könnte Wischen sein
     e.preventDefault();
+    ran = true;
     runPad(b);
   });
   grid.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-scene], [data-fx]");
-    if (b && e.detail === 0) runPad(b);
+    const b = e.target.closest("[data-fx]");
+    if (b && (e.detail === 0 || !ran)) runPad(b);
   });
   for (const b of $$("[data-bank]")) b.addEventListener("click", () => {
-    bank = ["effects", "audio"].includes(b.dataset.bank) ? b.dataset.bank : "scenes";
+    bank = b.dataset.bank === "audio" ? "audio" : "effects";
     try { localStorage.setItem("licht.padBank", bank); } catch { /* egal */ }
     renderPads();
   });
@@ -537,13 +390,13 @@ function initPads() {
   new ResizeObserver(() => { if (mode === "pad") renderPads(); }).observe($("#padView"));
 }
 
-// ---------- Reiter unten: Szenen, Effekte, Playlist, Pads, Mehr ----------
+// ---------- Reiter unten: Effekte, Playlist, Pads, Mehr ----------
 
-const TABS = ["sc", "fx", "pl", "pd", "mo"];
-let tab = "sc";
+const TABS = ["fx", "pl", "pd", "mo"];
+let tab = "fx";
 function setTab(t) {
-  tab = TABS.includes(t) ? t : "sc";
-  if ($(`[data-tab-btn="${tab}"]`).hidden) tab = "sc";
+  tab = TABS.includes(t) ? t : "fx";   // auch für „sc“ (Szenen), gemerkt von vor v0.54
+  if ($(`[data-tab-btn="${tab}"]`).hidden) tab = "fx";
   for (const b of $$("[data-tab-btn]")) b.setAttribute("aria-selected", String(b.dataset.tabBtn === tab));
   for (const el of $$("#liveView [data-tab]")) el.classList.toggle("tab-off", el.dataset.tab !== tab);
   $("#liveView").scrollTop = 0;
@@ -570,23 +423,33 @@ function startMode() {
     } catch { /* egal */ }
   }
   for (const b of $$("[data-tab-btn]")) b.addEventListener("click", () => setTab(b.dataset.tabBtn));
-  setTab(t || "sc");
+  setTab(t || "fx");
 }
 
-// ---------- Fader der aktiven Szene ----------
+// ---------- Fader, die ein laufender Effekt nutzt ----------
 
 const faderTimers = {};
+function runningFaders() {
+  const idx = new Set();
+  for (const e of panel.effects || []) {
+    for (const pid of liveFx.get(e.id) || []) {
+      const p = pid && e.presets.find((x) => x.id === pid);
+      for (const i of (p || e).faders || []) idx.add(i);
+    }
+  }
+  return [...idx].sort();
+}
+
 function renderFaders(force = false) {
-  const scene = panel.scenes.find((s) => s.id === activeScene);
-  const faders = scene ? scene.faders : [];
-  const key = (scene ? scene.id : "") + faders.map((f) => f.index + f.name).join();
+  const faders = runningFaders();
+  const key = faders.join();
   if (key === faderKey && !force) return;
   faderKey = key;
   $("#faderBox").hidden = !faders.length;
-  $("#faders").innerHTML = faders.map((f) => `
+  $("#faders").innerHTML = faders.map((i) => `
     <label class="live-fader">
-      <span>${esc(f.name)}</span><span class="readout" data-val="${f.index}">–</span>
-      <input type="range" class="big-range" min="0" max="1" step="0.01" data-fader="${f.index}" aria-label="${esc(f.name)}">
+      <span>Fader ${i}</span><span class="readout" data-val="${i}">–</span>
+      <input type="range" class="big-range" min="0" max="1" step="0.01" data-fader="${i}" aria-label="Fader ${i}">
     </label>`).join("");
   for (const el of $$("[data-fader]")) {
     const i = +el.dataset.fader;
@@ -693,10 +556,6 @@ function initButtons() {
   $("#liveTap").addEventListener("click", () => action("tempo.tap"));
   $("#liveStop").addEventListener("click", stopAll);
   $("#liveRoom").addEventListener("click", toggleRoom);
-  $("#scenes").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-scene]");
-    if (b) activate(b.dataset.scene);
-  });
   if (document.fullscreenEnabled) {
     const toggleFull = () => {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -748,7 +607,6 @@ function initKeys() {
     else if (k === "e") action("live.freeze_toggle");
     else if (k === "r") toggleRoom();
     else if (k === "x") stopAll();
-    else if (/^[1-9]$/.test(k) && panel.scenes[+k - 1]) activate(panel.scenes[+k - 1].id);
     else if (k === "n" && live && live.playlist) action("playlist.next");
     else if (k === "/" && !$("#fxBox").hidden) { e.preventDefault(); setTab("fx"); $("#fxFilter").focus(); }
   });
@@ -801,23 +659,8 @@ function onLive(l) {
     badge.dataset.sec = sec || "";
     badge.textContent = sec ? SECTION_SHORT[sec] || sec : "";
   }
-  const scene = l.scene ? l.scene.active : null;
-  if (scene !== activeScene || (l.scene && l.scene.modified) !== lastModified) {
-    activeScene = scene;
-    lastModified = l.scene && l.scene.modified;
-    renderScenes();
-    renderEffPads();
-    updatePads();
-  }
-  const ap = (l.scene && l.scene.pads) || [];
-  if (performance.now() - padsLocalAt > 700 && ap.join("|") !== [...activePads].sort().join("|")) {
-    activePads = new Set(ap);
-    paintEffPads();
-  }
-  renderFaders();
   updateFaders();
 }
-let lastModified = false;
 
 // ---------- Raumlicht ----------
 
@@ -882,14 +725,12 @@ setInterval(async () => {
   showOffline();
 }, 1000);
 on("live", onLive);
-on("ws:scenes", loadPanel);
 on("ws:playlists", loadPanel);
 on("effects-changed", loadPanel);
 showVersion();
 initMaster();
 initButtons();
 initPads();
-initEffPads();
 initFx();
 initPlaylists();
 initKeys();

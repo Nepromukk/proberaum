@@ -153,11 +153,11 @@ function renderList() {
     const sub = [`${p.entries.length} Eintr${p.entries.length === 1 ? "ag" : "äge"}`, p.loop && "Schleife",
       kind === "song" ? `Song: ${p.song}` : kind === "bars" ? `nach Takten (${songBars(p)})` : "automatisch",
       p.origin === "ai" && "KI"].filter(Boolean).join(" · ");
-    return `<button class="scene-btn ${on ? "active" : ""}" data-pl-start="${esc(p.id)}" style="--c:${esc(p.color)}" aria-pressed="${!!on}"
+    return `<button class="pl-tile ${on ? "active" : ""}" data-pl-start="${esc(p.id)}" style="--c:${esc(p.color)}" aria-pressed="${!!on}"
       title="Von vorn starten">
       ${on ? icon("check", "check-mark") : ""}
-      <span class="scene-name">${esc(p.name)}</span>
-      <span class="scene-sub">${esc(sub)}</span>
+      <span class="pl-tile-name">${esc(p.name)}</span>
+      <span class="pl-tile-sub">${esc(sub)}</span>
       ${p.tags && p.tags.length ? `<span class="pl-tags">${p.tags.map((x) => `<span class="tag">#${esc(x)}</span>`).join("")}</span>` : ""}
     </button>`;
   }).join("")}`).join("") || `<p class="muted">Noch keine Playlists. Unten mit „Neu“ anlegen.</p>`;
@@ -350,7 +350,7 @@ function renderEditor() {
       </li>`).join("")}
     </ol>
     <div class="row wrap"><button class="btn small" id="plEntryAdd" ${pl.entries.length >= 64 ? "disabled" : ""}>${icon("plus")}Eintrag</button></div>
-    <p class="muted small">Pro Eintrag läuft der Grund-Effekt. In Breakdown, Build-up und Drop (erkannt von der Audio-Analyse) wechselt er auf einen anderen Effekt oder bekommt eine Ebene drauf, danach geht es zurück. Weiter geht es per Knopf (Live-Ansicht, MIDI) und je Eintrag optional automatisch. Eine Szene von Hand beendet die Playlist.
+    <p class="muted small">Pro Eintrag läuft der Grund-Effekt. In Breakdown, Build-up und Drop (erkannt von der Audio-Analyse) wechselt er auf einen anderen Effekt oder bekommt eine Ebene drauf, danach geht es zurück. Weiter geht es per Knopf (Live-Ansicht, MIDI) und je Eintrag optional automatisch. „Stopp“ und „Raumlicht“ beenden die Playlist.
       „+ Variante“ setzt weitere Effekte an dieselbe Stelle: Bei jedem Durchlauf (Eintrag beginnt neu, z. B. in der Schleife, oder der Drop kommt wieder) läuft ein anderer, der Reihe nach oder per Zufall (nie zweimal hintereinander derselbe).
       Unter „Band“ steuert ein Frequenzband den Übergang: „Tempo treibt“ macht die Überblendung bei viel Pegel schneller und bei wenig langsamer, „Warten auf“ startet sie erst, wenn das Band laut genug ist (spätestens nach den eingestellten Takten).</p>
     <div class="row end">

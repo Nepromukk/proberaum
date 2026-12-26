@@ -18,7 +18,7 @@ Beim Beenden wird danach optional zu GitHub hochgeladen. So entstehen keine Comm
 eines git pull, und Git-Fehler stören nicht bei jedem Speichern.
 - runtime.json                            → letzter Zustand (Master, Testeffekt …), nicht versioniert
 - secret.json                             → PIN und Sitzungsschlüssel, nicht versioniert
-Später kommen effects/, scenes/, sets/, midi/ dazu.
+Dazu kommen effects/ und playlists/ (eine Datei pro Eintrag, siehe library.py).
 """
 
 from __future__ import annotations
@@ -349,7 +349,7 @@ class DataStore:
         data = PsusFile(psus=psus).model_dump(mode="json")
         self._save("psus.json", data, message)
 
-    # ---------- Einzeldateien in Unterordnern (effects/, scenes/ …) ----------
+    # ---------- Einzeldateien in Unterordnern (effects/, playlists/ …) ----------
 
     def list_json(self, folder: str) -> list[str]:
         d = self.path / folder

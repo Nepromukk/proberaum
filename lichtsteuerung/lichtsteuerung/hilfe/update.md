@@ -27,7 +27,7 @@ Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sich
 # Ausführlich
 
 ## Wo die Daten liegen
-Standard ist der Ordner `lichtsteuerung/daten` im Repo: Geräte, Netzteile, Einstellungen, Effekte, Ordner, Szenen, Playlists, Band-Profile, MIDI-Zuordnungen und die Wunschliste. Alles sind lesbare Dateien und von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld.
+Standard ist der Ordner `lichtsteuerung/daten` im Repo: Geräte, Netzteile, Einstellungen, Effekte, Ordner, Playlists, Band-Profile, MIDI-Zuordnungen und die Wunschliste. Alles sind lesbare Dateien und von Hand bearbeitbar. Ungültige Werte meldet das Programm mit Datei und Feld.
 
 Nicht in Git sind `local-settings.json` (Soundkarte und alles, was nur zu diesem Rechner gehört), `runtime.json` (letzter Zustand), `secret.json` (PIN), Aufnahmen und Logs.
 
@@ -45,7 +45,7 @@ Der Knopf **Update** fragt GitHub nach einer neuen Version. Aktualisiert wird in
 Muss ein schon installiertes Paket erneuert werden, geht das erst, wenn das Programm aus ist. Dann sagt der Dialog vorher, dass die Pause diesmal länger dauert. Bei einem Konflikt gewinnt der Rechner, auf dem du das Update startest. Per Doppelklick auf `update-windows.bat` geht das Update weiter in einem Rutsch.
 
 ## Mit Windows starten
-Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: Szene, Zuweisungen und Master.
+Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: laufende Effekte und Master.
 
 ## Zugang
 Im Tab **System** setzt du unter **Zugang** eine PIN für den Editor. Die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne PIN. Das schützt vor neugierigen Gästen, ist aber keine echte Sicherheit, weil die Verbindung im WLAN unverschlüsselt ist.
