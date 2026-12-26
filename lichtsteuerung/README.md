@@ -12,7 +12,7 @@ Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanz
 curl -fsSL https://github.com/Nepromukk/proberaum/releases/latest/download/install-unix.sh -o install-unix.sh && bash install-unix.sh
 ```
 
-Das Skript fragt nach dem Ordner (Standard `~/Lichtsteuerung`) und nach dem Autostart, braucht keine Adminrechte und legt eine eigene Python-Umgebung an. Vorher nötig: Python 3.10+ mit venv und git (fehlt etwas, sagt das Skript genau, wie man es nachinstalliert). Danach: Linux im Startmenü „Lichtsteuerung“, macOS `Lichtsteuerung.command` auf dem Schreibtisch. **Update:** das Skript einfach nochmal ausführen, die Daten bleiben.
+Das Skript fragt nach dem Ordner (Standard `~/Lichtsteuerung`) und nach dem Autostart, braucht keine Adminrechte und legt eine eigene Python-Umgebung an. Vorher nötig: Python 3.10+ mit venv und git (fehlt etwas, sagt das Skript genau, wie man es nachinstalliert). Danach: Linux im Startmenü „Lichtsteuerung“, macOS `Lichtsteuerung.command` auf dem Schreibtisch. **Update:** im Editor oben rechts auf den Pfeil nach unten ([Update-Knopf](#update-knopf)). Das Skript nochmal ausführen geht auch, die Daten bleiben.
 
 **Installieren unter Windows:** Knopf oben klicken, `Lichtsteuerung-Setup.exe` doppelt anklicken, Ordner wählen, fertig. Details: [Windows mit Setup-Datei](#windows-mit-setup-datei-am-einfachsten).
 
@@ -88,12 +88,7 @@ Klappt etwas nicht, steht das Protokoll in `<Ordner>\setup\install.log`. Das Set
 
 **Aktualisieren:** `update-windows.bat` per Doppelklick. Es schaut auf GitHub nach einem neuen Stand und macht nur dann etwas: Programm kurz beenden (auch im Autostart), Datenordner nach `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update` kopieren und ungespeicherte Daten committen, `git pull`, neue Pakete nachziehen, wieder so starten wie vorher. Haben GitHub und dieser Rechner dieselbe Stelle einer Datei geändert, gewinnt dieser Rechner. Danach im Browser Strg+F5. Klappt `git pull` nicht, stellt es den alten Stand wieder her und startet die alte Version.
 
-**Update-Knopf:** Im Editor oben rechts (Pfeil nach unten). Eine Zahl daran zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und arbeitet in zwei Schritten, damit das Licht nur kurz aus ist:
-
-1. **Update laden** holt den neuen Stand im Hintergrund (`git fetch`), das Programm und das Licht laufen weiter, am Programmordner ändert sich noch nichts. Kommen mit dem Update ganz neue Pakete dazu, werden sie gleich mit installiert.
-2. **Jetzt neu starten** startet `update-windows.bat 8080 neustart <PID>` in einem eigenen Fenster auf dem Rechner mit dem Programm, auch wenn du vom Tablet aus drückst. Das Programm beendet sich (Daten werden committet, nicht hochgeladen), das Skript wartet darauf, kopiert und committet die Daten wie oben, setzt den geholten Stand ein (`git rebase`, ohne erneut zu GitHub zu gehen) und startet wieder wie vorher. Die Lampen sind dabei nur einige Sekunden ohne Bild. Müsste ein schon installiertes Paket erneuert werden, passiert das erst in diesem Schritt (Windows sperrt geladene Dateien), dann dauert die Pause länger; der Dialog sagt das vorher.
-
-Die Seite wartet, bis das neue Programm antwortet, und lädt dann neu. Geht nur unter Windows; braucht die PIN, wenn eine gesetzt ist. Das komplette Update in einem Rutsch per Doppelklick auf `update-windows.bat` gibt es weiter.
+Das komplette Update in einem Rutsch per Doppelklick gibt es weiter, bequemer geht es mit dem [Update-Knopf](#update-knopf).
 
 ### Windows von Hand (ohne Adminrechte)
 
@@ -130,7 +125,7 @@ sudo pacman -Syu --needed base-devel git python portaudio pipewire-jack pipewire
 ```
 
 - **MIDI ab Python 3.13** (Arch, CachyOS): `python-rtmidi` gibt es dafür nicht fertig. Das Skript baut es selbst, dafür sind `base-devel` und `alsa-lib` in der Liste.
-- **Neues Python im System** (Arch, CachyOS, z. B. von 3.14 auf 3.15): Danach startet das Programm nicht mehr, bis das Skript einmal neu gelaufen ist. Es legt die Python-Umgebung dann neu an, die Daten bleiben.
+- **Neues Python im System** (Arch, CachyOS, z. B. von 3.14 auf 3.15): Danach startet das Programm nicht mehr, bis das Skript einmal neu gelaufen ist. Es legt die Python-Umgebung dann neu an, die Daten bleiben. Lief das Programm noch, reicht auch der Update-Knopf, sobald es ein Update gibt.
 - **Firewall:** CachyOS bringt `ufw` mit. Damit Handy und Tablet den Editor erreichen: `sudo ufw allow 8080/tcp`
 
 Von Hand, ohne Skript:
@@ -150,6 +145,18 @@ git clone https://github.com/Nepromukk/proberaum.git && cd proberaum/lichtsteuer
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt aubio
 ```
+
+### Update-Knopf
+
+Im Editor oben rechts (Pfeil nach unten), unter Windows, Linux und macOS. Eine Zahl daran zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und arbeitet in zwei Schritten, damit das Licht nur kurz aus ist:
+
+1. **Update laden** holt den neuen Stand im Hintergrund (`git fetch`), das Programm und das Licht laufen weiter, am Programmordner ändert sich noch nichts. Kommen mit dem Update ganz neue Pakete dazu, werden sie gleich mit installiert.
+2. **Jetzt neu starten** beendet das Programm auf dem Rechner, auf dem es läuft, auch wenn du vom Tablet aus drückst (Daten werden committet, nicht hochgeladen). Ein Skript kopiert und committet die Daten, setzt den geholten Stand ein (`git rebase`, ohne erneut zu GitHub zu gehen) und startet wieder wie vorher. Die Lampen sind dabei nur einige Sekunden ohne Bild. Haben GitHub und dieser Rechner dieselbe Stelle einer Datei geändert, gewinnt dieser Rechner. Müsste ein schon installiertes Paket erneuert werden, passiert das erst in diesem Schritt, dann dauert die Pause länger; der Dialog sagt das vorher.
+
+Die Seite wartet, bis das neue Programm antwortet, und lädt dann neu. Ist eine PIN gesetzt, braucht der Knopf sie.
+
+- **Windows:** `update-windows.bat 8080 neustart <PID>` läuft in einem eigenen Fenster und zeigt dort Fortschritt und Fehler.
+- **Linux und macOS:** `update-unix.sh` läuft dort, wo das Programm lief: im selben Terminal bzw. im selben Autostart-Dienst. Die Kopie der Daten (ohne Aufnahmen) liegt in `~/.local/share/lichtsteuerung/daten-vor-update`. Klappt etwas nicht, startet die alte Version wieder, und der Grund steht im Editor im Update-Dialog, das Protokoll in `daten/logs/update.log`. Hat das System inzwischen ein neueres Python (Arch, CachyOS), legt das Update die Python-Umgebung gleich neu an.
 
 ## Starten
 
@@ -456,7 +463,7 @@ Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.j
 
 - Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar im Tab System unter Daten & GitHub
 - **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
-- Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst `update-windows.bat`, dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
+- Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst aktualisieren (Update-Knopf), dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
 - Steckt Git in einem unfertigen Merge oder Rebase, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen. Bis dahin wird nur in die Dateien gespeichert
 - **Nur für diesen Rechner:** `local-settings.json` mit Soundkarte (Eingang, Ausgabe, ASIO/Exklusiv), Verstärkung, Licht-Vorlauf, „Live-Eingang beim Start“, Port der Oberfläche und den beiden Git-Schaltern. Die Datei ist nicht in Git, damit jeder Rechner seine eigene Soundkarte behält. Beim ersten Start übernimmt das Programm diese Werte aus `settings.json` und nimmt sie dort heraus. Daneben liegt `local-settings.backup.json` als zweite Kopie. Ist `local-settings.json` kaputt (z. B. leer nach einem Absturz von Windows), startet das Programm trotzdem: Es legt die Datei als `local-settings.kaputt-<Zeit>.json` beiseite, nimmt die Kopie oder Standardwerte und sagt das oben im Editor
 - Gespeichert wird jede Datei erst in eine temporäre Datei, die fest auf die Platte geschrieben und dann umbenannt wird. Nach einem Absturz oder Stromausfall steht so die alte oder die neue Fassung da, keine leere Datei
@@ -469,7 +476,7 @@ Einmalig pro Rechner, sonst bricht `git pull` ab, sobald das Programm eigene Dat
 git config --global pull.rebase true
 ```
 
-Abgleich zwischen Zuhause und Proberaum: Hochladen passiert beim Beenden. Den Stand vom anderen Rechner holt `update-windows.bat` (oder von Hand `git pull`). Hochladen von Hand geht weiter mit `git push`.
+Abgleich zwischen Zuhause und Proberaum: Hochladen passiert beim Beenden. Den Stand vom anderen Rechner holt der Update-Knopf (oder von Hand `git pull`). Hochladen von Hand geht weiter mit `git push`.
 
 ## MIDI
 

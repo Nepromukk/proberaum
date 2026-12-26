@@ -66,6 +66,8 @@ def cmd_serve(args) -> int:
         core.stop()
         server.server_close()
         core.sync_data()   # Daten committen und hochladen (macht nichts, wenn der Knopf das schon erledigt hat)
+    if app.config["UPDATER"].takeover:
+        return _run_update(app.config["UPDATER"].takeover)
     if app.config.get("RESTART"):
         return _restart(args)
     return 0
@@ -85,6 +87,17 @@ def _restart(args) -> int:
         stream.flush()
     os.execv(sys.executable, [sys.executable, "-m", "lichtsteuerung", *sys.argv[1:]])
     return RESTART_EXIT   # nur erreicht, wenn execv fehlschlägt (wirft dann ohnehin)
+
+
+def _run_update(cmd: list[str]) -> int:
+    """Update-Knopf unter Linux/macOS: Dieser Prozess wird zum Update-Skript und das danach wieder zum Programm.
+    So bleibt es im selben Terminal, und für systemd bzw. launchd läuft der Dienst einfach weiter."""
+    logging.info("Starte das Update …")
+    for stream in (sys.stdout, sys.stderr):
+        stream.flush()
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # Python ignoriert es, das würden bash und git sonst erben
+    os.execv(cmd[0], cmd)
+    return 1   # nur erreicht, wenn execv fehlschlägt (wirft dann ohnehin)
 
 
 def cmd_discover(args) -> int:

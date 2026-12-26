@@ -1,8 +1,10 @@
 // Knopf „Update“ oben rechts: auf GitHub nach einem neuen Stand schauen, in zwei Schritten aktualisieren.
 // 1. „Update laden“ holt den neuen Stand (und neue Pakete) im Hintergrund, das Licht läuft weiter.
-// 2. „Jetzt neu starten“ startet update-windows.bat im schnellen Modus auf dem Rechner mit dem Programm:
-//    Programm beendet sich, Daten werden gesichert, der Stand eingesetzt, neu gestartet. Die Lampen sind
-//    nur wenige Sekunden ohne Bild. Diese Seite wartet und lädt dann neu.
+// 2. „Jetzt neu starten“ startet das Update-Skript auf dem Rechner mit dem Programm (update-windows.bat bzw.
+//    update-unix.sh): Programm beendet sich, Daten werden gesichert, der Stand eingesetzt, neu gestartet. Die
+//    Lampen sind nur wenige Sekunden ohne Bild. Diese Seite wartet und lädt dann neu.
+//    Unter Windows zeigt ein eigenes Fenster den Fortschritt (info.window). Unter Linux und macOS gibt es keins:
+//    klappt es dort nicht, startet die alte Version, und der Grund steht hier (prepared: error mit log).
 
 import { $, api, esc, icon } from "./core.js";
 
@@ -22,6 +24,14 @@ function setDot() {
   $("#updateBtn").title = n ? `Update da: ${n} ${n === 1 ? "Änderung" : "Änderungen"} auf GitHub` : "Update: auf GitHub nach einer neuen Version schauen";
 }
 
+const hasWindow = () => !info || info.window !== false;
+
+function errorText(p) {
+  const log = p.log && p.log.length
+    ? `<details class="update-log"><summary>Protokoll (bei Fragen an Claude schicken)</summary><pre>${esc(p.log.join("\n"))}</pre></details>` : "";
+  return `<p class="bad">${icon("triangle-alert")} ${esc(p.error || "Laden ging nicht.")}</p>${log}`;
+}
+
 function prepText(p) {
   if (!p) return "";
   if (p.state === "loading") {
@@ -36,10 +46,10 @@ function prepText(p) {
       : `<p class="muted small">Beim Neustart sind die Lampen etwa 5 bis 10 Sekunden ohne Bild und fallen solange auf ihr Grundlicht.
           Am besten zwischen zwei Songs.</p>`;
     return `<p class="ok">${icon("check")} <strong>Update geladen, bereit zum Neustart.</strong></p>${pkgs}${pause}
-      <p class="muted small">Auf dem Rechner mit dem Programm geht kurz ein Fenster mit dem Fortschritt auf. Danach läuft es wieder
+      <p class="muted small">${hasWindow() ? "Auf dem Rechner mit dem Programm geht kurz ein Fenster mit dem Fortschritt auf. " : ""}Danach läuft es wieder
         wie vorher (Autostart oder Fenster), und diese Seite lädt von selbst neu.</p>`;
   }
-  if (p.state === "error") return `<p class="bad">${icon("triangle-alert")} ${esc(p.error || "Laden ging nicht.")}</p>`;
+  if (p.state === "error") return errorText(p);
   if (p.state === "restarting") return `<p class="muted">Neustart läuft …</p>`;
   return "";
 }
@@ -55,6 +65,7 @@ function render() {
   if (info.error) {
     parts.push(`<p class="bad">${icon("triangle-alert")} ${esc(info.error)}</p>`);
   } else if (!info.available && p.state !== "ready") {
+    if (p.state === "error") parts.push(errorText(p));
     parts.push(`<p class="ok">${icon("check")} Du hast die neueste Version.</p>`);
   } else {
     const n = info.behind || p.behind || 0;
@@ -168,6 +179,14 @@ async function restart() {
     const s = Math.round((Date.now() - t0) / 1000);
     if (!now.up) wentDown = true;
     if (now.up && ((now.started && now.started !== res.started) || (wentDown && !now.started))) {
+      let state = null;
+      try { state = await api("GET", "/api/update/stand"); } catch { /* zeigt dann eben der Dialog */ }
+      if (state && state.state === "error") {
+        const box = overlay("Update nicht eingesetzt", `${errorText(state)}
+          <div class="row end"><button class="btn" id="updateReload">Seite neu laden</button></div>`);
+        box.querySelector("#updateReload").addEventListener("click", () => location.reload());
+        return;
+      }
       overlay("Update fertig", `<p class="ok">Das Programm läuft wieder (${s} s). Seite lädt neu …</p>`);
       await sleep(600);
       location.reload();
@@ -177,11 +196,12 @@ async function restart() {
     overlay("Neustart …", `<p class="muted">${wentDown ? "Neue Version wird eingesetzt und gestartet."
       : "Daten werden gesichert, dann wird das Programm kurz beendet."} (${s} s)</p>
       ${res.pip ? `<p class="muted small">Pakete werden erneuert, das dauert etwas.</p>` : ""}
-      <p class="muted small">Den Fortschritt zeigt das Fenster „Lichtsteuerung aktualisieren“ auf dem Rechner mit dem Programm.</p>`);
+      ${hasWindow() ? `<p class="muted small">Den Fortschritt zeigt das Fenster „Lichtsteuerung aktualisieren“ auf dem Rechner mit dem Programm.</p>` : ""}`);
   }
   const box = overlay("Neustart dauert länger", `<p class="bad">Das Programm ${wentDown ? "ist noch nicht wieder da" : "wurde nicht beendet"}.</p>
-    <p class="muted">Schau ins Update-Fenster auf dem Rechner mit dem Programm. Steht dort ein Fehler, schick ihn an Claude.
-    Läuft das Programm nicht, starte es mit start-windows.bat.</p>
+    <p class="muted">${hasWindow() ? `Schau ins Update-Fenster auf dem Rechner mit dem Programm. Steht dort ein Fehler, schick ihn an Claude.
+    Läuft das Programm nicht, starte es mit start-windows.bat.` : `Läuft das Programm nicht, starte es auf dem Rechner über „Lichtsteuerung“
+    im Startmenü. Startet es nicht, schick Claude die Datei daten/logs/update.log.`}</p>
     <div class="row end"><button class="btn" id="updateReload">Seite neu laden</button></div>`);
   box.querySelector("#updateReload").addEventListener("click", () => location.reload());
 }
