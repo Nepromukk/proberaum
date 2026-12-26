@@ -128,6 +128,8 @@ def test_fits_into_wled(lib):
 
 
 def test_generated_files_are_current():
-    for name, content in (("effects_gen.h", generate.effects_header()), ("page_gen.h", generate.page_header())):
-        assert (FIRMWARE / "usermod" / name).read_text(encoding="utf-8") == content, \
-            f"{name} ist veraltet: python firmware/tools/generate.py ausführen"
+    hint = "veraltet: python firmware/tools/generate.py ausführen"
+    usermod = FIRMWARE / "usermod"
+    assert (usermod / "effects_gen.h").read_text(encoding="utf-8") == generate.effects_header(), hint
+    # Seite ausgepackt vergleichen: die gepackten Bytes hängen von der zlib-Version des Rechners ab
+    assert generate.unpack_page((usermod / "page_gen.h").read_text(encoding="utf-8")) == generate.page_html(), hint

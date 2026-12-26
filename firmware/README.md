@@ -9,7 +9,7 @@ WLED 16.0.1 mit einem eigenen Modul: ruhige Effekte aus der Lichtsteuerung laufe
 Für D1 Mini (ESP8266, 4 MB), auf dem schon WLED 16.0.1 „ESP8266“ läuft.
 
 1. In WLED unter **Config → Security & Updates** Einstellungen und Presets sichern („Backup configuration“, „Backup presets“).
-2. Unter **Config → LED Preferences** prüfen, dass die Strombegrenzung an ist und zum Netzteil passt.
+2. Unter **Config → LED Preferences** prüfen: Die Strombegrenzung ist an und passt zum Netzteil, und „Use Gamma correction for color“ ist an (sonst wirken die Effekte blass).
 3. **Config → Security & Updates → Manual OTA Update** öffnen, die `.bin` auswählen, „Update!“. Nach etwa einer Minute ist die Röhre wieder da.
 4. `http://<Adresse>/licht` öffnen und eine Kachel antippen.
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -112,10 +113,19 @@ def effects_header() -> str:
     return "\n".join(lines)
 
 
-def page_header() -> str:
+def page_html() -> str:
     html = (FIRMWARE / "web" / "licht.html").read_text(encoding="utf-8")
-    html = "\n".join(line.strip() for line in html.splitlines() if line.strip())
-    data = gzip.compress(html.encode("utf-8"), 9, mtime=0)
+    return "\n".join(line.strip() for line in html.splitlines() if line.strip())
+
+
+def unpack_page(header: str) -> str:
+    """Die Handy-Seite aus dem Text von page_gen.h zurückholen."""
+    data = re.search(r"PAGE_GZ\[\] PROGMEM = \{(.*?)\}", header, re.S).group(1)
+    return gzip.decompress(bytes(int(x) for x in data.split(","))).decode("utf-8")
+
+
+def page_header() -> str:
+    data = gzip.compress(page_html().encode("utf-8"), 9, mtime=0)
     rows = [", ".join(str(b) for b in data[i:i + 24]) for i in range(0, len(data), 24)]
     return ("// Erzeugt von tools/generate.py aus web/licht.html, nicht von Hand ändern\n#pragma once\n"
             "#include <stddef.h>\n#include <stdint.h>\n\nnamespace licht {\n\n"

@@ -62,9 +62,13 @@ jobs:
       - name: Ergebnis bereitlegen
         run: |
           mkdir out
-          ls -la wled/build_output/release wled/build_output/firmware || true
-          cp wled/build_output/release/*ESP8266*.bin "out/lichtsteuerung-d1mini-WLED_${WLED_VERSION#v}_ESP8266.bin"
+          bin="out/lichtsteuerung-d1mini-WLED_${WLED_VERSION#v}_ESP8266.bin"
+          cp wled/build_output/release/*_ESP8266.bin "$bin"
           ls -la out
+          # Stecken Modul und Effekte wirklich drin?
+          for text in "LS Raumlicht" "LS Lauflicht rot" "/licht/info"; do
+            grep -qa "$text" "$bin" || { echo "::error::„$text“ fehlt in der Firmware"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: firmware-d1mini

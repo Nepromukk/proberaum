@@ -1,6 +1,5 @@
 """Die Handy-Seite im echten Browser, die Röhren sind nachgestellt (gleiche Adressen und Antworten wie WLED)."""
 
-import gzip
 import json
 import os
 import re
@@ -21,9 +20,8 @@ INFO = json.loads(re.search(r'R"json\((.*)\)json"', generate.effects_header()).g
 KEYS = [x["key"] for x in INFO]
 
 
-def page_html() -> bytes:
-    data = re.search(r"PAGE_GZ\[\] PROGMEM = \{(.*?)\}", generate.page_header(), re.S).group(1)
-    return gzip.decompress(bytes(int(x) for x in data.split(",")))
+def page_html() -> str:
+    return generate.unpack_page((FIRMWARE / "usermod" / "page_gen.h").read_text(encoding="utf-8"))
 
 
 class Tube:

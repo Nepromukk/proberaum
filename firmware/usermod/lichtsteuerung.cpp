@@ -62,7 +62,7 @@ class LichtUsermod : public Usermod {
     });
     server.on(F("/licht"), HTTP_GET, [](AsyncWebServerRequest* request) {
       AsyncWebServerResponse* res =
-          request->beginResponse_P(200, PSTR("text/html"), licht::PAGE_GZ, licht::PAGE_GZ_LEN);
+          request->beginResponse_P(200, F("text/html"), licht::PAGE_GZ, licht::PAGE_GZ_LEN);
       res->addHeader(F("Content-Encoding"), F("gzip"));
       res->addHeader(F("Cache-Control"), F("no-cache"));
       request->send(res);
