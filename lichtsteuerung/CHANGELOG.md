@@ -10,6 +10,13 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 26. Dezember 2026 – Ordner auch in der Live-Ansicht auf- und zuklappen · v0.53.0
+
+### Live-Ansicht
+- **Ordner zum Auf- und Zuklappen:** Im Reiter Effekte ist jeder Ordner jetzt eine Zeile mit der Zahl seiner Effekte. Beim Öffnen sind alle zu, ein Tipp klappt auf. Das bleibt so, bis die Seite neu geladen wird. Effekte ohne Ordner stehen weiter direkt da.
+- **Läuft gerade:** Steckt ein laufender Effekt in einem Ordner, steht „läuft“ in dessen Zeile, auch wenn er zu ist.
+- **Suche:** Sie klappt Ordner mit Treffern von selbst auf.
+
 ## 26. Dezember 2026 – Mehr Platz beim Bearbeiten, Adresse im Blick, Ordner zu · v0.52.0
 
 ### Effekte

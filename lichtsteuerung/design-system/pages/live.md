@@ -49,6 +49,6 @@ Reiter „Pads“ unten. Sieht aus wie ein MIDI-Controller (Vorbild Akai APC Min
   - „Gruppen an/aus“: LED grün (`--ok`) = an, dazu Text „an“/„aus“ im Pad (nicht nur Farbe).
   - „Flash & Strobo nur auf“: Blitz-Symbol, leuchtet im Akzent = Ziel. Nichts gewählt = alle.
   - Überschriften gehen in die Größenberechnung ein, alles passt weiter ohne Scrollen.
-- Live-Ansicht (Kacheln): Karte „Effekte“ nach den Effekt-Pads, Suchfeld (Taste `/`), Kacheln pro Ordner, Presets als kleine Knöpfe (36 px hoch) in der Kachel. Läuft = grüner Rand plus grüne LED (nicht nur Farbe: LED und Rand).
+- Live-Ansicht (Kacheln): Karte „Effekte“ nach den Effekt-Pads, Suchfeld (Taste `/`), Kacheln pro Ordner. Ordner-Zeile `.live-fx-head` (48 px, Pfeil, Zahl, „läuft“ mit grüner LED) klappt auf und zu, beim Laden sind alle zu, die Suche öffnet Treffer. Presets als kleine Knöpfe (36 px hoch) in der Kachel. Läuft = grüner Rand plus grüne LED (nicht nur Farbe: LED und Rand).
 - Live-Ansicht (Kacheln): dieselben zwei Reihen als Chips unter den Fadern, Glühbirne an/aus als Symbol.
 - Kopfzeile auf dem Handy: kein Schriftzug, Tap ohne Symbol, damit „Live | Pad“ und der Editor-Knopf ab 360 px Breite voll passen.

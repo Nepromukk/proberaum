@@ -65,6 +65,38 @@ def test_folders_start_closed_and_search_opens(server, browser, filed):   # noqa
         page.close()
 
 
+def test_live_folders_start_closed(server, browser, filed):   # noqa: F811
+    # Gerät ohne echte Hardware: ohne Gerät gibt es kein Ziel und nichts läuft
+    _send("POST", server + "/api/devices", {"id": "probe-live", "host": "127.0.0.1", "pixel_count": 30, "type": "roehre",
+                                            "ddp_port": 47011, "http_port": 47011})
+    page = open_page(browser, server + "/live", PHONE)
+    try:
+        page.click('[data-tab-btn="fx"]')
+        head = page.locator(".live-fx-head", has_text="Innen")
+        tile = page.locator(f'[data-fx-tile="{filed[0]}"]')
+        assert head.get_attribute("aria-expanded") == "false" and not tile.is_visible()
+        assert head.bounding_box()["height"] >= 44
+        head.click()
+        assert head.get_attribute("aria-expanded") == "true" and tile.is_visible()
+        # Läuft ein Effekt im Ordner, steht das auch in der zugeklappten Zeile
+        tile.locator(".live-fx-main").click()
+        head.locator(".run").wait_for(state="visible")
+        head.click()
+        assert not tile.is_visible() and head.locator(".run").is_visible()
+        head.click()
+        tile.locator(".live-fx-main").click()                  # wieder aus
+        head.locator(".run").wait_for(state="hidden")
+        head.click()
+        # Suche klappt auf, danach gilt wieder der alte Stand
+        page.fill("#fxFilter", "Innen A")
+        assert tile.is_visible()
+        page.fill("#fxFilter", "")
+        assert not tile.is_visible()
+        assert page.errors == []
+    finally:
+        page.close()
+
+
 def test_bar_scrolls_away_and_save_stays_reachable(server, browser, filed):   # noqa: F811
     page = open_page(browser, server + "/editor", DESKTOP, "effekte")
     try:

@@ -262,7 +262,18 @@ body.live.pad-mode .live-buttons, body.live.pad-mode #liveTap { display: none; }
 .live-fx-filter { width: 100%; max-width: 360px; margin: 0 0 var(--s3); min-height: 44px; }
 .live-fx { display: grid; gap: var(--s3); }
 .live-fx-folder { display: grid; gap: var(--s2); }
-.live-fx-folder > h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.live-fx-folder > h3 { margin: 0; }
+.live-fx-folder:not(.open) > .live-fx-grid { display: none; }
+.live-fx-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; text-align: left; cursor: pointer;
+  font: 600 15px var(--font); color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.live-fx-head:active { background: var(--card-2); }
+.live-fx-head .ic { flex: none; width: 18px; height: 18px; color: var(--accent-2); }
+.live-fx-head .caret { color: var(--muted); transition: transform var(--t-fast); }
+.live-fx-folder.open .live-fx-head .caret { transform: rotate(90deg); }
+.live-fx-head .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.live-fx-head .run { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ok); }
+.live-fx-head .run[hidden] { display: none; }
+.live-fx-head .count { font: 13px var(--mono); color: var(--muted); }
 .live-fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
 .live-fx-tile { display: grid; align-content: space-between; gap: var(--s2); min-height: 64px; padding: 10px 12px;
   background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius); }
