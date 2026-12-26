@@ -1,0 +1,4 @@
+{
+  "name": "lichtsteuerung",
+  "build": { "libArchive": false }
+}
