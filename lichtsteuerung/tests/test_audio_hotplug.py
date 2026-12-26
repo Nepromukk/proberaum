@@ -260,9 +260,12 @@ def test_unplugged_file_output_plays_on_silently_and_comes_back(tmp_path, fake):
         p0 = st["position"]
         assert wait(lambda: eng.status()["source"]["position"] > p0 + 0.3)   # läuft stumm im Takt weiter
         fake.plug("USB Audio CODEC", out=True)
-        assert wait(lambda: eng.status()["source"]["audible"])
+
+        def back():   # Stream offen, dann Fehlertext und „verbindet neu“ gelöscht: drei Schritte im Überwachungs-Thread
+            st = eng.status()
+            return st["source"]["audible"] and st["source"]["output_error"] is None and st["reconnecting"] is None
+        assert wait(back)
         st = eng.status()
-        assert st["source"]["output_error"] is None and st["reconnecting"] is None
         p1 = st["source"]["position"]
         assert wait(lambda: eng.status()["source"]["position"] > p1 + 0.2)   # Ausgabe übernimmt den Takt
     finally:
