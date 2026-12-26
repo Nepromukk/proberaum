@@ -1,0 +1,72 @@
+# Prüft das WLED-Modul (firmware/) und baut daraus die Datei zum Aufspielen auf einen D1 Mini.
+# Die .bin hängt als Artefakt „firmware-d1mini“ am Lauf. Es gibt bewusst kein Release, damit der
+# feste Link auf das neueste Release weiter zum Windows-Installer zeigt.
+name: Firmware
+
+on:
+  pull_request:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WLED_VERSION: v16.0.1
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r lichtsteuerung/requirements.txt pytest playwright
+      - run: playwright install --with-deps chromium
+      - run: python -m pytest firmware/tests -s
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: wled/WLED
+          ref: ${{ env.WLED_VERSION }}
+          path: wled
+      - name: Modul in WLED legen
+        run: |
+          cp -r firmware/usermod wled/usermods/lichtsteuerung
+          cp firmware/platformio_override.ini wled/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: wled/.nvmrc
+      - name: Bauen
+        working-directory: wled
+        run: |
+          pip install -r requirements.txt
+          npm ci
+          pio run -e lichtsteuerung_d1mini
+      - name: Ergebnis bereitlegen
+        run: |
+          mkdir out
+          ls -la wled/build_output/release wled/build_output/firmware || true
+          cp wled/build_output/release/*ESP8266*.bin "out/lichtsteuerung-d1mini-WLED_${WLED_VERSION#v}_ESP8266.bin"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-d1mini
+          path: out/*.bin
+          if-no-files-found: error
