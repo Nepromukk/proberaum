@@ -169,6 +169,8 @@ class Core:
         return {"room": self.room_on(), "blackout": bool(rt.get("blackout")), "flash": bool(live.get("flash")),
                 "strobe": bool(live.get("strobe")), "frozen": bool(live.get("frozen")),
                 "groups_off": list(rt.get("groups_off") or []),
+                "effects": {(s.get("effect"), s.get("preset") or None)
+                            for s in (rt.get("assignments") or {}).values() if isinstance(s, dict)},
                 "section": a.snapshot().section if a is not None else "silence"}
 
     def _midi_levels(self) -> dict[str, float]:
@@ -190,7 +192,7 @@ class Core:
 
     def midi_info(self) -> dict[str, Any]:
         return {"config": self.midi.config_dict(), "status": self.midi.status(), "ports": self.midi.ports(),
-                "functions": midi_mod.functions(self.groups(), self.playlists.list()),
+                "functions": midi_mod.functions(self.groups(), self.playlists.list(), self._live_effects()),
                 "events": [{"key": k, "label": lbl, "held": held} for k, (lbl, _, held) in midi_mod.OUT_EVENTS.items()],
                 "conditions": midi_mod.SECTION_CONDITIONS,
                 "rates": [{"value": v, "label": lbl} for v, lbl in midi_mod.RATES.items()],

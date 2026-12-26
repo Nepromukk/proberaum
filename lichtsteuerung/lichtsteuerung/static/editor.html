@@ -929,10 +929,10 @@
       </div>
       <div class="card">
         <div class="card-head"><h2>Steuern per Controller</h2></div>
-        <p class="muted small">Funktion wählen, „Zuordnen“ drücken, dann am Controller das Pad drücken oder den Regler bewegen. Pads lösen beim Drücken aus, Flash und Strobo laufen, solange das Pad gehalten wird.</p>
+        <p class="muted small">Funktion wählen, „Zuordnen“ drücken, dann am Controller das Pad drücken oder den Regler bewegen. Pads lösen beim Drücken aus, Flash und Strobo laufen, solange das Pad gehalten wird. Effekte stehen unten in der Liste nach Ordnern: einmal drücken startet, nochmal drücken beendet.</p>
         <div class="row wrap midi-add"><select id="midiAddFn" aria-label="Funktion"></select><button class="btn small primary" id="midiAdd"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg>Zuordnen</button></div>
         <div id="midiBindings" class="midi-table"></div>
-        <label class="check"><input type="checkbox" id="midiFeedback"> Pads leuchten mit (Blackout, Flash, Gruppen …)</label>
+        <label class="check"><input type="checkbox" id="midiFeedback"> Pads leuchten mit (laufende Effekte, Blackout, Flash, Gruppen …)</label>
         <div class="row wrap midi-led" id="midiLedRow">
           <label class="midi-note" title="Wert, den der Controller für „an“ bekommt. Bei vielen Controllern wählt er die LED-Farbe (Liste im Handbuch).">LED an <input type="number" min="1" max="127" id="midiFbOn"></label>
           <label class="midi-note" title="Wert für „aus“. 0 = dunkel, manche Controller zeigen mit anderen Werten eine gedimmte Farbe.">LED aus <input type="number" min="0" max="127" id="midiFbOff"></label>
