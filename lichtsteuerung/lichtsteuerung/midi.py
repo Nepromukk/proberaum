@@ -1,7 +1,7 @@
 """MIDI (Musical Instrument Digital Interface): Controller-Eingang mit MIDI-Learn und Ausgang an andere Programme.
 
 Eingang: Jede Zuordnung verbindet eine Note oder einen Regler (CC, Control Change) mit einer zentralen Aktion
-(Blackout, Flash halten, Master, Fader, Playlist …). Pads lösen beim Drücken aus, Halten-Aktionen enden beim
+(Effekt starten, Blackout, Flash halten, Master, Fader, Playlist …). Pads lösen beim Drücken aus, Halten-Aktionen enden beim
 Loslassen. Auf Wunsch steuert die Anschlagstärke die Intensität (Flash, Strobo). Optional leuchten
 die Pads des Controllers mit (LED-Rückmeldung: dieselbe Note zurück, Wert für an/aus einstellbar = LED-Farbe).
 
@@ -54,7 +54,7 @@ OUT_EVENTS: dict[str, tuple[str, int, bool]] = {
 }
 PULSE_EVENTS = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")   # kommen als Auslöser aus dem Bild
 FEEDBACK_ACTIONS = ("blackout.toggle", "live.freeze_toggle", "live.flash", "live.strobe",
-                    "group.toggle", "room.toggle")   # Pads, die mitleuchten
+                    "group.toggle", "room.toggle", "live.effect_toggle")   # Pads, die mitleuchten
 VELOCITY_ACTIONS = ("live.flash", "live.strobe")   # können die Anschlagstärke als Intensität nutzen
 REMOVED_ACTIONS = ("scene.activate", "pad.press")   # bis v0.53: Szenen und ihre Effekt-Pads
 RATE_EVENTS = ("beat", "bar")   # Signale mit Tempo-Option
@@ -148,8 +148,10 @@ def new_id() -> str:
 
 # ---------- Was sich per MIDI steuern lässt ----------
 
-def functions(groups: list[str], playlists: list[dict] | None = None) -> list[dict[str, Any]]:
-    """Wählbare Funktionen für Zuordnungen: Aktion, Parameter, Anzeige, Art (pad/hold/fader)."""
+def functions(groups: list[str], playlists: list[dict] | None = None,
+              effects: list[dict] | None = None) -> list[dict[str, Any]]:
+    """Wählbare Funktionen für Zuordnungen: Aktion, Parameter, Anzeige, Art (pad/hold/fader).
+    Effekte haben dazu name und audio: Auswahlliste und Controller-Bild zeigen nur den Namen."""
     out: list[dict[str, Any]] = []
 
     def add(group: str, label: str, action: str, kind: str, params: dict | None = None) -> None:
@@ -175,6 +177,13 @@ def functions(groups: list[str], playlists: list[dict] | None = None) -> list[di
     add("Tempo", "Tempo automatisch erkennen", "tempo.auto", "pad")
     add("Wiedergabe", "Wiedergabe an/aus", "audio.toggle", "pad")
     add("Wiedergabe", "Zum nächsten Drop", "audio.next_drop", "pad")
+    for e in effects or []:
+        group = f"Effekte › {e['folder']}" if e.get("folder") else "Effekte"
+        for p in [None, *e.get("presets", [])]:
+            name = f"{e['name']} · {p['name']}" if p else e["name"]
+            add(group, f"Effekt „{name}“", "live.effect_toggle", "pad",
+                {"effect": e["id"], **({"preset": p["id"]} if p else {})})
+            out[-1].update(name=name, audio=bool(e.get("audio")))
     return out
 
 
@@ -273,7 +282,7 @@ class Midi:
                  backend_error: str | None = None, levels_fn: Callable[[], dict[str, float]] | None = None) -> None:
         self.store = store
         self.run_action = run_action
-        self.state_fn = state_fn            # {"room", "blackout", "flash", "strobe", "frozen", "groups_off", "section"}
+        self.state_fn = state_fn            # {"room", "blackout", "flash", "strobe", "frozen", "groups_off", "effects", "section"}
         self.tempo_fn = tempo_fn            # () → (bpm, Position in Beats inkl. Licht-Vorlauf)
         self.levels_fn = levels_fn          # () → {Quelle: 0..1} für die Pegel als Regler (CC)
         self.backend, self.backend_error = (backend, backend_error) if backend or backend_error else default_backend()
@@ -698,6 +707,7 @@ class Midi:
         """Pads des Controllers leuchten lassen: Note mit feedback_on (Standard 127) = an, feedback_off = aus.
         Bei vielen Controllern wählt der Wert die LED-Farbe; pro Zuordnung lässt sich ein eigener Wert setzen."""
         off_groups = set(state.get("groups_off") or [])
+        running = state.get("effects") or ()
         for b in self.config.bindings:
             if not b.msg or b.msg.type != "note":
                 continue
@@ -713,6 +723,8 @@ class Midi:
                 lit = b.params.get("group") not in off_groups
             elif b.action == "room.toggle":
                 lit = bool(state.get("room"))
+            elif b.action == "live.effect_toggle":
+                lit = (b.params.get("effect"), b.params.get("preset") or None) in running
             else:
                 continue
             key = (b.msg.channel, b.msg.number)
