@@ -1,0 +1,92 @@
+{
+  "name": "Akt 3 – Blitzsturm",
+  "description": "Dunkles Blau. Der Bass glüht vom Anfang der Röhre her, violette Wellen folgen den Mitten, auf der Snare schlagen Blitze ein.",
+  "tags": [
+    "Rollen",
+    "Strobo",
+    "Blau-Violett",
+    "Dungeon"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.7,
+          "attack": 0.03,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#000820",
+        "#000410"
+      ]
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.7,
+          "attack": 0.02,
+          "release": 0.25
+        }
+      ],
+      "color": "#4010a0",
+      "waves": 1.5,
+      "speed": 1.0,
+      "width": 0.4
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": 0.9,
+          "attack": 0.0,
+          "release": 0.2
+        }
+      ],
+      "colors": [
+        "#2050ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.35, 0.1, x)",
+      "speed": 0.0
+    },
+    {
+      "generator": "lightning",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "frequency",
+          "source": "snare",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "color": "#80a8ff",
+      "frequency": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#40c0ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.8, 1, x) * high * 0.7",
+      "speed": 0.0
+    }
+  ]
+}

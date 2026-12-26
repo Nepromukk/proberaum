@@ -1,9 +1,11 @@
 {
   "name": "Geisterklinge",
+  "description": "Dunkles Petrol mit Nebel in den Mitten. Kick und Drop holen einen türkis-violetten Strobo in drei pendelnden Läufern, die Snare leuchtet violett in der Mitte.",
   "tags": [
-    "magier",
-    "kampf",
-    "geist"
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Dungeon"
   ],
   "layers": [
     {

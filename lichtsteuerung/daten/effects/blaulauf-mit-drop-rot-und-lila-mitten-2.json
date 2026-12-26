@@ -2,11 +2,12 @@
   "name": "Blaulauf mit Drop-Rot und Lila Mitten",
   "description": "Blaues Lauflicht im Takt der Musik. Beim Drop verschwindet es, und kleine rote Lauflichter blitzen als Strobo. Darüber läuft lila Licht von außen nach innen, das auf die Mitten reagiert.",
   "tags": [
+    "Rollen",
     "Drop",
-    "blau",
-    "rot",
-    "lila",
-    "Mitten"
+    "Lauflicht",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
   ],
   "speed": 1.55,
   "layers": [

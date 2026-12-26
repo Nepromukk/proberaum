@@ -1,0 +1,80 @@
+{
+  "name": "Tiefsee",
+  "description": "Ruhiges Petrol und Violett, das mit den Mitten heller wird. Auf der Snare fallen einzelne blaue Tropfen.",
+  "tags": [
+    "Grundlicht",
+    "Nebel",
+    "Blau-Violett",
+    "Dungeon"
+  ],
+  "layers": [
+    {
+      "generator": "aurora",
+      "opacity": 0.5,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "mid",
+          "amount": 0.4,
+          "attack": 0.3,
+          "release": 1.0
+        },
+        {
+          "param": "opacity",
+          "source": "bass",
+          "amount": -0.4,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "lfo",
+          "amount": 0.2,
+          "sync": "2"
+        }
+      ],
+      "colors": [
+        "#003040",
+        "#1c0070",
+        "#006060"
+      ],
+      "scale": 1.5,
+      "speed": 0.1,
+      "drift": 0.03
+    },
+    {
+      "generator": "drip",
+      "blend": "add",
+      "mods": [
+        {
+          "param": "rate",
+          "source": "snare_hit",
+          "amount": 0.15,
+          "attack": 0.0,
+          "release": 0.5
+        }
+      ],
+      "color": "#40c0ff",
+      "rate": 0.05,
+      "speed": 0.6,
+      "size": 0.04,
+      "splash": 0.8
+    },
+    {
+      "generator": "wave",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 0.6,
+          "attack": 0.5,
+          "release": 2.5
+        }
+      ],
+      "color": "#4a0fa0",
+      "waves": 0.0
+    }
+  ]
+}

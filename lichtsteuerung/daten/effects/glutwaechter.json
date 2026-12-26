@@ -1,9 +1,13 @@
 {
   "name": "Glutwächter",
+  "description": "Dunkle Glut. Im Aufbau füllt sich die Röhre orange, jede Kick schickt einen Ring vom Anfang los, die Snare glüht rot in der Mitte, der Drop flutet alles.",
   "tags": [
-    "magier",
-    "feuer",
-    "Drop"
+    "Aufbau",
+    "Drop",
+    "Feuer",
+    "Rot",
+    "Warm",
+    "Dungeon"
   ],
   "layers": [
     {

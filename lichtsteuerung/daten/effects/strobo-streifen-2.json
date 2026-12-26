@@ -1,6 +1,12 @@
 {
   "name": "Strobo-Streifen",
   "description": "Schmale Streifen blitzen an zufälligen Stellen auf, im Achtel-Takt.",
+  "tags": [
+    "Drop",
+    "Streifen",
+    "Strobo",
+    "Bunt"
+  ],
   "layers": [
     {
       "generator": "strobe",

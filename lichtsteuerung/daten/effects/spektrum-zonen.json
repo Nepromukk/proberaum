@@ -1,8 +1,9 @@
 {
   "name": "Spektrum-Zonen",
+  "description": "Fünf Zonen zeigen die Pegel von Sub, Kick, Snare, Mitten und Höhen nebeneinander. Gut zum Einstellen des Soundprofils.",
   "tags": [
-    "analyse",
-    "bänder"
+    "Pegel",
+    "Bunt"
   ],
   "layers": [
     {

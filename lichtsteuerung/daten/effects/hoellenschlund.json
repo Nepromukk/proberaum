@@ -2,9 +2,11 @@
   "name": "Höllenschlund",
   "description": "Violett-rotes Plasma, das zu jedem Takt einen Ring aus der Mitte stößt.",
   "tags": [
-    "Takt",
-    "rot",
-    "violett"
+    "Rollen",
+    "Wellen",
+    "Rot",
+    "Blau-Violett",
+    "Dungeon"
   ],
   "layers": [
     {

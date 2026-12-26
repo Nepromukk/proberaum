@@ -1,6 +1,12 @@
 {
   "name": "Gewitter",
   "description": "Dunkles Blau, ab und zu schlägt ein Blitz ein. Bei Drops garantiert.",
+  "tags": [
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "noise",

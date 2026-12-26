@@ -1,6 +1,13 @@
 {
   "name": "Violettes Glimmen mit Kick-Strobo",
   "description": "Blau-violettes Glimmen, das im Takt atmet. Bei Drops und lauten Kicks verschwindet es, stattdessen laufen rot-blau wechselnde Strobo-Streifen nach oben.",
+  "tags": [
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
+  ],
   "layers": [
     {
       "generator": "gradient",

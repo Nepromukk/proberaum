@@ -7,7 +7,7 @@
   "entries": [
     {
       "name": "01 Intro – Schimmer",
-      "effect": "nf-schimmer-4",
+      "effect": "nf-schimmer-5",
       "target": "group:röhren",
       "transition": {
         "fade": 4.0,
@@ -18,7 +18,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 2.0,
@@ -29,7 +29,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-lauf-3",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -40,7 +40,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-strobo-3",
+          "effect": "dnb-drop-1-farbstrobo",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -55,7 +55,7 @@
     },
     {
       "name": "02 Nebel-Drift",
-      "effect": "nf-nebel-3",
+      "effect": "nf-nebel-4",
       "target": "group:röhren",
       "transition": {
         "fade": 8.0,
@@ -66,7 +66,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -77,7 +77,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-theater-3",
+          "effect": "nf-aufbau-theater-4",
           "blend": "add",
           "transition": {
             "fade": 2.0,
@@ -88,7 +88,7 @@
         },
         "drop": {
           "action": "layer",
-          "effect": "nf-drop-flut-3",
+          "effect": "nf-drop-flut-4",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -103,7 +103,7 @@
     },
     {
       "name": "03 Wellen – Aufbau",
-      "effect": "nf-wellen-3",
+      "effect": "dnb-rollen",
       "target": "group:röhren",
       "transition": {
         "fade": 2.0,
@@ -115,7 +115,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -126,7 +126,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-meteor-3",
+          "effect": "nf-aufbau-meteor-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -141,7 +141,7 @@
     },
     {
       "name": "04 Drop-Streifen",
-      "effect": "nf-schimmer-4",
+      "effect": "nf-schimmer-5",
       "target": "group:röhren",
       "transition": {
         "fade": 0.0,
@@ -152,7 +152,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -163,7 +163,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-lauf-3",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -174,7 +174,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-streifen-4",
+          "effect": "dnb-drop-1-streifen",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -189,7 +189,7 @@
     },
     {
       "name": "05 Nebel – Theater-Aufbau",
-      "effect": "nf-nebel-3",
+      "effect": "nf-nebel-4",
       "target": "group:röhren",
       "transition": {
         "fade": 2.0,
@@ -201,7 +201,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -212,7 +212,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-theater-3",
+          "effect": "nf-aufbau-theater-4",
           "blend": "add",
           "transition": {
             "fade": 2.0,
@@ -223,7 +223,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-strobo-3",
+          "effect": "dnb-drop-1-farbstrobo",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -238,7 +238,7 @@
     },
     {
       "name": "06 Wellen – Meteoren",
-      "effect": "nf-wellen-3",
+      "effect": "dnb-rollen",
       "target": "group:röhren",
       "transition": {
         "fade": 4.0,
@@ -249,7 +249,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -260,7 +260,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-meteor-3",
+          "effect": "nf-aufbau-meteor-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -275,7 +275,7 @@
     },
     {
       "name": "07 Rot-Akzent Drop",
-      "effect": "nf-schimmer-4",
+      "effect": "nf-schimmer-5",
       "target": "group:röhren",
       "transition": {
         "fade": 0.0,
@@ -286,7 +286,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -297,7 +297,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-lauf-3",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -308,7 +308,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-rot-3",
+          "effect": "dnb-drop-2-rot",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -323,7 +323,7 @@
     },
     {
       "name": "08 Peak – Rot und Flut",
-      "effect": "nf-wellen-3",
+      "effect": "dnb-rollen",
       "target": "group:röhren",
       "transition": {
         "fade": 1.0,
@@ -335,7 +335,7 @@
       "cues": {
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-theater-3",
+          "effect": "nf-aufbau-theater-4",
           "blend": "add",
           "transition": {
             "fade": 2.0,
@@ -346,7 +346,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-rot-3",
+          "effect": "dnb-drop-2-rot",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -361,7 +361,7 @@
     },
     {
       "name": "09 Breakdown-Tiefe",
-      "effect": "nf-breakdown-3",
+      "effect": "dnb-breakdown",
       "target": "group:röhren",
       "transition": {
         "fade": 4.0,
@@ -372,7 +372,7 @@
       "cues": {
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-lauf-3",
+          "effect": "nf-aufbau-lauf-4",
           "blend": "add",
           "transition": {
             "fade": 2.0,
@@ -383,7 +383,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-streifen-4",
+          "effect": "dnb-drop-1-streifen",
           "blend": "add",
           "transition": {
             "fade": 0.0,
@@ -398,7 +398,7 @@
     },
     {
       "name": "10 Outro – Ausklang",
-      "effect": "nf-nebel-3",
+      "effect": "nf-nebel-4",
       "target": "group:röhren",
       "transition": {
         "fade": 8.0,
@@ -409,7 +409,7 @@
       "cues": {
         "breakdown": {
           "action": "switch",
-          "effect": "nf-breakdown-3",
+          "effect": "dnb-breakdown",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -420,7 +420,7 @@
         },
         "buildup": {
           "action": "layer",
-          "effect": "nf-aufbau-meteor-3",
+          "effect": "nf-aufbau-meteor-4",
           "blend": "add",
           "transition": {
             "fade": 1.0,
@@ -431,7 +431,7 @@
         },
         "drop": {
           "action": "switch",
-          "effect": "nf-drop-strobo-3",
+          "effect": "dnb-drop-1-farbstrobo",
           "blend": "add",
           "transition": {
             "fade": 0.0,

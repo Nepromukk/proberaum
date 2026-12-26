@@ -1,6 +1,11 @@
 {
   "name": "Drop-Strobo",
   "description": "Dunkelrote Glut, bei jedem Drop zwei Sekunden harter Strobo.",
+  "tags": [
+    "Drop",
+    "Strobo",
+    "Blau-Violett"
+  ],
   "brightness": 0.67,
   "layers": [
     {

@@ -1,6 +1,12 @@
 {
   "name": "Kerzen",
   "description": "Warmes, ruhiges Kerzenflackern, jedes Pixel für sich.",
+  "tags": [
+    "Grundlicht",
+    "Feuer",
+    "Warm",
+    "Dungeon"
+  ],
   "brightness": 0.6,
   "layers": [
     {

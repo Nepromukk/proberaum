@@ -1,6 +1,12 @@
 {
   "name": "Nebel",
   "description": "Langsam wabernder, kalter Nebel.",
+  "tags": [
+    "Grundlicht",
+    "Nebel",
+    "Blau-Violett",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "noise",

@@ -1,9 +1,13 @@
 {
   "name": "Sog",
+  "description": "Dunkles Violett. Im Aufbau füllt sich die Röhre weiß, der Bass schiebt einen rot-weißen Balken vom Anfang her, die Snare leuchtet blau in der Mitte, der Drop flutet alles.",
   "tags": [
+    "Aufbau",
     "Drop",
-    "buildup",
-    "venue"
+    "Streifen",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
   ],
   "layers": [
     {

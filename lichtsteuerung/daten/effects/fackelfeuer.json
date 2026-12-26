@@ -1,6 +1,12 @@
 {
   "name": "Fackelfeuer",
   "description": "Flackerndes Feuer mit aufsteigenden Flammen.",
+  "tags": [
+    "Grundlicht",
+    "Feuer",
+    "Warm",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "noise",

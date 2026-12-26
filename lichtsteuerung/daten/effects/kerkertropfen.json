@@ -2,8 +2,10 @@
   "name": "Kerkertropfen",
   "description": "Kaltes Wasser tropft von der Decke, darunter ein dunkler, nasser Schimmer.",
   "tags": [
-    "ruhig",
-    "blau"
+    "Grundlicht",
+    "Nebel",
+    "Blau-Violett",
+    "Dungeon"
   ],
   "layers": [
     {

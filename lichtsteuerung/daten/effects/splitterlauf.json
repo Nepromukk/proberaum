@@ -1,71 +1,70 @@
 {
-  "name": "Geisterklinge 2",
+  "name": "Splitterlauf",
+  "description": "Violettes Glimmen im Takt. Kick/Drop: rot-blaue Glitch-Splitter in drei Lauflichtern. Mitten: Cyan-Pegelbalken aus der Mitte.",
   "tags": [
-    "magier",
-    "kampf",
-    "geist"
+    "Drop",
+    "Strobo",
+    "Blau-Violett",
+    "Rot",
+    "DnB"
   ],
   "layers": [
     {
       "generator": "gradient",
-      "opacity": 0.3,
+      "opacity": 0.6,
       "mods": [
         {
           "param": "opacity",
-          "source": "sub",
-          "amount": 0.6,
-          "attack": 0.03,
-          "release": 0.4
-        }
-      ],
-      "colors": [
-        "#001418",
-        "#000608"
-      ]
-    },
-    {
-      "generator": "noise",
-      "blend": "add",
-      "opacity": 0.0,
-      "mods": [
+          "source": "lfo",
+          "amount": 0.4,
+          "sync": "1"
+        },
         {
           "param": "opacity",
-          "source": "mid",
-          "amount": 0.7,
-          "attack": 0.03
+          "source": "bass",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 0.25
+        },
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": -1.0,
+          "attack": 0.0,
+          "release": 2.5
         }
       ],
       "colors": [
-        "#000000",
-        "#002028",
-        "#003840"
+        "#1c0070",
+        "#4a0fa0",
+        "#10004a"
       ],
-      "scale": 2.0,
-      "speed": 0.2
+      "speed": 0.04,
+      "wrap": true
     },
     {
       "generator": "formula",
       "blend": "add",
-      "opacity": 0.0,
       "direction": "center_out",
       "mods": [
         {
           "param": "opacity",
-          "source": "snare",
-          "amount": 0.8,
+          "source": "bass",
+          "amount": -1.0,
           "attack": 0.0,
-          "release": 0.15
+          "release": 0.25
         }
       ],
       "colors": [
-        "#8030e0"
+        "#00e0ff",
+        "#ffffff"
       ],
-      "color": "0",
-      "bright": "smooth(0.3, 0.15, x)",
+      "color": "x",
+      "bright": "step(x, mid) * (1 - x*0.5)",
       "speed": 0.0
     },
     {
-      "generator": "strobe",
+      "generator": "glitch",
       "blend": "add",
       "opacity": 0.0,
       "mods": [
@@ -85,16 +84,19 @@
         }
       ],
       "colors": [
-        "#00a0a0",
-        "#6000ff"
+        "#ff0000",
+        "#0020ff",
+        "#ffffff"
       ],
-      "speed": 12.0
+      "density": 0.7,
+      "blocks": 24,
+      "jitter": 0.9,
+      "speed": 20.0
     },
     {
       "generator": "chase",
       "blend": "mask",
       "opacity": 0.0,
-      "sync": "1",
       "mods": [
         {
           "param": "opacity",
@@ -113,19 +115,9 @@
       ],
       "color": "#ffffff",
       "count": 3,
-      "tail": 0.6,
-      "speed": 1.0,
-      "bounce": true
-    },
-    {
-      "generator": "formula",
-      "blend": "add",
-      "colors": [
-        "#204040"
-      ],
-      "color": "0",
-      "bright": "smooth(0.8, 1, x) * high",
-      "speed": 0.0
+      "length": 0.12,
+      "tail": 0.3,
+      "speed": 0.8
     }
   ]
 }

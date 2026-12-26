@@ -1,6 +1,9 @@
 {
   "name": "Strobo reaktiv",
   "description": "Strobo-Baukasten: Beat-Blitz, Takt-Akzent, Bass-Strobo, freier Strobo mit Frequenz, Deckkraft und Pulsbreite auf Fadern, Strobo im Takt, zufällige Segment-Blitze, Drop-Blinder und Dauerlicht auf Fader 4. Einzelne Modi über enabled an- und ausschalten.",
+  "tags": [
+    "Strobo"
+  ],
   "layers": [
     {
       "generator": "gradient",

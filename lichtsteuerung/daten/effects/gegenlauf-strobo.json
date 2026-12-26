@@ -2,10 +2,11 @@
   "name": "Gegenlauf-Strobo",
   "description": "Blaue Streifen laufen vorwärts und blitzen auf dem Beat, violette laufen rückwärts und blitzen auf dem Offbeat. Ping-Pong ohne volle Röhre, Reese und Mitten treiben die Helligkeit.",
   "tags": [
-    "Neurofunk",
     "Drop",
+    "Streifen",
     "Strobo",
-    "Streifen"
+    "Blau-Violett",
+    "DnB"
   ],
   "layers": [
     {

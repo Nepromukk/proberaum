@@ -1,6 +1,12 @@
 {
   "name": "Dungeon-Atmen",
   "description": "Dunkles Rot, das langsam atmet.",
+  "tags": [
+    "Grundlicht",
+    "Feuer",
+    "Rot",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "gradient",

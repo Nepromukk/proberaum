@@ -1,0 +1,101 @@
+{
+  "name": "Arkanes Duell",
+  "description": "Dunkles Violett. Jede Kick schickt einen blauen Ring vom Anfang, jede Snare einen roten vom Ende. Ein violetter Kern in der Mitte wächst mit den Mitten.",
+  "tags": [
+    "Drop",
+    "Wellen",
+    "Blau-Violett",
+    "Rot",
+    "Dungeon"
+  ],
+  "layers": [
+    {
+      "generator": "gradient",
+      "opacity": 0.2,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "sub",
+          "amount": 0.7,
+          "attack": 0.03,
+          "release": 0.4
+        }
+      ],
+      "colors": [
+        "#0a0020"
+      ]
+    },
+    {
+      "generator": "ripple",
+      "blend": "add",
+      "colors": [
+        "#2060ff"
+      ],
+      "trigger": "kick_hit",
+      "origin": "start",
+      "speed": 2.0,
+      "width": 0.18,
+      "life": 0.35
+    },
+    {
+      "generator": "ripple",
+      "blend": "add",
+      "opacity": 0.4,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "snare",
+          "amount": 0.6,
+          "attack": 0.0,
+          "release": 0.15
+        }
+      ],
+      "colors": [
+        "#ff2000"
+      ],
+      "trigger": "snare_hit",
+      "origin": "end",
+      "speed": 2.0,
+      "width": 0.18,
+      "life": 0.35
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#8030ff"
+      ],
+      "color": "0",
+      "bright": "smooth(0.05 + mid*0.2, 0, abs(x - 0.5))",
+      "speed": 0.0
+    },
+    {
+      "generator": "formula",
+      "blend": "add",
+      "colors": [
+        "#302050"
+      ],
+      "color": "0",
+      "bright": "smooth(0.8, 1, x) * high",
+      "speed": 0.0
+    },
+    {
+      "generator": "gradient",
+      "blend": "add",
+      "opacity": 0.0,
+      "mods": [
+        {
+          "param": "opacity",
+          "source": "drop",
+          "amount": 1.0,
+          "attack": 0.0,
+          "release": 2.5
+        }
+      ],
+      "colors": [
+        "#8030ff",
+        "#3000a0"
+      ]
+    }
+  ]
+}

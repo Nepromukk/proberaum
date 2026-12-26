@@ -1,6 +1,11 @@
 {
   "name": "Kristallfunkeln",
   "description": "Dunkles Violett, darüber funkeln kalte Kristalle.",
+  "tags": [
+    "Grundlicht",
+    "Blau-Violett",
+    "Dungeon"
+  ],
   "layers": [
     {
       "generator": "gradient",

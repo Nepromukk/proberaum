@@ -2,8 +2,9 @@
   "name": "Pegelbalken",
   "description": "Jede Röhre als Pegelanzeige: der Bass füllt sie vom Anfang her, auf dem Schlag blitzt die Spitze auf.",
   "tags": [
-    "Formel",
-    "Bass"
+    "Pegel",
+    "Rot",
+    "Warm"
   ],
   "layers": [
     {

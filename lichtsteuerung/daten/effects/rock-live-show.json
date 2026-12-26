@@ -2,15 +2,10 @@
   "name": "Rock Live Show",
   "description": "Rockkonzert-Lichtshow in Violett, Cyan und Weiß mit roten Akzenten. Jeder Frequenzbereich hat eine eigene Ebene: Die Bassdrum stößt violette Lichtwellen aus der Mitte. Gitarren lassen cyanfarbene und rote Lichtbänder laufen. Der Gesang trägt zwei gespiegelte Kometen. Hi-Hats und Becken sprühen Funken. Zu jedem Taktanfang gibt es einen Lichtstoß, bei Build-ups beschleunigt ein rotes Lauflicht, beim Drop zünden Blinder-Blitze. Nebel und Gesamthelligkeit folgen der Lautstärke.",
   "tags": [
-    "Rock",
-    "80er",
-    "Live",
-    "Show",
-    "violett",
-    "cyan",
-    "rot",
     "Drop",
-    "Bass"
+    "Wellen",
+    "Bunt",
+    "Rock"
   ],
   "brightness": 0.75,
   "layers": [

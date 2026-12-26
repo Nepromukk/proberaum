@@ -1,6 +1,10 @@
 {
   "name": "Regenbogen",
   "description": "Langsam wandernder Regenbogen.",
+  "tags": [
+    "Grundlicht",
+    "Bunt"
+  ],
   "layers": [
     {
       "generator": "gradient",

@@ -1,6 +1,11 @@
 {
   "name": "Bass-Puls",
-  "description": "Dunkelrotes Grundlicht, das mit dem Bass aufleuchtet.",
+  "description": "Blau-violetter Verlauf mit dunklem Rauschen, der mit dem Bass aufleuchtet.",
+  "tags": [
+    "Rollen",
+    "Nebel",
+    "Blau-Violett"
+  ],
   "brightness": 0.3,
   "speed": 1.35,
   "layers": [
