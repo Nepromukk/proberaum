@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -24,15 +25,17 @@ EFFECT = "lichtsteuerung/daten/effects/test.json"
 
 
 class Laptop:
-    """Rechner mit dem Programm: Klon, eigenes HOME (ohne Git-Name) und laufender Server."""
+    """Rechner mit dem Programm: Klon, Git ohne Name und E-Mail, laufender Server. HOME bleibt das echte:
+    Mit einem fremden, leeren kam das Programm unter macOS nicht hoch."""
 
     def __init__(self, tmp: Path):
         self.tmp, self.repo, self.origin = tmp, tmp / "laptop", tmp / "origin.git"
         self.app = self.repo / "lichtsteuerung"
         self.logs = self.app / "daten" / "logs"
-        (tmp / "home").mkdir()
+        self.share = tmp / "share"
         self.env = {**{k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "XDG_", "LICHT_"))},
-                    "HOME": str(tmp / "home"), "GIT_CONFIG_NOSYSTEM": "1"}
+                    "XDG_DATA_HOME": str(self.share), "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                    "PYTHONFAULTHANDLER": "1"}
         self.proc: subprocess.Popen | None = None
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
@@ -87,6 +90,8 @@ class Laptop:
             except requests.RequestException:
                 pass
             time.sleep(0.1)
+        self.proc.send_signal(signal.SIGABRT)   # faulthandler schreibt dann, wo es hängt
+        self.proc.wait(timeout=20)
         raise AssertionError("Programm kommt nicht wieder:\n" + self.output())
 
     def update(self) -> dict:
@@ -145,7 +150,7 @@ def test_button_updates_and_restarts_in_place(laptop):
     assert (laptop.repo / EFFECT).read_text() == '{"von": "Laptop"}\n'    # dieser Rechner gewinnt
     assert laptop.git(laptop.repo, "status", "--porcelain") == ""
     assert laptop.git(laptop.repo, "rev-list", "--count", "HEAD..@{u}") == "0"
-    backup = Path(laptop.env["HOME"]) / ".local/share/lichtsteuerung/daten-vor-update"
+    backup = laptop.share / "lichtsteuerung/daten-vor-update"
     assert (backup / "effects/test.json").read_text() == '{"von": "Laptop"}\n' and not (backup / "logs").exists()
     # Gleicher Prozess: das Terminal bzw. der Autostart-Dienst merkt nichts vom Tausch
     assert laptop.proc.pid == pid and laptop.proc.poll() is None
