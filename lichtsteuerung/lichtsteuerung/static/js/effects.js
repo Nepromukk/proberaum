@@ -18,6 +18,7 @@ let folders = { items: [] };   // Ordnerbaum (effect-folders.json)
 let cur = null;          // {id, effect, preset, folder, after}: preset = ID des bearbeiteten Presets, null = der Effekt selbst
 let savedJson = "";
 let savedFolder = null;
+let importNotes = [];    // was beim Übernehmen einer KI-Antwort korrigiert wurde (showWarnings)
 const tagFilter = new Set();
 let sortMode = loadPref("fx.sort", "custom");
 let audioFilter = loadPref("fx.audio", "all");   // all | audio (reagiert auf Musik) | calm (reagiert nicht)
@@ -640,6 +641,7 @@ async function openPreset(id, pid, force = false) {
 function setCurrent(id, effect, dirty, preset = null, place = null) {
   const folder = id ? folderOf(folders.items, id) : (place && place.folder) || "";
   cur = { id, effect, preset, folder, after: (place && place.after) || null };
+  importNotes = [];
   undoStack = []; redoStack = []; lastSnap = snap(); lastChangeAt = 0;
   resetSimple();
   savedJson = dirty ? "" : JSON.stringify(effect);
@@ -807,8 +809,13 @@ function changed(send = true) {
   }
 }
 
-function showWarnings(w) {
-  $("#fxWarnings").innerHTML = w && w.length ? w.map((x) => `<div>${icon("triangle-alert")}<span>${esc(x)}</span></div>`).join("") : "";
+/** Hinweise unter der Vorschau: erst, was beim Einlesen korrigiert wurde (bleibt, bis ein anderer Stand geladen
+ *  oder gespeichert wird), dann, was am aktuellen Stand auffällt (kommt mit jeder Änderung neu). */
+function showWarnings(w = []) {
+  const row = (x) => `<div>${icon("triangle-alert")}<span>${esc(x)}</span></div>`;
+  const now = w.filter((x) => !importNotes.includes(x));
+  $("#fxWarnings").innerHTML = (importNotes.length ? `<p class="fx-notes-head">Beim Einlesen korrigiert</p>${importNotes.map(row).join("")}` : "")
+    + now.map(row).join("");
 }
 
 async function save(asNew) {
@@ -1855,8 +1862,10 @@ async function importText(text) {
     cur.effect = r.effect;
     renderEditor();
     changed();
-    showWarnings(r.warnings);
-    toast(r.warnings.length ? `Übernommen, ${r.warnings.length} Korrekturen (siehe Hinweise)` : "Übernommen, siehe Vorschau");
+    importNotes = r.warnings;
+    showWarnings();
+    const n = importNotes.length;
+    toast(n ? `Übernommen mit ${n} ${n === 1 ? "Korrektur" : "Korrekturen"}, nachzulesen unter` : "Übernommen, siehe Vorschau", false, n > 0);
   } catch (e) { toast(e.message, true); }
 }
 

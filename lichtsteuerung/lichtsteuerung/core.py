@@ -30,6 +30,7 @@ from .effects.presets import diff as preset_diff
 from .effects.prompt import build_prompt
 from .effects.validate import EffectError, extract_json, validate_effect
 from .engine import Engine
+from .messages import MessageLog, messages_path
 from .models import (ROLE_SOURCES, Device, Geometry, Psu, Settings, check_segments, device_color_gain, device_limit_a,
                      device_max_brightness)
 from . import midi as midi_mod
@@ -77,8 +78,9 @@ def _validation_message(e: ValidationError) -> str:
 
 
 class Core:
-    def __init__(self, data_dir: Path, use_git: bool = True):
+    def __init__(self, data_dir: Path, use_git: bool = True, messages: MessageLog | None = None):
         self.store = DataStore(data_dir, use_git=use_git)
+        self.messages = messages or MessageLog(messages_path(self.store.path))
         self._synced_at = -1   # Daten beim Beenden schon gesichert?
         self.push_on_exit = True
         self.access = Access(self.store.path)
@@ -150,6 +152,7 @@ class Core:
         self.engine.stop()
         self.monitor.stop()
         self.store.save_runtime(self.runtime_data())
+        self.messages.flush()
 
     # ---------- MIDI ----------
 
@@ -856,8 +859,13 @@ class Core:
             data = extract_json(text)
         except EffectError as e:
             raise ConfigError("; ".join(e.errors)) from e
+        notes = []
+        if isinstance(data, dict) and data.get("presets"):   # aus einer Export-Datei: hier geht nur der Effekt selbst
+            data = {k: v for k, v in data.items() if k != "presets"}
+            notes.append("Presets sind nicht dabei, übernommen ist nur der Effekt selbst. Mit Presets: "
+                         "als Datei importieren (Pfeil nach oben neben „Neu“)")
         effect, warnings = self.parse_effect(data, lenient=True)
-        return effect, warnings + self.unknown_sources(effect)
+        return effect, notes + warnings + self.unknown_sources(effect)
 
     @staticmethod
     def _sources(effect: Effect) -> set[str]:
@@ -1461,6 +1469,7 @@ class Core:
         return {"engine": self.engine.snapshot(), "devices": self.monitor.status(), "audio": self.audio.status(),
                 "room": {"on": self.room_on(), "effect": self.settings.live.room_effect},
                 "playlist": self.player.status(),
+                "messages": self.messages.seq,   # nur der Zähler, die Meldungen selbst holt der Editor
                 "calibration": None if self.calibration is None else
                 {k: v for k, v in self.calibration.items() if k != "backup"}}
 
