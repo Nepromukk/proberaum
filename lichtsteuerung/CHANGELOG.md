@@ -10,6 +10,15 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 27. Dezember 2026 – Röhren gleich, gespiegelt, versetzt oder als eine lange · v0.57.0
+
+### Effekte
+- **Mehrere Geräte:** Bei jedem Effekt steht oben jetzt, wie er sich auf die Röhren verteilt. **Normal** ist wie bisher. **Gleich** zeigt überall genau dasselbe Bild, **Gespiegelt** dreht jede zweite Röhre um, bei **Versetzt** ist jede Röhre an einer anderen Stelle im Ablauf, und **Ein langes** lässt den Effekt hintereinander über alle laufen, als wären sie ein Gerät.
+- **Versatz:** Der Regler sagt, wie weit die Röhren auseinander sind, von „wandert von Röhre zu Röhre“ bis „alle deutlich verschieden“. Der Takt bleibt dabei heil: Was auf dem Beat liegt, bleibt auf dem Beat, und Kick, Drop und Pegel wirken überall gleichzeitig.
+- **Reihenfolge der Geräte:** Sie kommt von selbst aus dem Tab Raum. Über „Reihenfolge …“ kannst du sie ändern und einzelne Röhren umdrehen, das gilt dann für alle Effekte.
+- **Presets und KI:** Ein Preset kann eine andere Einstellung haben als sein Effekt, und der Prompt für den KI-Chat kennt sie auch.
+- **Mehrere Rechner:** Bitte alle auf diese Version bringen. Ältere Versionen können Effekte mit der neuen Einstellung nicht lesen.
+
 ## 27. Dezember 2026 – Startet ohne Warten auf das Netz · v0.56.1
 
 ### Start

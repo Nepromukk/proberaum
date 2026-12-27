@@ -7,8 +7,8 @@ from typing import Any
 
 from ..models import ROLE_SOURCES, AudioSettings
 from . import formula
-from .model import (FLIP_FIELDS, GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, SYNC_BARS, Effect, FlipFields,
-                    LayerBase, Modulation)
+from .model import (FLIP_FIELDS, GENERATOR_LABELS, LAYER_TYPES, MOD_SOURCE_LABELS, SPREAD_HINTS, SPREAD_LABELS, SYNC_BARS,
+                    Effect, FlipFields, LayerBase, Modulation)
 
 BASE_FIELDS = list(LayerBase.model_fields)
 
@@ -108,6 +108,15 @@ def reference_markdown(audio: AudioSettings | None = None) -> str:
         "Alle Positionen und Längen sind relativ zum Gerät (0 = Anfang, 1 = Ende), "
         "damit derselbe Effekt auf jedem Gerät gleich aussieht, egal wie viele Pixel es hat.",
         "",
+        "## Mehrere Geräte",
+        "`spread` gilt für den ganzen Effekt und jede Ebenen-Art:",
+        *[f"- `{k}` ({SPREAD_LABELS[k]}): {SPREAD_HINTS[k]}" for k in SPREAD_LABELS],
+        "",
+        "`offset` wirkt nur bei `spread: \"offset\"` und ist der Abstand von Gerät zu Gerät als Anteil eines Durchlaufs. "
+        "Klein (0.05–0.15) wandert der Effekt von Gerät zu Gerät, 0.38 macht alle deutlich verschieden, 0.5 lässt immer "
+        "zwei Geräte abwechseln. Ebenen mit Takt-Sync verschieben sich um ganze Schritte im Takt, Blitze im Takt und "
+        "Modulationen durch Musik gar nicht. Für einen Versatz braucht eine Formel also kein `dev`.",
+        "",
         "## Felder jeder Ebene",
         _table(LayerBase),
         "",
@@ -168,7 +177,7 @@ def reference_markdown(audio: AudioSettings | None = None) -> str:
                       "Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), "
                       "`kick * (1 - x)` (Schlag läuft aus), `noise(x * 6, t) ** 2` (Glimmen), "
                       "`step(1 - a * 0.2, rnd) * kick` (zufällige Pixel blitzen auf dem Schlag), "
-                      "`tri(x * 2 + dev)` (jedes Gerät etwas versetzt)."]
+                      "`tri(x * 2 + dev)` (jedes Gerät etwas anders)."]
     return "\n".join(parts) + "\n"
 
 

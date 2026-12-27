@@ -51,6 +51,20 @@ DIRECTION_LABELS = {"forward": "Vorwärts", "backward": "Rückwärts",
                     "center_out": "Von der Mitte nach außen", "center_in": "Von außen zur Mitte"}
 
 
+# Ein Effekt auf mehreren Geräten (siehe spread.py)
+Spread = Literal["normal", "same", "mirror", "offset", "long"]
+SPREAD_LABELS = {"normal": "Normal", "same": "Gleich", "mirror": "Gespiegelt", "offset": "Versetzt",
+                 "long": "Ein langes"}
+SPREAD_HINTS = {
+    "normal": "Alle laufen im Gleichschritt. Zufälliges wie Feuer, Rauschen oder Funkeln sieht auf jedem Gerät anders aus.",
+    "same": "Alle zeigen genau dasselbe Bild, auch bei Feuer, Rauschen und Funkeln.",
+    "mirror": "Alle zeigen dasselbe Bild, jedes zweite Gerät andersherum.",
+    "offset": "Jedes Gerät ist an einer anderen Stelle im Ablauf. Der Takt und alles, was direkt auf die Musik "
+              "reagiert, bleibt überall gleichzeitig.",
+    "long": "Der Effekt läuft hintereinander über alle Geräte im Ziel, als wären sie eins.",
+}
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -536,6 +550,18 @@ class Effect(_Strict):
                               json_schema_extra={"step": 0.01})
     speed: float = Field(1.0, ge=0, le=5, title="Tempo-Faktor",
                          description="Multipliziert das Tempo aller Ebenen", json_schema_extra={"step": 0.01})
+    spread: Spread = Field("normal", title="Mehrere Geräte",
+                           description="Wie sich der Effekt auf mehrere Geräte verteilt. normal = im Gleichschritt, "
+                                       "Zufall je Gerät anders; same = exakt dasselbe Bild; mirror = jedes zweite Gerät "
+                                       "andersherum; offset = jedes Gerät an einer anderen Stelle im Ablauf; "
+                                       "long = alle hintereinander wie ein langes Gerät",
+                           json_schema_extra={"labels": SPREAD_LABELS, "order": list(SPREAD_LABELS),
+                                              "hints": SPREAD_HINTS})
+    offset: float = Field(0.38, ge=0.02, le=1, title="Versatz",
+                          description="Nur bei spread = offset: Abstand von Gerät zu Gerät als Anteil eines Durchlaufs. "
+                                      "Klein = der Effekt wandert von Gerät zu Gerät, 0.38 = alle deutlich verschieden, "
+                                      "0.5 = immer zwei im Wechsel. Ebenen im Takt rasten auf Beats ein",
+                          json_schema_extra={"step": 0.01})
     layers: list[Layer] = Field(default_factory=list, max_length=8, title="Ebenen",
                                 description="Unterste Ebene zuerst. Leere Liste = schwarz")
     mods: list[Modulation] = Field(default_factory=list, max_length=8, title="Modulationen",

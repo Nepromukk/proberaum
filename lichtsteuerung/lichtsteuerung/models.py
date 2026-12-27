@@ -345,6 +345,13 @@ class LiveSettings(_Model):
     room_effect: str = Field(default="raumlicht", min_length=1)
 
 
+class ChainItem(_Model):
+    """Platz eines Geräts in der Reihenfolge (für Effekte über mehrere Geräte)."""
+
+    id: str = Field(pattern=ID_PATTERN)
+    reverse: bool = False   # läuft vom letzten Pixel zum ersten
+
+
 # Einstellungen, die nur für einen Rechner gelten (Soundkarte, Port, Git-Verhalten).
 # Sie liegen in local-settings.json, die Git ignoriert, und wandern nicht über GitHub mit.
 LOCAL_SETTING_KEYS: tuple[str, ...] = (
@@ -365,6 +372,9 @@ class Settings(_Model):
     power: PowerSettings = Field(default_factory=PowerSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
     room: Room = Field(default_factory=Room)
+    # Reihenfolge der Geräte für Effekte über mehrere Geräte. Leer = aus der Lage im Raum (geometry.room_chain).
+    # Geräte, die hier fehlen, kommen dahinter.
+    chain: list[ChainItem] = Field(default_factory=list)
     audio: AudioSettings = Field(default_factory=AudioSettings)
     setup: SetupSettings = Field(default_factory=SetupSettings)
     git: GitSettings = Field(default_factory=GitSettings)
@@ -373,6 +383,13 @@ class Settings(_Model):
     midi: MidiSettings = Field(default_factory=MidiSettings)
     # Abstand der WLED-Statusabfragen in Sekunden
     status_interval_s: float = Field(default=10.0, ge=2)
+
+    @field_validator("chain")
+    @classmethod
+    def _chain_once(cls, v: list[ChainItem]) -> list[ChainItem]:
+        if len({c.id for c in v}) != len(v):
+            raise ValueError("Reihenfolge: jedes Gerät darf nur einmal vorkommen")
+        return v
 
     @field_validator("device_types")
     @classmethod

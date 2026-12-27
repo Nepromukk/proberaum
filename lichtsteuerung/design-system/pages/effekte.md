@@ -18,6 +18,9 @@ Drei Spalten: **Bibliothek** (250 px) | **Editor** | **Vorschau** (280–400 px,
 - Name, `LIVE` (grün, läuft gerade), `geändert` (Bernstein `--warn`, plus Rahmen in Bernstein), Rückgängig/Wiederholen (Icon-Knöpfe `rotate-ccw`/`rotate-cw`, Strg+Z, Strg+Y), Verwerfen, Speichern (Strg+S).
 - Rückgängig: Schnappschüsse von Effekt und Ordner, Änderungen innerhalb von 700 ms = ein Schritt, max. 100, neu bei jedem geöffneten Effekt. In Textfeldern greift das Browser-Rückgängig.
 - Darunter das, woran man am häufigsten dreht: Preset, Helligkeit, Tempo-Faktor.
+- Danach **Mehrere Geräte** (`#fxSpread`, seit v0.57.0): Seg „Normal | Gleich | Gespiegelt | Versetzt | Ein langes“, eine Zeile Erklärung zur Wahl.
+  Der Regler „Versatz“ steht nur bei „Versetzt“ da, „Reihenfolge …“ (`list`) nur bei gespiegelt, versetzt und langem Gerät.
+  Der Dialog `#orderDialog` (`static/js/order.js`) listet die Geräte mit Nummer, Laufrichtung in Worten, „Umdrehen“ (am Handy nur Symbol `repeat`) und Pfeilen.
 - Seltenes im **⋯-Menü**: Als neuen Effekt speichern, Als Preset speichern, Duplizieren, Preset löschen, Effekt löschen (rot).
   Das Menü schließt nach einer Wahl, bei Klick daneben und mit Esc.
 
@@ -129,7 +132,7 @@ Jans Wahl aus dem Modell (Variante B): https://claude.ai/artifact/LZQ7JJn5g41qny
 ## Einfacher Modus (v0.18.0)
 
 - Seg `#fxMode` „Einfach | Profi“ als erstes Element der Leiste, Wahl in `localStorage` `fx.mode`.
-- Einfach: Klasse `.fx-simple-on` am Tab blendet `.fx-edit`, `.fx-quick` und den Preset-Hinweis aus und zeigt die Karte `#fxSimple`.
+- Einfach: Klasse `.fx-simple-on` am Tab blendet `.fx-edit`, `.fx-quick`, `.fx-spread` und den Preset-Hinweis aus und zeigt die Karte `#fxSimple`.
 - Vier große Regler im 2er-Raster (unter 700 px einspaltig), je mit Icon, Wert in Mono und Hinweiszeile darunter. Fingergröße wie Master.
 - Die Regler rechnen immer von der Vorlage aus (kein Aufschaukeln): Farbton-Drehung in HSV, Tempo und Helligkeit als Faktor, Musik skaliert die Stärke der Audio-Modulationen.
 - Knöpfe: Variieren (`dices`), Zurück zur Vorlage, Als neuen Effekt speichern (Primär). Speichern legt immer eine Kopie an.

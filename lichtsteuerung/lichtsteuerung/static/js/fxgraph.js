@@ -296,26 +296,38 @@ function usedVars(c) {
   return [...s];
 }
 
-/** Variablen einer Formel-Ebene aus einem Wert des Verlaufs (wie Formula.update in render.py). */
+/** Stelle des Geräts im Effekt bei „Mehrere Geräte“ (where in render.py): Stelle = a + b · u, Pixelzahl n, Zufall seed,
+ *  Versatz je Ebene (ph Phase, clk Uhr), in Sekunden und Beats. null bei „Normal“ und ohne Vorschau. */
+export function placeOf(sample, dev = pickDevice()) {
+  const at = sample && sample.place;   // nicht „at“: so heißt die Zeit des Werts im Verlauf
+  return at && at.dev === dev.id ? at : null;
+}
+
+/** Variablen einer Formel-Ebene aus einem Wert des Verlaufs (wie Formula.update und lagged in render.py). */
 function baseVars(sample, li, layer, dev) {
+  const at = placeOf(sample, dev) || {};
   const c = (sample && sample.ctx) || { lv: {}, beat: 0, bu: 0, bpm: 120, fad: [0, 0, 0, 0] };
   const L = (sample && sample.layers && sample.layers[li]) || {};
   const v = L.v || {};
   const p = L.p || {};
   const fad = c.fad || [0, 0, 0, 0];
-  const out = { ...c.lv, t: L.ph ?? 0, sec: v.sec ?? 0, beat: fract(c.beat), bar: fract(c.beat / 4), kick: v.kick ?? 0,
+  const beat = c.beat - (at.beats || 0);
+  const out = { ...c.lv, t: (L.ph ?? 0) - ((at.ph && at.ph[li]) || 0), sec: (v.sec ?? 0) - (at.sec || 0),
+    beat: fract(beat), bar: fract(beat / 4), kick: v.kick ?? 0,
     drop: v.drop ?? 0, buildup: c.bu ?? 0, bpm: c.bpm ?? 120, a: p.a ?? layer.a ?? 0, b: p.b ?? layer.b ?? 0,
-    f1: fad[0], f2: fad[1], f3: fad[2], f4: fad[3], n: dev.n, dev: hash01(0, dev.seed + 7) };
+    f1: fad[0], f2: fad[1], f3: fad[2], f4: fad[3], n: at.n ?? dev.n, dev: hash01(0, (at.seed ?? dev.seed) + 7) };
   for (const [k, pin] of Object.entries(pinsOf.get(layer) || {})) out[k] = pin.v;
   return out;
 }
 
-/** Rechnet die Ebene für eine Zeile: liefert f(u) = [Helligkeit roh, Farbwert roh]. */
-function rowFn(c, base, layer, dev) {
+/** Rechnet die Ebene für eine Zeile: liefert f(u) = [Helligkeit roh, Farbwert roh]. at: siehe placeOf. */
+function rowFn(c, base, layer, dev, at) {
   const Vc = slots(c.fc, base), Vb = slots(c.fb, base);
   const { cx, ci, cr, bx, bi, br } = c.ix;
-  const n = dev.n, s1 = dev.seed + 1;
-  return (u) => {
+  const { a, b, n, seed } = at || { a: 0, b: 1, n: dev.n, seed: dev.seed };
+  const s1 = seed + 1;
+  return (q) => {
+    const u = a + b * q;
     const x = directionU(u, layer.direction);
     const i = Math.round(clamp(u, 0, 1) * (n - 1));
     const r = (cr >= 0 || br >= 0) ? hash01(i, s1) : 0;
@@ -596,7 +608,7 @@ export function formulaGraph(layer, li) {
         c.beginPath(); c.moveTo(pad.l, Math.round(Y(v)) + 0.5); c.lineTo(pad.l + pw, Math.round(Y(v)) + 0.5); c.stroke();
         label(c, v.toFixed(1), pad.l - 6, Y(v), "right");
       }
-      const f = rowFn(F, baseVars(sample, li(), layer, dev), layer, dev);
+      const f = rowFn(F, baseVars(sample, li(), layer, dev), layer, dev, placeOf(sample, dev));
       const S = Math.max(2, Math.min(700, Math.floor(pw)));
       const pts = [];
       for (let k = 0; k <= S; k++) {
@@ -659,7 +671,7 @@ export function formulaGraph(layer, li) {
         for (let r = 0; r < rows; r++) {
           const at = nowMs - r / (rows - 1) * view.span * 1000;
           const s = sampleAt(at);
-          const f = rowFn(F, baseVars(s, li(), layer, dev), layer, dev);
+          const f = rowFn(F, baseVars(s, li(), layer, dev), layer, dev, placeOf(s, dev));
           const old = !s || at < feed.hist[0].at;
           for (let k = 0; k < colsN; k++) {
             const u = view.x0 + (k + 0.5) / colsN * span;

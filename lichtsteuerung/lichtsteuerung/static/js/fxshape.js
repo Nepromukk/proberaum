@@ -3,7 +3,7 @@
 // Phase und modulierte Werte kommen vom Entwurf („dinfo“), ohne 3D-Vorschau von der einfachen Uhr in fxgraph.js.
 
 import { clamp, stepOf } from "./core.js";
-import { addDrawer, feed, fit, grabbable, label, latest, pickDevice, square, syncBarsOf, tok } from "./fxgraph.js";
+import { addDrawer, feed, fit, grabbable, label, latest, pickDevice, placeOf, square, syncBarsOf, tok } from "./fxgraph.js";
 import { directionU } from "./formula.js";
 import {
   chaseAlpha, gradientRgb, mod, rippleAt, scannerAlpha, scannerHead, strobeAlpha, tubeU, waveAlpha, waveAt, waveLevel,
@@ -119,7 +119,8 @@ function live(layer, li) {
   if (L && L.p) for (const [k, v] of Object.entries(L.p)) p[k] = v;
   // fd: Laufrichtung bei „Richtung wechseln bei“ (fehlt = Option aus). Dann liegt der Schweif immer hinter dem Licht.
   const fd = L && L.fd ? L.fd * ((p.speed ?? 0) < 0 ? -1 : 1) : 0;
-  return { s, L, p, ph: (L && L.ph) || 0, fd };
+  const at = placeOf(s);   // versetztes Gerät: die Ebene liegt dort um at.ph zurück
+  return { s, L, p, ph: ((L && L.ph) || 0) - ((at && at.ph && at.ph[li]) || 0), fd, at };
 }
 
 // ---------- Welle ----------
@@ -474,9 +475,10 @@ function drawRipple(cv, layer, li, specOf) {
   ];
   dashed(c, A.l, Y(layer.life), A.l + A.w, Y(layer.life), tok("--warn"));
 
-  const { s, L, p } = live(layer, li);
-  const rings = ringsNow(layer, L, s);
-  const seed = pickDevice().seed;
+  const { s, L, p, at } = live(layer, li);
+  const late = (at && at.clk && at.clk[li]) || 0;
+  const rings = ringsNow(layer, L, s).map(([age, k]) => [age - late, k]).filter(([age]) => age >= 0 && age <= p.life).slice(-16);
+  const seed = at ? at.seed : pickDevice().seed;
   const n = 160, U = tubeU(n, p.direction);
   frame(c, B);
   const bw = B.w / n;

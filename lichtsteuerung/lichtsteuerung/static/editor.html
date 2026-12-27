@@ -237,6 +237,7 @@
             <div class="fx-quick-fields" id="fxQuickFields"></div>
           </div>
           <p class="muted small preset-hint" id="fxPresetHint"></p>
+          <div class="fx-spread" id="fxSpread"></div>
         </div>
 
         <div class="card fx-simple" id="fxSimple" hidden>
@@ -1115,6 +1116,21 @@
       <button class="btn" value="cancel">Schließen</button>
       <button class="btn" id="updateAgain">Nochmal suchen</button>
       <button class="btn primary" id="updateGo" hidden>Update laden</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="orderDialog" class="order-dialog" aria-labelledby="orderTitle">
+  <form method="dialog" id="orderForm">
+    <h3 id="orderTitle" tabindex="-1">Reihenfolge der Geräte</h3>
+    <p class="muted small">In dieser Reihenfolge wandert ein versetzter Effekt von Gerät zu Gerät, und so hängen die Geräte bei „Ein langes“ aneinander. Gilt für alle Effekte. <span id="orderState"></span></p>
+    <ol id="orderList" class="order-list"></ol>
+    <p class="error" id="orderError" role="alert"></p>
+    <div class="row wrap end dialog-actions">
+      <button type="button" class="btn" id="orderAuto" title="Aus der Lage der Geräte im Tab Raum: erst die Wände im Uhrzeigersinn, dann Decke und Boden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rotate-ccw"></use></svg>Aus dem Raum</button>
+      <span class="spacer"></span>
+      <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
+      <button class="btn primary" value="ok" id="orderOk">Speichern</button>
     </div>
   </form>
 </dialog>
