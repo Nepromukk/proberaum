@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import zipfile
 
 import pytest
@@ -57,6 +58,23 @@ def test_export_dialog_downloads_zip_of_search_hits(server, browser):   # noqa: 
         names = zipfile.ZipFile(io.BytesIO(open(d.path(), "rb").read())).namelist()
         assert sorted(n.rsplit("/", 1)[-1] for n in names) == sorted([f"{a}.json", f"{b}.json"])
         page.wait_for_selector("#dialog:not([open])", state="attached", timeout=5000)
+        assert not page.errors
+    finally:
+        page.close()
+
+
+def test_pack_for_party(server, browser):   # noqa: F811
+    page = open_page(browser, server + "/editor", DESKTOP, "system")
+    try:
+        with page.expect_download(timeout=10000) as dl:
+            page.click("#partyPack")
+        d = dl.value
+        assert re.fullmatch(r"party-[0-9-]{10}\.json", d.suggested_filename)
+        data = json.loads(open(d.path(), encoding="utf-8").read())
+        assert data["format"] == 1 and data["effects"]
+        text = page.inner_text("#partyResult")
+        assert d.suggested_filename in text and f"{len(data['effects'])} Effekten" in text
+        assert data["units"] or "Kein Gerät ist eingeschaltet" in text   # was fehlt, steht direkt darunter
         assert not page.errors
     finally:
         page.close()

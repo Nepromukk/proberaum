@@ -10,6 +10,14 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 27. Dezember 2026 – Für Party packen · v0.59.0
+
+### System
+- **Für Party packen:** Im Tab System unter „Party-Player“ prüft ein Knopf alle Effekte und schreibt sie mit Presets, Geräten und Stromgrenzen in eine einzige Datei. Sie ist für den Party-Player gedacht, ein kleines eigenes Programm nur für den Abend, das auch auf schwachen Laptops läuft. Es ist noch im Test und kann noch keine Musik.
+
+### Effekte
+- **Versetzt mit ausgeschalteter Röhre:** Waren einzelne Geräte ausgeschaltet, liefen LFO und Zufall bei „Versetzt“ auf allen Röhren wieder gleichzeitig. Jetzt bleiben sie versetzt.
+
 ## 27. Dezember 2026 – Tab „Meldungen“: alle Fehler zum Nachlesen · v0.58.0
 
 ### Meldungen

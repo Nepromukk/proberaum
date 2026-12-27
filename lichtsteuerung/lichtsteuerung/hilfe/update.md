@@ -2,7 +2,7 @@
 titel: Updates und Daten
 reihenfolge: 90
 tabs: system
-suche: Update, Update laden, Neustart, Neu starten, Pause, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Wunschliste, Claude Desktop
+suche: Update, Update laden, Neustart, Neu starten, Pause, Version, Daten, Git, GitHub, Sichern, Beenden, Hochladen, Abgleich, Neuigkeiten, Einstellungen, System, Suche, Zahnrad, Autostart, PIN, Party, Party-Player, packen, Wunschliste, Claude Desktop
 ---
 
 # Kurz
@@ -49,13 +49,20 @@ Unter Windows zeigt ein eigenes Fenster den Fortschritt, und per Doppelklick auf
 ## Mit Windows starten
 Das Setup bietet einen Haken für den Autostart. Von Hand geht es mit `python -m lichtsteuerung service install`. Beim Start kommt der letzte Zustand zurück: laufende Effekte und Master.
 
+## Für die Party packen
+Der **Party-Player** ist ein eigenes, kleines Programm nur für den Abend: Er spielt fertige Effekte ab und sonst nichts, braucht keine Installation und läuft auch auf schwachen Laptops mit Windows oder Linux. Im Tab **System** unter **Party-Player** schreibt **Für Party packen** alles, was er braucht, in eine Datei: Effekte, Presets, Geräte, Stromgrenzen. Vorher wird jeder Effekt einmal durchgerechnet. Was nicht rechnet, steht darunter in einer Liste und kommt nicht mit.
+
+Die Datei legst du neben den Player und startest ihn. Er ändert sie nie. Hast du danach noch etwas an Effekten oder Geräten geändert, packst du neu. Der Player ist noch im Test: Musik, Playlists und Bedienung per Handy oder Controller fehlen, das Programm liegt deshalb noch nicht bei den Downloads.
+
+Player und Lichtsteuerung nie gleichzeitig laufen lassen, sonst flackern die Lampen zwischen beiden Bildern.
+
 ## Zugang
 Im Tab **System** setzt du unter **Zugang** eine PIN für den Editor. Die Live-Ansicht bleibt frei, am Rechner selbst geht es immer ohne PIN. Das schützt vor neugierigen Gästen, ist aber keine echte Sicherheit, weil die Verbindung im WLAN unverschlüsselt ist.
 
 ## Wo die Einstellungen stehen
 Was das ganze Programm betrifft, steht im Tab **System**, alles andere dort, wo es wirkt. Wer nicht weiß, wo etwas steht, tippt es oben im Tab System in die Suche (z. B. „Gamma“, „PIN“, „Soundkarte“). Ein Treffer öffnet den richtigen Tab und lässt die Stelle kurz aufleuchten.
 
-- **System**: Raummaße und Wandnamen, welcher Effekt beim Strobo-Knopf läuft, Bildrate der Vorschau, Daten & GitHub, PIN, Version, Update, Neuigkeiten, Handy.
+- **System**: Raummaße und Wandnamen, welcher Effekt beim Strobo-Knopf läuft, Bildrate der Vorschau, Daten & GitHub, Party-Player, PIN, Version, Update, Neuigkeiten, Handy.
 - **Geräte → Für alle Geräte**: Gerätetypen, Namensschema, Bildrate und Gamma der Ausgabe (Typen & Ausgabe), Strom-Grundwerte (Strom & Netzteile), Ausfall-Grundlicht und WLED-Soll-Werte (WLED-Einrichtung).
 - **Audio → Eingang** und **MIDI**: was nur zu diesem Rechner gehört (Soundkarte, Verstärkung, Licht-Vorlauf, MIDI-Anschlüsse).
 

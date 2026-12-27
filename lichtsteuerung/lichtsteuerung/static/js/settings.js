@@ -1,6 +1,6 @@
 // Tab „System“: was das ganze Programm betrifft, mit Abschnitten links und einer Suche über alle Einstellungen.
-// - Abschnitte: Raum (Maße, Wandnamen), Live-Knöpfe (Strobo), Anzeige, Daten & GitHub, Zugang (PIN), Programm,
-//   dazu Wegweiser zu dem, was in Audio, MIDI und Geräte steht.
+// - Abschnitte: Raum (Maße, Wandnamen), Live-Knöpfe (Strobo), Anzeige, Daten & GitHub, Party-Player, Zugang (PIN),
+//   Programm, dazu Wegweiser zu dem, was in Audio, MIDI und Geräte steht.
 // - Suche: liest Beschriftungen und Überschriften aus System, Audio, MIDI und den Geräte-Werkzeugen
 //   und springt hin (Tab öffnen, Audio-Schritt bzw. Geräte-Werkzeug wählen, Stelle kurz aufleuchten lassen).
 // Geräte-Einstellungen (Typen, Strom, Ausgabe, Ausfall-Licht) baut devtools.js/setup.js im Tab Geräte.
@@ -29,6 +29,7 @@ export function initSettings() {
   });
   initFields();
   initPin();
+  $("#partyPack").addEventListener("click", packParty);
   initNav();
   initSearch();
   pinStatus();
@@ -142,6 +143,31 @@ function initPin() {
     await api("POST", "/api/pin/logout", {}).catch(() => {});
     location.reload();
   });
+}
+
+// ---------- Party-Player ----------
+
+async function packParty() {
+  const btn = $("#partyPack");
+  const out = $("#partyResult");
+  btn.disabled = true;
+  out.innerHTML = "";
+  try {
+    const r = await api("GET", "/api/party");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(r.party)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = r.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    out.innerHTML = `<p class="small"><b>${esc(r.name)}</b> mit ${n(r.effects, "Effekt", "Effekten")}, ${n(r.presets, "Preset", "Presets")} und ${n(r.devices, "Gerät", "Geräten")}.</p>`
+      + (r.problems.length ? `<p class="error">Nicht dabei oder auffällig:</p><ul class="small">${r.problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : "");
+  } catch (e) {
+    out.innerHTML = `<p class="error">${esc(e.message)}</p>`;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ---------- Abschnitte links ----------

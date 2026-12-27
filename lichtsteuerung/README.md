@@ -35,6 +35,7 @@ Arbeitstitel, der Name folgt. Plan und Stand: [`docs/projektplan.md`](docs/proje
 - [Datenordner und Git](#datenordner-und-git)
 - [KI über Claude Desktop](#ki-über-claude-desktop)
 - [Ohne Hardware testen](#ohne-hardware-testen)
+- [Für die Party packen](#für-die-party-packen)
 - [Versionen](#versionen)
 - [Projektstruktur und Tests](#projektstruktur-und-tests)
 
@@ -537,6 +538,12 @@ python -m lichtsteuerung.sim --count 5 --register http://localhost:8080
 
 Fünf simulierte Röhren `adegan-101` … `adegan-105` mit farbiger Terminal-Anzeige. Sie beantworten auch Konfiguration und Presets wie WLED, die Einrichtung lässt sich also testen. Ein Leihgerät simulieren: `--prefix wled --type 9 --pixels 60 --wled-name "Bar links" --maxpwr 2500 --ddp-port 4060 --http-port 8090 --mdns`.
 
+## Für die Party packen
+
+Der **Party-Player** ([`player/`](../player/)) ist ein eigenes, kleines Programm nur für den Abend. Er ist noch im Test und spielt bisher Effekte ohne Musik. Im Tab System unter „Party-Player“ schreibt „Für Party packen“ (`GET /api/party`) alles in eine Datei: Effekte mit Presets, Geräte, Stromgrenzen. Dabei wird jeder Effekt einmal gerechnet, Formeln werden in einfache Rechenschritte übersetzt. Was nicht rechnet, bleibt draußen und wird angezeigt.
+
+Wer an der Effekt-Rechnung etwas ändert (`effects/`, `engine.py`, `geometry.py`, `power.py`), zieht den Player mit: `python -m pytest ../player/tests` vergleicht beide Bild für Bild.
+
 ## Versionen
 
 Die Version steht oben neben „Lichtsteuerung“ (Maus darüber zeigt Stand und Datum) und bei jedem Abschnitt der Neuigkeiten.
@@ -558,6 +565,7 @@ lichtsteuerung/
     engine.py       Render-Schleife (eigener Thread)
     effects/        Effekt-Format, Generatoren, Modulation, Prüfung, KI-Prompt, Beispiele
     audio/          Analyse, Taktuhr, Quellen, Vorab-Analyse
+    party.py        „Für Party packen“: Datei für den Party-Player (party_formula.py übersetzt die Formeln)
     segments.py     Segmente: Teile eines WLED-Geräts als eigene Geräte
     wled_setup.py   Geräte-Einrichtung
     service.py      Start mit dem Rechner

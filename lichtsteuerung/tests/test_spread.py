@@ -312,6 +312,15 @@ def test_engine_modes_and_disabled_devices():
     assert (p["a"] != p["c"]).any()
 
 
+def test_offset_lfo_with_a_disabled_device():
+    """Ein ausgeschaltetes Gerät nimmt den anderen den Versatz von LFO und Zufall nicht weg."""
+    e = {"name": "W", "spread": "offset", "layers": [{"generator": "gradient", "colors": ["#ffffff"], "opacity": 0.0, "mods": [
+        {"param": "opacity", "source": "lfo", "amount": 1.0, "rate": 1.0, "attack": 0, "release": 0}]}]}
+    devs = [tube("a", along_m=1), tube("b", along_m=2).model_copy(update={"enabled": False}), tube("c", along_m=3)]
+    p = shots(engine(devs, e))
+    assert abs(int(p["a"].max()) - int(p["c"].max())) > 20
+
+
 def test_engine_frames_are_independent():
     """Baugleiche Geräte teilen sich die Rechnung, aber nicht das Bild (Helligkeit je Gerät)."""
     devs = [tube("a", along_m=1), tube("b", along_m=2).model_copy(update={"max_brightness": 0.5})]
