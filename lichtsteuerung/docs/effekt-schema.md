@@ -13,11 +13,23 @@ Effekte liegen als JSON im Datenordner unter `effects/<id>.json`. Das maschinenl
 | `tags` | array |  | `[]` | Schlagwörter: Kategorien zum Filtern in der Bibliothek, z. B. Drop, ruhig, rot |
 | `brightness` | Zahl | 0 … 1 | `1.0` | Helligkeit: Gesamthelligkeit des Effekts |
 | `speed` | Zahl | 0 … 5 | `1.0` | Tempo-Faktor: Multipliziert das Tempo aller Ebenen |
+| `spread` | `normal` \| `same` \| `mirror` \| `offset` \| `long` |  | `"normal"` | Mehrere Geräte: Wie sich der Effekt auf mehrere Geräte verteilt. normal = im Gleichschritt, Zufall je Gerät anders; same = exakt dasselbe Bild; mirror = jedes zweite Gerät andersherum; offset = jedes Gerät an einer anderen Stelle im Ablauf; long = alle hintereinander wie ein langes Gerät |
+| `offset` | Zahl | 0.02 … 1 | `0.38` | Versatz: Nur bei spread = offset: Abstand von Gerät zu Gerät als Anteil eines Durchlaufs. Klein = der Effekt wandert von Gerät zu Gerät, 0.38 = alle deutlich verschieden, 0.5 = immer zwei im Wechsel. Ebenen im Takt rasten auf Beats ein |
 | `mods` | Liste von Modulationen (max. 8) |  | `[]` | Modulationen: Für brightness oder speed des ganzen Effekts |
 
 `layers`: Liste von 0–8 Ebenen, unterste zuerst. Jede Ebene hat ein Feld `generator` und dessen Parameter. Leere Liste = schwarz.
 
 Alle Positionen und Längen sind relativ zum Gerät (0 = Anfang, 1 = Ende), damit derselbe Effekt auf jedem Gerät gleich aussieht, egal wie viele Pixel es hat.
+
+## Mehrere Geräte
+`spread` gilt für den ganzen Effekt und jede Ebenen-Art:
+- `normal` (Normal): Alle laufen im Gleichschritt. Zufälliges wie Feuer, Rauschen oder Funkeln sieht auf jedem Gerät anders aus.
+- `same` (Gleich): Alle zeigen genau dasselbe Bild, auch bei Feuer, Rauschen und Funkeln.
+- `mirror` (Gespiegelt): Alle zeigen dasselbe Bild, jedes zweite Gerät andersherum.
+- `offset` (Versetzt): Jedes Gerät ist an einer anderen Stelle im Ablauf. Der Takt und alles, was direkt auf die Musik reagiert, bleibt überall gleichzeitig.
+- `long` (Ein langes): Der Effekt läuft hintereinander über alle Geräte im Ziel, als wären sie eins.
+
+`offset` wirkt nur bei `spread: "offset"` und ist der Abstand von Gerät zu Gerät als Anteil eines Durchlaufs. Klein (0.05–0.15) wandert der Effekt von Gerät zu Gerät, 0.38 macht alle deutlich verschieden, 0.5 lässt immer zwei Geräte abwechseln. Ebenen mit Takt-Sync verschieben sich um ganze Schritte im Takt, Blitze im Takt und Modulationen durch Musik gar nicht. Für einen Versatz braucht eine Formel also kein `dev`.
 
 ## Felder jeder Ebene
 | Feld | Typ | Bereich | Standard | Bedeutung |
@@ -244,7 +256,7 @@ Variablen: `x` = Position entlang des Geräts, 0 = Anfang, 1 = Ende (nach „Ric
 Funktionen: `sin()` Sinus (Bogenmaß); `cos()` Kosinus (Bogenmaß); `tan()` Tangens; `abs()` Betrag; `sqrt()` Wurzel (negativ = 0); `exp()` e hoch x; `log()` natürlicher Logarithmus; `floor()` abrunden; `ceil()` aufrunden; `round()` runden; `fract()` Nachkommaanteil 0..1, z. B. fract(t) = Sägezahn; `tri()` Dreieck 0→1→0, Periode 1; `wave()` weiche Welle 0→1→0, Periode 1; `min()` kleinerer Wert; `max()` größerer Wert; `pow()` Potenz |a| hoch b; `step()` 0 unter der Kante, 1 ab der Kante; `clamp()` begrenzen, Standard 0..1; `mix()` überblenden von a nach b mit Anteil k; `smooth()` weicher Übergang 0..1 zwischen zwei Kanten; `noise()` weiches Rauschen 0..1, z. B. noise(x*8, t).
 Konstanten: `pi`, `tau`. Rechenzeichen: + - * / % ** und Vergleiche (< > <= >= == !=, ergeben 0 oder 1). Bedingung: `a if x < 0.5 else b`. Ergebnis wird auf 0..1 begrenzt.
 
-Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), `kick * (1 - x)` (Schlag läuft aus), `noise(x * 6, t) ** 2` (Glimmen), `step(1 - a * 0.2, rnd) * kick` (zufällige Pixel blitzen auf dem Schlag), `tri(x * 2 + dev)` (jedes Gerät etwas versetzt).
+Ideen: `x + t` (Verlauf wandert), `wave(x * 4 - t)` (Wellen), `step(x, bass)` (Pegelbalken vom Anfang), `kick * (1 - x)` (Schlag läuft aus), `noise(x * 6, t) ** 2` (Glimmen), `step(1 - a * 0.2, rnd) * kick` (zufällige Pixel blitzen auf dem Schlag), `tri(x * 2 + dev)` (jedes Gerät etwas anders).
 
 ## Generator `plasma`: Plasma
 Plasma: weich fließende Farbfelder aus überlagerten Wellen (wie WLED „Plasma“, Lavalampe).

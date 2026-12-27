@@ -340,6 +340,10 @@ class Core:
             new = [dev if d.id == dev_id else d for d in self.devices]
             if dev.id != dev_id:   # umbenannt: Segmente hängen weiter dran
                 new = [d.model_copy(update={"controller": dev.id}) if d.controller == dev_id else d for d in new]
+                if any(c.id == dev_id for c in self.settings.chain):   # Platz in der Reihenfolge behalten
+                    self.settings = self.settings.model_copy(update={"chain": [
+                        c.model_copy(update={"id": dev.id}) if c.id == dev_id else c for c in self.settings.chain]})
+                    self.store.save_settings(self.settings, f"Reihenfolge: {dev_id} → {dev.id}")
             self._check_segments(new)
             self.devices = new
             msg = f"Gerät {dev_id} geändert" if dev.id == dev_id else f"Gerät {dev_id} → {dev.id}"
@@ -1388,6 +1392,9 @@ class Core:
             return {
                 "settings": self.settings.model_dump(mode="json"),
                 "devices": [entry(d) for d in self.devices],
+                # Reihenfolge für Effekte über mehrere Geräte, „ways“ = Laufrichtung in Worten (vorwärts, umgedreht)
+                "chain": [{"id": d.id, "reverse": rev, "ways": [geometry.way(d, r, self.settings) for r in (False, True)]}
+                          for d, rev in geometry.room_chain([u for u in rig.units if u.enabled], self.settings)],
                 "psus": [{**p.model_dump(mode="json"), "budget_a": p.budget_a} for p in self.psus],
                 "effects": self.effect_list(),
                 "effect_folders": fx_folders.dump(self.effect_folders()),

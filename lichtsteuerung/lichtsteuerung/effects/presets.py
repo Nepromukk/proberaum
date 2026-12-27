@@ -7,7 +7,7 @@ Eine Datei pro Effekt unter <Datenordner>/presets/<Effekt-ID>.json:
   {"version": 1, "presets": {"wild": {"name": "Wild", "changes": {...}}}}
 
 changes:
-  "brightness", "speed", "mods"      Werte des ganzen Effekts (mods als ganze Liste)
+  "brightness", "speed", "spread", "offset", "mods"   Werte des ganzen Effekts (mods als ganze Liste)
   "layers": {"<Index>": {...}}       je Ebene "generator" (zur Kontrolle) und die geänderten Felder
 Listen (Farben, Modulationen) werden immer ganz ersetzt. Ebenen hinzufügen, entfernen oder ihre Art
 ändern geht nur im Effekt selbst. Passt ein Preset danach nicht mehr, meldet apply() den Konflikt.
@@ -28,7 +28,7 @@ from .validate import EffectError, validate_effect
 log = logging.getLogger(__name__)
 
 FOLDER = "presets"
-TOP_FIELDS = ("brightness", "speed", "mods")
+TOP_FIELDS = ("brightness", "speed", "spread", "offset", "mods")
 SKIP = ("name", "description", "version")
 
 

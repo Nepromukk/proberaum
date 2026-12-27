@@ -11,6 +11,8 @@ Die Vorschau im Browser bekommt die gesendeten Werte zurückgerechnet in empfund
 
 Gerendert wird pro Einheit: Segment oder ungeteiltes Gerät (segments.py). Ein aufgeteilter Controller
 bekommt ein zusammengesetztes Bild aus seinen Segmenten, also weiter ein DDP-Bild pro WLED-Gerät.
+Wie sich ein Effekt auf mehrere Geräte verteilt (gleich, gespiegelt, versetzt, ein langes), regelt
+effects/spread.py; die Reihenfolge der Geräte kommt aus der Lage im Raum oder den Einstellungen (geometry.room_chain).
 
 Zusätzlich gibt es einen Entwurf (Effekt-Editor): wird mitgerechnet, aber nie gesendet.
 """
@@ -34,7 +36,8 @@ from .ddp import DdpSender
 from .effects.model import Effect
 from .effects.modulation import ModContext
 from .effects.render import CompiledEffect
-from .geometry import local_layout
+from .effects.spread import Group, Slot
+from .geometry import local_layout, room_chain, run_length
 from .models import Device, Psu, Settings, device_color_gain, device_max_brightness
 from .sysload import SysLoad
 from .wintime import precise_timing
@@ -148,6 +151,7 @@ class Engine:
         self._inspect: str | None = None
         self._render_errors: set[str] = set()
         self._layout: dict[str, tuple[np.ndarray, int]] = {}
+        self._groups: dict[tuple[str, ...], tuple[Group, list[str]]] = {}   # Geräte zusammen → Plätze, Reihenfolge
         self._rig = segments.Rig()
         self._units: list[Device] = []
         self._unit_by_id: dict[str, Device] = {}
@@ -420,6 +424,17 @@ class Engine:
         for d in self._units:
             _, u = local_layout(d, self._settings)
             self._layout[d.id] = (u, zlib.crc32(d.id.encode()) & 0xFFFF)
+        self._groups = {}
+
+    def _group(self, devs: list[Device]) -> tuple[Group, list[str]]:
+        """Plätze für einen Effekt über diese Geräte und ihre IDs in derselben Reihenfolge."""
+        key = tuple(d.id for d in devs)
+        if key not in self._groups:
+            chain = room_chain(devs, self._settings)
+            self._groups[key] = (Group([
+                Slot(*self._layout[d.id], kind=d.type or "", length=run_length(d, self._settings), reverse=rev)
+                for d, rev in chain]), [d.id for d, _ in chain])
+        return self._groups[key]
 
     def _expand(self, target: str) -> list[str]:
         """Zuweisungs-Schlüssel für ein Ziel: aufgeteilter Controller → seine Segmente."""
@@ -616,6 +631,53 @@ class Engine:
                 self._render_errors.add(d.id)
             return np.zeros((n, 3), np.float32)
 
+    def _render_effect(self, compiled: CompiledEffect, devs: list[Device],
+                       inspect: str | None = None) -> tuple[dict[str, np.ndarray], list | None, dict | None]:
+        """Ein Effekt auf allen seinen Geräten → (Bilder, Ebenen von Gerät inspect, dessen Stelle im Effekt)."""
+        capture: list | None = None if inspect is None else []
+        if compiled.effect.spread == "normal":
+            return {d.id: self._render_device(compiled, d, capture if d.id == inspect else None)
+                    for d in devs}, capture, None
+        frames: dict[str, np.ndarray] = {}
+        where = None
+        # Ausgeschaltete Geräte zählen in der Reihenfolge nicht mit, zeigen in der Vorschau aber weiter etwas
+        for part in ([d for d in devs if d.enabled], *([d] for d in devs if not d.enabled)):
+            if not part:
+                continue
+            try:
+                group, ids = self._group(part)
+                at = ids.index(inspect) if inspect in ids else None
+                fs, cap = compiled.render_on(group, at)
+                for i, f in zip(ids, fs, strict=True):
+                    n = self._unit_by_id[i].pixel_count
+                    if f.shape != (n, 3):
+                        raise ValueError(f"Effekt lieferte Form {f.shape}, erwartet {(n, 3)}")
+                    frames[i] = np.clip(f, 0.0, 1.0)   # eigene Kopie, baugleiche Geräte teilen sich ein Bild
+                    self._render_errors.discard(i)
+                if at is not None:
+                    capture, where = cap, {"dev": inspect, **compiled.where(group, at)}
+            except Exception:
+                for d in part:
+                    if d.id not in self._render_errors:
+                        log.exception("Effekt für %s fehlerhaft, sende Schwarz", d.id)
+                        self._render_errors.add(d.id)
+                    frames[d.id] = np.zeros((d.pixel_count, 3), np.float32)
+        return frames, capture, where
+
+    def _render_assigned(self, assign: dict[str, Assignment], devs: list[Device]) -> dict[str, np.ndarray]:
+        """Bilder nach Zuweisung. Geräte mit derselben laufenden Zuweisung werden zusammen gerechnet."""
+        parts: dict[int, tuple[Assignment | None, list[Device]]] = {}
+        for d in devs:
+            a = self._lookup(assign, d)
+            parts.setdefault(id(a.compiled) if a else 0, (a, []))[1].append(d)
+        frames: dict[str, np.ndarray] = {}
+        for a, ds in parts.values():
+            if a is None:
+                frames.update({d.id: np.zeros((d.pixel_count, 3), np.float32) for d in ds})
+            else:
+                frames.update(self._render_effect(a.compiled, ds)[0])
+        return frames
+
     def _finish(self, frames: dict[str, np.ndarray]) -> tuple[dict[str, bytes], dict[str, bytes], power.PowerReport]:
         """Gamma, Farbabgleich, Strombegrenzung. Liefert (zu senden, Vorschau, Bericht)."""
         devices = self._units
@@ -677,17 +739,15 @@ class Engine:
                 c.advance(dt, dctx)
         self._test_pulses.clear()
 
-        frames: dict[str, np.ndarray] = {}
-        for d in devices:
-            if frozen is not None and d.id in frozen and len(frozen[d.id]) == d.pixel_count:
-                frames[d.id] = frozen[d.id].copy()
-                continue
-            f = self._render_device(self._lookup(self._assign, d), d)
-            if self._fade_from is not None:
-                old = self._render_device(self._lookup(self._fade_from, d), d)
-                k = min(1.0, self._fade_t / self._fade_len)
-                f = old * (1.0 - k) + f * k
-            frames[d.id] = f
+        held = {d.id: frozen[d.id].copy() for d in devices
+                if d.id in frozen and len(frozen[d.id]) == d.pixel_count} if frozen is not None else {}
+        todo = [d for d in devices if d.id not in held]
+        frames = {**held, **self._render_assigned(self._assign, todo)}
+        if self._fade_from is not None:
+            old = self._render_assigned(self._fade_from, todo)
+            k = min(1.0, self._fade_t / self._fade_len)
+            for i, f in old.items():
+                frames[i] = f * (1.0 - k) + frames[i] * k
         if self._fade_from is not None and frozen is None:
             self._fade_t += dt * fade_rate(ctx.levels.get(self._fade_drive, 0.0)) if self._fade_drive else dt
             if self._fade_t >= self._fade_len:
@@ -718,29 +778,23 @@ class Engine:
         if self._draft and not draft_due:
             # Werte für die Grafiken sind billig und laufen jedes Bild mit, Ebenen-Anteile bleiben vom letzten Mal
             old = self._draft_info
-            if draft_info is not None and old is not None and "dl" in old:
-                draft_info["dl"] = old["dl"]
+            if draft_info is not None and old is not None:
+                draft_info.update({k: old[k] for k in ("dl", "place") if k in old})
         elif self._draft:
             try:
                 draft_layers = [(np.clip(x, 0.0, 1.0) ** (1 / 2.2) * 255).astype(np.uint8).tobytes()
                                 for x in c.layer_strips(STRIP_U, STRIP_SEED)]
             except Exception:
                 draft_layers = None
-            draft_frames = {}
-            hit = [d.id for d in devices if target == "*" or target == d.id or self._rig.owner.get(d.id) == target
+            hit = [d for d in devices if target == "*" or target == d.id or self._rig.owner.get(d.id) == target
                    or (target.startswith("group:") and target[6:] in d.groups)]
-            insp = self._inspect if self._inspect in hit else (hit[0] if hit else None)
-            capture: list | None = None
-            in_target = set(hit)
-            for d in devices:
-                if d.id in in_target:
-                    cap = [] if d.id == insp else None
-                    f = self._render_device(c, d, cap)
-                    if cap is not None:
-                        capture = cap
-                else:
-                    f = frames[d.id].copy()
-                draft_frames[d.id] = f * device_max_brightness(d, self._settings)
+            ids = [d.id for d in hit]
+            insp = self._inspect if self._inspect in ids else (ids[0] if ids else None)
+            shown, capture, where = self._render_effect(c, hit, insp)
+            draft_frames = {d.id: (shown[d.id] if d.id in shown else frames[d.id]) * device_max_brightness(d, self._settings)
+                            for d in devices}
+            if draft_info is not None and where is not None:
+                draft_info["place"] = where
             if draft_info is not None and capture is not None and len(capture) == len(c.gens):
                 draft_info["dl"] = device_layers(insp, capture, c.brightness)
 
@@ -774,14 +828,15 @@ class Engine:
         # Live-Halten-Knöpfe: über allem, auch über Master und Blackout, aber nie über die Helligkeitsgrenze
         flash = now < self._flash_until
         if strobe is not None or flash:
-            for d in devices:
-                if self._hold_groups and not self._hold_groups.intersection(d.groups):
-                    continue   # nicht im Ziel: bleibt wie es ist
+            # nicht im Ziel: bleibt wie es ist
+            held_devs = [d for d in devices if not self._hold_groups or self._hold_groups.intersection(d.groups)]
+            shown = {} if flash else self._render_effect(strobe.compiled, held_devs)[0]
+            for d in held_devs:
                 cap = device_max_brightness(d, self._settings)
                 if flash:
                     frames[d.id][:] = cap * self._flash_level
                 else:
-                    frames[d.id] = self._render_device(strobe, d) * (cap * self._strobe_level)
+                    frames[d.id] = shown[d.id] * (cap * self._strobe_level)
 
         out, preview, report = self._finish(frames)
         if self._output:

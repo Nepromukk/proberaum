@@ -10,6 +10,7 @@ import { configure as configureGraphs, formulaGraph, framesNow, latest, liveDot,
 import { blendControl, layersNow, pixelView, playerBar, signalBar, stackStrips } from "./fxview.js";
 import { SHAPES, shapeView } from "./fxshape.js";
 import { bigView } from "./fxbig.js";
+import { initOrder, openOrder } from "./order.js";
 
 let catalog = null;
 let list = [];
@@ -239,6 +240,8 @@ export async function initEffects() {
   on("dframes", () => pushFrames(store.dframes));
   initSignals();
   initStackDrag();
+  initSpread();
+  initOrder();
   $("#fxStackDev").addEventListener("change", (e) => setDevice(e.target.value));
   $("#fxPromptCopy").addEventListener("click", copyPrompt);
   $("#fxImport").addEventListener("click", () => importText($("#fxAnswer").value));
@@ -884,6 +887,7 @@ function renderEditor() {
   const quick = (k) => modulatable(fieldControl(k, F[k], e[k], (v) => { e[k] = v; changed(); }), e, k, F[k],
     () => { renderEditor(); }, "info");
   $("#fxQuickFields").replaceChildren(quick("brightness"), quick("speed"));
+  renderSpread();
   const desc = fieldControl("description", F.description, e.description, (v) => { e.description = v; changed(); });
   desc.classList.add("full");
   const where = document.createElement("label");
@@ -907,6 +911,40 @@ function renderEditor() {
   $("#fxEffectMods").replaceChildren(modsBlock(e, [["brightness", "Helligkeit"], ["speed", "Tempo-Faktor"]], "Modulation des ganzen Effekts"));
 
   renderLayers();
+}
+
+/** „Mehrere Geräte“: normal, gleich, gespiegelt, versetzt oder ein langes. Gilt für den ganzen Effekt. */
+function renderSpread() {
+  const e = cur.effect, S = catalog.effect.spread, O = catalog.effect.offset;
+  const now = S.hints[e.spread] ? e.spread : S.default;
+  const box = $("#fxSpread");
+  box.innerHTML = `
+    <span class="field-title" id="fxSpreadTitle">${esc(S.title)}</span>
+    <div class="fx-spread-row">
+      <div class="seg" role="group" aria-labelledby="fxSpreadTitle" aria-describedby="fxSpreadHint">${S.order.map((k) =>
+        `<button type="button" class="btn small ${k === now ? "active" : ""}" data-spread="${k}" aria-pressed="${k === now}" title="${esc(S.hints[k])}">${esc(S.labels[k])}</button>`).join("")}</div>
+      ${["mirror", "offset", "long"].includes(now) ? `<button type="button" class="btn small" data-order title="In welcher Reihenfolge die Geräte drankommen">${icon("list")}Reihenfolge …</button>` : ""}
+    </div>
+    <p class="muted small" id="fxSpreadHint">${esc(S.hints[now])}</p>`;
+  if (now === "offset") {
+    const ctl = fieldControl("offset", O, e.offset ?? O.default, (v) => { e.offset = v; changed(); });
+    ctl.classList.add("fx-offset");
+    ctl.title = "Abstand von Gerät zu Gerät als Anteil eines Durchlaufs. Klein = der Effekt wandert von Gerät zu Gerät, 0.38 = alle deutlich verschieden, 0.5 = immer zwei im Wechsel";
+    $(".fx-spread-row", box).append(ctl);
+  }
+}
+
+function initSpread() {
+  $("#fxSpread").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-spread]");
+    if (b && cur) {
+      cur.effect.spread = b.dataset.spread;
+      renderSpread();
+      changed();
+      $(`#fxSpread [data-spread="${b.dataset.spread}"]`).focus();
+    }
+    if (ev.target.closest("[data-order]")) openOrder();
+  });
 }
 
 /** Stapel links (oberste Ebene zuerst) und Inspektor rechts mit der gewählten Ebene. */

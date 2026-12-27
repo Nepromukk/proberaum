@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from ..timing import to_seconds
 from .model import SYNC_BARS, Modulation
+from .spread import Lag
 
 LEVEL_SOURCES = ("bass", "mid", "high", "volume")   # Standard ohne Audio; Bänder sind frei einstellbar
 TRIGGER_SOURCES = ("beat", "bar", "drop", "kick_hit", "snare_hit", "hihat_on", "vocal_on")
@@ -76,13 +77,13 @@ class ModState:
         ModState._salt += 1
         self.salt = ModState._salt
 
-    def _periodic(self, dt: float, ctx: ModContext) -> float:
+    def _periodic(self, dt: float, ctx: ModContext, lag: Lag | None = None) -> float:
         m = self.mod
         if m.sync != "free":
-            x = ctx.beat_pos / (4.0 * SYNC_BARS[m.sync])
+            x = (ctx.beat_pos - (lag.beats if lag else 0.0)) / (4.0 * SYNC_BARS[m.sync])
         else:
             self.phase += dt * m.rate
-            x = self.phase
+            x = self.phase - (lag.turns if lag else 0.0)
         if m.source == "lfo":
             return _lfo(m.shape, x)
         k = math.floor(x)
@@ -91,7 +92,8 @@ class ModState:
         w = 0.5 - 0.5 * math.cos(math.pi * f)
         return a + (b - a) * w
 
-    def step(self, dt: float, ctx: ModContext) -> float:
+    def step(self, dt: float, ctx: ModContext, lag: Lag | None = None) -> float:
+        """lag: Versatz eines Geräts (spread.py), wirkt nur auf LFO und Zufall."""
         m = self.mod
         # Anstieg/Abklingen wahlweise in Beats oder Takten: mit dem aktuellen Tempo in Sekunden
         attack_s = to_seconds(m.attack, m.attack_unit, ctx.bpm)
@@ -123,7 +125,7 @@ class ModState:
         elif m.source in FADERS:
             target = ctx.faders[int(m.source[-1]) - 1]
         elif m.source in ("lfo", "random"):
-            target = self._periodic(dt, ctx)
+            target = self._periodic(dt, ctx, lag)
         else:  # Pegel eines Bands oder Gesamtpegel; Band, das es nicht gibt: 0
             target = ctx.levels.get(m.source, 0.0)
         if m.invert:
@@ -149,11 +151,20 @@ class ParamModulator:
                     st.env, st.phase = previous.states[i].env, previous.states[i].phase
                     st.trig_t, st.salt = previous.states[i].trig_t, previous.states[i].salt
         self.ranges = {m.param: field_range(type(obj), m.param) for m in obj.mods}
+        self.periodic = any(m.source in ("lfo", "random") for m in obj.mods)
 
-    def values(self, dt: float, ctx: ModContext) -> dict[str, Any]:
+    def twin(self, place: int) -> "ParamModulator":
+        """Eigene Hüllkurven für ein versetztes Gerät, ab dem jetzigen Stand. Zufall läuft dort anders."""
+        t = ParamModulator(self.obj, self)
+        for st in t.states:
+            if st.mod.source == "random":
+                st.salt += 7919 * place
+        return t
+
+    def values(self, dt: float, ctx: ModContext, lag: Lag | None = None) -> dict[str, Any]:
         out: dict[str, Any] = {}
         for st in self.states:
-            v = st.step(dt, ctx)
+            v = st.step(dt, ctx, lag)
             p = st.mod.param
             lo, hi = self.ranges[p]
             base = out.get(p, getattr(self.obj, p))

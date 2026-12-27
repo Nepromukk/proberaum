@@ -2,7 +2,7 @@
 titel: Effekte
 reihenfolge: 40
 tabs: effekte
-suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Richtung wechseln, Kick, umdrehen, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet, Export, Exportieren, Herunterladen, Datei, ZIP, Import, Weitergeben
+suche: Effekt, Ebenen, Stapel, Inspektor, Mischmodus, Modulation, Preset, Einfach, Profi, Variieren, Rückgängig, Abschnitt, nicht Drop, Umkehren, Test ohne Musik, Drop testen, Ordner, Schlagwörter, Vorschau, KI, Kopieren, Solo, Stumm, Formel-Graph, Zeitspur, Hüllkurve, Griffe, Anstieg, Abklingen, koppeln, Schnell-Knöpfe, festhalten, allein, bis hier, Pixel, Lupe, Einfrieren, Zeitlupe, Bild vor, Signal-Leiste, Signale, verbinden, Formbild, Richtung wechseln, Kick, umdrehen, Welle, Lauflicht, Strobo, Farbverlauf, Scanner, Pulsringe, Großansicht, Vollbild, X/Y-Pad, Tablet, Mehrere Geräte, alle Röhren gleich, gespiegelt, versetzt, unterschiedlich, ein langes Gerät, Reihenfolge der Geräte, Versatz, Export, Exportieren, Herunterladen, Datei, ZIP, Import, Weitergeben
 ---
 
 # Kurz
@@ -20,8 +20,8 @@ Ein Effekt besteht aus bis zu 8 Ebenen, die übereinander gemischt werden. Zum A
 ## Gut zu wissen
 - VORSCHAU: Änderungen erscheinen zuerst nur in der Vorschau. „Live bearbeiten“ zeigt jede Änderung sofort auf den Lampen. **Test ohne Musik** darunter löst Beat, Kick, Drop usw. aus oder hält einen Abschnitt fest, nur in der Vorschau.
 - GRAFIKEN: Formel-Ebenen zeigen ihre Formel als Graph, Welle, Lauflicht, Strobo, Farbverlauf, Scanner und Pulsringe ein **Formbild** mit Griffen, Modulationen ihre Hüllkurve und die letzten 4 Sekunden. „allein / bis hier“ im Stapel zeigt, was jede Ebene beiträgt, die Vorschau **Pixel** hat eine Lupe. **Einfrieren** und **Zeitlupe** halten nur die Anzeige an, **Großansicht** (Knopf neben „Pixel“) zeigt die Vorschau bildschirmfüllend mit X/Y-Pad. Live-Werte brauchen die 3D-Vorschau.
-- KOPIEREN: Strg+C im Inspektor kopiert eine Ebene samt Modulationen, Strg+V fügt sie in einem anderen Effekt ein.
-- PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit.
+- MEHRERE GERÄTE: Oben im Effekt wählst du, ob alle Röhren gleich, gespiegelt oder versetzt laufen oder zusammen wie ein langes Gerät.
+- PRESETS: Speichern nur, was anders ist als im Effekt. Änderst du den Effekt, ziehen Presets mit. Einzelne Ebenen kopierst du im Inspektor mit Strg+C und Strg+V, auch in einen anderen Effekt.
 - KI: Der Reiter **Mit KI** erstellt einen Prompt für einen KI-Chat, oder Claude Desktop legt Effekte direkt an.
 
 # Ausführlich
@@ -33,6 +33,19 @@ Links stehen alle Effekte, in **Ordnern** beliebig tief. Beim Öffnen der Seite 
 
 ## Einfach und Profi
 **Einfach** blendet Ebenen, Info und KI aus. Du wählst eine Vorlage und passt sie mit vier großen Reglern an. Gedacht für Gäste und Anfänger, der Browser merkt sich den Modus. **Profi** zeigt den vollen Editor.
+
+## Mehrere Geräte
+Oben im Effekt (in **Profi**) steht, wie er sich auf die Geräte im Ziel verteilt. Die Wahl wird mit dem Effekt gespeichert, ein Preset kann eine andere haben.
+
+- **Normal**: Alle laufen im Gleichschritt. Nur Zufälliges wie Feuer, Rauschen oder Funkeln sieht auf jedem Gerät anders aus.
+- **Gleich**: Alle zeigen genau dasselbe Bild, auch das Zufällige.
+- **Gespiegelt**: wie Gleich, aber jedes zweite Gerät andersherum.
+- **Versetzt**: Jedes Gerät ist an einer anderen Stelle im Ablauf. Der Regler **Versatz** sagt, wie weit: klein heißt, der Effekt wandert von Gerät zu Gerät, 0,38 macht alle deutlich verschieden, bei 0,5 wechseln sich immer zwei ab.
+- **Ein langes**: Der Effekt läuft einmal über alle Geräte hintereinander. Ein Lauflicht wandert also von einer Röhre in die nächste.
+
+Bei **Versetzt** bleibt der Takt heil: Ebenen mit Takt-Sync verschieben sich nur um ganze Schritte im Takt. Was direkt auf die Musik reagiert (Pegel, Kick, Drop, Strobo im Takt), kommt überall gleichzeitig. Ein Effekt, der stillsteht oder nur der Musik folgt, sieht deshalb auch versetzt überall gleich aus.
+
+**Reihenfolge …** zeigt, in welcher Reihenfolge die Geräte drankommen und in welche Richtung jedes läuft. Von selbst kommt sie aus dem Tab Raum: an den Wänden entlang, im Zickzack von Röhre zu Röhre. Mit den Pfeilen und **Umdrehen** legst du sie selbst fest, **Aus dem Raum** stellt sie zurück. Sie gilt für alle Effekte.
 
 ## Ebenen: Stapel und Inspektor
 Links steht der **Stapel**, die vorderste Ebene oben. Jede Zeile zeigt Art, Mischmodus, Deckkraft, die Zahl der Modulationen und zwei Streifen live: **allein** ist nur diese Ebene (als läge Schwarz darunter), **bis hier** das Ergebnis nach dem Mischen bis zu ihr. Die oberste „bis hier“ ist das, was das Gerät zeigt. Die Streifen gelten für ein Gerät, bei mehreren im Ziel steht über dem Stapel „Streifen für“. Am Griff ziehen sortiert um.

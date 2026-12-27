@@ -4,6 +4,9 @@ Jeder Generator bekommt die Position der Pixel entlang des Geräts (u = 0..1) un
 liefert Farbe (n, 3) plus Deckung (n,), Werte 0..1. Bewegung läuft über eine
 Phase, die pro Bild um Tempo × Zeit weiterzählt (oder bei Takt-Sync aus der
 Beat-Position kommt). Dadurch springt nichts, wenn man im Editor am Tempo dreht.
+
+Auf mehreren Geräten (render_on, siehe spread.py) kann jedes an einer anderen Stelle im Ablauf sein. Dafür rechnet
+render_at eine Ebene so, wie sie um „lag“ früher aussah: Phase und Uhren werden nur für diese Rechnung verschoben.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import numpy as np
 
 from .model import FLIP_PULSES, SYNC_BARS, Effect, LayerBase
 from .modulation import FADERS, ModContext, ParamModulator
+from .spread import SEC_CYCLE, SHARED_SEED, Group, Lag, make_lag
 
 F = np.float32
 
@@ -96,7 +100,7 @@ class Generator:
         self.sync_off = 0.0    # Versatz bei Takt-Sync, damit die Position beim Wechsel nicht springt
         self.rng = random.Random()
         self.mod = ParamModulator(layer, previous.mod if previous else None)
-        self.state: dict[int, object] = {}
+        self.state: dict[object, object] = {}
         if previous is not None:
             self.take_state(previous)
         self.setup()
@@ -179,6 +183,41 @@ class Generator:
     def advance(self, dt: float, ctx: ModContext) -> None:
         pass
 
+    def cycle(self) -> float | None:
+        """Phase, nach der sich das Muster wiederholt (für den Versatz zwischen Geräten). None = nicht versetzen,
+        weil die Ebene auf jedem Gerät ohnehin zufällig anders aussieht oder stillsteht."""
+        return None
+
+    @property
+    def moving(self) -> bool:
+        return self.layer.speed != 0 or "speed" in self.mod.ranges
+
+    def phase_lag(self, lag: Lag, free: dict[float, float]) -> float:
+        """Um so viel Phase liegt ein Gerät mit diesem Versatz zurück. free: Tempo → Phase pro Durchlauf."""
+        speed = self.layer.speed
+        if self.layer.sync != "free":
+            return float(np.sign(self.p.speed)) * lag.beats / (4.0 * SYNC_BARS[self.layer.sync])
+        return math.copysign(lag.turns, speed) * free.get(abs(speed), 0.0)
+
+    def lagged(self, lag: Lag, free: dict[float, float]) -> dict[str, object]:
+        """Eigene Werte, die für ein Gerät mit diesem Versatz gelten."""
+        if self.cycle() is None or not self.moving:
+            return {}
+        return {"phase": self.phase - self.phase_lag(lag, free)}
+
+    def render_at(self, u: np.ndarray, seed: int, p: SimpleNamespace, lag: Lag | None,
+                  free: dict[float, float]) -> tuple[np.ndarray, np.ndarray]:
+        """Wie render(), aber mit diesen Parametern und so, wie die Ebene um lag früher aussah."""
+        if lag is None and p is self.p:
+            return self.render(u, seed)
+        new = {"p": p, **(self.lagged(lag, free) if lag is not None else {})}
+        keep = {k: getattr(self, k) for k in new}
+        self.__dict__.update(new)
+        try:
+            return self.render(u, seed)
+        finally:
+            self.__dict__.update(keep)
+
     def info(self) -> dict | None:
         """Eigene Werte für die Grafiken im Editor (z. B. Formel-Variablen), sonst None."""
         return None
@@ -191,6 +230,9 @@ class Gradient(Generator):
     def setup(self):
         self.cols = hex_to_rgb(self.layer.colors)
 
+    def cycle(self):
+        return 1.0 if self.layer.wrap else 2.0
+
     def render(self, u, seed):
         p = self.p
         x = u * p.repeat + p.offset - self.phase
@@ -201,6 +243,9 @@ class Gradient(Generator):
 class Wave(Generator):
     def setup(self):
         self.col = hex_to_rgb([self.layer.color])[0]
+
+    def cycle(self):
+        return 1.0
 
     def render(self, u, seed):
         p = self.p
@@ -241,6 +286,9 @@ def comet(u: np.ndarray, head: float, length: float, tail: float, sign: float, w
 class Chase(Generator):
     def setup(self):
         self.col = hex_to_rgb([self.layer.color])[0]
+
+    def cycle(self):
+        return 2.0 if self.layer.bounce else 1.0 / self.layer.count
 
     def render(self, u, seed):
         p = self.p
@@ -325,12 +373,10 @@ class Fire(Generator):
     def render(self, u, seed):
         p = self.p
         n = len(u)
-        st = self.state.setdefault(seed, {"heat": np.zeros(max(n, 3), np.float32),
-                                          "rng": np.random.default_rng(seed)})
+        m = max(n, 3)
+        # Mit Pixelzahl: verschieden lange Geräte können sich denselben Zufall teilen (spread same, mirror)
+        st = self.state.setdefault((seed, m), {"heat": np.zeros(m, np.float32), "rng": np.random.default_rng(seed)})
         heat, rng = st["heat"], st["rng"]
-        if len(heat) != max(n, 3):
-            heat = st["heat"] = np.zeros(max(n, 3), np.float32)
-        m = len(heat)
         for _ in range(_steps(self, st)):
             heat -= rng.random(m).astype(np.float32) * ((p.cooling * 550.0 / m + 2.0) / 255.0)
             np.clip(heat, 0.0, 1.0, out=heat)
@@ -365,6 +411,9 @@ class Theater(Generator):
     def setup(self):
         self.col = hex_to_rgb([self.layer.color])[0]
 
+    def cycle(self):
+        return float(self.layer.spacing)
+
     def render(self, u, seed):
         p = self.p
         n = len(u)
@@ -380,15 +429,15 @@ class Meteor(Generator):
     def setup(self):
         self.col = hex_to_rgb([self.layer.color])[0]
 
+    def cycle(self):
+        return 1.0
+
     def render(self, u, seed):
         p = self.p
         n = len(u)
-        st = self.state.setdefault(seed, {"trail": np.zeros(max(n, 2), np.float32),
-                                          "rng": np.random.default_rng(seed)})
+        m = max(n, 2)
+        st = self.state.setdefault((seed, m), {"trail": np.zeros(m, np.float32), "rng": np.random.default_rng(seed)})
         trail, rng = st["trail"], st["rng"]
-        if len(trail) != max(n, 2):
-            trail = st["trail"] = np.zeros(max(n, 2), np.float32)
-        m = len(trail)
         for _ in range(_steps(self, st)):
             fade = rng.random(m) < 0.5  # zufällig ungleichmäßig verglimmen
             trail[fade] *= 1.0 - p.decay
@@ -449,6 +498,20 @@ class Strobe(Generator):
         self.first = getattr(self, "first", False)              # erstes Bild dieses Blitzes
         self.rclock = getattr(self, "rclock", 0.0)
         self.period = getattr(self, "period", 0.1)
+        self.before = self.phase                                # Phase im vorigen Bild
+
+    def cycle(self):
+        # Blitze im Takt bleiben auf allen Geräten gleichzeitig, sonst zerfällt der Schlag
+        return 1.0 if self.layer.sync == "free" else None
+
+    def lagged(self, lag, free):
+        new = super().lagged(lag, free)
+        if new and self.flash is not None:
+            d = self.phase - new["phase"]
+            k = int(np.floor(new["phase"]))
+            new.update(flash=k, first=k != int(np.floor(self.before - d)),
+                       started=self.rclock - (new["phase"] - k) * self.period)
+        return new
 
     def take_state(self, other):
         super().take_state(other)
@@ -457,6 +520,7 @@ class Strobe(Generator):
                 setattr(self, k, getattr(other, k))
 
     def update(self, dt, ctx, tempo=1.0):
+        self.before = self.phase
         super().update(dt, ctx, tempo)
         p = self.p
         self.rclock += dt
@@ -517,7 +581,19 @@ class Formula(Generator):
         self.kick = getattr(self, "kick", 0.0)
         self.drop = getattr(self, "drop", 0.0)
         self.vars: dict = getattr(self, "vars", {})
+        self.beats = getattr(self, "beats", 0.0)
+        self.used = fm.used_names(self.layer.color) | fm.used_names(self.layer.bright)
         self.error: str | None = None
+
+    def cycle(self):
+        return 1.0 if "t" in self.used else None
+
+    def lagged(self, lag, free):
+        beats = self.beats - lag.beats
+        v = dict(self.vars, sec=F(self.sec - lag.sec), beat=F(beats % 1.0), bar=F((beats / 4.0) % 1.0))
+        if self.moving:
+            v["t"] = F(self.phase - self.phase_lag(lag, free))
+        return {"vars": v}
 
     def take_state(self, other):
         super().take_state(other)
@@ -537,6 +613,7 @@ class Formula(Generator):
         trig = ctx.triggers
         self.kick = 1.0 if "beat" in trig else max(0.0, self.kick - dt / 0.25)
         self.drop = 1.0 if "drop" in trig else max(0.0, self.drop - dt / 2.0)
+        self.beats = ctx.beat_pos
         p = self.p
         v = {name: F(ctx.levels.get(name, 0.0)) for name in self.names}
         v.update({k: F(val) for k, val in ctx.levels.items() if k.isidentifier()})
@@ -595,6 +672,9 @@ class Plasma(Generator):
     def setup(self):
         self.cols = hex_to_rgb(self.layer.colors)
 
+    def cycle(self):
+        return 1.0
+
     def render(self, u, seed):
         p = self.p
         t = self.phase * 2 * np.pi
@@ -614,6 +694,9 @@ class Scanner(Generator):
     def setup(self):
         self.col = hex_to_rgb([self.layer.color])[0]
 
+    def cycle(self):
+        return 1.0 / self.layer.count
+
     def render(self, u, seed):
         p = self.p
         alpha = np.zeros(len(u), F)
@@ -632,6 +715,9 @@ class Scanner(Generator):
 class Juggle(Generator):
     def setup(self):
         self.cols = hex_to_rgb(self.layer.colors)
+
+    def cycle(self):
+        return 1.0
 
     def render(self, u, seed):
         p = self.p
@@ -792,10 +878,19 @@ class Ripple(_Clocked):
                 self._spawn()
         elif p.trigger in ctx.triggers:
             self._spawn()
-        self.rings = [r for r in self.rings if self.clock - r[0] <= p.life][-16:]
+        # Regelmäßige Ringe etwas länger merken: ein versetztes Gerät zeigt sie später
+        keep, most = (p.life + 1.0 / self.layer.rate, 18) if p.trigger == "time" else (p.life, 16)
+        self.rings = [r for r in self.rings if self.clock - r[0] <= keep][-most:]
+
+    def lagged(self, lag, free):
+        """Ringe nach der Uhr versetzt (Bruchteil des Abstands), Ringe auf Musik bleiben gleichzeitig."""
+        if self.layer.trigger != "time":
+            return {}
+        return {"clock": self.clock - (lag.turns % 1.0) / self.layer.rate}
 
     def info(self):
-        """Ringe gerade jetzt als [Alter in s, Nummer] (Formbild im Editor rechnet den Ursprung pro Gerät)."""
+        """Ringe gerade jetzt als [Alter in s, Nummer] (Formbild im Editor rechnet den Ursprung pro Gerät).
+        Bei Auslöser Zeit sind bis zu zwei schon verloschene dabei, für versetzte Geräte."""
         return {"r": [[round(self.clock - b, 3), k] for b, k in self.rings]}
 
     def render(self, u, seed):
@@ -803,9 +898,8 @@ class Ripple(_Clocked):
         n = len(u)
         rgb = np.zeros((n, 3), F)
         alpha = np.zeros(n, F)
-        for birth, k in self.rings:
-            age = self.clock - birth
-            fade = max(0.0, 1.0 - age / p.life)
+        for age, k in [(self.clock - b, k) for b, k in self.rings if 0.0 <= self.clock - b <= p.life][-16:]:
+            fade = 1.0 - age / p.life
             if p.origin == "center":
                 o = 0.5
             elif p.origin == "start":
@@ -845,6 +939,39 @@ class CompiledEffect:
         self.mod = ParamModulator(effect, previous.mod if previous else None)
         self.brightness = effect.brightness
         self.speed = effect.speed
+        self.places = 1   # wie viele Geräte (eines Typs) der Effekt zuletzt hatte, für spread = offset
+        # Eigene Modulationen je Gerät, nur für Ebenen mit LFO oder Zufall: Gerät → je Ebene (zuletzt der Effekt)
+        self._place_mods: dict[int, list[ParamModulator | None]] = {}
+        self._place_vals: dict[int, list[dict]] = {}
+        self._plan_offset()
+
+    def _plan_offset(self) -> None:
+        """Wie lang ein Durchlauf ist (Lag in spread.py): je Tempo in Phase, insgesamt in Sekunden und Beats."""
+        free: dict[float, float] = {}
+        beats = 0.0
+        for g in self.gens:
+            cycle = g.cycle()
+            if isinstance(g, Formula) and "bar" in g.used:
+                beats = max(beats, 4.0)
+            if cycle is None or not g.moving:
+                continue
+            if g.layer.sync != "free":
+                beats = max(beats, cycle * 4.0 * SYNC_BARS[g.layer.sync])
+            else:
+                v = abs(g.layer.speed)
+                free[v] = max(free.get(v, 0.0), cycle)
+        for holder in (self.effect, *self.effect.layers):
+            for m in holder.mods:
+                if m.source == "lfo" and m.sync != "free":
+                    beats = max(beats, 4.0 * SYNC_BARS[m.sync])
+        self._free, self._beats = free, beats
+        tempo = self.effect.speed
+        self._sec = max((c / (v * tempo) for v, c in free.items() if v * tempo > 0), default=SEC_CYCLE)
+
+    def lag(self, place: int) -> Lag | None:
+        if place <= 0 or self.effect.spread != "offset":
+            return None
+        return make_lag(place, self.effect.offset, self._sec, self._beats)
 
     def advance(self, dt: float, ctx: ModContext | None = None) -> None:
         ctx = ctx or ModContext()
@@ -853,6 +980,20 @@ class CompiledEffect:
         self.speed = vals.get("speed", self.effect.speed)
         for g in self.gens:
             g.update(dt, ctx, self.speed)
+        self._advance_places(dt, ctx)
+
+    def _advance_places(self, dt: float, ctx: ModContext) -> None:
+        """LFO und Zufall laufen auf versetzten Geräten ebenfalls versetzt. Alle anderen Quellen nicht."""
+        mods = [g.mod for g in self.gens] + [self.mod]
+        if self.effect.spread != "offset" or not any(m.periodic for m in mods):
+            self._place_mods, self._place_vals = {}, {}
+            return
+        for k in range(1, self.places):
+            own = self._place_mods.get(k)
+            if own is None:
+                own = self._place_mods[k] = [m.twin(k) if m.periodic else None for m in mods]
+            lag = self.lag(k)
+            self._place_vals[k] = [m.values(dt, ctx, lag) if m is not None else {} for m in own]
 
     def info(self) -> dict:
         """Werte gerade jetzt für die Grafiken im Editor: je Ebene die modulierten Parameter („p“),
@@ -894,21 +1035,80 @@ class CompiledEffect:
             out.append(np.clip(c * self.brightness, 0.0, 1.0).astype(F))
         return out
 
-    def render(self, u: np.ndarray, seed: int = 0, capture: list | None = None) -> np.ndarray:
-        """capture: Liste, in die je Ebene (rgb, Deckung, Deckkraft, Mischen, aktiv) kommt (Ebenen-Streifen und
+    def render_on(self, group: Group, inspect: int | None = None) -> tuple[list[np.ndarray], list | None]:
+        """Bilder für alle Geräte der Gruppe, dazu die Ebenen von Gerät Nr. inspect (siehe render, capture).
+        Baugleiche Geräte können sich ein Bild teilen: vor dem Ändern kopieren."""
+        mode = self.effect.spread
+        self.places = group.places
+        cap: list | None = None if inspect is None else []
+        if mode == "long":
+            whole = self.render(group.chain, SHARED_SEED, cap)
+            if cap is not None:
+                cap = [(group.cut(rgb, inspect), group.cut(a, inspect), *rest) for rgb, a, *rest in cap]
+            return [group.cut(whole, i) for i in range(len(group.slots))], cap
+        frames: list[np.ndarray] = []
+        done: dict[int, np.ndarray] = {}
+        for i, s in enumerate(group.slots):
+            c = cap if i == inspect else None
+            if mode not in ("same", "mirror"):
+                frames.append(self.render(s.u, s.seed, c, group.rank[i]))
+                continue
+            flip = mode == "mirror" and group.rank[i] % 2 == 1
+            if flip and not group.even[i]:
+                frames.append(self.render(1.0 - s.u, SHARED_SEED, c))
+                continue
+            k = group.twin[i]
+            if k not in done or c is not None:
+                done[k] = self.render(s.u, SHARED_SEED, c)
+            if flip and c is not None:
+                cap = [(rgb[::-1], a[::-1], *rest) for rgb, a, *rest in c]
+            frames.append(done[k][::-1] if flip else done[k])
+        return frames, cap
+
+    def where(self, group: Group, i: int) -> dict:
+        """Was Gerät i vom Effekt zeigt, für die Grafiken im Editor: Stelle im Effekt = a + b × Stelle auf dem
+        Gerät, Pixelzahl n, Zufall seed, Versatz je Ebene (ph Phase, clk Uhr der Pulsringe), in Sekunden und Beats."""
+        s, mode, a, b, n, seed = group.slots[i], self.effect.spread, 0.0, 1.0, len(group.slots[i].u), group.slots[i].seed
+        if mode in ("same", "mirror", "long"):
+            seed = SHARED_SEED
+        if mode == "mirror" and group.rank[i] % 2 == 1:
+            a, b = 1.0, -1.0
+        elif mode == "long":
+            part = group.cut(group.chain, i)
+            a, b, n = float(part[0]), float(part[-1] - part[0]), len(group.chain)
+        lag = self.lag(group.rank[i])
+        out = {"seed": seed, "n": n, "a": round(a, 5), "b": round(b, 5)}
+        if lag is not None:
+            ph, clk = [], []
+            for g in self.gens:
+                new = g.lagged(lag, self._free)
+                ph.append(round(float(self._lag_of(g, lag)), 5))
+                clk.append(round(float(g.clock - new["clock"]), 4) if "clock" in new else 0.0)
+            out.update(sec=round(lag.sec, 4), beats=round(lag.beats, 4), ph=ph, clk=clk)
+        return out
+
+    def _lag_of(self, g: Generator, lag: Lag) -> float:
+        return g.phase_lag(lag, self._free) if g.cycle() is not None and g.moving else 0.0
+
+    def render(self, u: np.ndarray, seed: int = 0, capture: list | None = None, place: int = 0) -> np.ndarray:
+        """place: das wievielte Gerät (nur bei spread = offset, 0 = ohne Versatz).
+
+        capture: Liste, in die je Ebene (rgb, Deckung, Deckkraft, Mischen, aktiv) kommt (Ebenen-Streifen und
         Pixel-Lupe im Editor). Dann werden auch stumme Ebenen gerechnet, damit man sieht, was sie täten."""
         n = len(u)
         out = np.zeros((n, 3), F)
-        for g in self.gens:
-            p = g.p
+        lag = self.lag(place)
+        own = self._place_vals.get(place) if lag is not None else None
+        for i, g in enumerate(self.gens):
+            p = SimpleNamespace(**{**vars(g.p), **own[i]}) if own and own[i] else g.p
             on = p.enabled and p.opacity > 0
             if not on and capture is None:
                 continue
             if on:
-                rgb, a = g.render(transform_u(u, p.direction), seed)
+                rgb, a = g.render_at(transform_u(u, p.direction), seed, p, lag, self._free)
             else:
                 try:
-                    rgb, a = g.render(transform_u(u, p.direction), seed)
+                    rgb, a = g.render_at(transform_u(u, p.direction), seed, p, lag, self._free)
                 except Exception:
                     rgb, a = np.zeros((n, 3), F), np.zeros(n, F)
             if capture is not None:
@@ -925,4 +1125,5 @@ class CompiledEffect:
             elif p.blend == "mask":
                 m = (rgb.max(axis=1) * a)[:, None]
                 out = out * (1 - p.opacity * (1 - m))
-        return np.clip(out * self.brightness, 0.0, 1.0).astype(F)
+        brightness = own[-1].get("brightness", self.brightness) if own else self.brightness
+        return np.clip(out * brightness, 0.0, 1.0).astype(F)

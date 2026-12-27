@@ -11,6 +11,8 @@ Linie/Punkt: Pixelreihenfolge, Zylinder: von oben nach unten, Fläche: Zeile von
 Montage (models.Mount): Hängt ein Gerät an einer Wand, an der Decke oder am Boden, berechnet
 mount_pose() Position und Drehung daraus. Ändern sich die Raummaße, bleibt es so an seiner Fläche.
 static/js/mount.js rechnet dasselbe für die Vorschau beim Ziehen und muss dazu passen.
+
+Reihenfolge (room_chain): für Effekte über mehrere Geräte, z. B. alle hintereinander wie ein langes Gerät.
 """
 
 from __future__ import annotations
@@ -137,3 +139,98 @@ def place(device: Device, settings: Settings) -> Device:
         return device
     g = device.geometry.model_copy(update={"position": pose[0], "rotation": pose[1]})
     return device.model_copy(update={"geometry": g})
+
+
+# ---------- Reihenfolge der Geräte im Raum ----------
+
+SAME_SPOT_M = 0.01   # so viel näher muss ein Ende liegen, damit es als das nähere gilt
+
+
+def ends(device: Device, settings: Settings) -> tuple[np.ndarray, np.ndarray]:
+    """Erstes und letztes Pixel im Raum."""
+    pts = world_positions(device, settings)
+    return pts[0], pts[-1]
+
+
+def run_length(device: Device, settings: Settings) -> float:
+    """Länge in Metern entlang u: Linie der Länge nach, sonst von oben nach unten."""
+    local, _ = local_layout(device, settings)
+    return max(float(np.ptp(local[:, 0 if device.geometry.shape == "line" else 2])), 0.02)
+
+
+def _placed(d: Device) -> bool:
+    m = d.geometry.mount
+    return (m is not None and m.surface != "free") or any(abs(c) > 1e-6 for c in d.geometry.position)
+
+
+def _room_order(devices: list[Device], room: Room) -> list[Device]:
+    """Erst die Wände im Uhrzeigersinn (Start hinter der größten Lücke), dann Decke, Boden und frei Hängendes
+    entlang der Richtung, in der es am weitesten auseinanderliegt, zuletzt Geräte ohne Platz im Raum."""
+    around = {"wall1": 0.0, "wall2": room.width_m, "wall3": room.width_m + room.depth_m,
+              "wall4": 2 * room.width_m + room.depth_m}
+    walls: list[tuple[float, float, Device]] = []
+    free: list[Device] = []
+    for d in devices:
+        m = d.geometry.mount
+        if m is not None and m.surface in around:
+            walls.append((around[m.surface] + m.along_m, -m.height_m, d))
+        elif _placed(d):
+            free.append(d)
+    walls.sort(key=lambda w: w[:2])
+    if len(walls) > 1:
+        total = 2 * (room.width_m + room.depth_m)
+        gaps = [(walls[i][0] - walls[i - 1][0]) % total for i in range(len(walls))]   # Lücke vor jedem Gerät
+        first = max(range(len(walls)), key=lambda i: (gaps[i] > gaps[0] + SAME_SPOT_M, gaps[i]))
+        walls = walls[first:] + walls[:first]
+    if len(free) > 1:
+        pos = np.array([d.geometry.position for d in free])
+        axes = np.argsort(-np.ptp(pos, axis=0), kind="stable")
+        # In der Höhe von oben nach unten, sonst mit der Achse
+        key = pos[:, axes] * np.where(axes == 2, -1.0, 1.0)
+        free = [free[i] for i in sorted(range(len(free)), key=lambda i: tuple(np.round(key[i], 3)))]
+    done = {d.id for d in (*(w[2] for w in walls), *free)}
+    return [w[2] for w in walls] + free + [d for d in devices if d.id not in done]
+
+
+def room_chain(devices: list[Device], settings: Settings) -> list[tuple[Device, bool]]:
+    """Geräte in der Reihenfolge für Effekte über mehrere Geräte, je mit „letztes Pixel zuerst“.
+
+    Was in settings.chain steht, gilt wie eingestellt. Der Rest kommt aus der Lage im Raum dahinter und läuft
+    jeweils an dem Ende los, das näher am vorigen Gerät liegt (Röhren nebeneinander also im Zickzack)."""
+    by_id = {d.id: d for d in devices}
+    fixed = {c.id: c.reverse for c in settings.chain if c.id in by_id}
+    order = [by_id[i] for i in fixed] + _room_order([d for d in devices if d.id not in fixed], settings.room)
+    out: list[tuple[Device, bool]] = []
+    last: np.ndarray | None = None
+    dist = lambda a, b: float(np.linalg.norm(a - b))
+    for k, d in enumerate(order):
+        a, b = ends(d, settings)
+        if d.id in fixed:
+            rev = fixed[d.id]
+        elif last is not None:
+            rev = dist(b, last) < dist(a, last) - SAME_SPOT_M
+        elif len(order) > 1:   # das erste läuft auf das zweite zu
+            nxt = np.array(order[k + 1].geometry.position)
+            rev = dist(a, nxt) < dist(b, nxt) - SAME_SPOT_M
+        else:
+            rev = False
+        out.append((d, rev))
+        last = a if rev else b
+    return out
+
+
+def way(device: Device, reverse: bool, settings: Settings) -> str:
+    """Laufrichtung in Worten, z. B. „von unten nach oben“. Leer, wenn es keine deutliche gibt."""
+    a, b = ends(device, settings)
+    v = (a - b) if reverse else (b - a)
+    if device.geometry.shape not in ("line", "cylinder") or float(np.linalg.norm(v)) < 0.05:
+        return ""
+    if abs(v[2]) >= max(abs(v[0]), abs(v[1])):
+        return "von unten nach oben" if v[2] > 0 else "von oben nach unten"
+    m = device.geometry.mount
+    if m is not None and m.surface in WALLS:
+        _, along, _, _ = wall_frame(m.surface, settings.room)
+        return "von links nach rechts" if float(v @ along) > 0 else "von rechts nach links"
+    if abs(v[0]) >= abs(v[1]):
+        return "in der Draufsicht nach rechts" if v[0] > 0 else "in der Draufsicht nach links"
+    return "in der Draufsicht nach oben" if v[1] > 0 else "in der Draufsicht nach unten"
