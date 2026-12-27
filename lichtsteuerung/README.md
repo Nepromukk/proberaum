@@ -12,7 +12,7 @@ Zentrale Steuerung für alle WLED-Geräte im Proberaum (Röhren, Fackeln, Pflanz
 curl -fsSL https://github.com/Nepromukk/proberaum/releases/latest/download/install-unix.sh -o install-unix.sh && bash install-unix.sh
 ```
 
-Das Skript fragt nach dem Ordner (Standard `~/Lichtsteuerung`) und nach dem Autostart, braucht keine Adminrechte und legt eine eigene Python-Umgebung an. Vorher nötig: Python 3.10+ mit venv und git (fehlt etwas, sagt das Skript genau, wie man es nachinstalliert). Danach: Linux im Startmenü „Lichtsteuerung“, macOS `Lichtsteuerung.command` auf dem Schreibtisch. **Update:** im Editor oben rechts auf den Pfeil nach unten ([Update-Knopf](#update-knopf)). Das Skript nochmal ausführen geht auch, die Daten bleiben.
+Das Skript fragt nach dem Ordner (Standard `~/Lichtsteuerung`) und nach dem Autostart, braucht keine Adminrechte und legt eine eigene Python-Umgebung an. Vorher nötig: Python 3.10+ mit venv und git (fehlt etwas, sagt das Skript genau, wie man es nachinstalliert). Danach: Linux im Startmenü „Lichtsteuerung“, macOS `Lichtsteuerung.command` auf dem Schreibtisch. **Update:** im Editor oben rechts auf **⋯**, dann **Update** ([Update-Knopf](#update-knopf)). Das Skript nochmal ausführen geht auch, die Daten bleiben.
 
 **Installieren unter Windows:** Knopf oben klicken, `Lichtsteuerung-Setup.exe` doppelt anklicken, Ordner wählen, fertig. Details: [Windows mit Setup-Datei](#windows-mit-setup-datei-am-einfachsten).
 
@@ -148,7 +148,7 @@ pip install -r requirements.txt aubio
 
 ### Update-Knopf
 
-Im Editor oben rechts (Pfeil nach unten), unter Windows, Linux und macOS. Eine Zahl daran zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und arbeitet in zwei Schritten, damit das Licht nur kurz aus ist:
+Im Editor oben rechts unter **⋯ › Update**, unter Windows, Linux und macOS. Eine blaue Zahl am Knopf **⋯** zeigt, wie viele Änderungen auf GitHub warten. Der Knopf zeigt die Liste und arbeitet in zwei Schritten, damit das Licht nur kurz aus ist:
 
 1. **Update laden** holt den neuen Stand im Hintergrund (`git fetch`), das Programm und das Licht laufen weiter, am Programmordner ändert sich noch nichts. Kommen mit dem Update ganz neue Pakete dazu, werden sie gleich mit installiert.
 2. **Jetzt neu starten** beendet das Programm auf dem Rechner, auf dem es läuft, auch wenn du vom Tablet aus drückst (Daten werden committet, nicht hochgeladen). Ein Skript kopiert und committet die Daten, setzt den geholten Stand ein (`git rebase`, ohne erneut zu GitHub zu gehen) und startet wieder wie vorher. Die Lampen sind dabei nur einige Sekunden ohne Bild. Haben GitHub und dieser Rechner dieselbe Stelle einer Datei geändert, gewinnt dieser Rechner. Müsste ein schon installiertes Paket erneuert werden, passiert das erst in diesem Schritt, dann dauert die Pause länger; der Dialog sagt das vorher.
@@ -271,11 +271,13 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 | **Geräte** | Links die Liste: eine Zeile pro Gerät (Segmente eingerückt) mit Status, Strom und Live-Bild, Hinweise direkt in der Zeile, darüber „3/3 online“ und der Filter „Mit Hinweis“. Darunter **Für alle Geräte**: Netz & Suche (mDNS, Scan, von Hand, Latenz), WLED-Einrichtung (Soll-Werte, Stand je Gerät), Strom & Netzteile, Farbabgleich, Typen & Ausgabe (Gerätetypen, Namensschema, Bildrate, Gamma). Rechts das gewählte Gerät mit den Reitern Status, Programm (alle Werte des Programms, speichert beim Verlassen eines Felds), Segmente und WLED (Soll-Werte und ganze WLED-Konfiguration) |
 | **System** | Was das ganze Programm betrifft, links die Abschnitte: Raum (Maße, Wandnamen), Live-Knöpfe (welcher Effekt beim Strobo-Knopf läuft), Anzeige (Bildrate der Vorschau, 3D-Vorschau), Daten & GitHub (Sichern beim Beenden, Hochladen), Zugang (PIN), Programm (Version, Update, Neuigkeiten, Handy) und Wegweiser zu dem, was in Audio, MIDI und Geräte steht. Oben die **Suche über alle Einstellungen**: findet Felder und Überschriften in System, Audio, MIDI und den Geräte-Werkzeugen (z. B. „Gamma“, „PIN“, „Soundkarte“), ein Treffer öffnet den Tab und lässt die Stelle kurz aufleuchten. Alte Links auf `#einstellungen` landen hier |
 | **Meldungen** | Alle Fehler und Hinweise zum Nachlesen, neueste oben: was in Editor und Live-Ansicht kurz unten erscheint, jede Korrektur beim Import und was das Programm im Hintergrund meldet. Der Zähler am Tab zeigt Ungesehenes (rot = Fehler dabei). „Alle kopieren“ nimmt die Liste samt technischen Details mit, z. B. für einen KI-Chat. Liegt als `daten/logs/meldungen.json` nur auf diesem Rechner |
-| **Live** (oben rechts) | öffnet die Live-Ansicht |
-| **Glühbirne** (oben rechts) | Wunschliste: Ideen und Wünsche eintragen, abhaken, bearbeiten. Unter „Wozu?“ wählst du, wozu ein Wunsch gehört (vorgewählt: wo du gerade bist, sonst „Anderes …“ und frei eintippen). Liegt als `daten/wuensche.md` im Datenordner, von Hand bearbeitbar (`- [ ]` offen, `- [x]` erledigt, Bezug in eckigen Klammern vor dem Text). Die Zahl am Knopf zeigt, wie viele offen sind |
-| **Fragezeichen** (oben rechts) | Hilfe: öffnet die Seite zum aktuellen Tab, auch in der Live-Ansicht (Taste **?** oder **F1**). Schalter „Kurz (ADHS)“ = das Wichtigste, 5 Schritte, Fakten; „Ausführlich“ = Erklärungen. Die Texte liegen als Markdown in `lichtsteuerung/hilfe/`, Aufbau siehe `hilfe.py` |
-| **Megafon** (oben rechts) | Neuigkeiten: was sich mit den Updates geändert hat (`CHANGELOG.md`). Geht nach einem Update einmal pro Browser von selbst auf |
-| **Ein/Aus** (oben rechts) | Programm beenden, vorher Daten sichern und zu GitHub hochladen |
+| **Live** (Regler-Symbol neben den Reitern) | öffnet die Live-Ansicht |
+| **⋯ › Wunschliste** | Ideen und Wünsche eintragen, abhaken, bearbeiten. Unter „Wozu?“ wählst du, wozu ein Wunsch gehört (vorgewählt: wo du gerade bist, sonst „Anderes …“ und frei eintippen). Liegt als `daten/wuensche.md` im Datenordner, von Hand bearbeitbar (`- [ ]` offen, `- [x]` erledigt, Bezug in eckigen Klammern vor dem Text). Die Zahl daneben zeigt, wie viele offen sind |
+| **⋯ › Hilfe zu diesem Tab** | Öffnet die Seite zum aktuellen Tab, auch in der Live-Ansicht (Taste **?** oder **F1**). Schalter „Kurz (ADHS)“ = das Wichtigste, 5 Schritte, Fakten; „Ausführlich“ = Erklärungen. Die Texte liegen als Markdown in `lichtsteuerung/hilfe/`, Aufbau siehe `hilfe.py` |
+| **⋯ › Neuigkeiten** | Was sich mit den Updates geändert hat (`CHANGELOG.md`). Geht nach einem Update einmal pro Browser von selbst auf |
+| **⋯ › Neu starten**, **⋯ › Beenden** | Programm neu starten oder beenden. Beides sichert vorher die Daten, Beenden lädt sie auch zu GitHub hoch |
+
+**Kopfzeile** (eine Zeile, auf jeder Bildschirmbreite): links Verbindung, Version und Adresse (Klick zeigt Bildrate und Prozessor, bei Engpass wird der Punkt gelb und nennt den Wert), dann die Reiter als Symbole (Tablet und Handy: Liste zum Aufklappen), Raumlicht, Tempo mit Tap, Ausgabe, Master, Blackout und **⋯** für alles, was man selten braucht. Regeln und Breiten: `design-system/pages/kopfzeile.md`.
 
 **Effekt-Bibliothek ordnen** (Tab Effekte, links):
 
@@ -300,7 +302,7 @@ Läuft der Dienst mit `pythonw.exe`, dafür eine zweite Richtlinie mit anderem N
 
 **Ebenen bearbeiten:** Links steht der **Stapel** mit allen Ebenen, die vorderste oben. Jede Zeile zeigt Art, Farben, Mischmodus, Deckkraft und die Zahl der Modulationen (♫). Antippen öffnet die Ebene rechts im **Inspektor** mit allen Feldern. Am Griff ziehen sortiert um, die Pfeile im Inspektor gehen auch. **M** (stumm) schaltet die Ebene aus und wird gespeichert, wie „aktiv“. **S** (Solo) zeigt in der Vorschau nur die Solo-Ebenen, ändert aber nichts am Effekt und an den Lampen; „Solo aus“ unter dem Stapel hebt es auf. Ist der Editor schmal (Handy), steht der Stapel über dem Inspektor.
 
-**3D-Vorschau** (Schalter oben, am Handy „3D“): Aus = Raumansicht und Effekt-Vorschau zeigen keine Live-Farben mehr, das Programm schickt diesem Browser keine Vorschaubilder und rechnet im Effekt-Editor keinen Entwurf. Spart Rechenzeit im Browser und im Programm, die Lampen laufen unverändert weiter. Gilt pro Browser und bleibt nach dem Neuladen erhalten. Positionieren im Raum geht weiter, die Geräte sind dann grau. Unabhängig davon zeichnet eine Raumansicht nur, solange ihr Tab offen ist.
+**3D-Vorschau** (Haken oben rechts unter **⋯**): Aus = Raumansicht und Effekt-Vorschau zeigen keine Live-Farben mehr, das Programm schickt diesem Browser keine Vorschaubilder und rechnet im Effekt-Editor keinen Entwurf. Spart Rechenzeit im Browser und im Programm, die Lampen laufen unverändert weiter. Gilt pro Browser und bleibt nach dem Neuladen erhalten. Positionieren im Raum geht weiter, die Geräte sind dann grau. Unabhängig davon zeichnet eine Raumansicht nur, solange ihr Tab offen ist.
 
 **Geräte positionieren:** Gerät anklicken, rechts unter „Montage“ wählen, wo es hängt:
 
@@ -388,7 +390,7 @@ Antippen einer Playlist startet sie von vorn. „Anhalten“ schaltet die Automa
 
 ## Live-Ansicht
 
-`http://<IP des Rechners>:8080/live`, oder oben rechts im Editor auf **Live**. Gedacht für den DJ am Pult: dunkel, große Knöpfe, Bedienung unten in Daumenreichweite. Auf dem Tablet quer stehen die Knöpfe rechts.
+`http://<IP des Rechners>:8080/live`, oder im Editor das Regler-Symbol neben den Reitern (Tablet und Handy: Liste, letzter Eintrag). Gedacht für den DJ am Pult: dunkel, große Knöpfe, Bedienung unten in Daumenreichweite. Auf dem Tablet quer stehen die Knöpfe rechts.
 
 **Aufbau:** Unten vier Reiter: Effekte, Playlist (nur wenn es welche gibt), Pads und Mehr (Fader, Gruppen, Ziel, Handy). Darüber immer die Not-Leiste mit Master, Blackout, Einfrieren, Flash und Strobo, am Handy in einer Zeile, am Handy quer als schmale Spalte rechts. Oben die Statuszeile: Tempo, Abschnitt der Audio-Erkennung, laufender Playlist-Teil und eine Verbindungs-LED (grün = verbunden, rot = keine Verbindung). Unter Mehr → Handy: Vibrieren bei Tipp (Android) an/aus. Der Bildschirm bleibt an, solange die Seite offen ist.
 
@@ -465,7 +467,7 @@ Beim Start kommt der letzte Zustand zurück (laufende Effekte, Master, Live-Eing
 Standard: `lichtsteuerung/daten/` im proberaum-Repo, mit `devices.json`, `psus.json`, `settings.json`, `effects/`, `effect-folders.json` (Ordner und Reihenfolge der Effekte), `midi.json` (MIDI-Zuordnungen), `wuensche.md` (Wunschliste), `playlists/`. Ein Ordner `scenes/` stammt von vor v0.54.0 und wird nicht mehr gelesen.
 
 - Änderungen in der Oberfläche landen sofort in den Dateien. **Git-Commit erst beim Beenden**, ein Commit für die ganze Sitzung (die einzelnen Änderungen stehen in der Commit-Nachricht), und zwar **nur der Datenordner**. Danach lädt das Programm zu GitHub hoch. Beides abschaltbar im Tab System unter Daten & GitHub
-- **Beenden:** Knopf mit dem Ein/Aus-Symbol rechts neben „Live“. Er sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
+- **Beenden:** oben rechts **⋯ › Beenden**. Sichert, lädt hoch, beendet das Programm und zeigt, ob alles geklappt hat. Läuft das Programm per Autostart, bleibt es bis zum nächsten Windows-Start aus. Strg+C in der Konsole sichert genauso. Wird das Fenster einfach geschlossen oder der Rechner ausgeschaltet, holt das Programm den Commit beim nächsten Start nach (hochgeladen wird dann beim nächsten Beenden)
 - Hochladen klappt nicht, wenn auf GitHub ein neuerer Stand liegt: erst aktualisieren (Update-Knopf), dann wird beim nächsten Beenden hochgeladen. Das Update-Skript selbst committet beim Stoppen nur und lädt nicht hoch
 - Steckt Git in einem unfertigen Merge oder Rebase, zeigt der Editor oben einen Hinweis mit den Befehlen zum Aufräumen. Bis dahin wird nur in die Dateien gespeichert
 - **Nur für diesen Rechner:** `local-settings.json` mit Soundkarte (Eingang, Ausgabe, ASIO/Exklusiv), Verstärkung, Licht-Vorlauf, „Live-Eingang beim Start“, Port der Oberfläche und den beiden Git-Schaltern. Die Datei ist nicht in Git, damit jeder Rechner seine eigene Soundkarte behält. Beim ersten Start übernimmt das Programm diese Werte aus `settings.json` und nimmt sie dort heraus. Daneben liegt `local-settings.backup.json` als zweite Kopie. Ist `local-settings.json` kaputt (z. B. leer nach einem Absturz von Windows), startet das Programm trotzdem: Es legt die Datei als `local-settings.kaputt-<Zeit>.json` beiseite, nimmt die Kopie oder Standardwerte und sagt das oben im Editor

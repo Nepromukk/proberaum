@@ -1,7 +1,6 @@
 /* Tab „Meldungen“: Protokoll aller Fehler und Hinweise, dazu Zähler am Tab und Knopf in der kurzen Meldung unten.
    Aufbau: design-system/pages/meldungen.md */
 
-.tabs .msg-tab { position: relative; }
 .btn-count.warn { background: var(--warn); }
 .btn-count.bad { background: var(--danger-fill); color: #fff; }
 

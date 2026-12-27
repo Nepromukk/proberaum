@@ -15,62 +15,73 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='14' rx='2' fill='%235b9cff'/%3E%3C/svg%3E">
   <link rel="preload" href="/static/fonts/ibm-plex-sans-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/topbar.css">
   <link rel="stylesheet" href="/static/audio.css">
   <link rel="stylesheet" href="/static/geraete.css">
 <link rel="stylesheet" href="/static/system.css">
   <link rel="stylesheet" href="/static/meldungen.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true"></span>
-    <div class="brand-name">
-      <h1>Lichtsteuerung</h1>
-      <span class="app-version" id="appVersion"></span>
-      <span class="app-addr" data-net-addr></span>
+<header class="topbar" id="topbar">
+  <h1 class="sr-only">Lichtsteuerung</h1>
+  <details class="menu top-status" id="topStatus">
+    <summary title="Verbindung, Bildrate und Auslastung zeigen">
+      <span class="dot" id="conn" role="img" aria-label="Verbindung zum Server"></span>
+      <span class="top-id"><span class="app-version" id="appVersion"></span><span class="top-warn" id="statusWarn" hidden></span><span class="app-addr" data-net-addr></span></span>
+    </summary>
+    <div class="menu-pop">
+      <dl class="top-values">
+        <div><dt>Verbindung</dt><dd id="connText">wird aufgebaut</dd></div>
+        <div><dt>Bildrate</dt><dd id="fps" title="Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll)">– fps</dd></div>
+        <div><dt>Prozessor</dt><dd id="cpuLoad" title="Auslastung des Rechners (Prozessor gesamt)">–</dd></div>
+        <div><dt>Adresse</dt><dd class="app-addr" data-net-addr></dd></div>
+      </dl>
+      <p class="top-hint" id="statusHint" hidden></p>
     </div>
-    <span class="dot" id="conn" title="Verbindung zum Server" role="img" aria-label="Verbindung zum Server"></span>
+  </details>
+  <div class="top-nav">
+    <button class="btn tab-pick" id="tabPick" aria-expanded="false" aria-controls="tabNav" title="Bereich wählen"><span id="tabPickLabel"></span><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg><span class="btn-count" id="msgCountPick" hidden></span></button>
+    <nav class="tabs" id="tabNav" aria-label="Bereiche">
+      <button data-tab="raum" title="Raum"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg><span class="lbl">Raum</span></button>
+      <button data-tab="playlists" title="Playlists"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#list"></use></svg><span class="lbl">Playlists</span></button>
+      <button data-tab="effekte" title="Effekte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg><span class="lbl">Effekte</span></button>
+      <button data-tab="audio" title="Audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg><span class="lbl">Audio</span></button>
+      <button data-tab="midi" title="MIDI"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg><span class="lbl">MIDI</span></button>
+      <button data-tab="geraete" title="Geräte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg><span class="lbl">Geräte</span></button>
+      <button data-tab="system" title="System"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg><span class="lbl">System</span></button>
+      <button class="msg-tab" data-tab="meldungen" title="Meldungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#triangle-alert"></use></svg><span class="lbl">Meldungen</span><span class="btn-count" id="msgCount" hidden></span></button>
+      <a class="live-link" href="/live" title="Live-Ansicht: große Knöpfe für den Abend mit Effekten, Flash und Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg><span class="lbl">Live-Ansicht</span></a>
+    </nav>
   </div>
-  <div class="top-center">
-    <button class="btn room-btn" id="roomBtn" aria-pressed="false" title="Angenehmes Raumlicht auf allen Lampen, weich überblendet. Nochmal klicken = zurück zu dem, was vorher lief. Welcher Effekt: System › Live-Knöpfe"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-ceiling"></use></svg><span class="lbl">Raumlicht</span></button>
+  <div class="top-mid">
+    <button class="btn room-btn" id="roomBtn" aria-pressed="false" aria-label="Raumlicht" title="Angenehmes Raumlicht auf allen Lampen, weich überblendet. Nochmal klicken = zurück zu dem, was vorher lief. Welcher Effekt: System › Live-Knöpfe"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-ceiling"></use></svg><span class="lbl">Raumlicht</span></button>
   </div>
-  <nav class="tabs" aria-label="Bereiche">
-    <button data-tab="raum"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg>Raum</button>
-    <button data-tab="playlists"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#list"></use></svg>Playlists</button>
-    <button data-tab="effekte"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg>Effekte</button>
-    <button data-tab="audio"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#audio-lines"></use></svg>Audio</button>
-    <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
-    <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
-    <button data-tab="system"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>System</button>
-    <button class="msg-tab" data-tab="meldungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#triangle-alert"></use></svg>Meldungen<span class="btn-count" id="msgCount" hidden></span></button>
-    <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Effekte, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
-    <button class="quit-btn news-btn wish-btn" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen" aria-label="Wunschliste"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span class="btn-count" id="wishCount" hidden></span></button>
-    <button class="quit-btn news-btn wish-btn" id="updateBtn" title="Update: auf GitHub nach einer neuen Version schauen" aria-label="Update"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg><span class="btn-count" id="updateCount" hidden></span></button>
-    <button class="quit-btn news-btn" id="handyBtn" title="Handy verbinden: QR-Code für die Live-Ansicht" aria-label="Handy verbinden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg></button>
-    <button class="quit-btn news-btn" id="helpBtn" data-help-open title="Hilfe zu diesem Tab (Taste ? oder F1)" aria-label="Hilfe"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg></button>
-    <button class="quit-btn news-btn" id="newsBtn" title="Neuigkeiten: was sich mit den Updates geändert hat" aria-label="Neuigkeiten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg></button>
-    <button class="quit-btn news-btn" id="restartBtn" title="Programm neu starten, z. B. wenn eine Soundkarte hängt (Daten werden vorher gesichert, Licht ein paar Sekunden aus)" aria-label="Programm neu starten"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rotate-cw"></use></svg></button>
-    <button class="quit-btn" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)" aria-label="Programm beenden"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg></button>
-  </nav>
-  <div class="controls">
-    <span class="beat-dot" id="beatDot" title="Beat" aria-hidden="true"></span>
-    <span class="readout bpm" id="bpmHead" title="Tempo">– BPM</span>
-    <button class="btn small" id="tapBtn" title="Tap-Tempo (Taste T)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg>Tap</button>
-    <span class="readout" id="fps" title="Bilder pro Sekunde, die das Programm für die Lampen rechnet (Ist / Soll)">– fps</span>
-    <span class="readout" id="cpuLoad" title="Auslastung des Rechners (Prozessor gesamt)">CPU –</span>
-    <label class="switch" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück.">
-      <input type="checkbox" id="output"><span>Ausgabe</span>
-    </label>
-    <label class="switch" id="previewSwitch" title="Live-Farben in Raumansicht und Effekt-Vorschau. Aus spart Rechenzeit im Browser und im Programm. Gilt nur für diesen Browser, die Lampen laufen unverändert weiter.">
-      <input type="checkbox" id="previewToggle"><span class="lbl-long">3D-Vorschau</span><span class="lbl-short">3D</span>
-    </label>
-    <label class="fader" title="Master-Helligkeit">
-      <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun-dim"></use></svg><span class="lbl">Master</span>
-      <input type="range" id="master" min="0" max="1" step="0.01" aria-label="Master-Helligkeit">
-      <span class="readout" id="masterVal">–</span>
-    </label>
-    <button class="btn danger" id="blackout" aria-pressed="false" aria-label="Blackout"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span class="lbl">Blackout</span></button>
-  </div>
+  <button class="btn tap-btn" id="tapBtn" title="Tempo: im Takt antippen (Taste T)"><span class="beat-dot" id="beatDot" aria-hidden="true"></span><span class="tap-text"><span class="readout bpm" id="bpmHead">–</span><span class="tap-lbl">Tap</span></span></button>
+  <label class="btn out-btn" id="outputBtn" title="Ausgabe an die Geräte. Aus = nur Vorschau, WLED fällt nach dem Timeout auf sein eigenes Programm zurück."><input type="checkbox" class="sr-only" id="output"><span class="led" aria-hidden="true"></span>Ausgabe</label>
+  <label class="fader" title="Master-Helligkeit">
+    <svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sun-dim"></use></svg>
+    <input type="range" id="master" min="0" max="1" step="0.01" aria-label="Master-Helligkeit">
+    <span class="readout" id="masterVal">–</span>
+  </label>
+  <button class="btn danger" id="blackout" aria-pressed="false" aria-label="Blackout" title="Blackout: alle Lampen dunkel, nochmal = wieder an"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#moon"></use></svg><span class="lbl">Blackout</span></button>
+  <details class="menu" id="topMore">
+    <summary class="btn icon" title="Mehr" aria-label="Mehr"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#ellipsis"></use></svg><span class="btn-count" id="moreCount" hidden></span></summary>
+    <div class="menu-pop">
+      <button type="button" class="only-phone" id="tapMenu" data-stay><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#hand"></use></svg><span>Tempo antippen</span><span class="menu-val" id="bpmMenu">–</span></button>
+      <label class="menu-check only-tight" title="Ausgabe an die Geräte. Aus = nur Vorschau."><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg><span>Ausgabe an die Lampen</span><input type="checkbox" id="outputMenu"></label>
+      <label class="menu-check" id="previewSwitch" title="Live-Farben in Raumansicht und Effekt-Vorschau. Aus spart Rechenzeit im Browser und im Programm. Gilt nur für diesen Browser, die Lampen laufen unverändert weiter."><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cuboid"></use></svg><span>3D-Vorschau</span><input type="checkbox" id="previewToggle"></label>
+      <p class="menu-row only-phone"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#gauge"></use></svg><span>Verbindung</span><span class="menu-val" id="statusMenu">–</span></p>
+      <hr>
+      <button type="button" id="helpBtn" data-help-open title="Hilfe zu diesem Tab (Taste ? oder F1)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg><span>Hilfe zu diesem Tab</span><span class="menu-val key">F1</span></button>
+      <button type="button" id="handyBtn" title="Handy verbinden: QR-Code für die Live-Ansicht"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg><span>Handy verbinden</span></button>
+      <button type="button" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span>Wunschliste</span><span class="menu-val" id="wishCount" hidden></span></button>
+      <button type="button" id="newsBtn" title="Neuigkeiten: was sich mit den Updates geändert hat"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg><span>Neuigkeiten</span></button>
+      <button type="button" id="updateBtn" title="Update: auf GitHub nach einer neuen Version schauen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg><span>Update</span><span class="menu-val new" id="updateCount" hidden></span></button>
+      <hr>
+      <button type="button" id="restartBtn" title="Programm neu starten, z. B. wenn eine Soundkarte hängt (Daten werden vorher gesichert, Licht ein paar Sekunden aus)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#rotate-cw"></use></svg><span>Neu starten</span></button>
+      <button type="button" class="danger" id="quitBtn" title="Programm beenden (Daten werden vorher gesichert)"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#power"></use></svg><span>Beenden</span></button>
+    </div>
+  </details>
 </header>
 <div class="git-problem" id="gitProblem" role="alert" hidden></div>
 <div class="git-problem data-problem" id="dataProblem" role="alert" hidden><span id="dataProblemText"></span><button class="btn small" id="dataProblemOk">Verstanden</button></div>
@@ -1001,14 +1012,14 @@
         <div class="card-head"><h2>Anzeige</h2></div>
         <div class="grid-form compact2">
         <label>Bildrate Vorschau (Bilder/s)<input type="number" id="previewFps" min="1" max="60"><span class="hint">für alle Browser: Raumansichten und Effekt-Vorschau</span></label>
-        <label class="check sys-check"><input type="checkbox" id="sysPreview"><span>3D-Vorschau in diesem Browser<span class="hint">wie der Schalter „3D-Vorschau“ oben</span></span></label>
+        <label class="check sys-check"><input type="checkbox" id="sysPreview"><span>3D-Vorschau in diesem Browser<span class="hint">derselbe Haken wie oben rechts unter ⋯</span></span></label>
         </div>
 
       </section>
       <section class="card sys-sec" id="sysData" data-sys-keys="Git GitHub Sichern Backup Hochladen Datenordner">
         <div class="card-head"><h2>Daten &amp; GitHub</h2><span class="badge" id="gitState"></span></div>
         <p class="muted small mono sys-path" id="dataInfo"></p>
-        <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" id="gitAutoCommit"> Beim Beenden Daten in Git sichern <span class="tag-pc">dieser Rechner</span></label>
+        <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (oben rechts unter ⋯) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" id="gitAutoCommit"> Beim Beenden Daten in Git sichern <span class="tag-pc">dieser Rechner</span></label>
         <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" id="gitPush"> … und zu GitHub hochladen <span class="tag-pc">dieser Rechner</span></label>
 
       </section>
@@ -1032,7 +1043,7 @@
         <button class="btn small" data-sys-click="handyBtn"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#smartphone"></use></svg>Handy verbinden</button>
         <button class="btn small" id="sysHelp"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#circle-help"></use></svg>Hilfe: Updates und Daten</button>
         </div>
-        <p class="muted small">Die Knöpfe oben rechts bleiben alle, hier stehen sie noch einmal gesammelt.</p>
+        <p class="muted small">Dieselben Knöpfe stehen in jedem Tab oben rechts unter ⋯.</p>
 
       </section>
       <section class="card sys-sec sys-links" id="sysElse">
@@ -1057,7 +1068,7 @@
     </div>
   </section>
 
-  <p class="net-foot" data-net-addr="Im Netz: "></p>
+  <p class="net-foot"><span data-app-version></span> <span data-net-addr="Im Netz: "></span></p>
 
   <!-- ======================= Meldungen ======================= -->
   <section id="tab-meldungen" class="tab" hidden>

@@ -43,14 +43,15 @@ async function refresh() {
 }
 
 function count(fresh) {
-  const el = $("#msgCount");
   const bad = fresh.some((m) => m.level === "error");
-  el.hidden = !fresh.length;
-  el.textContent = fresh.length > 99 ? "99+" : String(fresh.length);
-  el.classList.toggle("bad", bad);
-  el.classList.toggle("warn", !bad);
+  for (const el of [$("#msgCount"), $("#msgCountPick")]) {   // am Reiter und an der Auswahlliste (Tablet, Handy)
+    el.hidden = !fresh.length;
+    el.textContent = fresh.length > 99 ? "99+" : String(fresh.length);
+    el.classList.toggle("bad", bad);
+    el.classList.toggle("warn", !bad);
+  }
   const btn = $('button[data-tab="meldungen"]');
-  btn.title = fresh.length ? `${fresh.length} neue ${fresh.length === 1 ? "Meldung" : "Meldungen"}` : "Alle Fehler und Hinweise zum Nachlesen";
+  btn.title = fresh.length ? `Meldungen: ${fresh.length} neue` : "Meldungen: alle Fehler und Hinweise zum Nachlesen";
 }
 
 // ---------- Liste ----------

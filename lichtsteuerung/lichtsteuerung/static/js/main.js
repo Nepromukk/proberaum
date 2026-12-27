@@ -20,6 +20,7 @@ import { initUpdate, overlay, sleep, started } from "./update.js";
 import { initHandy } from "./handy.js";
 import { initWledConfig } from "./wledcfg.js";
 import { initMessages } from "./messages.js";
+import { initTopbar, markTab } from "./topbar.js";
 import { initMidi } from "./midi.js";
 import { initWishes } from "./wishes.js";
 import { initColorPicker } from "./colorpick.js";
@@ -35,9 +36,7 @@ function showTab(name) {
   const tabs = $$("[data-tab]").map((b) => b.dataset.tab);
   if (!tabs.includes(name)) name = tabs[0];
   for (const t of tabs) $(`#tab-${t}`).hidden = t !== name;
-  $$("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  const btn = $(`[data-tab="${name}"]`);
-  if (btn && btn.scrollIntoView) btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+  markTab(name);
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   emit("tab", name);
 }
@@ -50,7 +49,25 @@ function initHeader() {
   const setH = () => document.documentElement.style.setProperty("--topbar-h", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
   new ResizeObserver(setH).observe(bar);
   setH();
-  on("connection", (ok) => { $("#conn").className = ok ? "dot on" : "dot"; });
+  initTopbar();
+  // Punkt links: grün verbunden, gelb wenn etwas klemmt (dann steht der Wert statt der Version da), rot ohne Verbindung
+  let connected = null;
+  const strain = { fps: null, cpu: null };   // Anzeige und Erklärung, solange es klemmt
+  const showStatus = () => {
+    const bad = connected === false ? null : strain.fps || strain.cpu;
+    $("#conn").className = connected === false ? "dot" : bad ? "dot warn" : connected ? "dot on" : "dot off";
+    $("#connText").textContent = connected ? "ok" : connected === false ? "unterbrochen, versucht es weiter" : "wird aufgebaut";
+    $("#connText").className = connected ? "ok" : connected === false ? "bad" : "";
+    $("#statusWarn").hidden = !bad;
+    $("#statusWarn").textContent = bad ? bad.short : "";
+    $("#appVersion").hidden = !!bad;
+    $("#statusHint").hidden = !bad;
+    $("#statusHint").textContent = bad ? bad.hint : "";
+    $("#statusMenu").textContent = connected === false ? "unterbrochen" : `${$("#fps").textContent} · CPU ${$("#cpuLoad").textContent}`;
+    bar.classList.toggle("offline", connected === false);
+    bar.classList.toggle("strained", !!bad);
+  };
+  on("connection", (ok) => { connected = ok; showStatus(); });
   let dragging = false;
   let timer = null;
   const master = $("#master");
@@ -61,7 +78,14 @@ function initHeader() {
     if (timer) return;
     timer = setTimeout(() => { timer = null; action("master.set", { value: parseFloat(master.value) }); }, 40);
   });
-  $("#output").addEventListener("change", (e) => action("output.set", { on: e.target.checked }));
+  // Ausgabe gibt es zweimal: als Knopf und (Tablet hochkant, Handy) im Menü ⋯
+  const showOutput = (v) => {
+    $("#output").checked = $("#outputMenu").checked = v;
+    bar.classList.toggle("no-output", !v);
+  };
+  for (const id of ["#output", "#outputMenu"]) {
+    $(id).addEventListener("change", (e) => { showOutput(e.target.checked); action("output.set", { on: e.target.checked }); });
+  }
   $("#previewToggle").checked = previewOn();
   $("#previewToggle").addEventListener("change", (e) => setPreview(e.target.checked));
   $$("[data-preview-on]").forEach((b) => b.addEventListener("click", () => setPreview(true)));
@@ -118,15 +142,16 @@ function initHeader() {
     const slow = slowSince !== null && now - slowSince > 3000;
     el.classList.toggle("slow", slow);
     el.title = fpsHint(eng, slow);
+    strain.fps = slow ? { short: `${Math.round(eng.fps)} / ${eng.fps_target} fps`, hint: el.title } : null;
   };
   // Auslastung des Rechners: Prozessor gesamt, Details im Tooltip. Lange über 90 %: gelb
   let busySince = null;
   const num = (v, d = 0) => v.toLocaleString("de-DE", { maximumFractionDigits: d });
   const showLoad = (sys) => {
     const el = $("#cpuLoad");
-    if (!sys) { el.textContent = "CPU –"; return; }
+    if (!sys) { el.textContent = "–"; return; }
     const cpu = sys.cpu;
-    el.textContent = cpu === undefined ? "CPU –" : `CPU ${Math.round(cpu)} %`;
+    el.textContent = cpu === undefined ? "–" : `${Math.round(cpu)} %`;
     const now = performance.now();
     busySince = cpu >= 90 ? (busySince ?? now) : null;
     const busy = busySince !== null && now - busySince > 3000;
@@ -141,17 +166,19 @@ function initHeader() {
       + "oder über „pip install -r requirements.txt“.");
     if (busy) lines.push("Der Rechner ist fast voll ausgelastet. Hilft: andere Programme schließen, 3D-Vorschau aus.");
     el.title = "Auslastung des Rechners, einmal pro Sekunde gemessen\n" + lines.join("\n");
+    strain.cpu = busy ? { short: `CPU ${Math.round(cpu)} %`, hint: lines.join("\n") } : null;
   };
   on("live", (l) => {
     const eng = (l && l.engine) || {};
     const rt = eng.runtime || {};
     showFps(eng);
     showLoad(eng.sys);
+    showStatus();
     if (!dragging && rt.master !== undefined) {
       master.value = rt.master;
       $("#masterVal").textContent = Math.round(rt.master * 100) + " %";
     }
-    if (rt.output !== undefined) $("#output").checked = rt.output;
+    if (rt.output !== undefined) showOutput(rt.output);
     $("#blackout").classList.toggle("active", !!rt.blackout);
     $("#blackout").setAttribute("aria-pressed", String(!!rt.blackout));
     if (performance.now() - roomLocalAt > 700) {
@@ -194,7 +221,7 @@ async function quitProgram() {
     return;
   }
   const lines = [];
-  if (r.skipped) lines.push(`<p class="muted">Git-Sicherung ist ausgeschaltet (Zahnrad oben rechts → Daten &amp; GitHub).</p>`);
+  if (r.skipped) lines.push(`<p class="muted">Git-Sicherung ist ausgeschaltet (Tab System › Daten &amp; GitHub).</p>`);
   else if (r.error) lines.push(`<p class="bad">Daten nicht in Git gesichert: ${esc(r.error)}</p><p class="muted">Die Dateien selbst sind gespeichert.</p>`);
   else {
     lines.push(`<p class="ok">${r.committed ? "Daten in Git gesichert." : "Keine neuen Änderungen, in Git ist alles aktuell."}</p>`);

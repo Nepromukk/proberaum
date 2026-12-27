@@ -1,4 +1,4 @@
-// Fenster „Neuigkeiten“ (CHANGELOG.md): nach einem Update einmal pro Browser, sonst über den Knopf oben rechts.
+// Fenster „Neuigkeiten“ (CHANGELOG.md): nach einem Update einmal pro Browser, sonst oben rechts unter ⋯.
 // Gemerkt wird pro Punkt ein kurzer Fingerabdruck. Neue oder geänderte Punkte gelten als neu.
 
 import { $, api, esc } from "./core.js";

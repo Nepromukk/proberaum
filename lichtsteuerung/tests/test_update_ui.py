@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 
-from test_ui_design import DESKTOP, browser, open_page  # noqa: E402,F401
+from test_ui_design import DESKTOP, browser, open_menu, open_page  # noqa: E402,F401
 
 from lichtsteuerung import version  # noqa: E402
 from lichtsteuerung.app import create_app  # noqa: E402
@@ -71,6 +71,7 @@ def test_load_then_restart(server, browser, monkeypatch):   # noqa: F811
     url, fake, stopped = server
     page = open_page(browser, url + "/editor", DESKTOP)
     try:
+        open_menu(page)
         page.click("#updateBtn")
         body = page.locator("#updateBody")
         go = page.locator("#updateGo")
@@ -104,6 +105,7 @@ def test_without_window_a_failed_update_shows_up_in_the_page(server, browser, mo
     fake.window = False
     page = open_page(browser, url + "/editor", DESKTOP)
     try:
+        open_menu(page)
         page.click("#updateBtn")
         body, go = page.locator("#updateBody"), page.locator("#updateGo")
         body.get_by_text("2 Änderungen auf GitHub").wait_for()
@@ -124,6 +126,7 @@ def test_without_window_a_failed_update_shows_up_in_the_page(server, browser, mo
             overlay.get_by_text("Seite neu laden").click()
         page.wait_for_load_state("networkidle")
         page.keyboard.press("Escape")                    # Neuigkeiten-Fenster
+        open_menu(page)
         page.click("#updateBtn")                         # auch nach dem Neuladen steht der Grund noch im Dialog
         body.get_by_text("alte Version").wait_for()
         assert go.is_visible() and go.inner_text() == "Update laden"

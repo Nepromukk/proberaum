@@ -1,0 +1,130 @@
+/* Kopfzeile des Editors: eine Zeile auf jeder Breite, 53 px (Finger 57 px). Was selten gebraucht wird, steckt hinter ⋯.
+   Aufbau und Stufen: design-system/pages/kopfzeile.md. Die Höhe misst main.js (--topbar-h). */
+
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s3);
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  background: var(--card); border-bottom: 1px solid var(--line); }
+.topbar > * { flex: none; }
+.topbar .menu > summary { display: flex; }
+.topbar .only-tight, .topbar .only-phone { display: none; }
+
+/* Zähler auf einem Knopf oder Reiter */
+.btn-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-sm);
+  background: var(--accent); color: var(--on-accent); font: 700 11px/18px var(--font); letter-spacing: 0; text-align: center; }
+
+/* ---------- Links: Verbindung, Version, Adresse. Klemmt etwas, steht der Wert statt der Version da ---------- */
+.top-status > summary { align-items: center; gap: 9px; min-height: var(--control); padding: 0 var(--s2); margin-left: calc(-1 * var(--s2));
+  border-radius: var(--radius-sm); cursor: pointer; }
+.top-status > summary:hover { background: var(--card-2); }
+.top-id { display: grid; gap: 1px; min-width: 15ch; font-family: var(--mono); font-size: 11px; line-height: 1.35; }
+.topbar .app-version { color: var(--text); }
+.top-warn { color: var(--warn); font-weight: 600; }
+.top-status > .menu-pop { left: calc(-1 * var(--s2)); right: auto; width: 300px; max-width: calc(100vw - 16px); }
+.top-values { display: grid; gap: 2px; margin: 0; }
+.top-values > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: 5px 10px; font-size: 14px; color: var(--muted); }
+.top-values dd { margin: 0; font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text); }
+.top-values dd.ok { color: var(--ok); }
+.top-values dd.bad { color: var(--danger); }
+.top-values dd.slow { color: var(--warn); }
+.top-hint { margin: var(--s1) 0 0; padding: var(--s2) 10px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; white-space: pre-line; }
+
+/* ---------- Reiter: Symbole, nur der offene mit Namen. Er ist immer gleich breit, damit rechts nichts springt ---------- */
+.top-nav { position: relative; }
+.tab-pick { display: none; }
+.tabs { display: flex; gap: 2px; }
+.tabs button, .tabs a { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-width: 40px; min-height: var(--control); padding: 0 10px; background: none; border: 0; border-radius: var(--radius-sm); color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+  transition: color var(--t), background-color var(--t); }
+.tabs button:hover, .tabs a:hover { color: var(--text); background: var(--card-2); }
+.tabs button:not(.active) .lbl, .tabs a .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tabs button.active { min-width: 132px; color: var(--text); background: var(--card-3); box-shadow: inset 0 -2px 0 var(--accent); }
+.tabs .btn-count { top: -1px; right: -1px; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; }
+
+/* ---------- Mitte und rechts: Raumlicht, Tempo, Ausgabe, Master, Blackout, ⋯ ---------- */
+.top-mid { flex: 1 1 auto; display: flex; justify-content: center; }
+/* Raumlicht leuchtet warm, solange es läuft */
+.room-btn.active { background: color-mix(in srgb, #e88a48 24%, var(--card-2)); border-color: #e88a48; color: #ffd2a8;
+  box-shadow: 0 0 14px color-mix(in srgb, #e88a48 35%, transparent); }
+.tap-btn { padding: 0 12px; gap: 9px; }
+.tap-btn .beat-dot { width: 8px; height: 8px; flex: none; }
+.tap-text { display: inline-flex; align-items: center; gap: 9px; }
+.tap-btn .readout { min-width: 5ch; color: var(--text); font-size: 13px; font-weight: 500; text-align: left; }
+.tap-lbl { padding-left: 9px; border-left: 1px solid var(--line-strong); font-size: 13px; }
+.out-btn { padding: 0 12px; }
+.out-btn .led { width: 8px; height: 8px; background: var(--line-strong); flex: none; }
+.out-btn input:checked + .led { background: var(--ok); color: var(--ok); box-shadow: var(--led); }
+.out-btn:has(input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+/* Ausgabe aus: fällt auf, weil dann keine Lampe reagiert */
+.no-output .out-btn { border-color: var(--warn); color: var(--warn); }
+.topbar .fader { gap: var(--s2); height: var(--control); }
+.topbar .fader input { width: 90px; min-width: 0; height: var(--control); min-height: 0; margin: 0; }
+.topbar .fader .readout { min-width: 5ch; text-align: right; white-space: nowrap; }
+
+/* ---------- Menü ⋯ ---------- */
+.topbar .menu-pop { min-width: 268px; max-height: calc(100dvh - var(--topbar-h, 57px) - 12px); overflow-y: auto; overscroll-behavior: contain; }
+.topbar .menu-pop hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--line); }
+.menu-check, .menu-row { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); margin: 0; padding: 6px 10px; font-size: 14px; color: var(--text); }
+.menu-check { border-radius: var(--radius-sm); cursor: pointer; }
+.menu-check:hover { background: var(--card-3); }
+.topbar .menu-pop .ic + span { flex: 1; }
+.menu-val { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.menu-val.new { color: var(--accent-2); font-weight: 600; }
+
+/* ---------- Schmaler: erst verliert Raumlicht seinen Namen, dann werden die Reiter zur Auswahlliste ---------- */
+@media (max-width: 1460px) { .topbar { gap: 10px; } }
+@media (max-width: 1365px), (pointer: coarse) and (max-width: 1460px) {
+  .room-btn { width: var(--control); padding: 0; }
+  .room-btn .lbl { display: none; }
+}
+@media (max-width: 1272px), (pointer: coarse) and (max-width: 1350px) {
+  .tab-pick { position: relative; display: inline-flex; justify-content: space-between; width: 128px; padding-inline: 12px;
+    background: var(--card-3); box-shadow: inset 0 -2px 0 var(--accent); }
+  .tab-pick .ic { width: 16px; height: 16px; }
+  .tabs { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; display: none; min-width: 240px; gap: 0; padding: 4px;
+    max-height: calc(100dvh - var(--topbar-h, 57px) - 12px); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--card-2); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .tabs.open { display: grid; }
+  .tabs button, .tabs a, .tabs button.active { justify-content: flex-start; width: 100%; min-width: 0; min-height: 44px; gap: var(--s3);
+    font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); }
+  .tabs button:not(.active) .lbl, .tabs a .lbl { position: static; width: auto; height: auto; clip: auto; }
+  .tabs button.active { box-shadow: inset 2px 0 0 var(--accent); }
+  .tabs .live-link { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0; }
+  .tabs .btn-count { position: static; margin-left: auto; }
+  .topbar .fader { flex: 1 1 0; min-width: 0; max-width: 340px; }
+  .topbar .fader input { flex: 1; width: 0; }
+}
+
+/* Tablet hochkant: Ausgabe ins Menü, Raumlicht nur als Symbol, Tempo gestapelt */
+@media (max-width: 1100px) {
+  .topbar .only-tight { display: flex; }
+  .out-btn { display: none; }
+  .top-mid { flex: none; }
+  .tap-btn { padding: 0 10px; }
+  .tap-text { display: grid; justify-items: start; gap: 0; line-height: 1.2; }
+  .tap-lbl { padding: 0; border: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .topbar .fader { max-width: none; }
+  /* Der Knopf für die Ausgabe ist im Menü: ⋯ sagt Bescheid, wenn sie aus ist */
+  .no-output #topMore > summary { border-color: var(--warn); color: var(--warn); }
+}
+
+@media (max-width: 860px) { .topbar .fader .readout { display: none; } }
+
+/* Handy: Reiter, Master, Raumlicht, Blackout, ⋯. Verbindung und Tempo stehen im Menü, Version und Adresse ganz unten */
+@media (max-width: 767px) {
+  .net-foot { display: block; }
+  .topbar { gap: var(--s2); padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); }
+  .topbar .only-phone { display: flex; }
+  .top-status, .tap-btn, #blackout .lbl { display: none; }
+  .tab-pick { width: 112px; padding-inline: 10px; }
+  #blackout { width: var(--control); padding: 0; }
+  .topbar #topMore > .menu-pop { position: fixed; left: 8px; right: 8px; top: calc(var(--topbar-h, 57px) + 4px); }
+  .strained #topMore > summary { border-color: var(--warn); color: var(--warn); }
+  .offline #topMore > summary { border-color: var(--danger); color: var(--danger); }
+}
+@media (max-width: 429px) { .topbar .fader .ic { display: none; } }
+@media (max-width: 379px) { .tab-pick { width: 100px; } }
+@media (pointer: coarse) {
+  .topbar { padding-block: max(6px, env(safe-area-inset-top)) 6px; }
+  .menu-val.key { display: none; }
+}
