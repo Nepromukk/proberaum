@@ -1,0 +1,280 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=3
+PSVERSION_WARP=3
+PSVERSION_COMP=3
+[preset00]
+fRating=5.000000
+fGammaAdj=1.000
+fDecay=1.000
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=0
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.000
+fWaveParam=0.000
+fModWaveAlphaStart=2.000
+fModWaveAlphaEnd=2.000
+fWarpAnimSpeed=1.000
+fWarpScale=1.000
+fZoomExponent=1.00000
+fShader=0.000
+zoom=1.00000
+rot=0.00000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.00000
+sx=1.00000
+sy=1.00000
+wave_r=0.000
+wave_g=0.000
+wave_b=0.000
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ob_r=0.000
+ob_g=0.000
+ob_b=0.000
+ob_a=0.000
+ib_size=0.000
+ib_r=0.000
+ib_g=0.000
+ib_b=0.000
+ib_a=0.000
+nMotionVectorsX=0.000
+nMotionVectorsY=0.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.000
+mv_r=0.000
+mv_g=0.000
+mv_b=0.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.000
+per_frame_1=q31=above(pixelsx,0);
+per_frame_2=q32=if(q31,aspecty,1);
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=0
+wavecode_0_bSpectrum=1
+wavecode_0_bUseDots=1
+wavecode_0_bDrawThick=1
+wavecode_0_bAdditive=0
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.00000
+wavecode_0_r=0.000
+wavecode_0_g=0.000
+wavecode_0_b=0.000
+wavecode_0_a=0.000
+wave_0_per_point1=n = int(sample*511+0.5);
+wave_0_per_point2=f = above(n,0.5);
+wave_0_per_point3=c = equal(n,452);
+wave_0_per_point4=gn = if(q31,0.022/max(0.002,0-log((512-n)/512)),1);
+wave_0_per_point5=er = (value1*value1+value2*value2)*if(q31,1,1);
+wave_0_per_point6=e = (value1*value1+value2*value2)*gn*gn;
+wave_0_per_point7=s0 = f*s0+e*above(n,1.5)*below(n,5.5);
+wave_0_per_point8=s1 = f*s1+er*above(n,3.5)*below(n,7.5);
+wave_0_per_point9=s5 = f*s5+er*above(n,1.5)*below(n,5.5);
+wave_0_per_point10=s2 = f*s2+e*above(n,7.5)*below(n,35.5);
+wave_0_per_point11=s3 = f*s3+e*above(n,35.5)*below(n,139.5);
+wave_0_per_point12=s4 = f*s4+e*above(n,173.5);
+wave_0_per_point13=dt = if(c,max(0.001,min(0.1,time-pt)),dt);
+wave_0_per_point14=pt = if(c,time,pt);
+wave_0_per_point15=av = if(c,max(sqrt(s0+s2+s3),av*exp(0-dt/8)),av);
+wave_0_per_point16=gg = if(c,if(q31,1.3/max(av,0.04),1),gg);
+wave_0_per_point17=l0 = if(c,sqrt(s0)*gg,l0);
+wave_0_per_point18=l1 = if(c,sqrt(s1)*gg,l1);
+wave_0_per_point19=l2 = if(c,sqrt(s2)*gg,l2);
+wave_0_per_point20=lb = if(c,sqrt(s5)*gg,lb);
+wave_0_per_point21=l3 = if(c,sqrt(s3)*gg,l3);
+wave_0_per_point22=l4 = if(c,sqrt(s4)*gg,l4);
+wave_0_per_point23=fs = if(c,max(0,l3-w3),fs);
+wave_0_per_point24=fk = if(c,max(0,l1-w1),fk);
+wave_0_per_point25=fh = if(c,max(0,l4-w4),fh);
+wave_0_per_point26=wq = if(c,1-exp(0-dt*12.5),wq);
+wave_0_per_point27=w3 = if(c,w3+(l3-w3)*wq,w3);
+wave_0_per_point28=w1 = if(c,w1+(l1-w1)*wq,w1);
+wave_0_per_point29=w4 = if(c,w4+(l4-w4)*wq,w4);
+wave_0_per_point30=dq = if(c,exp(0-dt*0.25),dq);
+wave_0_per_point31=ps = if(c,max(max(fs,ps*dq),0.12),ps);
+wave_0_per_point32=pk = if(c,max(max(fk,pk*dq),0.3),pk);
+wave_0_per_point33=ph = if(c,max(max(fh,ph*dq),0.0001),ph);
+wave_0_per_point34=fb = if(c,max(0,lb-w0),fb);
+wave_0_per_point35=w0 = if(c,w0+(lb-w0)*wq,w0);
+wave_0_per_point36=pb = if(c,max(max(fb,pb*dq),0.3),pb);
+wave_0_per_point37=lt = if(c,min(9,lt+dt),lt);
+wave_0_per_point38=ok = above(lt,0.4);
+wave_0_per_point39=ts = if(c,ok*min(1,max(0,fs/ps*1.7-0.45)),ts);
+wave_0_per_point40=tk = if(c,ok*min(1,max(0,(fk/pk-1.3*fs/ps)*1.7-0.35)),tk);
+wave_0_per_point41=tk = if(c,ok*max(tk,min(0.8,max(0,(fb/pb-1.3*fs/ps)*1.8-0.75))),tk);
+wave_0_per_point42=th = if(c,min(1,max(0,fh/ph*1.5-0.3)),th);
+wave_0_per_point43=ak = if(c,min(1,ak+dt),ak);
+wave_0_per_point44=as = if(c,min(1,as+dt),as);
+wave_0_per_point45=hk = if(c,above(tk,0.3)*above(ak,0.17),hk);
+wave_0_per_point46=hs = if(c,above(ts,0.3)*above(as,0.17),hs);
+wave_0_per_point47=ck = if(c*hk,if(above(ck,254),0,ck+1),ck);
+wave_0_per_point48=cs = if(c*hs,if(above(cs,254),0,cs+1),cs);
+wave_0_per_point49=ak = if(c*hk,0,ak);
+wave_0_per_point50=as = if(c*hs,0,as);
+wave_0_per_point51=ek = if(c,max(tk,ek*exp(0-dt/0.24)),ek);
+wave_0_per_point52=es = if(c,max(ts,es*exp(0-dt/0.2)),es);
+wave_0_per_point53=eh = if(c,max(th,eh*exp(0-dt/0.07)),eh);
+wave_0_per_point54=al = if(c,l0+l2+l3+l4+0.0001,al);
+wave_0_per_point55=v0 = if(c,v0+(l0/al-v0)*(1-exp(0-dt/0.10)),v0);
+wave_0_per_point56=v2 = if(c,v2+(l2/al-v2)*(1-exp(0-dt/0.25)),v2);
+wave_0_per_point57=v4 = if(c,v4+((l3+l4)/al-v4)*(1-exp(0-dt/0.25)),v4);
+wave_0_per_point58=vs = if(c,vs+(ek+es-vs)*(1-exp(0-dt/1.2)),vs);
+wave_0_per_point59=dg = if(c,min(1,max(0,vs*3.5-0.5)),dg);
+wave_0_per_point60=dm = if(c,dm+(dt-dm)*0.05,dm);
+wave_0_per_point61=dr = if(c,dr+(dg-dr)*(1-exp(0-dt/0.8)),dr);
+wave_0_per_point62=ta = if(c,ta+dt*(0.45+0.4*dr+0*ek),ta);
+wave_0_per_point63=tb = if(c,tb+dt*(1.0+1.2*dr+1.2*ek),tb);
+wave_0_per_point64=ta = if(c*below(ta,1),20+rand(200),ta);
+wave_0_per_point65=tb = if(c*below(tb,1),20+rand(200),tb);
+wave_0_per_point66=ta = if(above(ta,65000),0,ta);
+wave_0_per_point67=tb = if(above(tb,65000),0,tb);
+wave_0_per_point68=i = int((n-456)/8);
+wave_0_per_point69=j = n-456-8*i;
+wave_0_per_point70=on = above(n,455.5);
+wave_0_per_point71=st = if(c,max(0,1-lt/3),st);
+wave_0_per_point72=r = if(on,if(equal(i,0),ek,if(equal(i,1),v0,if(equal(i,2),dr,if(equal(i,3),int(ta/256)/255,if(equal(i,4),int(tb/256)/255,if(equal(i,5),ak,st)))))),0);
+wave_0_per_point73=g = if(on,if(equal(i,0),es,if(equal(i,1),v2,if(equal(i,2),ck/255,if(equal(i,3),(int(ta)-256*int(ta/256))/255,if(equal(i,4),(int(tb)-256*int(tb/256))/255,if(equal(i,5),as,q31)))))),0);
+wave_0_per_point74=b = if(on,if(equal(i,0),eh,if(equal(i,1),v4,if(equal(i,2),cs/255,if(equal(i,3),ta-int(ta),if(equal(i,4),tb-int(tb),if(equal(i,5),min(1,dm*10),1)))))),0);
+wave_0_per_point75=a = on;
+wave_0_per_point76=x = if(on,0.730+0.012*i+0.0007*(equal(j,1)+equal(j,5)+equal(j,7)-equal(j,2)-equal(j,6)),-2);
+wave_0_per_point77=y = if(on,0.5+(0.49+0.0009*(equal(j,3)+equal(j,5)-equal(j,4)-equal(j,6)-equal(j,7)))/q32,-2);
+warp_1=`shader_body
+warp_2=`{
+warp_3=` float2 uu = (abs(uv_orig.x-uv.x)+abs(uv_orig.y-uv.y) < 0.0001) ? uv : uv_orig*0.5+0.5;
+warp_4=`float3 dG = tex2D(sampler_pc_main, float2(0.802, 0.01)).xyz;
+warp_5=`float cov = 1/max(dG.z,0.08);
+warp_6=`float nb = (dG.y*cov > 0.5) ? 0.25 : 0.0;
+warp_7=`float3 dA = saturate(tex2D(sampler_pc_main, float2(0.730, 0.01)).xyz*cov);
+warp_8=`float kick = dA.x;
+warp_9=`float3 dD = saturate(tex2D(sampler_pc_main, float2(0.766, 0.01)).xyz*cov);
+warp_10=`float ta = dot(floor(dD.xy*255+0.5), float2(256,1)) + dD.z;
+warp_11=`float3 dF = saturate(tex2D(sampler_pc_main, float2(0.790, 0.01)).xyz*cov);
+warp_12=`float ds = clamp(dF.z*6, 0.2, 4);
+warp_13=`float start = (dG.z < 0.03) ? 1.0 : saturate(dG.x*cov);
+warp_14=` float2 p = (uu - 0.5)*aspect.wz*2;
+warp_15=` float hl = 0.25 + 0.05*sin(ta*0.27);
+warp_16=` float sy = clamp(p.y, -hl, hl);
+warp_17=` float2 d = float2(p.x, p.y - sy);
+warp_18=` float r = length(d);
+warp_19=` float2 n = d/(r+0.0001);
+warp_20=` float ax = abs(p.x);
+warp_21=` float sg = (p.x > 0) ? 1 : -1;
+warp_22=` float s1 = sin(p.y*9 + ta*0.8 + ax*3.0 - kick*0.8);
+warp_23=` float s2 = sin(p.y*5 - ta*0.5 - ax*6.0 + 1.0);
+warp_24=` float s3 = sin(p.y*17 + ax*4.0 + ta*0.6);
+warp_25=` float2 v = n*(0.0030 + r*(0.0155 + 0.0175*s1 + 0.0050*s3 + 0.016*kick));
+warp_26=` v += float2(-n.y, n.x)*sg*r*0.006*s3;
+warp_27=` v.y += (0.0105*s2 + 0.0035*s1)*(0.15+ax)*clamp(p.y*5,-1,1) + p.y*0.0055;
+warp_28=` v.x -= p.x*0.034*smoothstep(0.08,0.42,p.y)*smoothstep(0.30,0.05,ax);
+warp_29=` float2 uv2 = 0.5 + (p - v*ds)*0.5/aspect.wz;
+warp_30=` float3 m = tex2D(sampler_fc_main, uv2).xyz;
+warp_31=` float2 px = texsize.zw*1.5;
+warp_32=` float3 bb = tex2D(sampler_fc_main, uv2+float2(px.x,0)).xyz + tex2D(sampler_fc_main, uv2-float2(px.x,0)).xyz
+warp_33=`  + tex2D(sampler_fc_main, uv2+float2(0,px.y)).xyz + tex2D(sampler_fc_main, uv2-float2(0,px.y)).xyz;
+warp_34=` m += (m - bb*0.25)*float3(0.06,0.04,0.0);
+warp_35=` m.xy *= 1 - float2(0.0140,0.038)*ds;
+warp_36=` m.xy -= float2(0.0006,0.0012)*ds;
+warp_37=` m.z = min(m.z + 0.0055*ds, 1);
+warp_38=` if (start > 0.8) m.xy *= 0.85;
+warp_39=` float2 bo = abs(uv2-0.5);
+warp_40=` if (max(bo.x,bo.y) > 0.494) m.xy *= 0.80;
+warp_41=` if (r < 0.14)
+warp_42=` {
+warp_43=`float snare = dA.y;
+warp_44=`float3 dB = saturate(tex2D(sampler_pc_main, float2(0.742, 0.01)).xyz*cov);
+warp_45=`float lo = dB.x;
+warp_46=`float3 dC = saturate(tex2D(sampler_pc_main, float2(0.754, 0.01)).xyz*cov);
+warp_47=`float cs = floor(dC.z*255+0.5);
+warp_48=`float3 dE = saturate(tex2D(sampler_pc_main, float2(0.778, 0.01)).xyz*cov);
+warp_49=`float tb = dot(floor(dE.xy*255+0.5), float2(256,1)) + dE.z;
+warp_50=` float w = 0.040 + 0.030*kick + 0.012*lo + 0.018*sin(p.y*22 - ta*1.6);
+warp_51=` w *= 1.15 - 0.85*abs(p.y+0.06)/hl;
+warp_52=` float c = smoothstep(0.012, -0.012, r - w);
+warp_53=` float sh = 0.45 + 0.55*sin(tb*3.3 + abs(p.y)*9);
+warp_54=` m.x = lerp(m.x, saturate(sh)*(0.7+0.3*kick), c*0.5);
+warp_55=` m.y = lerp(m.y, 1, c*saturate(snare*1.3-0.2)*smoothstep(0.2,0.9,sin(p.y*16+cs*2.1)));
+warp_56=` m.z = lerp(m.z, 0, c);
+warp_57=` }
+warp_58=` ret = saturate(m);
+warp_59=` if (uu.y < 0.025) ret = float3(0,0,ret.z);
+warp_60=`}
+comp_1=`float hf(float2 z)
+comp_2=`{
+comp_3=` return tex2D(sampler_fc_main, z).x;
+comp_4=`}
+comp_5=`shader_body
+comp_6=`{
+comp_7=`float3 dG = tex2D(sampler_pc_main, float2(0.802, 0.01)).xyz;
+comp_8=`float cov = 1/max(dG.z,0.08);
+comp_9=`float nb = (dG.y*cov > 0.5) ? 0.25 : 0.0;
+comp_10=`float3 dA = saturate(tex2D(sampler_pc_main, float2(0.730, 0.01)).xyz*cov);
+comp_11=`float kick = dA.x;
+comp_12=`float hat = dA.z;
+comp_13=`float3 dD = saturate(tex2D(sampler_pc_main, float2(0.766, 0.01)).xyz*cov);
+comp_14=`float ta = dot(floor(dD.xy*255+0.5), float2(256,1)) + dD.z;
+comp_15=`float start = (dG.z < 0.03) ? 1.0 : saturate(dG.x*cov);
+comp_16=`float fresh = 1 - saturate(start*6-4.8);
+comp_17=` float2 z = 0.5 + (uv-0.5)*0.945;
+comp_18=` float2 p = (uv - 0.5)*aspect.wz*2;
+comp_19=` float r = length(p);
+comp_20=` float2 e = texsize.zw*1.6;
+comp_21=` float2 e2 = texsize.zw*5.0;
+comp_22=` float3 a = tex2D(sampler_fc_main, z).xyz;
+comp_23=` float body = smoothstep(0.015, 0.10, a.x)*fresh;
+comp_24=` float3 teal = float3(0.010,0.52,0.40);
+comp_25=` float3 col = 0;
+comp_26=` if (a.x + a.y > 0.014)
+comp_27=` {
+comp_28=` float2 g = float2(hf(z+float2(e.x,0))-hf(z-float2(e.x,0)), hf(z+float2(0,e.y))-hf(z-float2(0,e.y)));
+comp_29=` float2 h = float2(hf(z+float2(e2.x,0))-hf(z-float2(e2.x,0)), hf(z+float2(0,e2.y))-hf(z-float2(0,e2.y)));
+comp_30=` g = (g*0.7 + h*0.9)*fresh;
+comp_31=` float2 bz = abs(z-0.5);
+comp_32=` g *= smoothstep(0.471,0.425,max(bz.x,bz.y));
+comp_33=` float3 n = normalize(float3(-g.x, g.y, 0.26));
+comp_34=` float3 rf = float3(2*n.z*n.x, 2*n.z*n.y, 2*n.z*n.z-1);
+comp_35=` float s1 = smoothstep(0.35,1.0,rf.y)*smoothstep(-0.7,0.1,rf.z+0.4);
+comp_36=` float s2 = smoothstep(0.50,1.0,abs(rf.x)*0.9 - rf.y*0.35);
+comp_37=` float fr = pow(1-n.z, 1.5);
+comp_38=` float3 blue = float3(0.020,0.20,0.62);
+comp_39=` float3 iri = lerp(teal, blue, saturate(fr*1.5 + 0.25*sin(a.x*9+ta*0.5)));
+comp_40=` col = iri*body*(0.045 + 0.20*a.x);
+comp_41=` col += iri*s1*body*0.80;
+comp_42=` col += lerp(iri, float3(0.30,0.62,0.95), 0.35)*s2*body*0.34;
+comp_43=` col += float3(0.55,0.95,0.90)*pow(saturate(dot(n, normalize(float3(0.0,0.62,0.78)))), 40)*body*saturate(length(g)*6)*(0.30+0.5*hat);
+comp_44=` col += float3(0.05,0.80,0.55)*a.y*a.y*0.9;
+comp_45=` }
+comp_46=` float sp = exp(-p.x*p.x*(1500+9000*p.y*p.y))*exp(-p.y*p.y*14);
+comp_47=` col += float3(0.08,0.75,0.55)*sp*(0.05+0.50*kick);
+comp_48=` col += teal*exp(-r*2.6)*(0.030+0.10*kick)*(1-body*0.7);
+comp_49=` col *= 1 - 0.10*dot(p,p);
+comp_50=` col *= 1 - 0.40*smoothstep(0.35,0.95,a.z);
+comp_51=` col = 1 - exp(-max(col,0)*2.6);
+comp_52=` float gr = frac(sin(dot(uv, float2(12.9898,78.233))+frac(time)*7.1)*43758.5453);
+comp_53=` ret = col + (gr-0.5)/128;
+comp_54=`}
