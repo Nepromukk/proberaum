@@ -23,6 +23,7 @@ from . import exporter
 from . import handy
 from . import hilfe
 from . import importer
+from . import party
 from . import version as app_version
 from .core import ConfigError, Core, NotFound
 from .effects import folders as fx_folders
@@ -173,6 +174,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.errorhandler(ActionError)
     @app.errorhandler(AudioError)
     @app.errorhandler(exporter.ExportError)
+    @app.errorhandler(party.PartyError)
     def _bad_request(e):
         return jsonify(error=str(e)), 400
 
@@ -512,6 +514,11 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         name, data = exporter.effects_zip(core, request.args.get("folder") or None, ids)
         return Response(data, mimetype="application/zip",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.get("/api/party")
+    def api_party():
+        """„Für Party packen“: Datei für den Party-Player, dazu was drin ist und was nicht mitkam."""
+        return jsonify(party.build(core))
 
     @app.post("/api/effects/import")
     def api_effect_import():

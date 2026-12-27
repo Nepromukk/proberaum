@@ -33,6 +33,7 @@
 /* ---------- Felder ---------- */
 .sys-sec p { margin: 0 0 var(--s2); }
 .sys-sec > :last-child { margin-bottom: 0; }
+#partyResult:not(:empty) { margin-top: var(--s3); }
 .sys-sec .error:empty { display: none; }
 .sys-sec .grid-form + p, .sys-sec .row + p { margin-top: var(--s3); }
 .sys-sec .grid-form.compact { max-width: 640px; }

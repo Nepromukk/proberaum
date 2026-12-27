@@ -1,0 +1,71 @@
+# Prüft den Party-Player (player/) gegen die Lichtsteuerung und baut die fertigen Programme für Windows und Linux.
+# Sie hängen als Artefakte am Lauf. Es gibt bewusst kein Release, damit der feste Link auf das neueste
+# Release weiter zum Windows-Installer zeigt.
+name: Party-Player
+
+on:
+  pull_request:
+    paths:
+      - "player/**"
+      - "lichtsteuerung/lichtsteuerung/*.py"
+      - "lichtsteuerung/lichtsteuerung/effects/**"
+      - ".github/workflows/player.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: player-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r lichtsteuerung/requirements.txt pytest pytest-xdist
+      - run: cargo test --locked
+        working-directory: player
+      - run: cargo build --release --locked
+        working-directory: player
+      - run: python -m pytest player/tests -n 4 -q
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Laufzeit fest eingebaut: läuft auf einem frischen Windows ohne Zusatzpakete
+          - { os: windows-latest, name: windows, file: licht-player.exe, flags: "-C target-feature=+crt-static" }
+          # Ältere Ausgabe, damit das Programm auch auf älteren Systemen startet
+          - { os: ubuntu-22.04, name: linux, file: licht-player, flags: "" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      RUSTFLAGS: ${{ matrix.flags }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+        working-directory: player
+      - run: cargo build --release --locked
+        working-directory: player
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Startet und liest eine echte Party-Datei
+        shell: bash
+        run: |
+          pip install -r lichtsteuerung/requirements.txt
+          python player/tests/beispiel.py party-beispiel.json
+          "player/target/release/${{ matrix.file }}" pruefen party-beispiel.json
+          "player/target/release/${{ matrix.file }}" messen party-beispiel.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: party-player-${{ matrix.name }}
+          path: player/target/release/${{ matrix.file }}
+          if-no-files-found: error

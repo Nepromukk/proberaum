@@ -20,4 +20,5 @@ Alle Versionen: [Releases](https://github.com/Nepromukk/proberaum/releases) · A
 | Ordner | Inhalt |
 |---|---|
 | [`lichtsteuerung/`](lichtsteuerung/) | Zentrale Lichtsteuerung für alle WLED-Geräte (Röhren, Fackeln, Pflanzen, Leihgeräte). Plan: [`lichtsteuerung/docs/projektplan.md`](lichtsteuerung/docs/projektplan.md) |
+| [`player/`](player/) | Party-Player: kleines eigenes Programm für den Abend, spielt fertig gepackte Effekte auch auf schwachen Laptops (Testversion, noch ohne Musik) |
 | [`firmware/`](firmware/) | WLED mit eigenem Modul für die Röhren: ruhige Effekte und einfache Handy-Seite ohne Laptop (Testversion) |

@@ -939,7 +939,7 @@ class CompiledEffect:
         self.mod = ParamModulator(effect, previous.mod if previous else None)
         self.brightness = effect.brightness
         self.speed = effect.speed
-        self.places = 1   # wie viele Geräte (eines Typs) der Effekt zuletzt hatte, für spread = offset
+        self.places = 1   # wie viele Geräte (eines Typs) der Effekt höchstens hatte, für spread = offset
         # Eigene Modulationen je Gerät, nur für Ebenen mit LFO oder Zufall: Gerät → je Ebene (zuletzt der Effekt)
         self._place_mods: dict[int, list[ParamModulator | None]] = {}
         self._place_vals: dict[int, list[dict]] = {}
@@ -1039,7 +1039,8 @@ class CompiledEffect:
         """Bilder für alle Geräte der Gruppe, dazu die Ebenen von Gerät Nr. inspect (siehe render, capture).
         Baugleiche Geräte können sich ein Bild teilen: vor dem Ändern kopieren."""
         mode = self.effect.spread
-        self.places = group.places
+        # Ausgeschaltete Geräte kommen einzeln dran: das darf die Zahl der versetzten nicht wieder verkleinern
+        self.places = max(self.places, group.places)
         cap: list | None = None if inspect is None else []
         if mode == "long":
             whole = self.render(group.chain, SHARED_SEED, cap)

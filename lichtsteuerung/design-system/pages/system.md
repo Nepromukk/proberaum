@@ -22,6 +22,8 @@ Zwei Spalten: links die **Abschnitte** (`.sys-nav`, 210 px, sticky), rechts Such
 - **Anzeige**: Bildrate der Vorschau, Haken „3D-Vorschau in diesem Browser“ (gleich mit dem Schalter oben).
 - **Daten & GitHub**: Git-Status als Badge, Datenordner (Mono, bricht überall um), Haken „Beim Beenden in Git sichern“ und
   „… und zu GitHub hochladen“, beide mit Marke `dieser Rechner` (`.tag-pc`), weil sie in `local-settings.json` landen.
+- **Party-Player**: ein Knopf „Für Party packen“ lädt die Datei herunter. Darunter steht (`role="status"`), was drin ist und was
+  nicht mitkam. Kein Dialog, keine Auswahl: gepackt wird immer alles.
 - **Zugang**: PIN-Status als Badge, PIN setzen, PIN entfernen, Abmelden.
 - **Programm**: Version, Update suchen, Neuigkeiten, Handy verbinden, Hilfe „Updates und Daten“ (dieselben Knöpfe wie oben rechts).
 - **In anderen Tabs** (`.sys-links`): „Nur auf diesem Rechner“ (Audio › Eingang, MIDI › Anschlüsse) und „Für alle Geräte“

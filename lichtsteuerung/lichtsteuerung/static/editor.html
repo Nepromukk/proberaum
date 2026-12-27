@@ -964,6 +964,7 @@
         <button type="button" data-sys-sec="sysLive">Live-Knöpfe</button>
         <button type="button" data-sys-sec="sysView">Anzeige</button>
         <button type="button" data-sys-sec="sysData">Daten &amp; GitHub</button>
+        <button type="button" data-sys-sec="sysParty">Party-Player</button>
         <button type="button" data-sys-sec="sysPin">Zugang</button>
         <button type="button" data-sys-sec="sysProg">Programm</button>
         <button type="button" data-sys-sec="sysElse">In anderen Tabs</button>
@@ -1009,6 +1010,12 @@
         <label class="check" title="Gespeichert wird sofort in die Dateien. Ein Git-Commit entsteht beim Beenden (Knopf oben rechts) und beim Start, falls vom letzten Mal etwas liegen geblieben ist"><input type="checkbox" id="gitAutoCommit"> Beim Beenden Daten in Git sichern <span class="tag-pc">dieser Rechner</span></label>
         <label class="check" title="Braucht einmal eine GitHub-Anmeldung auf diesem Rechner. Klappt es nicht (kein Internet), wird es beim nächsten Beenden nachgeholt"><input type="checkbox" id="gitPush"> … und zu GitHub hochladen <span class="tag-pc">dieser Rechner</span></label>
 
+      </section>
+      <section class="card sys-sec" id="sysParty" data-sys-keys="Party packen Player Laptop schlank Datei USB Abend">
+        <div class="card-head"><h2>Party-Player</h2><span class="badge">Test, noch ohne Musik</span></div>
+        <p class="muted small">Ein kleines eigenes Programm nur für den Abend, auch für schwache Laptops. „Für Party packen“ prüft alle Effekte und schreibt sie mit Presets und Geräten in eine einzige Datei. Die legst du neben den Player.</p>
+        <div class="row wrap"><button class="btn primary" type="button" id="partyPack"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg>Für Party packen</button></div>
+        <div id="partyResult" role="status"></div>
       </section>
       <section class="card sys-sec" id="sysPin" data-sys-keys="PIN Passwort Kennwort Zugang Sperre Abmelden">
         <div class="card-head"><h2>Zugang</h2><span class="badge" id="pinState"></span></div>
