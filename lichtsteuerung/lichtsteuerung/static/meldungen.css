@@ -1,0 +1,38 @@
+/* Tab „Meldungen“: Protokoll aller Fehler und Hinweise, dazu Zähler am Tab und Knopf in der kurzen Meldung unten.
+   Aufbau: design-system/pages/meldungen.md */
+
+.tabs .msg-tab { position: relative; }
+.btn-count.warn { background: var(--warn); }
+.btn-count.bad { background: var(--danger-fill); color: #fff; }
+
+.msg-filter { margin-bottom: var(--s2); }
+.msg-filter .btn { font-variant-numeric: tabular-nums; }
+.msg-day { margin: var(--s4) 0 var(--s2); font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.msg-list ol { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.msg { display: grid; grid-template-columns: 72px 92px minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: start; padding: 10px 12px;
+  background: var(--card-2); border: 1px solid var(--line); border-left: 3px solid var(--danger); border-radius: var(--radius-sm); }
+.msg.warn { border-left-color: var(--warn); }
+.msg time { font-size: 13px; line-height: 22px; color: var(--muted); }
+.msg-level { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; line-height: 22px; color: var(--danger); }
+.msg.warn .msg-level { color: var(--warn); }
+.msg-level .ic { width: 15px; height: 15px; }
+.msg-body { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.msg-text { margin: 0; line-height: 22px; white-space: pre-line; }
+.msg-body ul { margin: 0; padding-left: 18px; list-style: disc; }
+.msg-body summary { padding: 2px 0; font-size: 13px; color: var(--muted); cursor: pointer; }
+.msg-body pre { max-height: 40vh; margin: 0; padding: var(--s2); overflow: auto; font-size: 12px; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); }
+.msg-src { font-size: 12px; color: var(--muted); }
+.msg-clip { position: fixed; top: 0; left: 0; opacity: 0; }
+
+.toast-link { margin-left: var(--s1); padding: 0; font: inherit; font-weight: 600; color: var(--accent-2); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.fx-notes-head { margin: 0 0 4px; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .msg { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .msg-body { grid-column: 1 / -1; grid-row: 2; }
+  .msg > .btn { grid-column: 3; grid-row: 1; }
+}
+@media (pointer: coarse) {
+  .msg-body summary { padding: 10px 0; }
+  .toast-link { padding: 8px 0; }
+}

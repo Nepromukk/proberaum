@@ -17,6 +17,7 @@ const AREAS = [
   ["midi", "MIDI", ["Anschlüsse", "Steuern per Controller", "An andere Programme senden"]],
   ["geraete", "Geräte", ["Geräteliste", "Status", "Programm", "Segmente", "WLED", "Netz & Suche", "WLED-Einrichtung", "Strom & Netzteile", "Farbabgleich", "Typen & Ausgabe", "Gruppen"]],
   ["system", "System", ["Suche", "Raummaße & Wände", "Strobo-Knopf", "Anzeige", "Daten & GitHub", "Zugang (PIN)", "Programm"]],
+  ["meldungen", "Meldungen", ["Liste", "Kopieren"]],
   ["live", "Live-Ansicht", ["Effekte", "Playlist", "Flash & Strobo", "Gruppen", "Pad-Ansicht"]],
   ["kopf", "Kopfleiste", ["Tap & Tempo", "Ausgabe", "Master", "Blackout"]],
   ["sonst", "Programm", ["Start & Update", "Beenden & Sichern", "Neuigkeiten", "Wunschliste", "Handy & Tablet", "Design & Bedienung"]],

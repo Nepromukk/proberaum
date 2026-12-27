@@ -44,7 +44,8 @@ LIVE_ACTIONS = frozenset({
     "playlist.start", "playlist.next", "playlist.prev", "playlist.goto", "playlist.stop",
     "playlist.restart_song", "playlist.skip_segment",
 })
-OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/api/help", "/ws"})
+OPEN_PATHS = frozenset({"/live", "/api/live", "/api/live/panel", "/api/pin", "/api/pin/login", "/api/help", "/ws",
+                        "/api/messages/report"})   # melden darf auch die Live-Ansicht, lesen nur der Editor
 
 
 class Hub:
@@ -267,6 +268,34 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
         except RuntimeError as e:
             raise ConfigError(str(e)) from None
         return jsonify(ok=True)
+
+    # ---------- Meldungen ----------
+
+    def log_import(what: str, notes: list[str]) -> None:
+        """Korrekturen beim Einlesen im Wortlaut festhalten: im Editor sind sie schnell wieder weg."""
+        if notes:
+            core.messages.add("warn", f"{what}: {len(notes)} Hinweis{'' if len(notes) == 1 else 'e'}", "Import", notes)
+
+    @app.get("/api/messages")
+    def api_messages():   # ?after=<Stand>: nur Neues seitdem
+        return jsonify(core.messages.list(request.args.get("after", 0, type=int)))
+
+    @app.delete("/api/messages")
+    def api_messages_clear():
+        core.messages.clear()
+        return "", 204
+
+    @app.post("/api/messages/report")
+    def api_message_report():
+        """Fehler, die Editor oder Live-Ansicht anzeigen. age: vor wie vielen Sekunden (ohne Verbindung gesammelt)."""
+        b = body()
+        source = str(b.get("source") or "Editor")
+        if request.remote_addr not in LOCAL_ADDRS:
+            source = f"{source[:50]} ({request.remote_addr})"
+        age = b.get("age")
+        core.messages.add(str(b.get("level")), b.get("text") or "", source, trace=str(b.get("trace") or ""),
+                          age_s=float(age) if isinstance(age, (int, float)) else 0.0)
+        return "", 204
 
     # ---------- Wunschliste ----------
 
@@ -516,6 +545,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
     @app.post("/api/effects/import")
     def api_effect_import():
         effect, warnings = core.import_effect_text(str(body().get("text", "")))
+        log_import(f"Effekt „{effect.name}“ eingelesen", warnings)
         return jsonify(effect=effect.model_dump(mode="json"), warnings=warnings)
 
     def upload_files() -> list[tuple[str, bytes]]:
@@ -544,7 +574,14 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             raise ConfigError("choices: kein gültiges JSON") from None
         if not isinstance(choices, dict):
             raise ConfigError("choices: Objekt erwartet")
-        return jsonify(importer.apply(core, files, choices))
+        res = importer.apply(core, files, choices)
+        for r in res["results"]:
+            what = f"{r['kind_label']} „{r['name']}“" if r["kind"] and r["name"] else r["file"]
+            if r["status"] == "failed":
+                core.messages.add("error", f"{what} nicht importiert: {r['error']}", "Import", r["warnings"])
+            elif r["status"] != "skipped":
+                log_import(f"{what} importiert", r["warnings"])
+        return jsonify(res)
 
     @app.post("/api/effects/prompt")
     def api_effect_prompt():
@@ -600,7 +637,9 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
 
     @app.post("/api/playlists/import")
     def api_playlist_import():
-        return jsonify(core.playlist_import(str(body().get("text", ""))))
+        res = core.playlist_import(str(body().get("text", "")))
+        log_import(f"Playlist „{res['playlist']['name']}“ eingelesen", res["warnings"])
+        return jsonify(res)
 
     @app.post("/api/playlists/accept")
     def api_playlist_accept():
@@ -738,6 +777,7 @@ def create_app(core: Core) -> tuple[Flask, Hub]:
             pid, notes = core.band_profiles.import_data(data, core.settings.audio)
         except ValueError as e:
             raise ConfigError(str(e)) from None
+        log_import("Band-Profil importiert", notes)
         return jsonify(id=pid, notes=notes, items=core.band_profiles.list()), 201
 
     @app.post("/api/audio/profiles/<path:pid>/apply")

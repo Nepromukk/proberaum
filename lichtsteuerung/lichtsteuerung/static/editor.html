@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/static/audio.css">
   <link rel="stylesheet" href="/static/geraete.css">
 <link rel="stylesheet" href="/static/system.css">
+  <link rel="stylesheet" href="/static/meldungen.css">
 </head>
 <body>
 <header class="topbar">
@@ -41,6 +42,7 @@
     <button data-tab="midi"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#piano"></use></svg>MIDI</button>
     <button data-tab="geraete"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lamp-wall-up"></use></svg>Geräte</button>
     <button data-tab="system"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#settings"></use></svg>System</button>
+    <button class="msg-tab" data-tab="meldungen"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#triangle-alert"></use></svg>Meldungen<span class="btn-count" id="msgCount" hidden></span></button>
     <a class="live-link" href="/live" title="Große Knöpfe für den Abend: Effekte, Flash, Strobo"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#sliders-horizontal"></use></svg>Live</a>
     <button class="quit-btn news-btn wish-btn" id="wishBtn" title="Wunschliste: Ideen und Wünsche eintragen" aria-label="Wunschliste"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg><span class="btn-count" id="wishCount" hidden></span></button>
     <button class="quit-btn news-btn wish-btn" id="updateBtn" title="Update: auf GitHub nach einer neuen Version schauen" aria-label="Update"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg><span class="btn-count" id="updateCount" hidden></span></button>
@@ -1056,6 +1058,25 @@
   </section>
 
   <p class="net-foot" data-net-addr="Im Netz: "></p>
+
+  <!-- ======================= Meldungen ======================= -->
+  <section id="tab-meldungen" class="tab" hidden>
+    <!-- Protokoll aller Fehler und Hinweise. Layout-Doku: design-system/pages/meldungen.md -->
+    <div class="card">
+      <div class="card-head"><h2>Meldungen</h2>
+        <div class="row wrap">
+          <button class="btn small" id="msgCopy" title="Alles, was gerade in der Liste steht, als Text kopieren, z. B. für Claude"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Alle kopieren</button>
+          <button class="btn small" id="msgClear" title="Liste leeren, auch für andere Browser"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#trash-2"></use></svg>Leeren</button>
+        </div>
+      </div>
+      <div class="seg msg-filter" id="msgFilter" role="group" aria-label="Meldungen filtern">
+        <button class="btn small active" data-msg-level="" aria-pressed="true">Alle</button>
+        <button class="btn small" data-msg-level="error" aria-pressed="false">Fehler</button>
+        <button class="btn small" data-msg-level="warn" aria-pressed="false">Hinweise</button>
+      </div>
+      <div id="msgList" class="msg-list"></div>
+    </div>
+  </section>
 </main>
 
 <input type="file" id="importFiles" multiple accept=".json,.zip,.txt,.md,application/json,application/zip,text/plain" hidden aria-label="Dateien importieren">

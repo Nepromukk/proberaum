@@ -20,7 +20,7 @@ export function on(name, fn) {
 }
 export function emit(name, data) {
   for (const fn of handlers.get(name) || []) {
-    try { fn(data); } catch (e) { console.error(name, e); }
+    try { fn(data); } catch (e) { console.error(name, e); report(`Fehler in der Oberfläche: ${e.message}`, e.stack); }
   }
 }
 
@@ -65,7 +65,11 @@ export async function api(method, url, body) {
   if (r.status === 204) return null;
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && data.pin) emit("pin-required");
-  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  if (!r.ok) {
+    const msg = data.error || `HTTP ${r.status}`;
+    if (!(r.status === 401 && data.pin) && !QUIET.has(url)) reportSoon(msg);
+    throw new Error(msg);
+  }
   return data;
 }
 
@@ -103,13 +107,81 @@ export async function loadState() {
 }
 
 let toastTimer = null;
-export function toast(msg, isError = false) {
+/** Kurze Meldung unten. Fehler landen zusätzlich im Tab „Meldungen“. Mit link (bei Fehlern immer) bleibt sie
+ *  länger stehen und hat einen Knopf dorthin. */
+export function toast(msg, isError = false, link = isError) {
   const t = $("#toast");
   t.textContent = msg;
   t.className = "toast" + (isError ? " err" : "");
+  if (isError) report(msg);
+  if (link && $('button[data-tab="meldungen"]')) {   // die Live-Ansicht hat den Tab nicht
+    const b = document.createElement("button");
+    b.className = "toast-link";
+    b.textContent = "Meldungen";
+    b.addEventListener("click", () => { t.classList.add("hidden"); emit("show-tab", "meldungen"); });
+    t.append(" ", b);
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add("hidden"), isError ? 6000 : 2500);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), link ? 6000 : 2500);
 }
+
+// ---------- Fehler ins Protokoll (Tab „Meldungen“) ----------
+
+// Hier ist ein Fehler normal, z. B. bei jeder halb getippten Formel, und steht schon dauerhaft daneben
+const QUIET = new Set(["/api/draft", "/api/pin/login"]);
+const WAIT_MS = 200;
+let soon = [];      // vom Server abgelehnt: kurz warten, ob die Oberfläche es mit mehr Zusammenhang meldet
+let unsent = [];    // ohne Verbindung gesammelt
+const lastReport = new Map();   // Text → Zeit: derselbe Fehler höchstens alle 5 s (z. B. einer pro Vorschaubild)
+
+/** Wo im Programm: „Editor › Effekte“ oder „Live-Ansicht“ */
+function place() {
+  if (location.pathname === "/live") return "Live-Ansicht";
+  const tab = $("button[data-tab].active");
+  const name = tab && [...tab.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("").trim();
+  return name ? `Editor › ${name}` : "Editor";
+}
+
+function reportSoon(text) {
+  const p = { text };
+  p.timer = setTimeout(() => { soon = soon.filter((x) => x !== p); report(text); }, WAIT_MS);
+  soon.push(p);
+}
+
+/** Fehler ins Protokoll schreiben. trace: technischer Hergang (bei Programmfehlern). */
+export function report(text, trace = "") {
+  text = String(text);
+  for (const p of soon) if (text.includes(p.text)) clearTimeout(p.timer);
+  soon = soon.filter((p) => !text.includes(p.text));
+  if (Date.now() - (lastReport.get(text) || 0) < 5000) return;
+  if (lastReport.size > 200) lastReport.clear();
+  lastReport.set(text, Date.now());
+  unsent.push({ level: "error", text, trace, source: place(), at: Date.now() });
+  unsent = unsent.slice(-50);
+  sendReports();
+}
+
+async function sendReports() {
+  const list = unsent;
+  unsent = [];
+  for (const [i, { at, ...m }] of list.entries()) {
+    try {
+      await fetch("/api/messages/report", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...m, age: (Date.now() - at) / 1000 }) });
+    } catch { unsent = [...list.slice(i), ...unsent].slice(-50); return; }   // keine Verbindung: nach dem Verbinden nochmal
+  }
+}
+on("connection", (ok) => { if (ok) sendReports(); });
+
+// Fehler im Programmcode der Oberfläche: sonst sieht man davon nichts, es geht nur etwas nicht
+window.addEventListener("error", (e) => {
+  if (!e.message || e.message.startsWith("ResizeObserver")) return;   // harmlos, meldet der Browser beim Ändern der Größe
+  report(`Fehler in der Oberfläche: ${e.message}`, (e.error && e.error.stack) || `${e.filename}:${e.lineno}`);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const r = e.reason;
+  report(`Fehler in der Oberfläche: ${(r && r.message) || r}`, (r && r.stack) || "");
+});
 
 // ---------- WebSocket ----------
 
@@ -535,6 +607,7 @@ export function initDialog() {
       $("#dialog").close();
     } catch (e) {
       $("#dialogError").textContent = e.message;
+      report(e.message);
     } finally {
       $("#dialogOk").disabled = false;
     }

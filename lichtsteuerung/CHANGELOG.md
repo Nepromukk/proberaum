@@ -10,6 +10,18 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 27. Dezember 2026 – Tab „Meldungen“: alle Fehler zum Nachlesen · v0.58.0
+
+### Meldungen
+- **Neuer Tab „Meldungen“:** Alles, was sonst nur kurz unten erscheint, steht jetzt hier zum Nachlesen, neueste oben, mit Uhrzeit und Stelle im Programm: Fehler aus Editor und Live-Ansicht, Hinweise beim Import und was das Programm im Hintergrund meldet, zum Beispiel eine verschwundene Soundkarte. Die Liste bleibt auch nach einem Neustart erhalten.
+- **Zähler am Tab:** Zeigt, wie viele Meldungen du noch nicht gesehen hast. Rot heißt, ein Fehler ist dabei, Bernstein heißt, es sind nur Hinweise.
+- **Kopieren:** Eine Meldung oder die ganze Liste geht mit einem Klick in die Zwischenablage, mit den technischen Details, zum Beispiel für einen KI-Chat.
+- **Direkt hin:** Fehlermeldungen unten am Bildschirm haben einen Knopf „Meldungen“.
+
+### Effekte
+- **Korrekturen bleiben stehen:** Was beim Übernehmen einer KI-Antwort geändert wurde, verschwand sofort wieder. Es bleibt jetzt unter der Vorschau, bis du speicherst oder einen anderen Effekt öffnest, und steht zusätzlich unter „Meldungen“.
+- **Presets in der KI-Antwort:** Enthält der eingefügte Text Presets, sagt der Hinweis jetzt klar, dass sie nur beim Import als Datei mitkommen.
+
 ## 27. Dezember 2026 – Röhren gleich, gespiegelt, versetzt oder als eine lange · v0.57.0
 
 ### Effekte
