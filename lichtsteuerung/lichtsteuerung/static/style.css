@@ -248,6 +248,8 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
   cursor: pointer; text-decoration: none;
   transition: color var(--t), background-color var(--t), border-color var(--t);
 }
+/* Laptop: Reiter etwas enger, damit sie mit den Knöpfen in eine Zeile passen */
+@media (min-width: 641px) and (max-width: 1310px) { .tabs button, .tabs a { padding-inline: 8px; gap: 5px; letter-spacing: .06em; } }
 .tabs button:hover, .tabs a:hover { color: var(--text); background: var(--card-2); }
 .tabs button.active { color: var(--text); background: var(--card-3); box-shadow: inset 0 -2px 0 var(--accent); }
 .tabs .live-link { color: var(--text); border-color: var(--line); margin-left: var(--s1); }

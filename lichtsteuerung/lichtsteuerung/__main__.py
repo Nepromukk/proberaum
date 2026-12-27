@@ -47,11 +47,16 @@ def cmd_serve(args) -> int:
     from .core import Core
     from .datastore import DataError
     from .discovery import local_ip
+    from .messages import MessageLog, messages_path
 
+    data_dir = _data_dir(args.data)
+    messages = MessageLog(messages_path(data_dir))   # vor allem anderen, damit auch Fehler beim Start drinstehen
+    messages.install()
     try:
-        core = Core(_data_dir(args.data), use_git=not args.no_git)
+        core = Core(data_dir, use_git=not args.no_git, messages=messages)
     except DataError as e:
         logging.error("%s", e)
+        messages.flush()
         return 2
     host = args.host or core.settings.web.host
     port = args.port or core.settings.web.port
@@ -81,6 +86,7 @@ def cmd_serve(args) -> int:
         core.stop()
         server.server_close()
         core.sync_data()   # Daten committen und hochladen (macht nichts, wenn der Knopf das schon erledigt hat)
+        messages.flush()
     if app.config["UPDATER"].takeover:
         return _run_update(app.config["UPDATER"].takeover)
     if app.config.get("RESTART"):
