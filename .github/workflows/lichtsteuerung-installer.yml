@@ -14,6 +14,7 @@ on:
       - "lichtsteuerung/start-windows.bat"
       - "lichtsteuerung/update-unix.sh"
       - "lichtsteuerung/lichtsteuerung/updater.py"
+      - "lichtsteuerung/lichtsteuerung/__main__.py"
       - "lichtsteuerung/lichtsteuerung/service.py"
       - "lichtsteuerung/lichtsteuerung/gitpath.py"
       - ".github/workflows/lichtsteuerung-installer.yml"
