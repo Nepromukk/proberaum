@@ -153,10 +153,14 @@ function initNav() {
     const sec = document.getElementById(b.dataset.sysSec);
     sec.scrollIntoView({ block: "start", behavior: "smooth" });
     setCurrent(b.dataset.sysSec);
+    chosen = true;
   });
+  // Angeklickt bleibt markiert, auch wenn die Seite zu Ende ist, bevor der Abschnitt oben ankommt. Erst eigenes Scrollen zählt wieder.
+  let chosen = false;
+  for (const ev of ["wheel", "touchmove", "keydown", "pointerdown"]) window.addEventListener(ev, () => { chosen = false; }, { passive: true, capture: true });
   let queued = false;
   window.addEventListener("scroll", () => {
-    if (!active || queued) return;
+    if (!active || queued || chosen) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; markSection(); });
   }, { passive: true });

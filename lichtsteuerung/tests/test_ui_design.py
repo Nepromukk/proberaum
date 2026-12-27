@@ -44,7 +44,8 @@ DESKTOP = {"width": 1400, "height": 900}
 PHONE = {"width": 390, "height": 844}
 TABS = ["effekte", "playlists", "raum", "geraete", "audio", "midi", "system", "meldungen"]
 # Teile, deren Inhalt sich von selbst ändert
-MASK = ["canvas", ".sig-val", ".sig-bar", ".fx-play-state", "#appVersion", "[data-net-addr]", ".version", "#bpmHead", "#beatDot", "#fps", "#cpuLoad", ".toast", "#clock", "#lvl-db", "#dbVal"]
+MASK = ["canvas", ".sig-val", ".sig-bar", ".fx-play-state", "#appVersion", "summary [data-net-addr]", ".brand [data-net-addr]",
+        ".net-foot [data-net-addr]", "[data-app-version]", ".version", "#bpmHead", "#beatDot", ".toast", "#clock", "#lvl-db", "#dbVal"]
 STILL_CSS = """*, *::before, *::after { animation: none !important; transition: none !important;
   caret-color: transparent !important; scroll-behavior: auto !important; }"""
 
@@ -102,11 +103,24 @@ def open_page(browser, url: str, viewport: dict, tab: str | None = None):
     page.evaluate("document.fonts.ready")
     page.keyboard.press("Escape")       # Neuigkeiten-Fenster nach dem Start
     if tab:
-        page.click(f'button[data-tab="{tab}"]')
+        go_tab(page, tab)
     page.wait_for_timeout(500)
     page.evaluate("window.scrollTo(0, 0)")
     page.errors = errors
     return page
+
+
+def go_tab(page, tab: str) -> None:
+    """Reiter wählen: am Rechner direkt, auf Tablet und Handy erst die Liste aufklappen."""
+    if page.locator("#tabPick").is_visible():
+        page.click("#tabPick")
+    page.click(f'button[data-tab="{tab}"]')
+
+
+def open_menu(page) -> None:
+    """Menü ⋯ in der Kopfzeile öffnen (Update, Neuigkeiten, Neu starten …)."""
+    if not page.locator("#topMore[open]").count():
+        page.click("#topMore > summary")
 
 
 # ---------- Screenshots ----------
@@ -336,9 +350,8 @@ def test_audio_tab_waits_for_state_before_device_list(server, browser):
         page.click("#inRefresh")
         page.wait_for_function("window.__toasts.some((t) => t.startsWith('Geräte neu eingelesen'))", timeout=5000)
         assert page.is_visible("#outRefresh")
+        open_menu(page)
         assert page.is_visible("#restartBtn") and page.is_visible("#quitBtn")
-        box_r, box_q = page.locator("#restartBtn").bounding_box(), page.locator("#quitBtn").bounding_box()
-        assert box_r["x"] < box_q["x"] and abs(box_r["y"] - box_q["y"]) < 2   # direkt links daneben
     finally:
         page.close()
 
@@ -346,10 +359,8 @@ def test_audio_tab_waits_for_state_before_device_list(server, browser):
 def test_dialog_closes_with_escape(server, browser):
     page = open_page(browser, server + "/editor", DESKTOP, "effekte")
     try:
-        btn = page.locator("#newsBtn, [data-open=news], button[title*='Neuigkeiten']").first
-        if not btn.count():
-            pytest.skip("Kein Neuigkeiten-Knopf gefunden")
-        btn.click()
+        open_menu(page)
+        page.click("#newsBtn")
         page.wait_for_timeout(300)
         dialog = page.locator("dialog[open]")
         assert dialog.count() == 1

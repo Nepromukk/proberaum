@@ -19,11 +19,11 @@ Zwei Spalten: links die **Abschnitte** (`.sys-nav`, 210 px, sticky), rechts Such
   Ausgeblendete Felder (z. B. ASIO außerhalb von Windows) werden nicht gefunden.
 - **Raum**: Breite, Tiefe, Höhe, vier Wandnamen.
 - **Live-Knöpfe**: welcher Effekt beim Strobo-Knopf der Live-Ansicht läuft.
-- **Anzeige**: Bildrate der Vorschau, Haken „3D-Vorschau in diesem Browser“ (gleich mit dem Schalter oben).
+- **Anzeige**: Bildrate der Vorschau, Haken „3D-Vorschau in diesem Browser“ (gleich mit dem Haken oben unter ⋯).
 - **Daten & GitHub**: Git-Status als Badge, Datenordner (Mono, bricht überall um), Haken „Beim Beenden in Git sichern“ und
   „… und zu GitHub hochladen“, beide mit Marke `dieser Rechner` (`.tag-pc`), weil sie in `local-settings.json` landen.
 - **Zugang**: PIN-Status als Badge, PIN setzen, PIN entfernen, Abmelden.
-- **Programm**: Version, Update suchen, Neuigkeiten, Handy verbinden, Hilfe „Updates und Daten“ (dieselben Knöpfe wie oben rechts).
+- **Programm**: Version, Update suchen, Neuigkeiten, Handy verbinden, Hilfe „Updates und Daten“ (dieselben Knöpfe wie oben rechts unter ⋯).
 - **In anderen Tabs** (`.sys-links`): „Nur auf diesem Rechner“ (Audio › Eingang, MIDI › Anschlüsse) und „Für alle Geräte“
   (Ausgabe, Typen, Strom, Ausfall-Licht). Jede Zeile mit Ziel ist ein Knopf (`data-sys-jump` = Element-ID) und springt wie ein Suchtreffer.
 

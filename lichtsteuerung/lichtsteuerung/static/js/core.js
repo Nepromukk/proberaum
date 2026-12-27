@@ -36,6 +36,7 @@ export async function showVersion() {
     const v = await api("GET", "/api/version");
     el.textContent = v.label;
     el.title = `Version ${v.version}${v.commit ? ` · Stand ${v.commit} vom ${v.date}` : ""}`;
+    for (const x of document.querySelectorAll("[data-app-version]")) x.textContent = v.label;
     showAddress(v.address);
     // WLAN kommt manchmal erst nach dem Programmstart oder wechselt: Adresse aktuell halten
     setInterval(async () => {
@@ -137,9 +138,8 @@ const lastReport = new Map();   // Text → Zeit: derselbe Fehler höchstens all
 /** Wo im Programm: „Editor › Effekte“ oder „Live-Ansicht“ */
 function place() {
   if (location.pathname === "/live") return "Live-Ansicht";
-  const tab = $("button[data-tab].active");
-  const name = tab && [...tab.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("").trim();
-  return name ? `Editor › ${name}` : "Editor";
+  const name = $("button[data-tab].active .lbl");
+  return name ? `Editor › ${name.textContent}` : "Editor";
 }
 
 function reportSoon(text) {

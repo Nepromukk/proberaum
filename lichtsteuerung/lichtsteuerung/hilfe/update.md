@@ -11,18 +11,18 @@ suche: Update, Update laden, Neustart, Neu starten, Pause, Version, Daten, Git, 
 Alle Einstellungen landen sofort in Dateien im Ordner `daten`. Beim Beenden sichert das Programm sie per Git und lädt sie zu GitHub hoch, so haben Zuhause und Proberaum denselben Stand.
 
 ## So geht's
-1. **Update**: Pfeil nach unten oben rechts, dann **Update laden**. Die neue Version kommt im Hintergrund, das Licht läuft weiter. Danach **Jetzt neu starten**: Das Programm sichert und startet neu, die Lampen sind nur ein paar Sekunden ohne Bild.
-2. **Beenden** mit dem Ein/Aus-Knopf: sichert, lädt zu GitHub hoch und zeigt, ob alles geklappt hat.
+1. **Update**: Oben rechts **⋯**, dann **Update** und **Update laden**. Die neue Version kommt im Hintergrund, das Licht läuft weiter. Danach **Jetzt neu starten**: Das Programm sichert und startet neu, die Lampen sind nur ein paar Sekunden ohne Bild.
+2. **Beenden** steht ebenfalls unter **⋯**: sichert, lädt zu GitHub hoch und zeigt, ob alles geklappt hat.
 3. Den Stand vom anderen Rechner holt ebenfalls **Update**. Bei Konflikten gewinnen die Daten des Rechners, auf dem du gerade bist.
-4. **Megafon** zeigt, was sich mit den Updates geändert hat. Nach einem Update geht es einmal von selbst auf.
+4. **Neuigkeiten** unter **⋯** zeigt, was sich mit den Updates geändert hat. Nach einem Update geht es einmal von selbst auf.
 5. Der Tab **System** sammelt, was das ganze Programm betrifft: Raum, Strobo-Knopf, Anzeige, Daten & GitHub, PIN und Version. Die Suche oben darin findet jede Einstellung im Programm und springt hin.
 
 ## Gut zu wissen
 - VORHER: Vor jedem Update liegt eine Kopie der Daten unter `%LOCALAPPDATA%\Lichtsteuerung\daten-vor-update` (Windows) bzw. `~/.local/share/lichtsteuerung/daten-vor-update` (Linux, macOS).
 - ABSTURZ: Wird das Fenster einfach geschlossen, holt das Programm die Sicherung beim nächsten Start nach.
-- NEU STARTEN: Kreispfeil neben dem Ein/Aus-Knopf. Sichert (ohne Hochladen) und startet frisch, im selben Fenster bzw. per Autostart.
+- NEU STARTEN: Oben rechts **⋯**, dann **Neu starten**. Sichert (ohne Hochladen) und startet frisch, im selben Fenster bzw. per Autostart.
 - NUR HIER: Soundkarte, Verstärkung, Licht-Vorlauf und Port stehen in `local-settings.json` (mit Sicherungskopie) und bleiben pro Rechner. Ist die Datei kaputt, startet das Programm trotzdem.
-- VERSION: Steht oben neben dem Namen. Zweite Zahl = neue Funktionen, dritte = Fehlerbehebungen.
+- VERSION: Steht oben links, am Handy ganz unten auf der Seite. Zweite Zahl = neue Funktionen, dritte = Fehlerbehebungen.
 
 # Ausführlich
 

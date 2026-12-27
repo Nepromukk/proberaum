@@ -129,12 +129,13 @@ def test_network_address_in_header_and_at_the_bottom_on_phones(server, browser, 
     addr = "192.168.1.103:" + server.rsplit(":", 1)[1]
     for path in ("/editor", "/live"):
         page = open_page(browser, server + path, DESKTOP)
-        assert page.inner_text(".brand .app-addr") == addr and not page.is_visible(".net-foot")
+        head = "#topStatus > summary .app-addr" if path == "/editor" else ".brand .app-addr"
+        assert page.inner_text(head) == addr and not page.is_visible(".net-foot")
         page.close()
         page = open_page(browser, server + path, PHONE)
-        assert page.inner_text(".net-foot") == "Im Netz: " + addr and not page.is_visible(".brand .app-addr")
+        assert page.inner_text(".net-foot").endswith("Im Netz: " + addr) and not page.is_visible(head)
         page.close()
     monkeypatch.setattr(handy, "local_ip", lambda: None)
     page = open_page(browser, server + "/editor", DESKTOP)
-    assert page.inner_text(".brand .app-addr") == "kein Netz"
+    assert page.inner_text("#topStatus > summary .app-addr") == "kein Netz"
     page.close()

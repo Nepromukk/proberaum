@@ -61,7 +61,7 @@ export function initAudio() {
   });
 
   // Kopfzeile
-  $("#tapBtn").addEventListener("click", () => action("tempo.tap"));
+  for (const id of ["#tapBtn", "#tapMenu"]) $(id).addEventListener("click", () => action("tempo.tap"));
   document.addEventListener("keydown", (e) => {
     if (e.key === "t" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) action("tempo.tap");
   });
@@ -1024,7 +1024,8 @@ function renderStatus() {
   const a = audio;
   renderAsio();
   const bpm = a.bpm.toFixed(1);
-  $("#bpmHead").innerHTML = `${bpm}<span class="unit"> BPM</span>`;
+  $("#bpmHead").textContent = bpm;
+  $("#bpmMenu").textContent = `${bpm} BPM`;
   $("#bpmBig").textContent = bpm;
   $("#bpmNow").textContent = bpm;
   const minConf = store.state ? store.state.settings.audio.tempo_min_confidence : 0.4;

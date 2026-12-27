@@ -1,4 +1,4 @@
-// Knopf „Update“ oben rechts: auf GitHub nach einem neuen Stand schauen, in zwei Schritten aktualisieren.
+// Knopf „Update“ (oben rechts unter ⋯): auf GitHub nach einem neuen Stand schauen, in zwei Schritten aktualisieren.
 // 1. „Update laden“ holt den neuen Stand (und neue Pakete) im Hintergrund, das Licht läuft weiter.
 // 2. „Jetzt neu starten“ startet das Update-Skript auf dem Rechner mit dem Programm (update-windows.bat bzw.
 //    update-unix.sh): Programm beendet sich, Daten werden gesichert, der Stand eingesetzt, neu gestartet. Die
@@ -18,9 +18,11 @@ function when(ts) {
 
 function setDot() {
   const n = info && info.available ? info.behind : 0;
-  const dot = $("#updateCount");
-  dot.hidden = !n;
-  dot.textContent = n > 9 ? "9+" : String(n);
+  const text = n > 9 ? "9+" : String(n);
+  $("#updateCount").hidden = $("#moreCount").hidden = !n;   // im Menü und außen an ⋯
+  $("#updateCount").textContent = `${text} neu`;
+  $("#moreCount").textContent = text;
+  $("#topMore summary").setAttribute("aria-label", n ? "Mehr, Update verfügbar" : "Mehr");
   $("#updateBtn").title = n ? `Update da: ${n} ${n === 1 ? "Änderung" : "Änderungen"} auf GitHub` : "Update: auf GitHub nach einer neuen Version schauen";
 }
 

@@ -1,6 +1,6 @@
 # Neuigkeiten
 
-Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt diese Datei nach einem Update einmal als Fenster „Neuigkeiten“, danach jederzeit über das Megafon-Symbol oben rechts.
+Was sich in der Lichtsteuerung geändert hat, neueste zuerst. Der Editor zeigt diese Datei nach einem Update einmal als Fenster „Neuigkeiten“, danach jederzeit oben rechts unter „⋯ › Neuigkeiten“.
 
 <!--
 Pflege: Mit jeder Änderung oben im neuesten Abschnitt einen Punkt ergänzen (neuer Tag = neuer Abschnitt).
@@ -9,6 +9,21 @@ Neue Funktionen = zweite Zahl hoch (0.3.0), Fehlerkorrekturen und Anpassungen an
 Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „### <Bereich>“ und Punkte „- **Was:** Erklärung“.
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
+
+## 27. Dezember 2026 – Aufgeräumte Kopfzeile: alles in einer Zeile · v0.60.0
+
+### Kopfzeile
+- **Eine Zeile statt drei:** Die Leiste oben im Editor ist jetzt auf jedem Bildschirm nur noch eine Zeile hoch. Auf dem Laptop bleiben dadurch rund 100 Pixel mehr für Effekte, Raum und Playlists.
+- **Reiter als Symbole:** Nur der offene Reiter zeigt seinen Namen, die anderen zeigen ihn beim Draufzeigen mit der Maus. Auf Tablet und Handy gibt es dafür eine Liste zum Aufklappen, mit Symbol und Namen.
+- **Knopf „⋯“ ganz rechts:** Hier steht alles, was man selten braucht: 3D-Vorschau, Hilfe, Handy verbinden, Wunschliste, Neuigkeiten, Update, Neu starten und Beenden. Wartet ein Update, steht eine blaue Zahl am Knopf.
+- **Punkt links:** Grün heißt, alles läuft. Kommt der Rechner nicht hinterher, wird der Punkt gelb und der Wert steht daneben. Ein Klick zeigt Verbindung, Bildrate, Prozessor und Adresse.
+- **Tempo und Tap sind ein Knopf:** Zahl, Taktlicht und Antippen an einer Stelle. Die Taste T geht weiter überall.
+- **Ausgabe mit Lämpchen:** Grün heißt, die Lampen bekommen Licht. Auf Tablet und Handy steht die Ausgabe unter „⋯“, und der Knopf wird gelb, solange sie aus ist.
+
+### Tablet und Handy
+- **Blackout auf dem Tablet:** Hochkant war der Knopf am rechten Rand abgeschnitten. Er ist jetzt immer ganz zu sehen.
+- **Master am Handy:** Der Regler war auf null Breite zusammengeschoben und lässt sich wieder bedienen.
+- **Effekte am Handy:** Der Knopf „⋯“ über dem Effekt lag neben dem Bildschirm und ist wieder da.
 
 ## 27. Dezember 2026 – Tab „Meldungen“: alle Fehler zum Nachlesen · v0.58.0
 

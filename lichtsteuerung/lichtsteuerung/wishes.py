@@ -18,7 +18,7 @@ MAX_TEXT = 500
 MAX_CONTEXT = 80
 HEADER = """# Wunschliste
 
-Ideen und Wünsche für die Lichtsteuerung, eingetragen im Editor (Glühbirnen-Knopf oben rechts).
+Ideen und Wünsche für die Lichtsteuerung, eingetragen im Editor (oben rechts ⋯, dann Wunschliste).
 Von Hand bearbeiten geht auch: eine Zeile pro Wunsch, `- [ ]` offen, `- [x]` erledigt.
 In eckigen Klammern vor dem Text steht, wozu der Wunsch gehört, z. B. `[Effekte › Ebenen]`.
 

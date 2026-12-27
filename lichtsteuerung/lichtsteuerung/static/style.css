@@ -102,17 +102,8 @@ a { color: var(--accent-2); }
 :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 
 /* ---------- Kopfzeile ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 10;
-  display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between;
-  padding: 6px 18px; background: var(--card); border-bottom: 1px solid var(--line);
-}
-.brand, .controls, .row { display: flex; align-items: center; gap: 10px; }
-/* Raumlicht: mittig in der Kopfzeile, leuchtet warm, solange es läuft */
-.top-center { flex: 1 1 auto; display: flex; justify-content: center; }
-.room-btn { padding-block: 4px; }
-.topbar .room-btn.active { background: color-mix(in srgb, #e88a48 24%, var(--card-2)); border-color: #e88a48; color: #ffd2a8;
-  box-shadow: 0 0 14px color-mix(in srgb, #e88a48 35%, transparent); }
+/* Editor: topbar.css, Live-Ansicht: live.css. Hier nur, was beide und die PIN-Seite brauchen */
+.brand, .row { display: flex; align-items: center; gap: 10px; }
 .brand h1 { font-family: var(--font-brand); font-weight: 600; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-2); }
 .brand-mark { width: 8px; height: 8px; background: var(--accent); color: var(--accent); box-shadow: var(--led); flex: none; }
 .wrap { flex-wrap: wrap; }
@@ -180,9 +171,6 @@ textarea { width: 100%; resize: vertical; padding: var(--s2) 10px; }
 .btn.primary.active { color: var(--on-accent); background: var(--accent); }
 a.btn { text-decoration: none; }
 
-.switch { cursor: pointer; }
-.switch span { color: var(--text); }
-.switch .lbl-short { display: none; }
 .seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
 .seg .btn { border-color: transparent; background: transparent; }
 .seg .btn:hover { background: var(--card-3); }
@@ -240,22 +228,7 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
   .item .actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
-/* ---------- Tabs ---------- */
-.tabs { display: flex; gap: var(--s1); flex-wrap: wrap; }
-.tabs button, .tabs a {
-  display: inline-flex; align-items: center; gap: 7px; background: none; border: 1px solid transparent; color: var(--muted);
-  padding: 7px 12px; border-radius: var(--radius-sm); font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
-  cursor: pointer; text-decoration: none;
-  transition: color var(--t), background-color var(--t), border-color var(--t);
-}
-/* Laptop: Reiter etwas enger, damit sie mit den Knöpfen in eine Zeile passen */
-@media (min-width: 641px) and (max-width: 1310px) { .tabs button, .tabs a { padding-inline: 8px; gap: 5px; letter-spacing: .06em; } }
-.tabs button:hover, .tabs a:hover { color: var(--text); background: var(--card-2); }
-.tabs button.active { color: var(--text); background: var(--card-3); box-shadow: inset 0 -2px 0 var(--accent); }
-.tabs .live-link { color: var(--text); border-color: var(--line); margin-left: var(--s1); }
-.tabs .quit-btn { color: var(--muted); border-color: var(--line); padding-left: 10px; padding-right: 10px; }
-.tabs .quit-btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
-.tabs .news-btn:hover { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+/* ---------- Dialoge ---------- */
 .news-dialog { width: min(720px, 94vw); }
 /* Handy verbinden: QR-Code auf weißem Grund (Kameras lesen hell auf dunkel schlecht) */
 .handy-dialog { width: min(520px, 94vw); }
@@ -289,9 +262,6 @@ dialog::backdrop { background: rgb(0 0 0 / .7); backdrop-filter: blur(2px); }
 .update-list { max-height: 40vh; overflow: auto; margin: var(--s2) 0; padding-left: 1.2em; }
 .update-log summary { cursor: pointer; padding: var(--s2) 0; color: var(--muted); }
 .update-log pre { max-height: 30vh; overflow: auto; margin: 0; padding: var(--s2); border: 1px solid var(--line); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tabs .wish-btn { position: relative; }
-.btn-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-sm);
-  background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 #wishTitle:focus { outline: none; }
 .wish-context { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s2); margin-top: var(--s2); }
 .wish-context label { display: grid; gap: 4px; }
@@ -793,6 +763,7 @@ body.fx-connecting #tab-effekte .modable:hover::after { background: color-mix(in
 }
 @media (max-width: 640px) {
   .fx-quick, .fx-quick-fields { grid-template-columns: minmax(0, 1fr); }
+  .fx-bar-top { flex-wrap: wrap; }   /* sonst liegt das ⋯-Menü neben dem Bildschirm */
   .fx-bar-top .lbl { display: none; }
 }
 
@@ -814,9 +785,6 @@ body.fx-connecting #tab-effekte .modable:hover::after { background: color-mix(in
 
 /* ---------- Audio ---------- */
 .beat-dot { width: 10px; height: 10px; background: var(--accent); color: var(--accent); opacity: .25; box-shadow: var(--led); }
-.readout.bpm { color: var(--text); min-width: 5.5em; }
-#fps.slow, #cpuLoad.slow { color: var(--warn); }
-#cpuLoad { min-width: 5.5em; }
 .range { display: flex; gap: var(--s2); align-items: center; }
 .range input[type=range] { flex: 1; }
 .bpm-big { font-family: var(--mono); font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4ch; letter-spacing: -.02em; }
@@ -1049,12 +1017,9 @@ label.upload { cursor: pointer; }
 
 /* ---------- Handy & Tablet ---------- */
 /* Kein Doppeltipp-Zoom, keine Verzögerung beim Antippen */
-button, .btn, input, select, label, .tabs button { touch-action: manipulation; }
-.tabs { scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
+button, .btn, input, select, label { touch-action: manipulation; }
 .only-narrow { display: none; }
 .toast { bottom: calc(18px + env(safe-area-inset-bottom)); }
-.topbar { padding-top: max(10px, env(safe-area-inset-top)); padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
 main { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 dialog { max-height: 92dvh; overflow: auto; }
 
@@ -1068,7 +1033,6 @@ dialog { max-height: 92dvh; overflow: auto; }
   input[type=checkbox] { width: 22px; height: 22px; }
   input[type=range] { height: 32px; }
   input[type=color] { width: 52px; }
-  .tabs button, .tabs a { padding: 10px 14px; }
   .fx-item { padding: 11px 10px; }
   .swatch .x { width: 24px; height: 24px; top: -10px; right: -10px; }
 }
@@ -1086,37 +1050,6 @@ dialog { max-height: 92dvh; overflow: auto; }
   main { padding: 10px; gap: var(--s3); }
   :root { --card-pad: var(--s3); }
   .tab { gap: var(--s3); }
-
-  /* Kopfzeile: oben Tempo, Master, Blackout; darunter die Tabs zum Wischen und der Ausgabe-Schalter */
-  .topbar {
-    display: grid; gap: 6px 8px; padding: max(6px, env(safe-area-inset-top)) 10px 6px;
-    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "brand beat bpm tap master room black" "tabs tabs tabs tabs tabs prev out";
-  }
-  .topbar .controls { display: contents; }
-  .topbar .brand { grid-area: brand; gap: 6px; }
-  .topbar .top-center { grid-area: room; }
-  .room-btn { padding: 7px 9px; }
-  .room-btn .lbl { display: none; }
-  .topbar .brand h1 { display: none; }
-  .topbar .brand-mark { display: none; }
-  #tapBtn .ic { display: none; }
-  #blackout .ic, #bpmHead .unit { display: none; }
-  #beatDot { grid-area: beat; width: 10px; height: 10px; }
-  #bpmHead { grid-area: bpm; min-width: 0; }
-  #tapBtn { grid-area: tap; }
-  #fps, #cpuLoad { display: none; }
-  .topbar label.fader { grid-area: master; min-width: 0; }
-  .topbar label.fader > .ic, .topbar label.fader > .lbl { display: none; }
-  .topbar label.fader input[type=range] { min-width: 0; flex: 1; }
-  .topbar label.fader .readout { min-width: 2.8em; }
-  #blackout { grid-area: black; padding: 7px 10px; }
-  .topbar label.switch { grid-area: out; justify-self: end; font-size: 13px; }
-  .topbar #previewSwitch { grid-area: prev; }
-  .switch .lbl-long { display: none; }
-  .switch .lbl-short { display: inline; }
-  .tabs { grid-area: tabs; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; }
-  .tabs button, .tabs a { flex: none; }
 
   .room-canvas { height: min(320px, 55vh); }
   .room-canvas.small { height: min(260px, 45vh); }
@@ -1185,7 +1118,7 @@ dialog { max-height: 92dvh; overflow: auto; }
 .app-version, .app-addr, .net-foot { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
 .app-addr, .net-foot { user-select: text; -webkit-user-select: text; }
 .net-foot { display: none; margin: 0; }
-@media (max-width: 640px) { .topbar .app-addr { display: none; } .net-foot { display: block; } }
+@media (max-width: 640px) { .net-foot { display: block; } }
 .news-version { margin-left: auto; font-size: 11px; color: var(--muted); }
 
 /* ---------- Farbauswahl (wie WLED/LedFx) ---------- */

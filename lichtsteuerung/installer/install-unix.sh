@@ -239,4 +239,4 @@ fi
 say "Fertig"
 echo "Starten: $START"
 echo "Editor:  http://localhost:$PORT/editor   · Handy: im Editor auf das Handy-Symbol"
-echo "Update:  im Editor oben rechts auf den Pfeil nach unten (oder dieses Skript nochmal ausführen, Daten bleiben)."
+echo "Update:  im Editor oben rechts auf ⋯, dann Update (oder dieses Skript nochmal ausführen, Daten bleiben)."
