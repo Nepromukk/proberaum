@@ -43,6 +43,7 @@ def cmd_serve(args) -> int:
     from .wintime import precise_timing
     precise_timing()
 
+    from . import service
     from .app import create_app
     from .core import Core
     from .datastore import DataError
@@ -67,6 +68,7 @@ def cmd_serve(args) -> int:
 
     core.start()
     hub.start()
+    service.fix_old_unit()
     logging.info("Datenordner: %s", core.store.path)
     logging.info("Oberfläche: http://localhost:%d/editor", port)
     if host == "0.0.0.0" and (ip := local_ip()):
@@ -95,7 +97,7 @@ def cmd_serve(args) -> int:
 
 
 # Rückgabewert für „bitte neu starten“: start-windows.bat startet dann im selben Fenster neu, der
-# Autostart (Windows-Skript, systemd, launchd) startet nach jedem Ende bzw. nach Code ≠ 0 neu.
+# Autostart (Windows-Skript bzw. systemd, launchd) startet nach jedem Ende bzw. nach Code ≠ 0 neu.
 RESTART_EXIT = 3
 
 
