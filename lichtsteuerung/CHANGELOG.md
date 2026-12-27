@@ -10,6 +10,12 @@ Aufbau: „## <Datum> – <kurze Überschrift> · v<Version>“, darunter „###
 Alltagssprache, kein Code. Jeder neue oder geänderte Punkt erscheint im Fenster als „neu“.
 -->
 
+## 27. Dezember 2026 – Beenden heißt beenden, auch unter Linux · v0.58.1
+
+### Start
+- **Kein ungewollter Neustart mehr unter Linux:** Mit eingerichtetem Autostart kam das Programm nach „Beenden“ nach drei Sekunden von selbst wieder. Jetzt bleibt es aus, bis du es startest oder dich neu anmeldest. „Neu starten“, Updates und der Neustart nach einem Absturz gehen wie bisher. Ein schon eingerichteter Autostart stellt sich beim ersten Start dieser Version von selbst um.
+- **Hinweis beim Beenden:** Er sagt jetzt für alle Systeme richtig, wie du das Programm wieder startest, nicht nur für Windows.
+
 ## 27. Dezember 2026 – Tab „Meldungen“: alle Fehler zum Nachlesen · v0.58.0
 
 ### Meldungen

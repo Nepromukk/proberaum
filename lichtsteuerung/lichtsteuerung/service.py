@@ -1,17 +1,22 @@
 """Start mit dem Rechner, ohne Adminrechte.
 
 Linux:   systemd-Benutzerdienst (~/.config/systemd/user/lichtsteuerung.service), Neustart bei Absturz.
-macOS:   LaunchAgent (~/Library/LaunchAgents/de.lichtsteuerung.plist), startet bei der Anmeldung, Neustart bei Absturz.
          Damit er schon vor der Anmeldung läuft: einmalig `sudo loginctl enable-linger <benutzer>`.
+macOS:   LaunchAgent (~/Library/LaunchAgents/de.lichtsteuerung.plist), startet bei der Anmeldung, Neustart bei Absturz.
 Windows: Skript im Autostart-Ordner des Benutzers, startet das Programm unsichtbar (pythonw)
          und nach einem Absturz neu. Beenden über `service uninstall` oder eine Stopp-Datei.
+
+Nach „Beenden“ im Editor bleibt das Programm überall aus: Linux und macOS starten nur nach einem Ende mit
+Fehlercode neu (Absturz oder „Neu starten“, siehe RESTART_EXIT), Windows schaut nach der Stopp-Datei.
 
 Beim Start wird der letzte Zustand (Zuweisungen, Master) aus runtime.json übernommen.
 """
 
 from __future__ import annotations
 
+import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,6 +27,7 @@ import requests
 NAME = "lichtsteuerung"
 MAC_LABEL = "de.lichtsteuerung"
 CODE_DIR = Path(__file__).resolve().parent.parent
+log = logging.getLogger(__name__)
 
 
 def python_exe(windowless: bool = False) -> str:
@@ -57,7 +63,7 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory={CODE_DIR}
 ExecStart={cmd}
-Restart=always
+Restart=on-failure
 RestartSec=3
 Environment=PYTHONUNBUFFERED=1
 
@@ -68,6 +74,28 @@ WantedBy=default.target
 
 def _quote(s: str) -> str:
     return f'"{s}"' if (" " in s or not s) else s
+
+
+def fix_old_unit() -> bool:
+    """Beim Programmstart: Dienstdateien von vor v0.58.1 starten auch nach „Beenden“ neu (Restart=always).
+    Nur diese Zeile ändern und systemd neu einlesen lassen, das gilt dann schon für den laufenden Dienst."""
+    if not sys.platform.startswith("linux"):
+        return False
+    path = systemd_unit_path()
+    try:
+        old = path.read_text(encoding="utf-8")
+        new = re.sub(r"^Restart=always$", "Restart=on-failure", old, flags=re.M)
+        if new == old:
+            return False
+        path.write_text(new, encoding="utf-8")
+        subprocess.run(["systemctl", "--user", "daemon-reload"], check=True, capture_output=True, timeout=10)
+    except FileNotFoundError:   # kein Autostart eingerichtet bzw. kein systemd
+        return False
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        log.warning("Autostart ließ sich nicht anpassen, nach „Beenden“ startet das Programm evtl. noch einmal: %s", e)
+        return False
+    log.info("Autostart angepasst: Nach „Beenden“ bleibt das Programm jetzt aus")
+    return True
 
 
 # ---------- macOS ----------

@@ -1,14 +1,51 @@
 """Start als Dienst: erzeugte Dateien für Linux und Windows, Beenden nur lokal."""
 
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from lichtsteuerung import service
 
 
 def test_systemd_unit(tmp_path):
     unit = service.systemd_unit(tmp_path / "daten", 8090, tmp_path / "daten/logs/l.log")
-    assert "Restart=always" in unit and "WantedBy=default.target" in unit
+    assert "Restart=on-failure\n" in unit and "WantedBy=default.target" in unit   # nach „Beenden“ (Code 0) bleibt es aus
     assert f"--data {tmp_path / 'daten'}" in unit and "--port 8090" in unit and "-m lichtsteuerung serve" in unit
+
+
+@pytest.fixture
+def old_unit(tmp_path, monkeypatch):
+    """Rechner mit Linux und einem Autostart von vor v0.58.1. Rückgabe: Dienstdatei, Aufrufe von systemctl."""
+    calls = []
+    monkeypatch.setattr(service.sys, "platform", "linux")
+    monkeypatch.setattr(service.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(service.subprocess, "run", lambda cmd, **_: calls.append(cmd))
+    path = service.systemd_unit_path()
+    path.parent.mkdir(parents=True)
+    unit = service.systemd_unit(tmp_path / "daten", 8090, tmp_path / "l.log").replace("on-failure", "always")
+    path.write_text(unit + "# eigene Zeile: Restart=always\n", encoding="utf-8")
+    return path, calls
+
+
+def test_old_unit_is_fixed_once_at_start(old_unit):
+    path, calls = old_unit
+    before = path.read_text(encoding="utf-8")
+    assert service.fix_old_unit()
+    assert path.read_text(encoding="utf-8") == before.replace("\nRestart=always\n", "\nRestart=on-failure\n")
+    assert calls == [["systemctl", "--user", "daemon-reload"]]   # sonst gälte es erst ab der nächsten Anmeldung
+    assert not service.fix_old_unit() and len(calls) == 1
+
+
+def test_fixing_the_unit_never_stops_the_start(old_unit, monkeypatch):
+    path, _ = old_unit
+
+    def broken(*_, **__):
+        raise subprocess.TimeoutExpired("systemctl", 10)
+    monkeypatch.setattr(service.subprocess, "run", broken)
+    assert not service.fix_old_unit()
+    path.unlink()
+    assert not service.fix_old_unit()   # ohne Autostart
 
 
 def test_windows_script_quotes_paths_with_spaces(tmp_path):

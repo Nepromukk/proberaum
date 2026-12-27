@@ -180,7 +180,7 @@ async function quitProgram() {
   const what = !store.state || !store.state.git || !git.auto_commit ? ""
     : git.push ? " Vorher werden die Daten in Git gesichert und zu GitHub hochgeladen." : " Vorher werden die Daten in Git gesichert.";
   if (!confirm(`Programm beenden?${what}\n\nDie Lampen fallen danach nach ein paar Sekunden auf ihr Grundlicht zurück. `
-    + "Neu starten mit start-windows.bat (Autostart: beim nächsten Windows-Start).")) return;
+    + "Wieder starten: auf dem Rechner „Lichtsteuerung“ bzw. start-windows.bat öffnen. Mit Autostart kommt es bei der nächsten Anmeldung von selbst.")) return;
   const box = document.createElement("div");
   box.className = "quit-overlay";
   box.innerHTML = `<div class="card"><h2>Programm wird beendet …</h2><p class="muted">Daten werden gesichert${git && git.push ? " und hochgeladen" : ""}. Das kann ein paar Sekunden dauern.</p></div>`;
@@ -202,7 +202,7 @@ async function quitProgram() {
     else if (r.push_error) lines.push(`<p class="bad">Nicht hochgeladen: ${esc(r.push_error)}</p>`);
   }
   box.querySelector(".card").innerHTML = `<h2>Programm beendet</h2>${lines.join("")}
-    <p class="muted small">Neu starten mit start-windows.bat, per Autostart beim nächsten Windows-Start. Dieses Fenster kann zu.</p>`;
+    <p class="muted small">Wieder starten: auf dem Rechner „Lichtsteuerung“ bzw. start-windows.bat öffnen. Mit Autostart kommt es bei der nächsten Anmeldung von selbst. Dieses Fenster kann zu.</p>`;
 }
 
 // ---------- Programm neu starten ----------
